@@ -15,7 +15,7 @@ STAGGER = 15
 
 DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
                     "climber_attack": "smash", "palm": "stay", "swat_jump": True,
-                    "ki_dash": True, "heroism": False, "seal_order": "nearest_down"}
+                    "ki_dash": True, "seal_order": "nearest_down"}
 DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
                  "swat_after_palm": False, "crush_after_palm": False,
                  "moves": False,   # moves=True: it walks up to 20 ft to reach "far" characters (Q8)

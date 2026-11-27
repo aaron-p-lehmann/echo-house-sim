@@ -1,0 +1,63 @@
+"""Run many fights of one or more scenarios, saved in resumable batches.
+
+    python3 run.py scenarios/thun_climbs.json --fights 2000
+    python3 run.py scenarios/*.json --fights 1000
+
+Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
+<version> is a hash of the scenario, party.json and the engine code, so changing any of
+them starts a fresh folder and never overwrites old results. Rerunning the same command
+skips batches that already exist.
+"""
+import argparse, hashlib, json, zlib
+from pathlib import Path
+from golem_sim.fight import Fight
+
+BATCH = 100
+ROOT = Path(__file__).parent
+
+
+def version(scenario_text):
+    # scenario + party + engine source -> short hash naming the results folder
+    h = hashlib.sha256(scenario_text.encode())
+    for f in ["party.json", "golem_sim/fight.py", "golem_sim/dice.py"]:
+        h.update((ROOT / f).read_bytes())
+    return h.hexdigest()[:10]
+
+
+def batch_seed(name, batch):
+    # scenario name + batch number -> fixed seed for that batch
+    return zlib.crc32(f"{name}:{batch}".encode())
+
+
+def run(path, fights):
+    text = Path(path).read_text()
+    scenario = json.loads(text)
+    party = json.loads((ROOT / "party.json").read_text())
+    out = ROOT / "results" / scenario["name"] / version(text)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "scenario.json").write_text(text)
+    done = 0
+    for b in range((fights + BATCH - 1) // BATCH):
+        f = out / f"batch_{b:04d}.jsonl"
+        if f.exists():
+            continue
+        seed = batch_seed(scenario["name"], b)
+        lines = []
+        for i in range(BATCH):
+            r = Fight(party, scenario, seed * 1000 + i).run()
+            r["seed"] = seed * 1000 + i
+            lines.append(json.dumps(r))
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text("\n".join(lines) + "\n")
+        tmp.rename(f)                      # a batch file exists only once it's complete
+        done += 1
+    print(f"{scenario['name']}: {done} new batches, results in {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("scenarios", nargs="+")
+    ap.add_argument("--fights", type=int, default=1000)
+    args = ap.parse_args()
+    for s in args.scenarios:
+        run(s, args.fights)

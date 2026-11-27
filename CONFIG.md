@@ -25,7 +25,6 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `seal_order` | `nearest_down` | `highest_first` (Nokka's default) |
 | `swat_jump` | `true` | try the swat jump onto the hand |
 | `ki_dash` | `true` | Thun spends ki on Step of the Wind to climb faster |
-| `heroism` | `false` | (Blaze is not a support character by default) |
 
 ## Golem tactics
 
