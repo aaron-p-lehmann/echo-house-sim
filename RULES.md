@@ -11,14 +11,33 @@ Sources:
 
 Status tags: **[doc]** stated in a doc · **[Q n]** waiting on question n below · **[approved]** an assumption Joseph approved (Joseph, thread reply 2026-11-27).
 
-## 0. Approved answers (2026-11-27)
+## 0. Approved answers (Joseph, 2026-11-27)
 
-- **Q 1, route.** Seals in order: knee (sword side), shoulder (off-sword side), palm (off-sword hand). The crystal is in the sword tip. Route: ground → Legs (knee) → Torso → Shoulders (off-side shoulder) → Palm (palm seal) → Blade (crystal). The crystal is smashed from the Blade. Note: FS and TG both say "sword-arm shoulder" (see Q 24).
+These override anything below that says otherwise. Numbers are the question numbers in section 4.
+
+- **Q 1, route.** Knee (sword side), shoulder (off-hand side), palm (off hand); the crystal is in the sword tip. Route: ground → Legs (knee) → Torso → Shoulders (off-hand shoulder) → Palm (palm seal) → Blade (crystal). The crystal is smashed from the Blade. FS and TG updated to "off-hand shoulder", and TG's palm row now says the blade is reached from the palm (Q 24).
 - **Q 2.** Quake on odd rounds only.
-- **Q 3.** Max HP for characters and monsters: Thun 20, Blaze 26, G'Norma 24, Nokka 22 (Fauna 20 if included).
-- **Q 4 / 14.** Any character can be left out of a scenario in config. Fauna is likely out; default party is the other four.
-- **Q 5 / 16.** Nokka flies between zones with no checks; shake-off, swat and palm still apply. He is not assumed to be the seal-breaker; who climbs is set per scenario.
-- **Q 6 / Q 5 in list.** Sweep hits ground characters only; bunched = all, spread = 2 at random.
+- **Q 3.** Max HP for characters and monsters: Thun 20, Blaze 26, G'Norma 24, Nokka 22, Fauna 20.
+- **Q 4.** Staggered: FS wins (no Sweep until the end of its next turn); it skips its next shake-off if anyone is climbing.
+- **Q 5.** Sweep hits ground characters only; bunched = all, spread = 2 at random.
+- **Q 6.** Fall heights: Legs 10 ft, Torso 20, Shoulders 30, Palm 25, Head 35, Blade 30. DC 12 Dex save lands you one zone lower, no damage.
+- **Q 7.** One check per zone moved; zones per turn = climbing movement ÷ 15, rounded down; getting on = moving into Legs.
+- **Q 8.** Pending: see the note in section 4.
+- **Q 9.** The golem focuses attacks on whoever is doing the most damage to seals/crystal. It prefers swatting climbers to sweeping the ground team, unless the ground team is bunched.
+- **Q 10.** Swat +6 to hit; knock-off save only on a hit.
+- **Q 11.** A swat jump (reaction, DC 17) always puts the climber on the Palm at the start of the golem's next turn.
+- **Q 12.** Smashing is the climber's action (2d4 + Str). A climber may make a normal weapon attack instead. Flurry of Blows on a seal is off by default, with a config switch to allow it. Post-break shake-off save is immediate, DC 13, with a 2-point penalty if they smashed two-handed.
+- **Q 13.** No bonus action needed to open seals at the first smash.
+- **Q 14.** Fauna is a level 2 druid (20 HP, 3 first-level slots). Any character can be left out of a scenario; Fauna is out by default.
+- **Q 15.** Fauna's AC 16.
+- **Q 16.** Nokka flies between zones but still makes the zone checks (the golem moves too much for a clean landing). He takes no fall damage. Not assumed to be the seal-breaker; climbers are set per scenario.
+- **Q 17.** Nokka's rifle +6, 1d10+4.
+- **Q 18.** Spells: Fauna Healing Word, Cure Wounds, Faerie Fire; G'Norma Starry Wisp (her usual cantrip), Cure Wounds, Bane, Bardic Inspiration on failed saves; Nokka Cure Wounds, Faerie Fire; Blaze Divine Smite, Lay on Hands, Heroism.
+- **Q 19.** Blaze: quarterstaff +1 with shield, AC 19.
+- **Q 20.** Win = crystal smashed; loss = everyone down, or 20 rounds.
+- **Q 21.** The golem never targets characters at 0 HP with Broadsword or Bolt; a Sweep that catches one is a failed death save. Normal death saves; dead = 3 failures or massive damage.
+- **Q 22.** Prone ground characters: the golem's Broadsword (reach melee) gets advantage; standing costs half movement.
+- **Q 23.** Normal initiative each fight; legendary actions at the end of the first eligible turn that fits its tactic.
 
 ## 1. The golem
 
@@ -78,7 +97,7 @@ Level 2, maximum HP (TR: max per Hit Die plus Con). Values from the sheets unles
 
 ## 4. Questions for Joseph
 
-Each has my proposed default. "Defaults OK except …" is a fine answer.
+All answered except Q 8; see section 0. Kept for the record.
 
 ### Contradictions between docs or sheets
 
@@ -92,7 +111,7 @@ Each has my proposed default. "Defaults OK except …" is a fine answer.
 5. **Sweep cone.** How many characters does it catch? Does it hit climbers? *Default: ground characters only; "bunched" = all of them, "spread" = 2 at random.*
 6. **Fall heights.** *Default: Legs 10 ft, Torso 20, Shoulders 30, Palm 25, Head 35, Blade 30. The DC 12 save lands you one zone lower with no damage.*
 7. **Moves per turn.** *Default: one check per zone moved; zones per turn = climbing movement ÷ 15, rounded down (30 speed = 1 zone, 40 = 1, Dash or climb speed = 2). Getting on counts as moving into Legs.*
-8. **Broadsword reach and ground positions.** *Default: ranged characters stand outside its 20-ft reach; melee characters (and anyone attacking the knee) are inside it. Broadsword picks a random character in reach.*
+8. **Broadsword reach and ground positions.** *Default: ranged characters stand outside its 20-ft reach; melee characters (and anyone attacking the knee) are inside it. Broadsword picks a random character in reach.* **Clarified 2026-11-27:** the golem never moves (speed 0, FS). The question is whether ranged characters can stand more than 20 ft away, where only Crystal Bolt and Sweep reach them, while melee characters and anyone attacking the knee are inside reach. Waiting on Joseph.
 9. **"Whoever is hurting it most."** *Default: whoever dealt the most damage to seals or crystal since its last turn. It uses Crystal Bolt when that character is out of sword reach or climbing; otherwise Broadsword.*
 10. **Swat.** Attack bonus? Save only on a hit? *Default: +6 to hit; the knock-off save only on a hit.*
 11. **Swat jump.** What DC, and where does the hand take them? *Default: DC 17 (zone DC + 5); success puts them on the Palm (or Shoulders if the palm seal is broken) at the start of the golem's next turn, no check.*
