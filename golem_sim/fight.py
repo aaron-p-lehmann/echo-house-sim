@@ -25,7 +25,7 @@ DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_p
                  "spread_cone_chance": 0.5,           # chance each spread-out ground character is in the cone
                  "no_sweep_while_climbing": False,
                  "swat_damage": True}                 # False: a swat only risks knocking the climber off   # e.g. 3: sweep whenever it would catch 4+
-DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False,
+DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "potions_each": 1,                  # potions of healing, 2d4+2, an action to drink or give
                  "ground_high_damage": 1.0,          # multiplier on ground damage to shoulder, palm and crystal
                  "smash_dice": "2d4",

@@ -34,7 +34,7 @@ These override anything below that says otherwise. Numbers are the question numb
 - **Q 17.** Nokka's rifle +6, 1d10+4.
 - **Q 18.** Spells: Fauna Healing Word, Cure Wounds, Faerie Fire; G'Norma Starry Wisp (her usual cantrip), Cure Wounds, Bane, Bardic Inspiration on failed saves; Nokka Cure Wounds, Faerie Fire; Blaze Divine Smite, Lay on Hands, Heroism.
 - **Q 19.** Blaze: quarterstaff +1 with shield, AC 19.
-- **Q 20.** Win = crystal smashed; loss = everyone down, or 20 rounds.
+- **Q 20.** Win = crystal smashed; loss = everyone down, or still going after 12 rounds (changed from 20 on 2026-11-27: a longer fight is boring, so it counts as a loss).
 - **Q 21.** The golem never targets characters at 0 HP with Broadsword or Bolt; a Sweep that catches one is a failed death save. Normal death saves; dead = 3 failures or massive damage.
 - **Q 22.** Prone ground characters: the golem's Broadsword (reach melee) gets advantage; standing costs half movement.
 - **Q 23.** Normal initiative each fight; legendary actions at the end of the first eligible turn that fits its tactic.

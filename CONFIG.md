@@ -53,7 +53,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 
 | Key | Default | Meaning |
 |---|---|---|
-| `max_rounds` | 20 | a fight still going after this is a loss |
+| `max_rounds` | 12 | a fight still going after this is a loss (Joseph: longer is boring) |
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
 | `seal_hp`, `crystal_hp` | 18, 25 | hit points of each seal and the crystal |
