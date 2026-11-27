@@ -247,6 +247,10 @@ class Fight:
         seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in ("knee", "shoulder", "palm") if self.seals[s] > 0]
         if not seals:
             return ZONES.index("Blade"), "crystal"
+        if isinstance(pc.s["seal_order"], list):            # e.g. ["shoulder", "palm", "knee"]
+            for name in pc.s["seal_order"]:
+                if self.seals[name] > 0:
+                    return ZONES.index(SEAL_ZONE[name]), name
         if pc.s["seal_order"] == "highest_first":
             return max(seals)
         below = [t for t in seals if t[0] <= here]          # nearest down first, then nearest up (N)

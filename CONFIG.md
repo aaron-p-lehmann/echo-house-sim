@@ -29,7 +29,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `heal_downed` | `true` | spend heals (and potions) on allies at 0 HP |
 | `heal_at` | 0.4 | drink a potion, or get Lay on Hands from Blaze, at or below this share of max HP |
 | `climber_attack` | `smash` | `smash` (2d4 + Str, no roll) or `weapon` (normal attack roll) |
-| `seal_order` | `nearest_down` | `highest_first` (Nokka's default) |
+| `seal_order` | `nearest_down` | `highest_first` (Nokka's default), or a list such as `["shoulder", "palm", "knee"]` |
 | `swat_jump` | `true` | try the swat jump onto the hand |
 | `ki_dash` | `true` | Thun spends ki on Step of the Wind to climb faster |
 
