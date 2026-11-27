@@ -10,7 +10,7 @@ skips batches that already exist.
 """
 import argparse, hashlib, json, zlib
 from pathlib import Path
-from golem_sim.fight import Fight
+from golem_sim.fight import campaign
 
 BATCH = 100
 ROOT = Path(__file__).parent
@@ -44,7 +44,7 @@ def run(path, fights):
         seed = batch_seed(scenario["name"], b)
         lines = []
         for i in range(BATCH):
-            r = Fight(party, scenario, seed * 1000 + i).run()
+            r, _ = campaign(party, scenario, seed * 1000 + i)
             r["seed"] = seed * 1000 + i
             lines.append(json.dumps(r))
         tmp = f.with_suffix(".tmp")

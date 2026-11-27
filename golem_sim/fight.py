@@ -33,7 +33,10 @@ DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False,
                  "stagger_threshold": STAGGER,
                  "braced_at_seal": False,            # climbers at an unbroken seal have advantage on shake-off
                  "shake_off_every": 1,
-                 "climb_full_speed": False}          # the armor's handholds: climb at full speed               # 2 = shake-off only on even rounds
+                 "climb_full_speed": False,
+                 "retreat_when_down": None,          # retreat once this many characters are down or dead
+                 "attempts": 1}                      # fights allowed; between them the party rests to full,
+                                                     # damaged seals and the crystal heal, broken seals stay broken          # the armor's handholds: climb at full speed               # 2 = shake-off only on even rounds
 
 
 class PC:
@@ -74,7 +77,7 @@ class PC:
 
 
 class Fight:
-    def __init__(self, party_data, scenario, seed, verbose=False):
+    def __init__(self, party_data, scenario, seed, verbose=False, carry=None):
         self.rng = random.Random(seed)
         self.verbose = verbose
         self.log_lines = []
@@ -83,11 +86,14 @@ class Fight:
         self.formation = scenario.get("formation", "spread")
         self.g = {**DEFAULT_GOLEM, **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **scenario.get("rules", {})}
+        carry = carry or {}
         for p in self.pcs:
-            p.potions = self.rules["potions_each"]
+            p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
         self.cone = []
         self.seals = {s: self.rules["seal_hp"] for s in SEAL_ZONE}
         self.crystal = self.rules["crystal_hp"]
+        for seal in carry.get("broken", []):        # broken seals stay broken between attempts
+            self.seals[seal] = 0
         self.pool = 3
         self.round = 0
         self.body_dmg = 0
@@ -676,6 +682,10 @@ class Fight:
                 elif actor == "golem":
                     self.golem_turn()
                 else:
+                    if self.should_retreat():
+                        self.over = "retreat"
+                        self.log("The party RETREATS, carrying the fallen")
+                        break
                     self.pc_turn(actor)
                     if not self.end_check():
                         self.legendary()
@@ -683,6 +693,11 @@ class Fight:
                     break
         self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
         return self.summary()
+
+    def should_retreat(self):
+        n = self.rules["retreat_when_down"]
+        down = sum(not p.up for p in self.pcs)
+        return n is not None and down >= n and any(p.up for p in self.pcs)
 
     def summary(self):
         r = self.result
@@ -692,5 +707,37 @@ class Fight:
             "dropped": [p.name for p in self.pcs if p.dropped],
             "dead": [p.name for p in self.pcs if p.dead],
             "damage_taken": {p.name: p.taken for p in self.pcs},
+            "outcome": self.over,
+            "broken": [s for s in self.seals if self.seals[s] <= 0],
+            "potions": {p.name: p.potions for p in self.pcs},
         })
         return r
+
+
+def campaign(party_data, scenario, seed, verbose=False):
+    # one or more attempts at the golem (rules.attempts), with retreats -> (combined result, log lines)
+    rules = {**DEFAULT_RULES, **scenario.get("rules", {})}
+    carry, total, log, dead = {}, None, [], []
+    for attempt in range(1, rules["attempts"] + 1):
+        party = [n for n in scenario["party"] if n not in dead]
+        fight = Fight(party_data, {**scenario, "party": party}, seed * 10 + attempt, verbose, carry)
+        r = fight.run()
+        log += [f"--- Attempt {attempt} ---"] + fight.log_lines
+        dead += r["dead"]
+        if total is None:
+            total = {**r, "seal_broken": {}, "dropped": set(), "damage_taken": dict.fromkeys(scenario["party"], 0)}
+        else:
+            for k in ("staggers", "sweeps", "sweeps_blocked", "swats", "rounds"):
+                total[k] += r[k]
+        for seal, rnd in r["seal_broken"].items():
+            total["seal_broken"][seal] = rnd if attempt == 1 else total["rounds"] - r["rounds"] + rnd
+        total["dropped"] |= set(r["dropped"])
+        for n, d in r["damage_taken"].items():
+            total["damage_taken"][n] += d
+        carry = {"broken": r["broken"], "potions": r["potions"]}
+        if r["outcome"] != "retreat":
+            break
+    total.update({"win": r["win"], "dead": dead, "dropped": sorted(total["dropped"]), "attempts": attempt})
+    for k in ("outcome", "broken", "potions"):
+        total.pop(k, None)
+    return total, log

@@ -62,4 +62,6 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `stagger_threshold` | 15 | body damage in one round (all characters together) to stagger it |
 | `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
 | `shake_off_every` | 1 | 2 = shake-off only every other round |
+| `retreat_when_down` | none | the party retreats once this many characters are down or dead (downed ones are carried out alive) |
+| `attempts` | 1 | tries allowed; between tries the party is back to full HP and slots (spent potions stay spent), damaged seals and the crystal heal, broken seals stay broken |
 | `climb_full_speed` | `false` | climbers move at full speed between zones (the armor's handholds) |
