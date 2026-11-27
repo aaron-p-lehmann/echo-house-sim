@@ -135,23 +135,22 @@ All answered except Q 8; see section 0. Kept for the record.
 23. **Who acts when.** *Default: everyone rolls initiative each fight; the golem spends legendary actions at the end of the first eligible turn that fits its tactic.*
 24. **Which shoulder?** Joseph's answer puts the shoulder seal on the off-sword side; FS (Targets) and TG (zone table, Targets by fight) both say "sword-arm shoulder". The sim uses the off-sword side (it only changes the route, not any numbers). Should the docs be updated?
 
-## 5. Engine choices waiting for Joseph's review
+## 5. Engine choices (reviewed by Joseph 2026-11-27)
 
-Choices I made while building the engine (steps 5–10) where the docs and answers were silent. Each is a setting or a one-line change.
-
-| # | Choice | Setting |
+| # | Rule | Setting |
 |---|---|---|
-| A | The golem spends its whole pool on swats when it isn't sweeping: up to 3 swats a round. | `golem.max_swats_per_round` = 3 |
-| B | Once the palm seal breaks and it swings two-handed, it has no free hand: no more swats and no palm crush. | `golem.swat_after_palm`, `golem.crush_after_palm` = false |
+| Q 8 | Positions: `near` (in sword reach), `far` (outside 20 ft; the golem walks up to 20 ft to reach them only if `golem.moves`), `covered` (under a ceiling: the golem can't hit them, they can't hit the shoulder, palm or crystal, so they shoot the knee, then the body). Assumed: the Crystal Bolt can't reach covered characters either, and Sweep never catches them. | `position`, `golem.moves` |
+| A | Up to 3 swats a round. | `golem.max_swats_per_round` = 3 |
+| B | After the palm seal breaks: no swats, no palm crush, and it sweeps every turn. | `golem.swat_after_palm`, `golem.crush_after_palm` = false; `golem.sweep_every_turn_after_palm` = true |
 | C | A climber who drops to 0 HP lets go and falls with no catch save; the fall damage is a failed death save. | (RAW) |
-| D | Heals use the 2024 versions: Healing Word 2d4 + mod, Cure Wounds 2d8 + mod. Healers can reach any ally on the ground. | — |
+| D | Heals use the 2014 versions: Healing Word 1d4 + mod, Cure Wounds 1d8 + mod. Healers reach any ally on the ground. | — |
 | E | A climber who can't reach their target this turn Dashes with their action (Thun first spends ki on Step of the Wind). | `ki_dash` |
-| F | Weapons whose normal range is under 30 ft (darts, daggers) attack at disadvantage from outside the sword's reach. | — |
-| G | Melee characters on the ground switch to their ranged weapon once the knee is broken (Blaze: 6 javelins, then Fire Bolt). | — |
-| H | Blaze smites on every melee hit on a seal or the crystal while slots last (the free smite first). | — |
-| I | G'Norma gives Bardic Inspiration to a climber first, else to anyone without one; the holder spends it on the first failed d20 test it can still turn into a success. | — |
-| J | "Catch a lower zone" means one zone back along the route; catching from the Legs lands you on your feet with no damage. | — |
-| K | The golem's action targets whoever did the most damage to seals and the crystal since its last turn (then over the whole fight); if nobody has, a random character in sword reach. | — |
+| F | Weapons whose normal range is under 30 ft attack at disadvantage from outside the sword's reach. | — |
+| G | Melee characters on the ground switch to ranged once the knee is broken (Blaze: 6 javelins, then Fire Bolt). | — |
+| H | Blaze smites on every melee hit on a seal or the crystal while slots last (free smite first). | — |
+| I | Bardic Inspiration goes to a climber first; spent on the first failed d20 test it can fix. | — |
+| J | Falls can't cross the body. Catch options (highest first): Shoulders → Torso or Legs; Palm → Legs; Torso → Legs; Legs → no catch, you hit the floor. Assumed: Blade → Legs (the sword is on the knee's side). | `CATCH` in fight.py |
+| K | Golem's action target: most seal/crystal damage since its last turn, then over the fight; if none, most damage to its body; if none, the character with the hardest-hitting attack. | — |
 | L | A "spread" sweep catches 2 random ground characters, including downed ones. | — |
-| M | Faerie Fire on the golem gives advantage on attacks against its body, seals and crystal. Concentration saves are rolled as normal. | — |
-| N | A climber targets the seal where they are, else the next unbroken seal up the route, else the nearest one back down; once all seals are gone, the crystal. | — |
+| M | Faerie Fire gives advantage on attacks against its body, seals and crystal; concentration saves as normal. | — |
+| N | A climber goes for the nearest unbroken seal at or below them, then the nearest above. A flying climber (Nokka) goes for the highest seal first. | `seal_order`: `nearest_down` / `highest_first` |

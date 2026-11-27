@@ -19,7 +19,7 @@ Design notes:
 - [x] 8. Ground team: attacks on seals, crystal and body; stagger tracking; healing and support spells; Flurry switch.
 - [x] 9. Golem turn and legendary actions: target choice, Broadsword, Crystal Bolt, Swat (and swat jump), Sweep.
 - [x] 10. Downed characters, death saves, end conditions (win, everyone down, 20 rounds).
-- [ ] 11. Verbose log mode; run one fight and show Joseph the log. **Stop here until he's checked it.**
+- [x] 11. Verbose log mode; run one fight and show Joseph the log. **Stop here until he's checked it.**
 - [ ] 12. Config files: scenarios (who's in, who climbs), per-character strategy, golem tactics.
 - [ ] 13. Batch runner: `run.py SCENARIO --fights N`, batches of 100 with fixed seeds, skips existing batches.
 - [ ] 14. Saved results: one JSON-lines file per batch under `results/<scenario>/`.
@@ -32,3 +32,4 @@ Design notes:
 - 2026-11-27 Step 2: plan written.
 - 2026-11-27 Steps 3–10: engine in golem_sim/fight.py (one class, verbose log). Test scenario scenarios/thun_climbs.json; 500-fight smoke test: 81% win, 92% someone drops, 23% someone dies. New engine choices listed in RULES.md section 5.
 - 2026-11-27 Step 11: log of one fight in logs/thun_climbs_seed7.txt sent to Joseph with run_one.py. Waiting on his review of the log, Q 8 and RULES.md section 5. Next: fix what he finds, then step 12.
+- 2026-11-27 Step 11 review: Joseph's answers applied (RULES.md section 5). 500-fight test, Thun climbing: win 49%, someone dies 47% (62% / 33% with sweep_every_turn_after_palm off). Next: step 12.
