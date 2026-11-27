@@ -20,11 +20,11 @@ Design notes:
 - [x] 9. Golem turn and legendary actions: target choice, Broadsword, Crystal Bolt, Swat (and swat jump), Sweep.
 - [x] 10. Downed characters, death saves, end conditions (win, everyone down, 20 rounds).
 - [x] 11. Verbose log mode; run one fight and show Joseph the log. **Stop here until he's checked it.**
-- [ ] 12. Config files: scenarios (who's in, who climbs), per-character strategy, golem tactics.
-- [ ] 13. Batch runner: `run.py SCENARIO --fights N`, batches of 100 with fixed seeds, skips existing batches.
-- [ ] 14. Saved results: one JSON-lines file per batch under `results/<scenario>/`.
-- [ ] 15. Report: per-scenario summary (win rate, rounds, drops, deaths, damage per character, seal timing, stagger stats) as Markdown and CSV.
-- [ ] 16. Optional: one SVG chart comparing scenarios.
+- [x] 12. Config files: scenarios (who's in, who climbs), per-character strategy, golem tactics.
+- [x] 13. Batch runner: `run.py SCENARIO --fights N`, batches of 100 with fixed seeds, skips existing batches.
+- [x] 14. Saved results: one JSON-lines file per batch under `results/<scenario>/`.
+- [x] 15. Report: per-scenario summary (win rate, rounds, drops, deaths, damage per character, seal timing, stagger stats) as Markdown and CSV.
+- [x] 16. Optional: one SVG chart comparing scenarios.
 
 ## Log
 
@@ -33,3 +33,4 @@ Design notes:
 - 2026-11-27 Steps 3–10: engine in golem_sim/fight.py (one class, verbose log). Test scenario scenarios/thun_climbs.json; 500-fight smoke test: 81% win, 92% someone drops, 23% someone dies. New engine choices listed in RULES.md section 5.
 - 2026-11-27 Step 11: log of one fight in logs/thun_climbs_seed7.txt sent to Joseph with run_one.py. Waiting on his review of the log, Q 8 and RULES.md section 5. Next: fix what he finds, then step 12.
 - 2026-11-27 Step 11 review: Joseph's answers applied (RULES.md section 5). 500-fight test, Thun climbing: win 49%, someone dies 47% (62% / 33% with sweep_every_turn_after_palm off). Next: step 12.
+- 2026-11-27 Steps 12–16: 9 scenarios in scenarios/, CONFIG.md, run.py (batches of 100, seeded, versioned folders, resumable), report.py (reports/report.md, summary.csv, chart.svg). Ran 2,000 fights each (about 30 s total). results/ and reports/ are not in git. Plan complete; next is whatever Joseph asks for.

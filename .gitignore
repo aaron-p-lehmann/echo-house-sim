@@ -1,3 +1,4 @@
 results/*/*/*.tmp
 __pycache__/
 results/
+reports/
