@@ -1,0 +1,30 @@
+{
+  "name": "thun_climbs_bunched",
+  "note": "Thun climbs; ground team bunched up.",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "formation": "bunched",
+  "strategies": {
+    "Thun": {
+      "role": "climb"
+    },
+    "Blaze": {
+      "role": "seals",
+      "position": "near"
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far"
+    },
+    "Nokka": {
+      "role": "seals",
+      "position": "far"
+    }
+  },
+  "golem": {},
+  "rules": {}
+}

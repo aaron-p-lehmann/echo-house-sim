@@ -1,0 +1,31 @@
+{
+  "name": "no_climber",
+  "note": "Nobody climbs; everyone shoots or hits seals.",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "formation": "spread",
+  "strategies": {
+    "Thun": {
+      "role": "seals",
+      "position": "near"
+    },
+    "Blaze": {
+      "role": "seals",
+      "position": "near"
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far"
+    },
+    "Nokka": {
+      "role": "seals",
+      "position": "far"
+    }
+  },
+  "golem": {},
+  "rules": {}
+}

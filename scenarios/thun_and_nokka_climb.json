@@ -1,0 +1,29 @@
+{
+  "name": "thun_and_nokka_climb",
+  "note": "Two climbers.",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "formation": "spread",
+  "strategies": {
+    "Thun": {
+      "role": "climb"
+    },
+    "Blaze": {
+      "role": "seals",
+      "position": "near"
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far"
+    },
+    "Nokka": {
+      "role": "climb"
+    }
+  },
+  "golem": {},
+  "rules": {}
+}

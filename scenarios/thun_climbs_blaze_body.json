@@ -1,0 +1,30 @@
+{
+  "name": "thun_climbs_blaze_body",
+  "note": "Thun climbs; Blaze hits the body to stagger it.",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "formation": "spread",
+  "strategies": {
+    "Thun": {
+      "role": "climb"
+    },
+    "Blaze": {
+      "role": "body",
+      "position": "near"
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far"
+    },
+    "Nokka": {
+      "role": "seals",
+      "position": "far"
+    }
+  },
+  "golem": {},
+  "rules": {}
+}

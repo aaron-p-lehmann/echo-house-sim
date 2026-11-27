@@ -1,0 +1,32 @@
+{
+  "name": "thun_climbs_golem_moves",
+  "note": "Thun climbs; the golem walks up to 20 ft to reach far characters.",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "formation": "spread",
+  "strategies": {
+    "Thun": {
+      "role": "climb"
+    },
+    "Blaze": {
+      "role": "seals",
+      "position": "near"
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far"
+    },
+    "Nokka": {
+      "role": "seals",
+      "position": "far"
+    }
+  },
+  "golem": {
+    "moves": true
+  },
+  "rules": {}
+}

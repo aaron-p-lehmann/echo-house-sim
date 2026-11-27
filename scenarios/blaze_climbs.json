@@ -1,0 +1,30 @@
+{
+  "name": "blaze_climbs",
+  "note": "Blaze climbs; the rest work the seals, G'Norma supports.",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "formation": "spread",
+  "strategies": {
+    "Thun": {
+      "role": "seals",
+      "position": "near"
+    },
+    "Blaze": {
+      "role": "climb"
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far"
+    },
+    "Nokka": {
+      "role": "seals",
+      "position": "far"
+    }
+  },
+  "golem": {},
+  "rules": {}
+}
