@@ -23,7 +23,8 @@ DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_p
                  "sweep_every_turn_after_palm": True,
                  "sweep_if_catches_more_than": None,
                  "spread_cone_chance": 0.5,           # chance each spread-out ground character is in the cone
-                 "no_sweep_while_climbing": False}   # e.g. 3: sweep whenever it would catch 4+
+                 "no_sweep_while_climbing": False,
+                 "swat_damage": True}                 # False: a swat only risks knocking the climber off   # e.g. 3: sweep whenever it would catch 4+
 DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False,
                  "potions_each": 1,                  # potions of healing, 2d4+2, an action to drink or give
                  "ground_high_damage": 1.0,          # multiplier on ground damage to shoulder, palm and crystal
@@ -622,7 +623,8 @@ class Fight:
         self.log(f"  LEGENDARY: Swat at {c.name} ({ZONES[c.zone]}): {nat}+6{f'-{b} bane' if b else ''} vs AC {c.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
             return
-        self.hurt(c, damage(self.rng, "1d4", 4, crit), "swat")
+        if self.g["swat_damage"]:
+            self.hurt(c, damage(self.rng, "1d4", 4, crit), "swat")
         if not c.up:
             return
         margin = self.save(c, ["str", "dex"], DC, "save vs knock-off")
