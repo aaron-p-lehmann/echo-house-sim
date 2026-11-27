@@ -134,3 +134,24 @@ All answered except Q 8; see section 0. Kept for the record.
 22. **Prone from the Quake.** Ground characters stand up with half their movement. The golem's sword is 20 ft away, so by RAW a prone target gives it disadvantage beyond 5 ft. *Default: ignore prone for the golem's attacks; it only costs movement.*
 23. **Who acts when.** *Default: everyone rolls initiative each fight; the golem spends legendary actions at the end of the first eligible turn that fits its tactic.*
 24. **Which shoulder?** Joseph's answer puts the shoulder seal on the off-sword side; FS (Targets) and TG (zone table, Targets by fight) both say "sword-arm shoulder". The sim uses the off-sword side (it only changes the route, not any numbers). Should the docs be updated?
+
+## 5. Engine choices waiting for Joseph's review
+
+Choices I made while building the engine (steps 5–10) where the docs and answers were silent. Each is a setting or a one-line change.
+
+| # | Choice | Setting |
+|---|---|---|
+| A | The golem spends its whole pool on swats when it isn't sweeping: up to 3 swats a round. | `golem.max_swats_per_round` = 3 |
+| B | Once the palm seal breaks and it swings two-handed, it has no free hand: no more swats and no palm crush. | `golem.swat_after_palm`, `golem.crush_after_palm` = false |
+| C | A climber who drops to 0 HP lets go and falls with no catch save; the fall damage is a failed death save. | (RAW) |
+| D | Heals use the 2024 versions: Healing Word 2d4 + mod, Cure Wounds 2d8 + mod. Healers can reach any ally on the ground. | — |
+| E | A climber who can't reach their target this turn Dashes with their action (Thun first spends ki on Step of the Wind). | `ki_dash` |
+| F | Weapons whose normal range is under 30 ft (darts, daggers) attack at disadvantage from outside the sword's reach. | — |
+| G | Melee characters on the ground switch to their ranged weapon once the knee is broken (Blaze: 6 javelins, then Fire Bolt). | — |
+| H | Blaze smites on every melee hit on a seal or the crystal while slots last (the free smite first). | — |
+| I | G'Norma gives Bardic Inspiration to a climber first, else to anyone without one; the holder spends it on the first failed d20 test it can still turn into a success. | — |
+| J | "Catch a lower zone" means one zone back along the route; catching from the Legs lands you on your feet with no damage. | — |
+| K | The golem's action targets whoever did the most damage to seals and the crystal since its last turn (then over the whole fight); if nobody has, a random character in sword reach. | — |
+| L | A "spread" sweep catches 2 random ground characters, including downed ones. | — |
+| M | Faerie Fire on the golem gives advantage on attacks against its body, seals and crystal. Concentration saves are rolled as normal. | — |
+| N | A climber targets the seal where they are, else the next unbroken seal up the route, else the nearest one back down; once all seals are gone, the crystal. | — |

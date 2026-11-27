@@ -1,0 +1,614 @@
+"""One fight against the first crystal golem. Rules and their sources: RULES.md."""
+import random
+
+from .dice import roll, test, attack, damage
+
+ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade"]          # climbing route (RULES §0 Q1)
+HEIGHT = {"Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
+SEAL_ZONE = {"knee": "Legs", "shoulder": "Shoulders", "palm": "Palm"}
+SEAL_AC, SEAL_HP, CRYSTAL_AC, CRYSTAL_HP, BODY_AC = 16, 18, 14, 25, 14
+DC = 13            # shake-off, swat, sweep, quake
+CLIMB_DC = 12      # getting on, moving zones, catching a lower zone
+STAGGER = 15
+
+DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
+                    "climber_attack": "smash", "palm": "stay", "swat_jump": True,
+                    "ki_dash": True, "heroism": False}
+DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
+                 "swat_after_palm": False, "crush_after_palm": False}
+DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False}
+
+
+class PC:
+    def __init__(self, name, data, strategy):
+        self.name, self.d = name, data
+        self.s = {**DEFAULT_STRATEGY, **strategy}
+        self.max_hp = self.hp = data["hp"]
+        self.temp = 0
+        self.zone = None                      # None = on the ground, else an index into ZONES
+        self.near = self.s["position"] == "near" or self.s["role"] == "climb"
+        self.prone = self.dead = self.stable = self.dropped = False
+        self.ds_ok = self.ds_fail = 0
+        self.slots = data.get("slots", 0)
+        self.free_smite = data.get("free_smite", 0)
+        self.loh = data.get("lay_on_hands", 0)
+        self.ki = data.get("ki", 0)
+        self.bi_uses = data.get("bardic_inspiration", 0)
+        self.ammo = data.get("ranged", {}).get("ammo", 99)
+        self.inspired = False                 # holding a Bardic Inspiration d6
+        self.conc = None                      # spell this PC is concentrating on
+        self.heroism = False                  # under Blaze's Heroism
+        self.to_palm = False                  # swat jump: carried to the Palm next golem turn
+        self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
+        self.taken = 0
+
+    @property
+    def up(self):
+        return not self.dead and self.hp > 0
+
+    @property
+    def where(self):
+        return ZONES[self.zone] if self.zone is not None else ("ground, near" if self.near else "ground, far")
+
+
+class Fight:
+    def __init__(self, party_data, scenario, seed, verbose=False):
+        self.rng = random.Random(seed)
+        self.verbose = verbose
+        self.log_lines = []
+        strategies = scenario.get("strategies", {})
+        self.pcs = [PC(n, party_data[n], strategies.get(n, {})) for n in scenario["party"]]
+        self.formation = scenario.get("formation", "spread")
+        self.g = {**DEFAULT_GOLEM, **scenario.get("golem", {})}
+        self.rules = {**DEFAULT_RULES, **scenario.get("rules", {})}
+        self.seals = {s: SEAL_HP for s in SEAL_ZONE}
+        self.crystal = CRYSTAL_HP
+        self.pool = 3
+        self.round = 0
+        self.body_dmg = 0
+        self.sweep_block = False
+        self.skip_shake = False
+        self.faerie_fire = None   # caster's name while active
+        self.bane = None
+        self.swats = 0
+        self.result = {"seal_broken": {}, "staggers": 0, "sweeps": 0, "sweeps_blocked": 0, "swats": 0}
+        self.over = None          # "win" / "loss"
+        self.bonus_used = False   # current PC has used their bonus action
+        self.blocked_logged = False
+
+    # ---------- small helpers ----------
+    def log(self, msg):
+        if self.verbose:
+            self.log_lines.append(f"R{self.round} {msg}")
+
+    def bane_d4(self):
+        return roll(self.rng, "1d4") if self.bane else 0
+
+    def check(self, pc, bonus, dc, what, adv=0):
+        # d20 + bonus vs dc, spending a held Bardic Inspiration if it turns a failure -> margin
+        total, margin = test(self.rng, bonus, dc, adv)
+        note = f"{what} {total} vs DC {dc}"
+        if margin < 0 and pc.inspired and margin >= -6:
+            die = roll(self.rng, "1d6")
+            pc.inspired = False
+            margin += die
+            note += f" +BI {die}"
+        self.log(f"  {pc.name}: {note} -> {'pass' if margin >= 0 else 'FAIL'} ({margin:+d})")
+        return margin
+
+    def save(self, pc, kinds, dc, what):
+        # best of the listed saves (e.g. ["str", "dex"]) -> margin
+        bonus = max(pc.d["saves"][k] for k in kinds)
+        return self.check(pc, bonus, dc, what)
+
+    def skill(self, pc, dc, what, adv=0):
+        return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, adv)
+
+    def climbers(self):
+        return [p for p in self.pcs if p.up and p.zone is not None]
+
+    def ground(self):
+        return [p for p in self.pcs if not p.dead and p.zone is None]
+
+    def end_check(self):
+        if self.crystal <= 0:
+            self.over = "win"
+        elif not any(p.up for p in self.pcs):
+            self.over = "loss"
+        return self.over
+
+    # ---------- damage, healing, death ----------
+    def hurt(self, pc, amount, source):
+        if pc.dead or amount <= 0:
+            return
+        if not pc.up:                          # already at 0 HP: a hit is a failed death save
+            pc.ds_fail += 1
+            pc.stable = False
+            self.log(f"  {pc.name} is hit while down ({source}): death save failure {pc.ds_fail}/3")
+            if pc.ds_fail >= 3:
+                self.die(pc, source)
+            return
+        absorbed = min(pc.temp, amount)
+        pc.temp -= absorbed
+        amount -= absorbed
+        pc.taken += amount
+        before = pc.hp
+        pc.hp = max(0, pc.hp - amount)
+        self.log(f"  {pc.name} takes {amount + absorbed} ({source}){f', {absorbed} to temp HP' if absorbed else ''}: {before} -> {pc.hp} HP")
+        if pc.conc and amount > 0:
+            if pc.hp == 0 or self.save(pc, ["con"], max(10, amount // 2), f"concentration on {pc.conc}") < 0:
+                self.drop_conc(pc)
+        if pc.hp == 0:
+            pc.dropped = True
+            if amount - before >= pc.max_hp:
+                self.die(pc, "massive damage")
+                return
+            pc.ds_ok = pc.ds_fail = 0
+            pc.stable = False
+            self.log(f"  {pc.name} DROPS to 0 HP")
+            if pc.zone is not None:            # unconscious climbers let go
+                self.fall(pc, "unconscious")
+
+    def die(self, pc, why):
+        pc.dead = True
+        pc.hp = 0
+        self.log(f"  {pc.name} DIES ({why})")
+
+    def drop_conc(self, pc):
+        self.log(f"  {pc.name} loses concentration on {pc.conc}")
+        if pc.conc == "Faerie Fire":
+            self.faerie_fire = None
+        elif pc.conc == "Bane":
+            self.bane = None
+        elif pc.conc == "Heroism":
+            for p in self.pcs:
+                p.heroism = False
+        pc.conc = None
+
+    def heal(self, healer, pc, amount, how):
+        was_down = not pc.up
+        pc.hp = min(pc.max_hp, pc.hp + amount)
+        if was_down:
+            pc.ds_ok = pc.ds_fail = 0
+            pc.stable = False
+        self.log(f"  {healer.name} heals {pc.name} with {how} for {amount}: now {pc.hp} HP")
+
+    def death_save(self, pc):
+        n = self.rng.randint(1, 20)
+        if n == 20:
+            pc.hp = 1
+            self.log(f"{pc.name}: death save natural 20, back up at 1 HP")
+            return
+        if n == 1:
+            pc.ds_fail += 2
+        elif n < 10:
+            pc.ds_fail += 1
+        else:
+            pc.ds_ok += 1
+        self.log(f"{pc.name}: death save {n} ({pc.ds_ok} ok / {pc.ds_fail} failed)")
+        if pc.ds_fail >= 3:
+            self.die(pc, "failed death saves")
+        elif pc.ds_ok >= 3:
+            pc.stable = True
+            self.log(f"  {pc.name} is stable")
+
+    # ---------- climbing ----------
+    def fall(self, pc, why, extra_d10=False):
+        # pc falls from their zone: DC 12 Dex save to catch the zone below, else 1d6 per 10 ft and prone
+        z = ZONES[pc.zone]
+        self.log(f"  {pc.name} falls from {z} ({why})")
+        if pc.d["fly"]:
+            pc.zone, pc.near = None, True      # Nokka flutters down: no damage (Q16)
+            self.log(f"  {pc.name} flies down to the ground, no damage")
+            return
+        if pc.up and self.save(pc, ["dex"], CLIMB_DC, "Dex save to catch a lower zone") >= 0:
+            pc.zone = pc.zone - 1 if pc.zone > 0 else None
+            self.log(f"  {pc.name} catches hold at {pc.where}")
+            return
+        pc.zone, pc.near, pc.prone = None, True, True
+        dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
+        self.hurt(pc, roll(self.rng, dice), f"fall from {z}, {dice}")
+
+    def goal(self, pc):
+        # climber -> (zone index, name) of their next target: the seal where they are,
+        # else the next unbroken seal up the route, else the nearest one back down, else the crystal
+        here = -1 if pc.zone is None else pc.zone
+        seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in ("knee", "shoulder", "palm") if self.seals[s] > 0]
+        if not seals:
+            return ZONES.index("Blade"), "crystal"
+        ahead = [t for t in seals if t[0] >= here]
+        return ahead[0] if ahead else max(seals)
+
+    def climber_turn(self, pc):
+        move = pc.d["fly"] or pc.d["speed"] // 2            # fly speed, or half speed climbing
+        if pc.prone:
+            pc.prone = False
+            move //= 2
+            self.log(f"  {pc.name} stands up")
+        target_zone, target = self.goal(pc)
+        needed = abs(target_zone - (-1 if pc.zone is None else pc.zone))
+        base, action_used = move, False
+        if needed > move // 15 and pc.s["ki_dash"] and pc.ki:
+            pc.ki -= 1
+            move += base
+            self.log(f"  {pc.name} uses Step of the Wind to Dash (ki left {pc.ki})")
+        if needed > move // 15:                 # can't reach the target anyway: Dash with the action
+            move += base
+            action_used = True
+            self.log(f"  {pc.name} Dashes (action)")
+        zones = move // 15
+        while zones and pc.zone != target_zone:
+            zones -= 1
+            dest = 0 if pc.zone is None else pc.zone + (1 if pc.zone < target_zone else -1)
+            margin = self.skill(pc, CLIMB_DC, f"climb to {ZONES[dest]}")
+            if margin >= 0:
+                pc.zone = dest
+            elif margin <= -5:
+                if pc.zone is None:
+                    pc.prone = True
+                    self.log(f"  {pc.name} falls off while getting on, prone")
+                else:
+                    self.fall(pc, "failed climb by 5+")
+                return
+            else:
+                return
+        if pc.zone == target_zone and not action_used:
+            self.hit_target(pc, target, climber=True)
+
+    # ---------- attacking seals, crystal, body ----------
+    def target_hp(self, target):
+        return self.crystal if target == "crystal" else self.seals.get(target, 99)
+
+    def damage_target(self, pc, target, dmg, smashed=False):
+        if target == "body":
+            self.body_dmg += dmg
+            self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
+            if self.body_dmg >= STAGGER and not self.sweep_block:
+                self.sweep_block = self.skip_shake = True
+                self.result["staggers"] += 1
+                self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
+            return
+        pc.window_dmg += dmg
+        pc.total_dmg += dmg
+        if target == "crystal":
+            self.crystal -= dmg
+            self.log(f"  {dmg} to the crystal ({max(0, self.crystal)} left)")
+            if self.crystal <= 0:
+                self.log("  THE CRYSTAL SHATTERS")
+            return
+        self.seals[target] -= dmg
+        self.log(f"  {dmg} to the {target} seal ({max(0, self.seals[target])} left)")
+        if self.seals[target] <= 0:
+            self.result["seal_broken"][target] = self.round
+            self.log(f"  THE {target.upper()} SEAL BREAKS")
+            for c in self.climbers():                          # post-break shake-off (Q12)
+                if ZONES[c.zone] == SEAL_ZONE[target]:
+                    penalty = 2 if smashed and c is pc else 0
+                    if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, DC,
+                                  "post-break shake-off save") < 0:
+                        self.fall(c, "shaken off after the seal broke")
+
+    def weapon_attack(self, pc, weapon, target, adv=0):
+        # one attack roll with weapon (dict) at target -> True if it hit
+        ac = BODY_AC if target == "body" else CRYSTAL_AC if target == "crystal" else SEAL_AC
+        if self.faerie_fire:
+            adv += 1
+        hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
+        self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{weapon['hit']} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        if not hit:
+            return False
+        dmg = damage(self.rng, *self.split(weapon["dmg"]), crit)
+        if weapon is pc.d.get("melee") and target != "body" and (self.free_smite_or_slot(pc)):
+            extra = damage(self.rng, "2d8", 0, crit)
+            self.log(f"  {pc.name} smites (+{extra})")
+            dmg += extra
+        self.damage_target(pc, target, dmg)
+        return True
+
+    @staticmethod
+    def split(dmg):
+        # "1d6+4" -> ("1d6", 4)
+        if "+" in dmg:
+            dice, bonus = dmg.split("+")
+            return dice, int(bonus)
+        return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
+
+    def free_smite_or_slot(self, pc):
+        if "divine_smite" not in pc.d.get("spells", []) or self.bonus_used:
+            return False
+        if pc.free_smite:
+            pc.free_smite -= 1
+        elif pc.slots:
+            pc.slots -= 1
+        else:
+            return False
+        self.bonus_used = True
+        return True
+
+    def hit_target(self, pc, target, climber=False):
+        if self.target_hp(target) <= 0:
+            return
+        if climber and pc.s["climber_attack"] == "smash":
+            dmg = max(0, roll(self.rng, "2d4") + pc.d["str_mod"])
+            self.log(f"  {pc.name} smashes the {target} two-handed")
+            self.damage_target(pc, target, dmg, smashed=True)
+            return
+        melee = climber or (pc.near and target in ("knee", "body"))
+        if melee:
+            weapon = pc.d["melee"]
+        elif pc.ammo > 0:
+            weapon = pc.d["ranged"]
+            pc.ammo -= 1
+        else:
+            weapon = pc.d.get("fallback_ranged", pc.d["ranged"])
+        adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
+        self.weapon_attack(pc, weapon, target, adv)
+        if melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
+            self.bonus_used = True
+            flurry = pc.ki and (target == "body" or self.rules["allow_flurry_on_seals"])
+            if flurry:
+                pc.ki -= 1
+                self.log(f"  {pc.name} uses Flurry of Blows (ki left {pc.ki})")
+            for _ in range(2 if flurry else 1):
+                if self.target_hp(target) > 0:
+                    self.weapon_attack(pc, pc.d["bonus_attack"], target)
+
+    def pick_target(self, pc):
+        if pc.s["role"] == "body":
+            return "body"
+        open_seals = [s for s in self.seals if self.seals[s] > 0]
+        if not open_seals:
+            return "crystal"
+        if pc.near and "knee" in open_seals:
+            return "knee"
+        return min(open_seals, key=lambda s: self.seals[s])
+
+    # ---------- ground turns ----------
+    def ground_turn(self, pc):
+        if pc.prone:
+            pc.prone = False
+            self.log(f"  {pc.name} stands up")
+        downed = [p for p in self.pcs if not p.dead and not p.up]
+        spells = pc.d.get("spells", [])
+        # bonus-action heals
+        if downed and pc.s["heal_downed"]:
+            if "healing_word" in spells and pc.slots:
+                pc.slots -= 1
+                self.bonus_used = True
+                self.heal(pc, downed[0], roll(self.rng, "2d4") + pc.d["spell_mod"], "Healing Word")
+            elif "lay_on_hands" in spells and pc.loh:
+                amt = min(pc.loh, downed[0].max_hp)
+                pc.loh -= amt
+                self.bonus_used = True
+                self.heal(pc, downed[0], amt, "Lay on Hands")
+        if "bardic_inspiration" in spells and pc.bi_uses and not self.bonus_used:
+            needy = [p for p in self.climbers() if not p.inspired] or [p for p in self.pcs if p.up and p is not pc and not p.inspired]
+            if needy:
+                pc.bi_uses -= 1
+                needy[0].inspired = True
+                self.bonus_used = True
+                self.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
+        # action
+        downed = [p for p in self.pcs if not p.dead and not p.up]
+        if downed and pc.s["heal_downed"] and "cure_wounds" in spells and pc.slots:
+            pc.slots -= 1
+            self.heal(pc, downed[0], roll(self.rng, "2d8") + pc.d["spell_mod"], "Cure Wounds")
+            return
+        if pc.s["role"] == "support" and not pc.conc and pc.slots:
+            if "faerie_fire" in spells and not self.faerie_fire:
+                return self.cast_on_golem(pc, "Faerie Fire", -2)
+            if "bane" in spells and not self.bane:
+                return self.cast_on_golem(pc, "Bane", -2)
+            climbers = self.climbers()
+            if "heroism" in spells and climbers and not any(p.heroism for p in self.pcs):
+                pc.slots -= 1
+                pc.conc = "Heroism"
+                climbers[0].heroism = True
+                self.log(f"  {pc.name} casts Heroism on {climbers[0].name}")
+                return
+        self.hit_target(pc, self.pick_target(pc))
+
+    def cast_on_golem(self, pc, spell, save_bonus):
+        # Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2
+        pc.slots -= 1
+        total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
+        ok = total < pc.d["spell_dc"]
+        self.log(f"  {pc.name} casts {spell} on the golem: its save {total} vs DC {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}")
+        if ok:
+            pc.conc = spell
+            if spell == "Faerie Fire":
+                self.faerie_fire = pc.name
+            else:
+                self.bane = pc.name
+
+    def pc_turn(self, pc):
+        if pc.dead:
+            return
+        if not pc.up:
+            if not pc.stable:
+                self.death_save(pc)
+            return
+        self.bonus_used = False
+        if pc.heroism:
+            pc.temp = max(pc.temp, 2)
+        self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
+        if pc.s["role"] == "climb":
+            self.climber_turn(pc)
+        else:
+            self.ground_turn(pc)
+
+    # ---------- the golem ----------
+    def golem_turn(self):
+        self.pool = 3
+        blocking = self.sweep_block
+        self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
+        for c in self.climbers():
+            if c.to_palm:
+                c.to_palm = False
+                c.zone = max(c.zone, ZONES.index("Palm"))
+                self.log(f"  the hand carries {c.name} to the Palm")
+        if self.skip_shake:
+            self.skip_shake = False
+            self.log("  staggered: no shake-off this turn")
+        else:
+            for c in self.climbers():
+                if self.save(c, ["str", "dex"], DC, "shake-off save") < 0:
+                    self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
+        for c in self.climbers():
+            if ZONES[c.zone] == "Palm" and (self.seals["palm"] > 0 or self.g["crush_after_palm"]):
+                self.hurt(c, roll(self.rng, "1d6"), "palm crush")
+        if self.end_check():
+            return
+        self.golem_action()
+        for p in self.pcs:
+            p.window_dmg = 0
+        if blocking:
+            self.sweep_block = False
+
+    def golem_action(self):
+        up = [p for p in self.pcs if p.up]
+        if not up:
+            return
+        top = max(up, key=lambda p: (p.window_dmg, p.total_dmg))
+        if top.window_dmg == 0 and top.total_dmg == 0:
+            near = [p for p in up if p.zone is None and p.near]
+            top = self.rng.choice(near or up)
+        if top.zone is None and top.near:
+            adv = 1 if top.prone else 0
+            b = self.bane_d4()
+            hit, crit, nat = attack(self.rng, 6 - b, top.d["ac"], adv)
+            self.log(f"  Broadsword at {top.name}: {nat}+6{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            if hit:
+                self.hurt(top, damage(self.rng, "2d8", 4, crit), "broadsword")
+            self.blade_swing()
+        else:
+            b = self.bane_d4()
+            hit, crit, nat = attack(self.rng, 5 - b, top.d["ac"])
+            self.log(f"  Crystal Bolt at {top.name}: {nat}+5{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            if hit:
+                self.hurt(top, damage(self.rng, "2d6", 0, crit), "crystal bolt")
+
+    def blade_swing(self):
+        # a climber on the blade is swung with every sword attack
+        for c in self.climbers():
+            if ZONES[c.zone] == "Blade" and self.save(c, ["str", "dex"], DC, "hold on to the swinging blade") < 0:
+                self.fall(c, "thrown from the blade", extra_d10=True)
+
+    def legendary(self):
+        # called after each PC's turn; spends the pool per the golem tactics
+        if self.pool == 0 or self.over:
+            return
+        climbers = self.climbers()
+        ground_up = [p for p in self.ground() if p.up]
+        want_sweep = ground_up and (not climbers
+                                    or (self.formation == "bunched" and self.g["sweep_if_bunched"])
+                                    or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))
+        if want_sweep and self.pool == 3:
+            if not self.sweep_block:
+                return self.sweep()
+            if not self.blocked_logged:
+                self.blocked_logged = True
+                self.result["sweeps_blocked"] += 1
+                self.log("  (golem wants to Sweep but is staggered)")
+        can_swat = self.seals["palm"] > 0 or self.g["swat_after_palm"]
+        if climbers and can_swat and self.swats < self.g["max_swats_per_round"]:
+            self.swat(climbers)
+
+    def sweep(self):
+        self.pool = 0
+        self.result["sweeps"] += 1
+        ground = self.ground()
+        caught = ground if self.formation == "bunched" else self.rng.sample(ground, min(2, len(ground)))
+        dice = "2d8" if self.seals["palm"] > 0 else "2d10"
+        self.log(f"  LEGENDARY: Sweep ({dice}) catches {', '.join(p.name for p in caught)}")
+        for p in caught:
+            if not p.up:
+                self.hurt(p, 1, "sweep")
+                continue
+            dmg = roll(self.rng, dice)
+            if self.save(p, ["dex"], DC, "Dex save vs Sweep") >= 0:
+                dmg //= 2
+            self.hurt(p, dmg, "sweep")
+        self.blade_swing()
+        self.end_check()
+
+    def swat(self, climbers):
+        self.pool -= 1
+        self.swats += 1
+        self.result["swats"] += 1
+        c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
+        b = self.bane_d4()
+        hit, crit, nat = attack(self.rng, 6 - b, c.d["ac"])
+        self.log(f"  LEGENDARY: Swat at {c.name} ({ZONES[c.zone]}): {nat}+6{f'-{b} bane' if b else ''} vs AC {c.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        if not hit:
+            return
+        self.hurt(c, damage(self.rng, "1d4", 4, crit), "swat")
+        if not c.up:
+            return
+        margin = self.save(c, ["str", "dex"], DC, "save vs knock-off")
+        if margin < 0:
+            self.fall(c, "swatted off")
+        elif margin >= 5 and c.s["swat_jump"] and c.zone < ZONES.index("Palm") and self.seals["palm"] > 0:
+            jump = self.skill(c, CLIMB_DC + 5, "swat jump onto the hand (reaction)")
+            if jump >= 0:
+                c.to_palm = True
+                self.log(f"  {c.name} rides the back of the hand toward the Palm")
+            elif jump <= -5:
+                if HEIGHT["Palm"] > HEIGHT[ZONES[c.zone]]:   # fall from the higher of the two points
+                    c.zone = ZONES.index("Palm")
+                self.fall(c, "missed the swat jump")
+
+    def quake(self):
+        self.log("Lair: QUAKE")
+        for p in self.pcs:
+            if not p.up:
+                continue
+            if self.save(p, ["dex"], DC, "Dex save vs Quake") < 0:
+                if p.zone is not None:
+                    p.zone = p.zone - 1 if p.zone > 0 else None
+                    self.log(f"  {p.name} slips back to {p.where}")
+                else:
+                    p.prone = True
+                    self.log(f"  {p.name} is knocked prone")
+
+    # ---------- the fight ----------
+    def run(self):
+        order = [(roll(self.rng, "1d20") + p.d["init"], self.rng.random(), p) for p in self.pcs]
+        order.append((roll(self.rng, "1d20") - 2, self.rng.random(), "golem"))
+        order.append((20, -1, "lair"))                     # initiative 20, loses ties
+        order.sort(key=lambda t: (t[0], t[1]), reverse=True)
+        self.log("Initiative: " + ", ".join(f"{a if isinstance(a, str) else a.name} {i}" for i, _, a in order))
+        while not self.over:
+            self.round += 1
+            if self.round > self.rules["max_rounds"]:
+                self.over = "loss"
+                self.log("Round limit reached")
+                break
+            self.body_dmg = 0
+            self.swats = 0
+            self.blocked_logged = False
+            for _, _, actor in order:
+                if actor == "lair":
+                    if self.round % 2 == 1:
+                        self.quake()
+                elif actor == "golem":
+                    self.golem_turn()
+                else:
+                    self.pc_turn(actor)
+                    if not self.end_check():
+                        self.legendary()
+                if self.end_check():
+                    break
+        self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
+        return self.summary()
+
+    def summary(self):
+        r = self.result
+        r.update({
+            "win": self.over == "win",
+            "rounds": self.round,
+            "dropped": [p.name for p in self.pcs if p.dropped],
+            "dead": [p.name for p in self.pcs if p.dead],
+            "damage_taken": {p.name: p.taken for p in self.pcs},
+        })
+        return r
