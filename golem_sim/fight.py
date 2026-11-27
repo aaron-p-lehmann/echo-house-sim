@@ -15,13 +15,23 @@ STAGGER = 15
 
 DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
                     "climber_attack": "smash", "palm": "stay", "swat_jump": True,
-                    "ki_dash": True, "seal_order": "nearest_down"}
+                    "ki_dash": True, "seal_order": "nearest_down",
+                    "heal_at": 0.4}   # drink a potion / get Lay on Hands at or below this share of max HP
 DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
                  "swat_after_palm": False, "crush_after_palm": False,
                  "moves": False,   # moves=True: it walks up to 20 ft to reach "far" characters (Q8)
                  "sweep_every_turn_after_palm": True,
-                 "sweep_if_catches_more_than": None}   # e.g. 3: sweep whenever it would catch 4+
-DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False}
+                 "sweep_if_catches_more_than": None,
+                 "spread_cone_chance": 0.5,           # chance each spread-out ground character is in the cone
+                 "no_sweep_while_climbing": False}   # e.g. 3: sweep whenever it would catch 4+
+DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False,
+                 "potions_each": 1,                  # potions of healing, 2d4+2, an action to drink or give
+                 "ground_high_damage": 1.0,          # multiplier on ground damage to shoulder, palm and crystal
+                 "smash_dice": "2d4",
+                 "seal_hp": 18, "crystal_hp": 25,
+                 "stagger_threshold": STAGGER,
+                 "braced_at_seal": False,            # climbers at an unbroken seal have advantage on shake-off
+                 "shake_off_every": 1}               # 2 = shake-off only on even rounds
 
 
 class PC:
@@ -39,6 +49,7 @@ class PC:
         self.free_smite = data.get("free_smite", 0)
         self.loh = data.get("lay_on_hands", 0)
         self.ki = data.get("ki", 0)
+        self.potions = 0                      # set by the fight from rules.potions_each
         self.bi_uses = data.get("bardic_inspiration", 0)
         self.ammo = data.get("ranged", {}).get("ammo", 99)
         self.inspired = False                 # holding a Bardic Inspiration d6
@@ -70,8 +81,11 @@ class Fight:
         self.formation = scenario.get("formation", "spread")
         self.g = {**DEFAULT_GOLEM, **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **scenario.get("rules", {})}
-        self.seals = {s: SEAL_HP for s in SEAL_ZONE}
-        self.crystal = CRYSTAL_HP
+        for p in self.pcs:
+            p.potions = self.rules["potions_each"]
+        self.cone = []
+        self.seals = {s: self.rules["seal_hp"] for s in SEAL_ZONE}
+        self.crystal = self.rules["crystal_hp"]
         self.pool = 3
         self.round = 0
         self.body_dmg = 0
@@ -263,6 +277,8 @@ class Fight:
                 return
             else:
                 return
+        if pc.zone is not None and self.low(pc) and pc.potions and not action_used:
+            return self.drink(pc)
         if pc.zone == target_zone and not action_used:
             self.hit_target(pc, target, climber=True)
 
@@ -271,12 +287,14 @@ class Fight:
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
     def damage_target(self, pc, target, dmg, smashed=False):
+        if pc.zone is None and target in ("shoulder", "palm", "crystal") and self.rules["ground_high_damage"] != 1:
+            dmg = int(dmg * self.rules["ground_high_damage"])
         if target == "body":
             pc.window_body += dmg
             pc.total_body += dmg
             self.body_dmg += dmg
             self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
-            if self.body_dmg >= STAGGER and not self.sweep_block:
+            if self.body_dmg >= self.rules["stagger_threshold"] and not self.sweep_block:
                 self.sweep_block = self.skip_shake = True
                 self.result["staggers"] += 1
                 self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
@@ -342,7 +360,7 @@ class Fight:
         if self.target_hp(target) <= 0:
             return
         if climber and pc.s["climber_attack"] == "smash":
-            dmg = max(0, roll(self.rng, "2d4") + pc.d["str_mod"])
+            dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
             self.log(f"  {pc.name} smashes the {target} two-handed")
             self.damage_target(pc, target, dmg, smashed=True)
             return
@@ -371,20 +389,37 @@ class Fight:
             return "body"
         open_seals = [s for s in self.seals if self.seals[s] > 0]
         if not open_seals:
-            return "crystal"
+            return "body" if self.rules["ground_high_damage"] == 0 else "crystal"
         if pc.covered:
             return "knee" if "knee" in open_seals else "body"
         if pc.near and "knee" in open_seals:
             return "knee"
+        if self.rules["ground_high_damage"] == 0:              # high targets are climbers' work
+            return "knee" if "knee" in open_seals else "body"
         return min(open_seals, key=lambda s: self.seals[s])
 
     # ---------- ground turns ----------
+    def low(self, p):
+        return p.up and p.hp <= p.s["heal_at"] * p.max_hp
+
+    def drink(self, pc, who=None):
+        # pc uses their action to drink a potion of healing, or give it to who
+        pc.potions -= 1
+        self.heal(pc, who or pc, roll(self.rng, "2d4+2"), "a potion of healing")
+
     def ground_turn(self, pc):
         if pc.prone:
             pc.prone = False
             self.log(f"  {pc.name} stands up")
         downed = [p for p in self.pcs if not p.dead and not p.up]
         spells = pc.d.get("spells", [])
+        hurt_allies = [p for p in self.ground() if self.low(p)]
+        if not downed and hurt_allies and "lay_on_hands" in spells and pc.loh:
+            target = min(hurt_allies, key=lambda p: p.hp)
+            amt = min(pc.loh, target.max_hp - target.hp)
+            pc.loh -= amt
+            self.bonus_used = True
+            self.heal(pc, target, amt, "Lay on Hands")
         # bonus-action heals
         if downed and pc.s["heal_downed"]:
             if "healing_word" in spells and pc.slots:
@@ -409,6 +444,10 @@ class Fight:
             pc.slots -= 1
             self.heal(pc, downed[0], roll(self.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
             return
+        if downed and pc.s["heal_downed"] and pc.potions:
+            return self.drink(pc, downed[0])
+        if self.low(pc) and pc.potions:
+            return self.drink(pc)
         if pc.s["role"] == "support" and not pc.conc and pc.slots:
             if "faerie_fire" in spells and not self.faerie_fire:
                 return self.cast_on_golem(pc, "Faerie Fire", -2)
@@ -462,12 +501,17 @@ class Fight:
                 c.to_palm = False
                 c.zone = max(c.zone, ZONES.index("Palm"))
                 self.log(f"  the hand carries {c.name} to the Palm")
-        if self.skip_shake:
+        if self.round % self.rules["shake_off_every"]:
+            self.log("  no shake-off this round")
+        elif self.skip_shake:
             self.skip_shake = False
             self.log("  staggered: no shake-off this turn")
         else:
             for c in self.climbers():
-                if self.save(c, ["str", "dex"], DC, "shake-off save") < 0:
+                braced = self.rules["braced_at_seal"] and any(
+                    ZONES[c.zone] == z and self.seals[s] > 0 for s, z in SEAL_ZONE.items())
+                bonus = max(c.d["saves"]["str"], c.d["saves"]["dex"])
+                if self.check(c, bonus, DC, "shake-off save" + (" (braced)" if braced else ""), 1 if braced else 0) < 0:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in self.climbers():
             if ZONES[c.zone] == "Palm" and (self.seals["palm"] > 0 or self.g["crush_after_palm"]):
@@ -528,9 +572,14 @@ class Fight:
         climbers = self.climbers()
         ground_up = [p for p in self.ground() if p.up and not p.covered]
         palm_gone = self.seals["palm"] <= 0 and self.g["sweep_every_turn_after_palm"]
-        caught = len(ground_up) if self.formation == "bunched" else min(2, len(ground_up))
+        if self.formation == "bunched":
+            self.cone = [p for p in self.ground() if not p.covered]
+        else:
+            self.cone = [p for p in self.ground() if not p.covered and self.rng.random() < self.g["spread_cone_chance"]]
+        caught = sum(p.up for p in self.cone)
         many = self.g["sweep_if_catches_more_than"] is not None and caught > self.g["sweep_if_catches_more_than"]
-        want_sweep = ground_up and (not climbers or palm_gone or many
+        quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone
+        want_sweep = caught and not quiet and (not climbers or palm_gone or many
                                     or (self.formation == "bunched" and self.g["sweep_if_bunched"])
                                     or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))
         if want_sweep and self.pool == 3:
@@ -547,8 +596,7 @@ class Fight:
     def sweep(self):
         self.pool = 0
         self.result["sweeps"] += 1
-        ground = [p for p in self.ground() if not p.covered]
-        caught = ground if self.formation == "bunched" else self.rng.sample(ground, min(2, len(ground)))
+        caught = self.cone
         dice = "2d8" if self.seals["palm"] > 0 else "2d10"
         self.log(f"  LEGENDARY: Sweep ({dice}) catches {', '.join(p.name for p in caught)}")
         for p in caught:

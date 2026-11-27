@@ -26,7 +26,8 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 |---|---|---|
 | `role` | `seals` | `climb`, `seals` (attack seals, then the crystal), `body` (hit the body to stagger it), `support` (Faerie Fire / Bane / Heroism once, then attack seals) |
 | `position` | `far` | `near` (in sword reach; melee on the knee and body), `far` (outside 20 ft), `covered` (under a ceiling: can't be hit, can only shoot the knee and body) |
-| `heal_downed` | `true` | spend heals on allies at 0 HP |
+| `heal_downed` | `true` | spend heals (and potions) on allies at 0 HP |
+| `heal_at` | 0.4 | drink a potion, or get Lay on Hands from Blaze, at or below this share of max HP |
 | `climber_attack` | `smash` | `smash` (2d4 + Str, no roll) or `weapon` (normal attack roll) |
 | `seal_order` | `nearest_down` | `highest_first` (Nokka's default) |
 | `swat_jump` | `true` | try the swat jump onto the hand |
@@ -38,9 +39,11 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 |---|---|---|
 | `moves` | `false` | `true`: it walks up to 20 ft to reach `far` characters |
 | `max_swats_per_round` | 3 | swats it may spend per round |
+| `no_sweep_while_climbing` | `false` | no sweeps while a climber is up (until the palm seal breaks) |
 | `sweep_if_bunched` | `true` | sweep while climbers are up if the ground team is bunched |
 | `sweep_if_palm` | `true` | sweep while a climber is on the palm |
 | `sweep_every_turn_after_palm` | `true` | once the palm seal breaks, sweep whenever it can |
+| `spread_cone_chance` | 0.5 | chance each spread-out ground character is inside the Sweep's cone (rolled at each chance to sweep) |
 | `sweep_if_catches_more_than` | none | e.g. 3: sweep whenever the cone would catch 4 or more ground characters, even with a climber up |
 | `swat_after_palm` | `false` | keeps swatting after it goes two-handed |
 | `crush_after_palm` | `false` | the palm still crushes after the palm seal breaks |
@@ -51,3 +54,10 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 |---|---|---|
 | `max_rounds` | 20 | a fight still going after this is a loss |
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
+| `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
+| `seal_hp`, `crystal_hp` | 18, 25 | hit points of each seal and the crystal |
+| `smash_dice` | `2d4` | climber's smash dice (plus Str) |
+| `ground_high_damage` | 1.0 | multiplier on ground damage to the shoulder, palm and crystal; 0 = only climbers can hurt them |
+| `stagger_threshold` | 15 | body damage in one round (all characters together) to stagger it |
+| `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
+| `shake_off_every` | 1 | 2 = shake-off only every other round |

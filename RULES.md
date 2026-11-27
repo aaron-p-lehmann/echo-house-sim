@@ -151,6 +151,8 @@ All answered except Q 8; see section 0. Kept for the record.
 | I | Bardic Inspiration goes to a climber first; spent on the first failed d20 test it can fix. | — |
 | J | Falls can't cross the body. Catch options (highest first): Shoulders → Torso or Legs; Palm → Legs; Torso → Legs; Legs → no catch, you hit the floor. Blade → Legs (confirmed). | `CATCH` in fight.py |
 | K | Golem's action target: most seal/crystal damage since its last turn, then over the fight; if none, most damage to its body; if none, the character with the hardest-hitting attack. | — |
-| L | A "spread" sweep catches 2 random ground characters, including downed ones. | — |
+| L | Sweep cone: bunched = every ground character; spread = each ground character (downed ones too) is inside with 50% chance, rolled at each chance to sweep. Changed from "2 at random" at Joseph's request, 2026-11-27. | `golem.spread_cone_chance` |
+| P | Each character has one potion of healing (2014: 2d4+2, an action to drink or give). They drink at 40% HP or below, or give it to a downed ally if they have no healing spell for them. Blaze also uses Lay on Hands (bonus action) on an ally on the ground at 40% HP or below, lowest first. Joseph, 2026-11-27. | `rules.potions_each`, `heal_at` |
+| S | Stagger damage is the total of everyone's hits on the body in one round. | `rules.stagger_threshold` |
 | M | Faerie Fire gives advantage on attacks against its body, seals and crystal; concentration saves as normal. | — |
 | N | A climber goes for the nearest unbroken seal at or below them, then the nearest above. A flying climber (Nokka) goes for the highest seal first. | `seal_order`: `nearest_down` / `highest_first` |
