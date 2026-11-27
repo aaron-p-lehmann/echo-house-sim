@@ -1,5 +1,11 @@
 # CONFIG.md — how to set up a scenario
 
+Commands (run from the golem-sim folder):
+
+- `python3 run_one.py scenarios/thun_climbs.json 7`: one fight with a blow-by-blow log, saved to logs/
+- `python3 run.py scenarios/*.json --fights 2000`: many fights, saved under results/; rerunning skips finished batches
+- `python3 report.py`: writes reports/report.md, summary.csv and chart.svg
+
 A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field except `name` and `party` is optional; anything left out uses the default shown here. Character numbers live in `party.json`.
 
 ```
