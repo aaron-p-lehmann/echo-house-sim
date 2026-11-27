@@ -61,3 +61,4 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `stagger_threshold` | 15 | body damage in one round (all characters together) to stagger it |
 | `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
 | `shake_off_every` | 1 | 2 = shake-off only every other round |
+| `climb_full_speed` | `false` | climbers move at full speed between zones (the armor's handholds) |

@@ -31,7 +31,8 @@ DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False,
                  "seal_hp": 18, "crystal_hp": 25,
                  "stagger_threshold": STAGGER,
                  "braced_at_seal": False,            # climbers at an unbroken seal have advantage on shake-off
-                 "shake_off_every": 1}               # 2 = shake-off only on even rounds
+                 "shake_off_every": 1,
+                 "climb_full_speed": False}          # the armor's handholds: climb at full speed               # 2 = shake-off only on even rounds
 
 
 class PC:
@@ -245,7 +246,8 @@ class Fight:
         return max(below) if below else min(seals)
 
     def climber_turn(self, pc):
-        move = pc.d["fly"] or pc.d["speed"] // 2            # fly speed, or half speed climbing
+        climb = pc.d["speed"] if self.rules["climb_full_speed"] else pc.d["speed"] // 2
+        move = pc.d["fly"] or climb                         # fly speed, or climbing speed
         if pc.prone:
             pc.prone = False
             move //= 2
