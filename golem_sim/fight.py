@@ -5,6 +5,8 @@ from .dice import roll, test, attack, damage
 
 ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade"]          # climbing route (RULES §0 Q1)
 HEIGHT = {"Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
+CATCH = {"Blade": ["Legs"], "Palm": ["Legs"], "Shoulders": ["Torso", "Legs"],   # J: no falling across the body
+         "Torso": ["Legs"], "Legs": []}
 SEAL_ZONE = {"knee": "Legs", "shoulder": "Shoulders", "palm": "Palm"}
 SEAL_AC, SEAL_HP, CRYSTAL_AC, CRYSTAL_HP, BODY_AC = 16, 18, 14, 25, 14
 DC = 13            # shake-off, swat, sweep, quake
@@ -13,21 +15,23 @@ STAGGER = 15
 
 DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
                     "climber_attack": "smash", "palm": "stay", "swat_jump": True,
-                    "ki_dash": True, "heroism": False}
+                    "ki_dash": True, "heroism": False, "seal_order": "nearest_down"}
 DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
                  "swat_after_palm": False, "crush_after_palm": False,
-                 "moves": False}   # moves=True: it steps to reach anyone on the ground (Q8)
+                 "moves": False,   # moves=True: it walks up to 20 ft to reach "far" characters (Q8)
+                 "sweep_every_turn_after_palm": True}
 DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False}
 
 
 class PC:
     def __init__(self, name, data, strategy):
         self.name, self.d = name, data
-        self.s = {**DEFAULT_STRATEGY, **strategy}
+        self.s = {**DEFAULT_STRATEGY, **({"seal_order": "highest_first"} if data["fly"] else {}), **strategy}
         self.max_hp = self.hp = data["hp"]
         self.temp = 0
         self.zone = None                      # None = on the ground, else an index into ZONES
         self.near = self.s["position"] == "near" or self.s["role"] == "climb"
+        self.covered = self.s["position"] == "covered"   # under a ceiling: out of the golem's reach (Q8)
         self.prone = self.dead = self.stable = self.dropped = False
         self.ds_ok = self.ds_fail = 0
         self.slots = data.get("slots", 0)
@@ -41,6 +45,7 @@ class PC:
         self.heroism = False                  # under Blaze's Heroism
         self.to_palm = False                  # swat jump: carried to the Palm next golem turn
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
+        self.window_body = self.total_body = 0  # damage to its body, the same way
         self.taken = 0
 
     @property
@@ -49,7 +54,9 @@ class PC:
 
     @property
     def where(self):
-        return ZONES[self.zone] if self.zone is not None else ("ground, near" if self.near else "ground, far")
+        if self.zone is not None:
+            return ZONES[self.zone]
+        return "ground, " + ("near" if self.near else "under cover" if self.covered else "far")
 
 
 class Fight:
@@ -195,30 +202,32 @@ class Fight:
 
     # ---------- climbing ----------
     def fall(self, pc, why, extra_d10=False):
-        # pc falls from their zone: DC 12 Dex save to catch the zone below, else 1d6 per 10 ft and prone
+        # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft and prone
         z = ZONES[pc.zone]
         self.log(f"  {pc.name} falls from {z} ({why})")
         if pc.d["fly"]:
-            pc.zone, pc.near = None, True      # Nokka flutters down: no damage (Q16)
+            pc.zone, pc.near, pc.covered = None, True, False      # Nokka flutters down: no damage (Q16)
             self.log(f"  {pc.name} flies down to the ground, no damage")
             return
-        if pc.up and self.save(pc, ["dex"], CLIMB_DC, "Dex save to catch a lower zone") >= 0:
-            pc.zone = pc.zone - 1 if pc.zone > 0 else None
+        if pc.up and CATCH[z] and self.save(pc, ["dex"], CLIMB_DC, "Dex save to catch a lower zone") >= 0:
+            pc.zone = ZONES.index(CATCH[z][0])
             self.log(f"  {pc.name} catches hold at {pc.where}")
             return
-        pc.zone, pc.near, pc.prone = None, True, True
+        pc.zone, pc.near, pc.covered, pc.prone = None, True, False, True
         dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
         self.hurt(pc, roll(self.rng, dice), f"fall from {z}, {dice}")
 
     def goal(self, pc):
-        # climber -> (zone index, name) of their next target: the seal where they are,
-        # else the next unbroken seal up the route, else the nearest one back down, else the crystal
+        # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,
+        # else the nearest above; "highest_first" goes for the highest seal; then the crystal
         here = -1 if pc.zone is None else pc.zone
         seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in ("knee", "shoulder", "palm") if self.seals[s] > 0]
         if not seals:
             return ZONES.index("Blade"), "crystal"
-        ahead = [t for t in seals if t[0] >= here]
-        return ahead[0] if ahead else max(seals)
+        if pc.s["seal_order"] == "highest_first":
+            return max(seals)
+        below = [t for t in seals if t[0] <= here]          # nearest down first, then nearest up (N)
+        return max(below) if below else min(seals)
 
     def climber_turn(self, pc):
         move = pc.d["fly"] or pc.d["speed"] // 2            # fly speed, or half speed climbing
@@ -262,6 +271,8 @@ class Fight:
 
     def damage_target(self, pc, target, dmg, smashed=False):
         if target == "body":
+            pc.window_body += dmg
+            pc.total_body += dmg
             self.body_dmg += dmg
             self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
             if self.body_dmg >= STAGGER and not self.sweep_block:
@@ -360,6 +371,8 @@ class Fight:
         open_seals = [s for s in self.seals if self.seals[s] > 0]
         if not open_seals:
             return "crystal"
+        if pc.covered:
+            return "knee" if "knee" in open_seals else "body"
         if pc.near and "knee" in open_seals:
             return "knee"
         return min(open_seals, key=lambda s: self.seals[s])
@@ -376,7 +389,7 @@ class Fight:
             if "healing_word" in spells and pc.slots:
                 pc.slots -= 1
                 self.bonus_used = True
-                self.heal(pc, downed[0], roll(self.rng, "2d4") + pc.d["spell_mod"], "Healing Word")
+                self.heal(pc, downed[0], roll(self.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
             elif "lay_on_hands" in spells and pc.loh:
                 amt = min(pc.loh, downed[0].max_hp)
                 pc.loh -= amt
@@ -393,7 +406,7 @@ class Fight:
         downed = [p for p in self.pcs if not p.dead and not p.up]
         if downed and pc.s["heal_downed"] and "cure_wounds" in spells and pc.slots:
             pc.slots -= 1
-            self.heal(pc, downed[0], roll(self.rng, "2d8") + pc.d["spell_mod"], "Cure Wounds")
+            self.heal(pc, downed[0], roll(self.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
             return
         if pc.s["role"] == "support" and not pc.conc and pc.slots:
             if "faerie_fire" in spells and not self.faerie_fire:
@@ -462,7 +475,7 @@ class Fight:
             return
         self.golem_action()
         for p in self.pcs:
-            p.window_dmg = 0
+            p.window_dmg = p.window_body = 0
         if blocking:
             self.sweep_block = False
 
@@ -470,10 +483,14 @@ class Fight:
         up = [p for p in self.pcs if p.up]
         if not up:
             return
-        top = max(up, key=lambda p: (p.window_dmg, p.total_dmg))
+        up = [p for p in up if not p.covered]
+        if not up:
+            self.log("  nobody it can reach")
+            return
+        # K: most seal/crystal damage (this turn, then whole fight), else most body damage, else the best hitter
+        top = max(up, key=lambda p: (p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
+                                     self.rng.random()))
         reach = lambda p: p.zone is None and (p.near or self.g["moves"])
-        if top.window_dmg == 0 and top.total_dmg == 0:
-            top = self.rng.choice([p for p in up if reach(p)] or up)
         if reach(top):
             adv = 1 if top.prone else 0
             b = self.bane_d4()
@@ -489,6 +506,14 @@ class Fight:
             if hit:
                 self.hurt(top, damage(self.rng, "2d6", 0, crit), "crystal bolt")
 
+    def threat(self, pc):
+        # pc -> average damage of their best attack (used only to break ties in K)
+        def avg(w):
+            dice, bonus = self.split(w["dmg"])
+            n, size = map(int, dice.split("d"))
+            return n * (size + 1) / 2 + bonus
+        return max(avg(pc.d["melee"]), avg(pc.d["ranged"]))
+
     def blade_swing(self):
         # a climber on the blade is swung with every sword attack
         for c in self.climbers():
@@ -500,8 +525,9 @@ class Fight:
         if self.pool == 0 or self.over:
             return
         climbers = self.climbers()
-        ground_up = [p for p in self.ground() if p.up]
-        want_sweep = ground_up and (not climbers
+        ground_up = [p for p in self.ground() if p.up and not p.covered]
+        palm_gone = self.seals["palm"] <= 0 and self.g["sweep_every_turn_after_palm"]
+        want_sweep = ground_up and (not climbers or palm_gone
                                     or (self.formation == "bunched" and self.g["sweep_if_bunched"])
                                     or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))
         if want_sweep and self.pool == 3:
@@ -518,7 +544,7 @@ class Fight:
     def sweep(self):
         self.pool = 0
         self.result["sweeps"] += 1
-        ground = self.ground()
+        ground = [p for p in self.ground() if not p.covered]
         caught = ground if self.formation == "bunched" else self.rng.sample(ground, min(2, len(ground)))
         dice = "2d8" if self.seals["palm"] > 0 else "2d10"
         self.log(f"  LEGENDARY: Sweep ({dice}) catches {', '.join(p.name for p in caught)}")
