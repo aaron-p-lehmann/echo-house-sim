@@ -22,7 +22,7 @@ These override anything below that says otherwise. Numbers are the question numb
 - **Q 5.** Sweep hits ground characters only; bunched = all, spread = 2 at random.
 - **Q 6.** Fall heights: Legs 10 ft, Torso 20, Shoulders 30, Palm 25, Head 35, Blade 30. DC 12 Dex save lands you one zone lower, no damage.
 - **Q 7.** One check per zone moved; zones per turn = climbing movement ÷ 15, rounded down; getting on = moving into Legs.
-- **Q 8.** Pending: see the note in section 4.
+- **Q 8.** Simulate both ways: `golem.moves` false = it stays put and only Crystal Bolt and Sweep reach characters outside its 20-ft reach; true = it steps to reach anyone on the ground. FS's "Speed 0" isn't Joseph's ruling.
 - **Q 9.** The golem focuses attacks on whoever is doing the most damage to seals/crystal. It prefers swatting climbers to sweeping the ground team, unless the ground team is bunched.
 - **Q 10.** Swat +6 to hit; knock-off save only on a hit.
 - **Q 11.** A swat jump (reaction, DC 17) always puts the climber on the Palm at the start of the golem's next turn.
@@ -30,7 +30,7 @@ These override anything below that says otherwise. Numbers are the question numb
 - **Q 13.** No bonus action needed to open seals at the first smash.
 - **Q 14.** Fauna is a level 2 druid (20 HP, 3 first-level slots). Any character can be left out of a scenario; Fauna is out by default.
 - **Q 15.** Fauna's AC 16.
-- **Q 16.** Nokka flies between zones but still makes the zone checks (the golem moves too much for a clean landing). He takes no fall damage. Not assumed to be the seal-breaker; climbers are set per scenario.
+- **Q 16.** Nokka flies between zones but still makes the zone checks (the golem moves too much for a clean landing). He takes no fall damage; a fall puts him back on the ground to start over. Not assumed to be the seal-breaker; climbers are set per scenario.
 - **Q 17.** Nokka's rifle +6, 1d10+4.
 - **Q 18.** Spells: Fauna Healing Word, Cure Wounds, Faerie Fire; G'Norma Starry Wisp (her usual cantrip), Cure Wounds, Bane, Bardic Inspiration on failed saves; Nokka Cure Wounds, Faerie Fire; Blaze Divine Smite, Lay on Hands, Heroism.
 - **Q 19.** Blaze: quarterstaff +1 with shield, AC 19.

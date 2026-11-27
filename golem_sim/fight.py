@@ -15,7 +15,8 @@ DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
                     "climber_attack": "smash", "palm": "stay", "swat_jump": True,
                     "ki_dash": True, "heroism": False}
 DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
-                 "swat_after_palm": False, "crush_after_palm": False}
+                 "swat_after_palm": False, "crush_after_palm": False,
+                 "moves": False}   # moves=True: it steps to reach anyone on the ground (Q8)
 DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False}
 
 
@@ -470,10 +471,10 @@ class Fight:
         if not up:
             return
         top = max(up, key=lambda p: (p.window_dmg, p.total_dmg))
+        reach = lambda p: p.zone is None and (p.near or self.g["moves"])
         if top.window_dmg == 0 and top.total_dmg == 0:
-            near = [p for p in up if p.zone is None and p.near]
-            top = self.rng.choice(near or up)
-        if top.zone is None and top.near:
+            top = self.rng.choice([p for p in up if reach(p)] or up)
+        if reach(top):
             adv = 1 if top.prone else 0
             b = self.bane_d4()
             hit, crit, nat = attack(self.rng, 6 - b, top.d["ac"], adv)
