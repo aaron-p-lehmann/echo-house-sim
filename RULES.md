@@ -1,0 +1,107 @@
+# RULES.md — first crystal golem fight
+
+Every rule the simulator encodes, with where it came from. Read from the live Claude Docs on 2026-11-27.
+
+Sources:
+- **FS** = Crystal Golem — First Smash (claude.ai/artifact/KoRJgURq3CXXZMcbVB2Kaa), rev 7
+- **TG** = The Golem (claude.ai/artifact/PrYswqHiDiguxhma4aRz8n), rev 414
+- **TR** = Table Reference (claude.ai/artifact/6DnPkbYV5NEQm31RuazEMt), House rules
+- **R31** = Room Directory (Present Day), Room 31 and the Climber Echo (context only)
+- **Sheet** = the character's PDF in Campaign Docs
+
+Status tags: **[doc]** stated in a doc · **[Q n]** waiting on question n below · **[approved]** an assumption Joseph approved (none yet).
+
+## 1. The golem
+
+| Rule | Value | Source |
+|---|---|---|
+| Body AC | 14. Its body can't be harmed. | FS, Armor Class |
+| Seals | Knee, sword-arm shoulder, palm. AC 16, 18 hp each. | FS, Targets |
+| Crystal | AC 14, 25 hp. Can't be targeted until all three seals are broken. | FS, Targets |
+| Knee | In melee reach from the ground. | FS, Targets |
+| Shoulder, palm | Ranged attacks from the ground, or a climber. | FS, Targets |
+| Speed | 0; never leaves its 4×4 footprint. | FS |
+| Abilities | STR 19 (+4), DEX 6 (−2), CON 20, INT 5, WIS 7, CHA 7. Initiative −2. | FS |
+| Immunities | Poison, psychic damage; charmed, exhaustion, frightened, paralyzed, petrified, poisoned, prone. | FS |
+| Actions | One per turn: Broadsword or Crystal Bolt. | FS, Actions |
+| Broadsword | +6 to hit, reach 20 ft, one creature on the ground, 2d8+4 slashing. | FS |
+| Crystal Bolt | +5 to hit, range 120 ft, one creature incl. a climber, 2d6 force. Fires at whoever is hurting it most. | FS ("hurting it most" → Q 9) |
+| Shake-off | Start of each golem turn: each climber DC 13 Str or Dex save (their choice) or falls. | FS, Traits; TG, The climb |
+| Palm crush | A climber still on the palm at the start of its turn takes 1d6. | FS, Traits; TG zone table |
+| Staggered | 15+ damage to its body in one round → can't Sweep until the end of its next turn, and skips its next shake-off or a climber gets advantage on their next move. | FS, Traits (TG omits the Sweep part → Q 3) |
+| Legendary pool | 3 a round, spent one at a time at the end of other creatures' turns, never its own; refills at the start of its turn. | FS; TG, Lair and legendary actions |
+| Swat (1) | Free-hand attack on one climber, 1d4+4 bludgeoning, and DC 13 Str or Dex save or knocked off. Pass by 5+ → may jump onto the back of the hand. | FS; TG (attack bonus → Q 10) |
+| Sweep (3) | 60-ft cone; each character in it DC 13 Dex save, 2d8 slashing, half on success; 2d10 once the palm seal is broken. | FS; TG ("first smash halved") |
+| Lair action | Initiative 20, loses ties. Quake: each character DC 13 Dex save or prone; a climber who fails slips back one zone instead. | FS; TG (repeat rule → Q 2) |
+| Tactics default | No climber → Sweep every round. Climber → Swat most rounds; Sweep when the ground team bunches up or a climber reaches the palm. | FS, Running it |
+
+## 2. Climbing and smashing
+
+| Rule | Value | Source |
+|---|---|---|
+| Zones | Legs (knee) ← ground; Torso and back ← Legs; Shoulders (sword-arm shoulder) ← Torso; Head ← Shoulders; Palm of the off hand (palm seal) ← Shoulders; Blade (crystal) ← Palm. About 15 ft of climbing apart. | TG, zone table (route → Q 1) |
+| Getting on / moving a zone | Athletics or Acrobatics DC 12. Success moves at climbing speed (half speed; full with a climb speed). Fail by <5: movement spent. Fail by 5+: fall. | FS; TG |
+| Falling | 1d6 bludgeoning per 10 ft and prone, or DC 12 Dex save to catch a lower zone. | FS; TG (heights → Q 6) |
+| Blade | A climber on the blade is swung with every attack the golem makes; +1d10 if thrown from the blade. | TG (→ Q 1) |
+| Smashing | Climber at a seal or the crystal: no attack roll, one hit a round, 1d4+Str, or 2d4+Str with both hands. The armor always lets them brace and free both hands. | FS; TG, Smashing (→ Q 12) |
+| After a seal breaks | The golem tries to shake the climber free; a climber who swung two-handed takes a penalty. | TG (size → Q 12) |
+| Opening a seal | Bonus action before a seal can be hit. | TG (first smash → Q 13) |
+| Ground attacks on seals | First smash only: seals can be attacked normally from the ground. | TG, Smashing; FS |
+| Jumps | Openings: spend movement, check at zone DC+5; fail by <5 stay, fail by 5+ fall from the higher point. Swat jump: reaction, "same DC"; next golem turn the hand carries them toward the shoulder or palm. | TG, Jumps (→ Q 11) |
+| Climb speed | Covers two zones a turn. | TG |
+
+## 3. The party
+
+Level 2, maximum HP (TR: max per Hit Die plus Con). Values from the sheets unless marked.
+
+| | Thun DaKleese | Blaze Yarrowmist | Fauna Griffon | G'Norma | Nokka Gearfeather |
+|---|---|---|---|---|---|
+| Class | Monk 2, High Elf | Paladin 2, Tiefling | **Druid 1** (Q 14), High Elf | Bard 2, Forest Gnome | Artificer 2, Owlin |
+| Max HP (house rule) | 20 (sheet 17) | 26 (sheet 22) | Q 14 (sheet 14) | 24 (sheet 21) | 22 (sheet 19) |
+| AC | 17 | 19 | **33** (Q 15) | 14 | 15 |
+| Initiative | +4 | +4 (Alert) | +3 | +3 | +3 |
+| Speed | 40 | 30 | 30 | 30 | **20 walk, 20 fly** (Q 16) |
+| Athletics / Acrobatics | +0 / +6 | +3 / +2 | +0 / +3 | +0 / +5 | +1 / +3 |
+| Str / Dex save | +2 / +6 | +3 / +2 | +0 / +3 | −1 / +5 | +1 / +3 |
+| Str mod (smash) | +0 | +3 | +0 | −1 | +1 |
+| Main attacks | Quarterstaff +6, 1d6+4; unarmed +6, 1d4+4 (BA); Flurry (1 ki, 2 unarmed); 2 ki; darts | Quarterstaff +1 +6, 1d6+4; javelin +5, 1d6+3; Fire Bolt +4, 1d10 | Produce Flame +6, 1d8 fire | Dagger +5, 1d4+3 (thrown 20/60); Starry Wisp +5, 1d8 | Antique rifle (+1, Repeating Shot) +4, 1d10+4 (Q 17); light crossbow +5, 1d8+3; Thorn Whip +5, 1d6 |
+| Resources that matter | Ki 2: Flurry, Patient Defense, Step of the Wind | 2 first-level slots; Divine Smite (free 1/LR); Lay on Hands 10; Heroism; Searing Smite | 2 slots on sheet (3 at level 2); Healing Word, Cure Wounds, Faerie Fire, Ice Knife, Entangle… none marked prepared (Q 18) | 3 slots; Bardic Inspiration 3 (d6); Cure Wounds, Bane… | 2 slots; Cure Wounds, Faerie Fire, Catapult, Tasha's Caustic Brew… none marked prepared (Q 18) |
+
+## 4. Questions for Joseph
+
+Each has my proposed default. "Defaults OK except …" is a fine answer.
+
+### Contradictions between docs or sheets
+
+1. **Where is the crystal smashed from?** TG's zone table says the crystal is smashed from the Palm, but also lists a Blade zone, reached from the palm, holding the crystal. And is the Torso a required stop between the knee and the shoulder (TG table), or are seals 15 ft apart (TG, The climb)? *Default: route is ground → Legs → Torso → Shoulders → Palm → Blade, one zone per 15 ft; crystal is smashed from the Blade.*
+2. **Quake every round?** TG says a lair action can't be used two rounds in a row, and Quake is the first golem's only lair action. *Default: Quake on odd rounds only.*
+3. **Staggered effect.** FS says it also can't Sweep until the end of its next turn; TG doesn't mention the Sweep. *Default: FS wins (it's the fight's own doc).* And who picks "skip shake-off" vs "climber's advantage"? *Default: skip its next shake-off if anyone is climbing; otherwise nothing extra.*
+4. **Max HP.** The sheets show average HP; TR's house rule says maximum. *Default: use my computed maximums in the table.*
+
+### Gaps in the rules
+
+5. **Sweep cone.** How many characters does it catch? Does it hit climbers? *Default: ground characters only; "bunched" = all of them, "spread" = 2 at random.*
+6. **Fall heights.** *Default: Legs 10 ft, Torso 20, Shoulders 30, Palm 25, Head 35, Blade 30. The DC 12 save lands you one zone lower with no damage.*
+7. **Moves per turn.** *Default: one check per zone moved; zones per turn = climbing movement ÷ 15, rounded down (30 speed = 1 zone, 40 = 1, Dash or climb speed = 2). Getting on counts as moving into Legs.*
+8. **Broadsword reach and ground positions.** *Default: ranged characters stand outside its 20-ft reach; melee characters (and anyone attacking the knee) are inside it. Broadsword picks a random character in reach.*
+9. **"Whoever is hurting it most."** *Default: whoever dealt the most damage to seals or crystal since its last turn. It uses Crystal Bolt when that character is out of sword reach or climbing; otherwise Broadsword.*
+10. **Swat.** Attack bonus? Save only on a hit? *Default: +6 to hit; the knock-off save only on a hit.*
+11. **Swat jump.** What DC, and where does the hand take them? *Default: DC 17 (zone DC + 5); success puts them on the Palm (or Shoulders if the palm seal is broken) at the start of the golem's next turn, no check.*
+12. **Smashing.** Is it the climber's action? Always 2d4+Str (both hands always possible)? Can a climber choose a normal weapon attack on the seal instead (attack roll, Flurry, etc.)? What is the two-handed penalty on the post-break shake-off, and is that save immediate? *Default: action; always 2d4+Str; may attack normally instead; post-break save is immediate, DC 13, −2 if they smashed two-handed.*
+13. **Opening seals at the first smash.** Nothing covers them, so no bonus action needed? *Default: none needed.*
+
+### Character sheets
+
+14. **Fauna is Druid 1 on the sheet** (party is level 2), and 14 HP doesn't match either level's max (10 at 1, 20 at 2). *Default: Druid 2, 20 HP, 3 first-level slots, Wild Shape 2/rest. Does butterfly form matter here (it flies)?*
+15. **Fauna's AC 33** is clearly wrong. Leather + shield = 16; the warden's breastplate she carries + shield = 18. *Default: 16.*
+16. **Nokka's speed** shows 20 walk / 20 fly (encumbrance; Owlin is 30). **Can Nokka fly to the seals?** That skips climbing checks entirely. *Default: Nokka flies 20 ft a turn to any zone without checks, but once on the golem takes shake-off, swat and palm like any climber; speed 20 stands.*
+17. **Nokka's rifle** shows +4 to hit with +4 damage; a +1 rifle with Dex +3 and firearms proficiency would be +6 / 1d10+4. *Default: +6.*
+18. **Prepared spells.** Fauna's and Nokka's sheets list their whole class lists, none prepared. Which spells and slots should I model for each caster? *Default, only spells that matter here: Fauna: Healing Word, Cure Wounds, Faerie Fire. G'Norma: Cure Wounds, Bane, Bardic Inspiration on a failed save. Nokka: Cure Wounds, Faerie Fire. Blaze: Divine Smite on hits, Lay on Hands, Heroism. No Vicious Mockery or Dissonant Whispers (psychic immune).*
+19. **Blaze's weapon.** Quarterstaff +1 with shield, the longsword (Sap mastery), or the warden's sword (stats?) — and which Fighting Style? *Default: quarterstaff +1 with shield, Defense already in AC 19.*
+
+### Fight setup
+
+20. **When does it end?** *Default: win = crystal smashed; loss = everyone at 0 HP or dead; cutoff at 20 rounds counts as a loss.*
+21. **Downed characters.** Does the golem keep attacking characters at 0 HP? *Default: Broadsword and Bolt never target them; a Sweep that catches them counts as a failed death save. Normal death saves; dead = 3 failures or massive damage.*
+22. **Prone from the Quake.** Ground characters stand up with half their movement. The golem's sword is 20 ft away, so by RAW a prone target gives it disadvantage beyond 5 ft. *Default: ignore prone for the golem's attacks; it only costs movement.*
+23. **Who acts when.** *Default: everyone rolls initiative each fight; the golem spends legendary actions at the end of the first eligible turn that fits its tactic.*
