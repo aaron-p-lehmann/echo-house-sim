@@ -9,7 +9,16 @@ Sources:
 - **R31** = Room Directory (Present Day), Room 31 and the Climber Echo (context only)
 - **Sheet** = the character's PDF in Campaign Docs
 
-Status tags: **[doc]** stated in a doc · **[Q n]** waiting on question n below · **[approved]** an assumption Joseph approved (none yet).
+Status tags: **[doc]** stated in a doc · **[Q n]** waiting on question n below · **[approved]** an assumption Joseph approved (Joseph, thread reply 2026-11-27).
+
+## 0. Approved answers (2026-11-27)
+
+- **Q 1, route.** Seals in order: knee (sword side), shoulder (off-sword side), palm (off-sword hand). The crystal is in the sword tip. Route: ground → Legs (knee) → Torso → Shoulders (off-side shoulder) → Palm (palm seal) → Blade (crystal). The crystal is smashed from the Blade. Note: FS and TG both say "sword-arm shoulder" (see Q 24).
+- **Q 2.** Quake on odd rounds only.
+- **Q 3.** Max HP for characters and monsters: Thun 20, Blaze 26, G'Norma 24, Nokka 22 (Fauna 20 if included).
+- **Q 4 / 14.** Any character can be left out of a scenario in config. Fauna is likely out; default party is the other four.
+- **Q 5 / 16.** Nokka flies between zones with no checks; shake-off, swat and palm still apply. He is not assumed to be the seal-breaker; who climbs is set per scenario.
+- **Q 6 / Q 5 in list.** Sweep hits ground characters only; bunched = all, spread = 2 at random.
 
 ## 1. The golem
 
@@ -105,3 +114,4 @@ Each has my proposed default. "Defaults OK except …" is a fine answer.
 21. **Downed characters.** Does the golem keep attacking characters at 0 HP? *Default: Broadsword and Bolt never target them; a Sweep that catches them counts as a failed death save. Normal death saves; dead = 3 failures or massive damage.*
 22. **Prone from the Quake.** Ground characters stand up with half their movement. The golem's sword is 20 ft away, so by RAW a prone target gives it disadvantage beyond 5 ft. *Default: ignore prone for the golem's attacks; it only costs movement.*
 23. **Who acts when.** *Default: everyone rolls initiative each fight; the golem spends legendary actions at the end of the first eligible turn that fits its tactic.*
+24. **Which shoulder?** Joseph's answer puts the shoulder seal on the off-sword side; FS (Targets) and TG (zone table, Targets by fight) both say "sword-arm shoulder". The sim uses the off-sword side (it only changes the route, not any numbers). Should the docs be updated?
