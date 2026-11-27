@@ -22,7 +22,7 @@ These override anything below that says otherwise. Numbers are the question numb
 - **Q 5.** Sweep hits ground characters only; bunched = all, spread = 2 at random.
 - **Q 6.** Fall heights: Legs 10 ft, Torso 20, Shoulders 30, Palm 25, Head 35, Blade 30. DC 12 Dex save lands you one zone lower, no damage.
 - **Q 7.** One check per zone moved; zones per turn = climbing movement ÷ 15, rounded down; getting on = moving into Legs.
-- **Q 8.** Simulate both ways: `golem.moves` false = it stays put and only Crystal Bolt and Sweep reach characters outside its 20-ft reach; true = it steps to reach anyone on the ground. FS's "Speed 0" isn't Joseph's ruling.
+- **Q 8.** Simulate both ways: `golem.moves` false = it stays put and only Crystal Bolt and Sweep reach characters outside its 20-ft reach; true = it steps to reach anyone on the ground. FS updated 2026-11-27: Speed 20 ft, walks up to 20 ft to reach characters; a low ceiling blocks its sword and crystal.
 - **Q 9.** The golem focuses attacks on whoever is doing the most damage to seals/crystal. It prefers swatting climbers to sweeping the ground team, unless the ground team is bunched.
 - **Q 10.** Swat +6 to hit; knock-off save only on a hit.
 - **Q 11.** A swat jump (reaction, DC 17) always puts the climber on the Palm at the start of the golem's next turn.
@@ -139,7 +139,7 @@ All answered except Q 8; see section 0. Kept for the record.
 
 | # | Rule | Setting |
 |---|---|---|
-| Q 8 | Positions: `near` (in sword reach), `far` (outside 20 ft; the golem walks up to 20 ft to reach them only if `golem.moves`), `covered` (under a ceiling: the golem can't hit them, they can't hit the shoulder, palm or crystal, so they shoot the knee, then the body). Assumed: the Crystal Bolt can't reach covered characters either, and Sweep never catches them. | `position`, `golem.moves` |
+| Q 8 | Positions: `near` (in sword reach), `far` (outside 20 ft; the golem walks up to 20 ft to reach them only if `golem.moves`), `covered` (under a ceiling: the golem can't hit them, they can't hit the shoulder, palm or crystal, so they shoot the knee, then the body). The Crystal Bolt can't reach covered characters either (confirmed), and Sweep never catches them. | `position`, `golem.moves` |
 | A | Up to 3 swats a round. | `golem.max_swats_per_round` = 3 |
 | B | After the palm seal breaks: no swats, no palm crush, and it sweeps every turn. | `golem.swat_after_palm`, `golem.crush_after_palm` = false; `golem.sweep_every_turn_after_palm` = true |
 | C | A climber who drops to 0 HP lets go and falls with no catch save; the fall damage is a failed death save. | (RAW) |
@@ -149,7 +149,7 @@ All answered except Q 8; see section 0. Kept for the record.
 | G | Melee characters on the ground switch to ranged once the knee is broken (Blaze: 6 javelins, then Fire Bolt). | — |
 | H | Blaze smites on every melee hit on a seal or the crystal while slots last (free smite first). | — |
 | I | Bardic Inspiration goes to a climber first; spent on the first failed d20 test it can fix. | — |
-| J | Falls can't cross the body. Catch options (highest first): Shoulders → Torso or Legs; Palm → Legs; Torso → Legs; Legs → no catch, you hit the floor. Assumed: Blade → Legs (the sword is on the knee's side). | `CATCH` in fight.py |
+| J | Falls can't cross the body. Catch options (highest first): Shoulders → Torso or Legs; Palm → Legs; Torso → Legs; Legs → no catch, you hit the floor. Blade → Legs (confirmed). | `CATCH` in fight.py |
 | K | Golem's action target: most seal/crystal damage since its last turn, then over the fight; if none, most damage to its body; if none, the character with the hardest-hitting attack. | — |
 | L | A "spread" sweep catches 2 random ground characters, including downed ones. | — |
 | M | Faerie Fire gives advantage on attacks against its body, seals and crystal; concentration saves as normal. | — |

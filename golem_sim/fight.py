@@ -19,7 +19,8 @@ DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
 DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
                  "swat_after_palm": False, "crush_after_palm": False,
                  "moves": False,   # moves=True: it walks up to 20 ft to reach "far" characters (Q8)
-                 "sweep_every_turn_after_palm": True}
+                 "sweep_every_turn_after_palm": True,
+                 "sweep_if_catches_more_than": None}   # e.g. 3: sweep whenever it would catch 4+
 DEFAULT_RULES = {"max_rounds": 20, "allow_flurry_on_seals": False}
 
 
@@ -527,7 +528,9 @@ class Fight:
         climbers = self.climbers()
         ground_up = [p for p in self.ground() if p.up and not p.covered]
         palm_gone = self.seals["palm"] <= 0 and self.g["sweep_every_turn_after_palm"]
-        want_sweep = ground_up and (not climbers or palm_gone
+        caught = len(ground_up) if self.formation == "bunched" else min(2, len(ground_up))
+        many = self.g["sweep_if_catches_more_than"] is not None and caught > self.g["sweep_if_catches_more_than"]
+        want_sweep = ground_up and (not climbers or palm_gone or many
                                     or (self.formation == "bunched" and self.g["sweep_if_bunched"])
                                     or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))
         if want_sweep and self.pool == 3:

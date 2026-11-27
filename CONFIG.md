@@ -41,6 +41,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `sweep_if_bunched` | `true` | sweep while climbers are up if the ground team is bunched |
 | `sweep_if_palm` | `true` | sweep while a climber is on the palm |
 | `sweep_every_turn_after_palm` | `true` | once the palm seal breaks, sweep whenever it can |
+| `sweep_if_catches_more_than` | none | e.g. 3: sweep whenever the cone would catch 4 or more ground characters, even with a climber up |
 | `swat_after_palm` | `false` | keeps swatting after it goes two-handed |
 | `crush_after_palm` | `false` | the palm still crushes after the palm seal breaks |
 
