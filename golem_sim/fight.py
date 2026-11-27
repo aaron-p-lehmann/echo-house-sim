@@ -16,7 +16,8 @@ STAGGER = 15
 DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
                     "climber_attack": "smash", "palm": "stay", "swat_jump": True,
                     "ki_dash": True, "seal_order": "nearest_down",
-                    "heal_at": 0.4}   # drink a potion / get Lay on Hands at or below this share of max HP
+                    "heal_at": 0.4,
+                    "cover_at": None}  # HP at or below which a ground character ducks under the ceiling   # drink a potion / get Lay on Hands at or below this share of max HP
 DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
                  "swat_after_palm": False, "crush_after_palm": False,
                  "moves": False,   # moves=True: it walks up to 20 ft to reach "far" characters (Q8)
@@ -502,6 +503,12 @@ class Fight:
         if pc.s["role"] == "climb":
             self.climber_turn(pc)
         else:
+            if pc.s["cover_at"] is not None and pc.zone is None:   # duck under cover when hurt, come out when healed
+                hide = pc.hp <= pc.s["cover_at"]
+                if hide != pc.covered:
+                    pc.covered = hide
+                    pc.near = not hide and pc.s["position"] == "near"
+                    self.log(f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}")
             self.ground_turn(pc)
 
     # ---------- the golem ----------

@@ -27,6 +27,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `role` | `seals` | `climb`, `seals` (attack seals, then the crystal), `body` (hit the body to stagger it), `support` (Faerie Fire / Bane / Heroism once, then attack seals) |
 | `position` | `far` | `near` (in sword reach; melee on the knee and body), `far` (outside 20 ft), `covered` (under a ceiling: can't be hit, can only shoot the knee and body) |
 | `heal_downed` | `true` | spend heals (and potions) on allies at 0 HP |
+| `cover_at` | none | a ground character with this many HP or fewer ducks under the ceiling, and comes back out once healed above it |
 | `heal_at` | 0.4 | drink a potion, or get Lay on Hands from Blaze, at or below this share of max HP |
 | `climber_attack` | `smash` | `smash` (2d4 + Str, no roll) or `weapon` (normal attack roll) |
 | `seal_order` | `nearest_down` | `highest_first` (Nokka's default), or a list such as `["shoulder", "palm", "knee"]` |
