@@ -149,3 +149,37 @@ def test_blood_web_restrains():
     blaze = pc(f, "Blaze")
     blood.pc_turn_start(blaze)
     assert blaze.restrained
+
+
+# ---------- the mist ----------
+@pytest.mark.parametrize("settings, physical_taken", [({}, 5), ({"belladonna": True}, 10), ({"ghostly": False}, 10)])
+def test_mist_ghostly_resists_physical(settings, physical_taken):
+    f = make_fight(stage="first_smash_mist")
+    f.mutations[0].s.update(settings)
+    thun = pc(f, "Thun"); thun.zone = Z("Palm")
+    f.damage_target(thun, "palm", 10)
+    f.damage_target(thun, "forehead", 0, magic=4)   # magic damage isn't resisted
+    assert f.seals["palm"] == 18 - physical_taken
+    assert f.seals["forehead"] == 18 - 4
+
+
+def test_mist_wind_blows_out_of_cover_unless_holding_a_chain():
+    f = make_fight(stage="first_smash_mist", strategies={"Nokka": {"position": "covered"}, "Blaze": {"position": "covered"}},
+                   dice=[1, 1] * 8)                  # every Str save fails
+    mist = f.mutations[0]; mist.s["loose_chain_attacks"] = 0
+    blaze = pc(f, "Blaze"); blaze.holding_chain = True
+    f.round = 2
+    mist.lair_action()
+    assert not pc(f, "Nokka").covered
+    assert blaze.covered
+
+
+@pytest.mark.parametrize("zone, check, stays", [("Palm", 20, True), ("Palm", 1, False), ("Torso", 20, False)])
+def test_mist_toss(zone, check, stays):
+    # at a seal (the palm) an Acrobatics check holds on; between seals (torso) you just fall
+    f = make_fight(stage="first_smash_mist", strategies={"Thun": {"role": "climb"}},
+                   dice=[check, check] + [1] * 10)
+    mist = f.mutations[0]; mist.s["stone_chance"] = 0
+    thun = pc(f, "Thun"); thun.zone = Z(zone)
+    assert mist.legendary()
+    assert (thun.zone is not None) == stays

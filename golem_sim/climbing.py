@@ -5,7 +5,7 @@ from .settings import route
 
 
 class ClimbingMixin:
-    def fall(self, pc, why, extra_d10=False):
+    def fall(self, pc, why, extra_d10=False, catch=True):
         # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft and prone
         z = ZONES[pc.zone]
         self.log(f"  {pc.name} falls from {z} ({why})")
@@ -13,7 +13,7 @@ class ClimbingMixin:
             pc.zone, pc.near, pc.covered = None, True, False      # Nokka flutters down: no damage (Q16)
             self.log(f"  {pc.name} flies down to the ground, no damage")
             return
-        if pc.up and CATCH[z] and self.save(pc, ["dex"], self.st["climb_dc"], "Dex save to catch a lower zone") >= 0:
+        if catch and pc.up and CATCH[z] and self.save(pc, ["dex"], self.st["climb_dc"], "Dex save to catch a lower zone") >= 0:
             pc.zone = ZONES.index(CATCH[z][0])
             self.log(f"  {pc.name} catches hold at {pc.where}")
             return

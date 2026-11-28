@@ -212,3 +212,17 @@ From The Golem, Blood (Barovia). Every point below is a setting (CONFIG.md, Muta
 | The golem draws when a seal or the crystal is damaged, at most once a round | my default tactic |
 
 First check at level-2 numbers (first-smash rules + blood): Thun climbing wins 3% with someone dying 43% of the time, against 50% / 10% with the obscuring alone. Expected to be far too strong for level 2; Barovia is level 5/6 with 6-hp stake seals.
+
+## 9. Mist mutation (Mordent), built 2026-11-28; Open Questions still open
+
+From The Golem, Mist (Mordent) and Mordent smash. Every point is a setting (CONFIG.md).
+
+| Rule | Source / status |
+|---|---|
+| Ghostly: resistance to physical damage on seals, crystal and stagger damage, unless belladonna keeps it corporeal. Spells, smites and Booming Blade thunder aren't physical. | TG. Default: no belladonna; belladonna = all fight |
+| The wind (lair action, even rounds): Str save; a ground character who fails is blown out of cover, or between in and out of the sword's reach; a climber who fails falls | TG ("pull characters out of position"); the effects are my defaults |
+| Chains form the first time the wind blows. Holding one (a bonus action each turn) keeps your place; one loose chain swings at a random ground character each wind (+5, 1d8) | TG; cost and attack numbers are my defaults |
+| Incorporeal toss (legendary, 2): a climber at a seal holds on with DC 16 Acrobatics, anyone else falls with no catch. Through stone (50% default): hold on for 6d6 or let go and fall ("smart": let go if 6d6 could drop you) | TG; stone chance and choice are my defaults |
+| With belladonna the toss doesn't dislodge climbers, so the golem doesn't bother | TG |
+
+First check at level-2 numbers: with default mist, the climbing plans win 0% (tosses every round strip climbers); with belladonna or without ghostly, about 64–66% / 11–17% deaths. Mordent is level 7/8 with stake seals.

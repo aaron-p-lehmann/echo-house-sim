@@ -29,8 +29,8 @@ class Mutation:
     def legendary(self):
         return False              # after a creature's turn; True = it spent legendary actions
 
-    def seal_damage(self, pc, target, dmg):
-        return dmg                # damage about to hit a seal or the crystal -> damage actually dealt
+    def target_damage(self, pc, target, physical, magic):
+        return physical, magic    # damage about to hit a seal, the crystal or the body -> (physical, magic)
 
     def actors(self):
         return []                 # extra creatures (e.g. wicker poppets): objects with .name, .init and .turn()
@@ -39,4 +39,6 @@ class Mutation:
 MUTATIONS = {}                    # name used in golems/*.json -> class
 
 from .blood_mutation import BloodMutation  # noqa: E402  (registered below)
+from .mist_mutation import MistMutation  # noqa: E402
 MUTATIONS["blood_mutation"] = BloodMutation
+MUTATIONS["mist_mutation"] = MistMutation

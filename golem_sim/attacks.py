@@ -12,7 +12,7 @@ class AttackMixin:
                 p.bb_mark = None
                 dmg = roll(self.rng, "1d8")
                 self.log(f"  Booming Blade thunder on the {part} ({p.name}): {dmg}")
-                self.damage_target(p, part, dmg)
+                self.damage_target(p, part, 0, magic=dmg)   # thunder: not physical
 
     def palm_up(self):
         # the off hand is free (one-handed sword) until a palm seal breaks
@@ -21,7 +21,11 @@ class AttackMixin:
     def target_hp(self, target):
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
-    def damage_target(self, pc, target, dmg, smashed=False):
+    def damage_target(self, pc, target, dmg, smashed=False, magic=0):
+        # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the crystal or the body
+        for m in self.mutations:
+            dmg, magic = m.target_damage(pc, target, dmg, magic)
+        dmg += magic
         if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1:
             dmg = int(dmg * self.rules["ground_high_damage"])
         if target == "body":
@@ -37,8 +41,6 @@ class AttackMixin:
                 self.result["staggers"] += 1
                 self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
             return
-        for m in self.mutations:
-            dmg = m.seal_damage(pc, target, dmg)
         if self.sweep_block and self.rules["stagger_vulnerable"]:   # reeling: seals and crystal take double
             dmg *= 2
         pc.window_dmg += dmg
@@ -77,11 +79,14 @@ class AttackMixin:
         if not hit:
             return False
         dmg = damage(self.rng, *self.split(weapon["dmg"]), crit)
+        magic = 0
+        if weapon.get("magic"):                            # a spell attack: none of it is physical
+            dmg, magic = 0, dmg
         if weapon is pc.d.get("melee") and target != "body" and (self.free_smite_or_slot(pc)):
             extra = damage(self.rng, "2d8", 0, crit)
             self.log(f"  {pc.name} smites (+{extra})")
-            dmg += extra
-        self.damage_target(pc, target, dmg)
+            magic += extra
+        self.damage_target(pc, target, dmg, magic=magic)
         return True
 
     @staticmethod

@@ -1,44 +1,182 @@
 {
-  "_note": "Level 2, max HP (house rule). Sources and approvals in RULES.md sections 0 and 3. Damage strings are dice+bonus.",
+  "_note": "Level 2, max HP (house rule). Sources and approvals in RULES.md sections 0 and 3. Damage strings are dice+bonus. \"magic\": true marks spell attacks (not physical damage).",
   "Thun": {
-    "hp": 20, "ac": 17, "init": 4, "speed": 40, "fly": 0,
-    "athletics": 0, "acrobatics": 6, "saves": {"str": 2, "dex": 6, "con": 2}, "str_mod": 0,
-    "melee": {"name": "quarterstaff", "hit": 6, "dmg": "1d6+4"},
-    "ranged": {"name": "dart", "hit": 6, "dmg": "1d4+4", "range": 20},
-    "bonus_attack": {"name": "unarmed strike", "hit": 6, "dmg": "1d4+4"},
+    "hp": 20,
+    "ac": 17,
+    "init": 4,
+    "speed": 40,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 6,
+    "saves": {
+      "str": 2,
+      "dex": 6,
+      "con": 2
+    },
+    "str_mod": 0,
+    "melee": {
+      "name": "quarterstaff",
+      "hit": 6,
+      "dmg": "1d6+4"
+    },
+    "ranged": {
+      "name": "dart",
+      "hit": 6,
+      "dmg": "1d4+4",
+      "range": 20
+    },
+    "bonus_attack": {
+      "name": "unarmed strike",
+      "hit": 6,
+      "dmg": "1d4+4"
+    },
     "ki": 2
   },
   "Blaze": {
-    "hp": 26, "ac": 19, "init": 4, "speed": 30, "fly": 0,
-    "athletics": 3, "acrobatics": 2, "saves": {"str": 3, "dex": 2, "con": 3}, "str_mod": 3,
-    "melee": {"name": "quarterstaff +1", "hit": 6, "dmg": "1d6+4"},
-    "ranged": {"name": "javelin", "hit": 5, "dmg": "1d6+3", "range": 30, "ammo": 6},
-    "fallback_ranged": {"name": "Fire Bolt", "hit": 4, "dmg": "1d10", "range": 120},
-    "slots": 2, "free_smite": 1, "lay_on_hands": 10, "spell_mod": 2,
-    "spells": ["divine_smite", "lay_on_hands", "heroism"]
+    "hp": 26,
+    "ac": 19,
+    "init": 4,
+    "speed": 30,
+    "fly": 0,
+    "athletics": 3,
+    "acrobatics": 2,
+    "saves": {
+      "str": 3,
+      "dex": 2,
+      "con": 3
+    },
+    "str_mod": 3,
+    "melee": {
+      "name": "quarterstaff +1",
+      "hit": 6,
+      "dmg": "1d6+4"
+    },
+    "ranged": {
+      "name": "javelin",
+      "hit": 5,
+      "dmg": "1d6+3",
+      "range": 30,
+      "ammo": 6
+    },
+    "fallback_ranged": {
+      "name": "Fire Bolt",
+      "hit": 4,
+      "dmg": "1d10",
+      "range": 120,
+      "magic": true
+    },
+    "slots": 2,
+    "free_smite": 1,
+    "lay_on_hands": 10,
+    "spell_mod": 2,
+    "spells": [
+      "divine_smite",
+      "lay_on_hands",
+      "heroism"
+    ]
   },
   "Fauna": {
-    "hp": 20, "ac": 16, "init": 3, "speed": 30, "fly": 0,
-    "athletics": 0, "acrobatics": 3, "saves": {"str": 0, "dex": 3, "con": 2}, "str_mod": 0,
-    "melee": {"name": "unarmed strike", "hit": 2, "dmg": "1"},
-    "ranged": {"name": "Produce Flame", "hit": 6, "dmg": "1d8", "range": 60},
-    "slots": 3, "spell_dc": 14, "spell_mod": 4,
-    "spells": ["healing_word", "cure_wounds", "faerie_fire"]
+    "hp": 20,
+    "ac": 16,
+    "init": 3,
+    "speed": 30,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 3,
+    "saves": {
+      "str": 0,
+      "dex": 3,
+      "con": 2
+    },
+    "str_mod": 0,
+    "melee": {
+      "name": "unarmed strike",
+      "hit": 2,
+      "dmg": "1"
+    },
+    "ranged": {
+      "name": "Produce Flame",
+      "hit": 6,
+      "dmg": "1d8",
+      "range": 60,
+      "magic": true
+    },
+    "slots": 3,
+    "spell_dc": 14,
+    "spell_mod": 4,
+    "spells": [
+      "healing_word",
+      "cure_wounds",
+      "faerie_fire"
+    ]
   },
   "G'Norma": {
-    "hp": 24, "ac": 14, "init": 3, "speed": 30, "fly": 0,
-    "athletics": 0, "acrobatics": 5, "saves": {"str": -1, "dex": 5, "con": 4}, "str_mod": -1,
-    "melee": {"name": "dagger", "hit": 5, "dmg": "1d4+3"},
-    "ranged": {"name": "Starry Wisp", "hit": 5, "dmg": "1d8", "range": 60},
-    "slots": 3, "spell_dc": 13, "spell_mod": 3, "bardic_inspiration": 3,
-    "spells": ["cure_wounds", "bane", "bardic_inspiration"]
+    "hp": 24,
+    "ac": 14,
+    "init": 3,
+    "speed": 30,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 5,
+    "saves": {
+      "str": -1,
+      "dex": 5,
+      "con": 4
+    },
+    "str_mod": -1,
+    "melee": {
+      "name": "dagger",
+      "hit": 5,
+      "dmg": "1d4+3"
+    },
+    "ranged": {
+      "name": "Starry Wisp",
+      "hit": 5,
+      "dmg": "1d8",
+      "range": 60,
+      "magic": true
+    },
+    "slots": 3,
+    "spell_dc": 13,
+    "spell_mod": 3,
+    "bardic_inspiration": 3,
+    "spells": [
+      "cure_wounds",
+      "bane",
+      "bardic_inspiration"
+    ]
   },
   "Nokka": {
-    "hp": 22, "ac": 15, "init": 3, "speed": 20, "fly": 20,
-    "athletics": 1, "acrobatics": 3, "saves": {"str": 1, "dex": 3, "con": 5}, "str_mod": 1,
-    "melee": {"name": "light hammer", "hit": 3, "dmg": "1d4+1"},
-    "ranged": {"name": "antique rifle +1", "hit": 6, "dmg": "1d10+4", "range": 30},
-    "slots": 2, "spell_dc": 13, "spell_mod": 3,
-    "spells": ["cure_wounds", "faerie_fire"]
+    "hp": 22,
+    "ac": 15,
+    "init": 3,
+    "speed": 20,
+    "fly": 20,
+    "athletics": 1,
+    "acrobatics": 3,
+    "saves": {
+      "str": 1,
+      "dex": 3,
+      "con": 5
+    },
+    "str_mod": 1,
+    "melee": {
+      "name": "light hammer",
+      "hit": 3,
+      "dmg": "1d4+1"
+    },
+    "ranged": {
+      "name": "antique rifle +1",
+      "hit": 6,
+      "dmg": "1d10+4",
+      "range": 30
+    },
+    "slots": 2,
+    "spell_dc": 13,
+    "spell_mod": 3,
+    "spells": [
+      "cure_wounds",
+      "faerie_fire"
+    ]
   }
 }
