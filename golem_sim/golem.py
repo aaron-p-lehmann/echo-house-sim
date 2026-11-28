@@ -89,6 +89,13 @@ class GolemMixin:
                                      p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
                                      self.rng.random()))
         reach = lambda p: p.zone is None and (p.near or self.g["moves"])
+        if not reach(top) and self.st["bolt"] is None:    # no bolt this stage: swing at whoever it can reach
+            reachable = [p for p in up if reach(p)]
+            if not reachable:
+                self.log("  nobody in sword reach, and no bolt")
+                return
+            top = max(reachable, key=lambda p: (p.window_dmg, p.total_dmg, p.window_body, p.total_body,
+                                                 self.threat(p), self.rng.random()))
         if reach(top):
             if not top.near and self.g["moves"]:
                 self.booming("knee")                       # it walks to reach them

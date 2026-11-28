@@ -26,6 +26,7 @@ class HeartMutation(Mutation):
         "hit_bonus_at": [2, 4, 6],      # +1 to hit at each of these piece counts
         "fire_at": [[3, "1d6"], [6, "1d6"]],   # extra fire dice on the sword at these piece counts
         "fire_on_sweep": True,          # the burning sword's fire also rides on the sweep
+        "fire_on_bolt": True,           # ...and on the Crystal Bolt, if this stage has one (Joseph)
         "burning_blade": True,          # climbers on the blade take the fire on each golem turn
         # the zap (legendary)
         "zap": True,
@@ -41,7 +42,7 @@ class HeartMutation(Mutation):
     def __init__(self, fight, settings=None):
         super().__init__(fight, settings)
         f = fight
-        self.base = {k: dict(f.st[k]) for k in ("broadsword", "bolt")}
+        self.base = {k: dict(f.st[k]) for k in ("broadsword", "bolt") if f.st[k]}
         self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
         self.bound = None
         self.zaps = 0
@@ -63,9 +64,11 @@ class HeartMutation(Mutation):
         f, n = self.fight, self.pieces()
         bonus = sum(1 for at in self.s["hit_bonus_at"] if n >= at)
         fire = self.fire(n)
-        for k in ("broadsword", "bolt"):
+        for k in self.base:
             f.st[k]["hit"] = self.base[k]["hit"] + bonus
         f.st["broadsword"]["dice"] = "+".join([self.base["broadsword"]["dice"]] + fire)
+        if self.s["fire_on_bolt"] and "bolt" in self.base:
+            f.st["bolt"]["dice"] = "+".join([self.base["bolt"]["dice"]] + fire)
         if self.s["fire_on_sweep"]:
             f.st["sweep_dice"] = "+".join([self.base_sweep[0]] + fire)
             f.st["sweep_dice_two_handed"] = "+".join([self.base_sweep[1]] + fire)

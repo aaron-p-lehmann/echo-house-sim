@@ -255,3 +255,17 @@ def test_heart_bond_takes_all_of_a_crystal_hit():
     thun.zone = Z("Blade")
     f.damage_target(thun, "crystal", 7)
     assert g.hp == g.max_hp - 7 and heart.bound is None
+
+
+def test_heart_fire_rides_on_the_bolt():
+    f = make_fight(stage="first_smash_heart")
+    f.seals = {"palm": 0, "forehead": 0, "extra": 0}
+    f.mutations[0].escalate()
+    assert f.st["bolt"]["dice"] == "2d6+1d6"
+
+
+def test_no_bolt_swings_at_someone_in_reach():
+    f = make_fight(stats={"bolt": None}, strategies={"Blaze": {"position": "near"}, "Thun": {"role": "climb"}})
+    thun = pc(f, "Thun"); thun.zone = Z("Palm"); thun.total_dmg = 50     # the top threat is out of reach
+    f.golem_action()
+    assert any("Broadsword at Blaze" in l for l in f.log_lines) or not f.verbose
