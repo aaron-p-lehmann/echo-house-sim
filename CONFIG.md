@@ -45,7 +45,9 @@ Each mutation's settings can be overridden in a stage or a scenario:
 
 **heart_mutation** (Heart smash): the coverings — `coverings`, `steps_per_covering`, `climber_only`; escalation per piece — `hit_bonus_at`, `fire_at`, `fire_on_sweep`, `burning_blade`; the zap — `zap`, `zap_cost`, `zaps_per_round`, `zap_dc`, `zap_target` (lowest_hp / random / stake_carrier), `bond_seal_dice`, `bond_seal_share`, `bond_crystal_share`. Defaults and notes at the top of `golem_sim/mutations/heart_mutation.py`. Test stage: `first_smash_heart`.
 
-A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`, `heart_mutation`.
+**wicker_mutation** (Tepest, no poppets yet): terrain — `difficult_terrain`, `terrain_slows_flyers`; burning — `burn`, `burn_rounds`, `burn_duration`, `climber_fire`, `fire_tick` (every_turn / golem_turn), `sword_fire`, `fire_on_sweep`, `fire_on_bolt`, `self_burn`, `self_burn_staggers`; the cage — `cage`, `cage_cost`, `cages_per_round`, `cage_capacity`, `cage_hit`, `cage_targets` (near_or_climber / climber / near), `cage_hp`, `cage_ac`, `cage_break_dc`, `cage_fire`, `free_caged`, `freed_drop`. Defaults and notes at the top of `golem_sim/mutations/wicker_mutation.py`. Test stage: `first_smash_wicker`.
+
+A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of a character's turn, start of the golem's turn, end of any turn, the lair action, legendary actions, damage to a target, a ground character's target, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`, `heart_mutation`, `wicker_mutation` (no poppets).
 
 ## Per-character strategy
 

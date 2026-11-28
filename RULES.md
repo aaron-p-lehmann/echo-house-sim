@@ -249,3 +249,17 @@ From The Golem, Heart (Barovia 2) and Heart smash. Every point is a setting (CON
 | Seals are coverings with no HP: one climber action rips one off, another sets a Heart piece in the hole. Only a climber's own smash works a covering (not ground fire, not Booming Blade thunder); staggering doesn't speed it up | TG; the exclusions are my defaults |
 | Each piece placed: +1 to hit at the 2nd, 4th and 6th; the 3rd sets the sword alight (+1d6 fire), the 6th adds another 1d6; the fire also rides on the sweep; anyone on the blade takes the fire on each golem turn | TG; fire on the sweep is my default |
 | The Heart's zap (legendary, 2): DC 17 Con. A bound character takes half of the next seal hit (coverings have no HP, so a 4d4 roll stands in) or all of a crystal hit; the bond then ends; one at a time. It zaps the lowest-HP character by default | TG; target and the 4d4 stand-in are my defaults |
+
+## 12. Wicker mutation (Tepest), without the poppets, built 2026-11-28; Open Questions still open
+
+From The Golem, Wicker (Tepest) and Tepest smash. Every point is a setting (CONFIG.md). The poppets will be a separate piece (Joseph).
+
+| Rule | Source / status |
+|---|---|
+| Difficult terrain: climbers move at half speed (climbing is normally full speed). Flyers aren't slowed by default | Joseph, 2026-11-28; flyers are my default |
+| Burning (lair action, even rounds; Quake keeps odd): alight for 1 round. While it burns, everyone climbing takes 1d4 fire after every turn in the initiative order, and its sword (and sweep) adds 2d6 fire | TG; round split and duration are my defaults |
+| "The golem takes fire damage on its own turn": flavor by default (no effect); can be set to count toward a stagger | TG; my default |
+| The cage (legendary, 2): grab attack (the sword's bonus) on a character in sword reach or climbing; restrained in its chest until 20 damage to the cage (AC 15; not stagger damage) or a DC 17 Strength check; caged characters burn while it does; out of reach of the sword and sweep while caged; one at a time; allies shoot the cage; a freed character drops 20 ft | TG; target choice, AC, capacity, the drop and the allies' tactic are my defaults |
+| Not here, because they're stage numbers rather than the mutation: Tepest's swat (3d4 + Str, DC 15) and palm (2d6, restrained, thrown next turn for 2d6, DC 15 Dex for half) | TG; for the Tepest stage file |
+
+First check at level 2 (first-smash numbers): with burning every other round, the climbing plans win 2% with about 50% deaths. The fire after every turn is the killer (fire only on the golem's turn: about 7% wins, 20% deaths); difficult terrain alone already drops wins to about 10%. Tepest is a level 6/7 fight.

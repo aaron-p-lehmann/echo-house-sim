@@ -1,0 +1,170 @@
+"""Tepest's wicker mutation, without the poppets (The Golem: Wicker (Tepest), Tepest smash). Works on
+any stage that lists "wicker_mutation". The poppets will be a separate piece.
+
+Difficult terrain: climbers move at half speed (Joseph: climbing is normally full speed).
+Burning (lair action): the golem is set on fire. While it burns, everyone climbing it takes 1d4 fire
+after every turn in the initiative order, and its sword adds 2d6 fire.
+The cage (legendary, 2): an attack roll to grab a character and put them in the cage in its chest.
+They're restrained until they deal 20 damage to the cage (which doesn't count toward staggering) or
+pass a DC 17 Strength check. While the golem burns, a caged character takes its fire damage.
+
+Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Override them in a stage or
+scenario: "mutation_settings": {"wicker_mutation": {"cage_break_dc": 16, ...}}.
+"""
+from . import Mutation
+from ..dice import roll, attack
+from ..settings import ZONES
+
+
+class WickerMutation(Mutation):
+    DEFAULTS = {
+        # difficult terrain
+        "difficult_terrain": True,      # climbers move at half speed
+        "terrain_slows_flyers": False,  # ...and flyers too (flying over the body)
+        # burning
+        "burn": True,
+        "burn_rounds": "even",          # lair rounds it lights itself: "even", "odd" or "every" (Quake keeps the rest)
+        "burn_duration": 1,             # rounds it stays alight once lit
+        "climber_fire": "1d4",          # fire on each climber...
+        "fire_tick": "every_turn",      # ..."every_turn" in the initiative order, or "golem_turn" only
+        "sword_fire": "2d6",            # added to the sword (and sweep) while burning
+        "fire_on_sweep": True,
+        "fire_on_bolt": False,
+        "self_burn": None,              # dice the golem takes on its own turn while burning (None = flavor only)
+        "self_burn_staggers": False,    # ...and whether that counts toward a stagger
+        # the cage
+        "cage": True,
+        "cage_cost": 2,
+        "cages_per_round": 1,
+        "cage_capacity": 1,             # characters it can hold at once
+        "cage_hit": None,               # grab attack bonus (None = the broadsword's)
+        "cage_targets": "near_or_climber",   # who it can grab: "near_or_climber", "climber", "near"
+        "cage_hp": 20,                  # damage to the cage that frees its prisoner (not toward stagger)
+        "cage_ac": 15,
+        "cage_break_dc": 17,            # Strength check from inside (their action)
+        "cage_fire": True,              # a caged character burns while the golem does
+        "free_caged": True,             # ground allies attack the cage to free a friend
+        "freed_drop": True,             # a freed character drops from the chest (a 20-ft fall, catch allowed)
+    }
+
+    def __init__(self, fight, settings=None):
+        super().__init__(fight, settings)
+        f = fight
+        if self.s["difficult_terrain"]:
+            f.climb_factor = 0.5
+            if self.s["terrain_slows_flyers"]:
+                f.fly_factor = 0.5
+        self.base_sword = f.st["broadsword"]["dice"]
+        self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
+        self.base_bolt = f.st["bolt"]["dice"] if f.st["bolt"] else None
+        self.burning_until = 0          # last round it's alight
+        self.caged = {}                 # PC -> damage the cage has taken
+        self.cages = 0
+        f.st["cage_ac"] = self.s["cage_ac"]
+
+    def burning(self):
+        return self.fight.round <= self.burning_until
+
+    def set_fire(self, on):
+        f = self.fight
+        extra = ("+" + self.s["sword_fire"]) if on else ""
+        f.st["broadsword"]["dice"] = self.base_sword + extra
+        if self.s["fire_on_sweep"]:
+            f.st["sweep_dice"], f.st["sweep_dice_two_handed"] = (d + extra for d in self.base_sweep)
+        if self.s["fire_on_bolt"] and self.base_bolt:
+            f.st["bolt"]["dice"] = self.base_bolt + extra
+
+    # ---------- burning ----------
+    def round_start(self):
+        self.cages = 0
+        self.set_fire(self.burning())
+
+    def lair_action(self):
+        f = self.fight
+        r = self.s["burn_rounds"]
+        if not self.s["burn"] or not (r == "every" or (r == "even") == (f.round % 2 == 0)):
+            return False
+        self.burning_until = f.round + self.s["burn_duration"] - 1
+        self.set_fire(True)
+        f.log("Lair: the wicker golem bursts into flame")
+        return True
+
+    def turn_end(self, actor):
+        f = self.fight
+        if actor in self.caged and not actor.restrained:   # broke out with a Strength check this turn
+            self.release(actor, "they break out of the cage")
+        if not self.burning():
+            return
+        if self.s["fire_tick"] == "golem_turn" and actor != "golem":
+            return
+        for c in f.climbers():
+            f.hurt(c, roll(f.rng, self.s["climber_fire"]), "the burning wicker")
+        if self.s["cage_fire"]:
+            for p in list(self.caged):
+                if not p.dead:
+                    f.hurt(p, roll(f.rng, self.s["climber_fire"]), "burning in the cage")
+        if actor == "golem" and self.s["self_burn"]:
+            dmg = roll(f.rng, self.s["self_burn"])
+            f.log(f"  the golem burns itself for {dmg}")
+            if self.s["self_burn_staggers"]:
+                f.body_dmg += dmg
+
+    # ---------- the cage ----------
+    def grabbable(self, p):
+        if not p.up or p in self.caged or p.covered:
+            return False
+        t = self.s["cage_targets"]
+        climber, near = p.zone is not None, p.zone is None and (p.near or self.fight.g["moves"])
+        return (t == "climber" and climber) or (t == "near" and near) or (t == "near_or_climber" and (climber or near))
+
+    def legendary(self):
+        f = self.fight
+        if not (self.s["cage"] and f.pool >= self.s["cage_cost"] and self.cages < self.s["cages_per_round"]
+                and len(self.caged) < self.s["cage_capacity"]):
+            return False
+        targets = [p for p in f.pcs if self.grabbable(p)]
+        if not targets:
+            return False
+        target = max(targets, key=lambda p: (p.has_stake, p.window_dmg, p.total_dmg, f.rng.random()))
+        f.pool -= self.s["cage_cost"]
+        self.cages += 1
+        bonus = self.s["cage_hit"] if self.s["cage_hit"] is not None else f.st["broadsword"]["hit"]
+        hit, crit, nat = attack(f.rng, bonus, target.d["ac"])
+        f.log(f"  LEGENDARY: the golem grabs for {target.name}: {nat}+{bonus} vs AC {target.d['ac']} -> {'hit' if hit else 'miss'}")
+        if hit:
+            self.caged[target] = 0
+            target.zone, target.restrained, target.restrain_dc = None, True, self.s["cage_break_dc"]
+            target.covered = True                       # inside the chest: out of reach of sword and sweep
+            target.cage_home = (target.near, target.s["position"] == "covered")
+            f.log(f"  {target.name} is shut in the wicker cage in its chest")
+        return True
+
+    def ground_target(self, pc):
+        if self.caged and self.s["free_caged"] and pc not in self.caged:
+            return "cage"
+        return None
+
+    def target_damage(self, pc, target, physical, magic):
+        if target == "cage" and self.caged:
+            prisoner = next(iter(self.caged))
+            self.caged[prisoner] += physical + magic
+            self.fight.log(f"  {physical + magic} to the cage ({self.caged[prisoner]}/{self.s['cage_hp']})")
+            if self.caged[prisoner] >= self.s["cage_hp"]:
+                prisoner.restrained = False
+                self.release(prisoner, "the cage breaks open")
+        return physical, magic
+
+    def pc_turn_start(self, pc):
+        # a prisoner who broke free last turn (restrained cleared by the engine's Strength check) gets out
+        if pc in self.caged and not pc.restrained:
+            self.release(pc, "they break out of the cage")
+
+    def release(self, pc, why):
+        f = self.fight
+        self.caged.pop(pc, None)
+        near, covered = getattr(pc, "cage_home", (True, False))
+        pc.covered, pc.near = covered, near
+        f.log(f"  {pc.name} is free: {why}")
+        if self.s["freed_drop"] and pc.up:
+            pc.zone = ZONES.index("Torso")
+            f.fall(pc, "dropping out of the cage", catch=False)

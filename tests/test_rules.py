@@ -280,3 +280,36 @@ def test_bolt_after_seals(seals_left, uses_bolt):
     f.verbose = True
     f.golem_action()
     assert any("Crystal Bolt" in l for l in f.log_lines) == uses_bolt
+
+
+# ---------- the wicker ----------
+def test_wicker_halves_climbing():
+    f = make_fight(stage="first_smash_wicker")
+    assert f.climb_factor == 0.5 and f.fly_factor == 1.0
+
+
+def test_wicker_burning_sword_and_climber_fire():
+    f = make_fight(stage="first_smash_wicker", strategies={"Thun": {"role": "climb"}}, dice=[3])
+    wicker = f.mutations[0]
+    f.round = 2
+    assert wicker.lair_action() and wicker.burning()
+    assert f.st["broadsword"]["dice"] == "2d8+2d6" and f.st["sweep_dice"] == "2d8+2d6"
+    thun = pc(f, "Thun"); thun.zone = Z("Legs")
+    wicker.turn_end("golem")
+    assert thun.hp == thun.max_hp - 3
+    f.round = 3
+    wicker.round_start()
+    assert not wicker.burning() and f.st["broadsword"]["dice"] == "2d8"
+
+
+def test_wicker_cage_and_breaking_it_open():
+    f = make_fight(stage="first_smash_wicker", strategies={"Blaze": {"position": "near"}}, dice=[20, 20])
+    wicker = f.mutations[0]
+    blaze, nokka = pc(f, "Blaze"), pc(f, "Nokka")
+    blaze.total_dmg = 99                              # its top target
+    assert wicker.legendary()
+    assert blaze in wicker.caged and blaze.restrained and blaze.covered
+    assert f.pick_target(nokka) == "cage"
+    f.damage_target(nokka, "cage", 20)
+    assert blaze not in wicker.caged and not blaze.restrained
+    assert f.body_dmg == 0                            # cage damage isn't stagger damage

@@ -39,7 +39,8 @@ class ClimbingMixin:
 
     def climber_turn(self, pc):
         climb = pc.d["speed"] if self.rules["climb_full_speed"] else pc.d["speed"] // 2
-        move = pc.d["fly"] or climb                         # fly speed, or climbing speed
+        climb, fly = int(climb * self.climb_factor), int(pc.d["fly"] * self.fly_factor)
+        move = fly or climb                                 # fly speed, or climbing speed
         if pc.prone:
             pc.prone = False
             move //= 2

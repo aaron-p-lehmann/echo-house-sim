@@ -23,11 +23,14 @@ class AttackMixin:
 
     def damage_target(self, pc, target, dmg, smashed=False, magic=0):
         # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the crystal or the body
-        if self.rules["stake"] and target != "body" and not (pc.has_stake and pc.zone is not None):
+        golem_part = target == "crystal" or target in self.seals
+        if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):
             return                                         # only the stake hurts seals and the crystal
         for m in self.mutations:
             dmg, magic = m.target_damage(pc, target, dmg, magic)
         dmg += magic
+        if target != "body" and not golem_part:
+            return                                         # a mutation's own target (e.g. the wicker cage)
         if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1:
             dmg = int(dmg * self.rules["ground_high_damage"])
         if target == "body":
@@ -70,7 +73,7 @@ class AttackMixin:
 
     def weapon_attack(self, pc, weapon, target, adv=0):
         # one attack roll with weapon (dict) at target -> True if it hit
-        ac = self.st["body_ac" if target == "body" else "crystal_ac" if target == "crystal" else "seal_ac"]
+        ac = self.st.get(f"{target}_ac", self.st["seal_ac"])   # body_ac, crystal_ac, a mutation's (cage_ac), else seal_ac
         if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
         if self.seals_obscured and self.obscured_disadvantage and target != "body" and pc.zone is None:
@@ -113,7 +116,7 @@ class AttackMixin:
         return True
 
     def hit_target(self, pc, target, climber=False):
-        if self.rules["stake"] and target != "body" and not (climber and pc.has_stake):
+        if self.rules["stake"] and (target == "crystal" or target in self.seals) and not (climber and pc.has_stake):
             target = "body"                                # without the stake, only the body is worth hitting
         if self.target_hp(target) <= 0:
             return
@@ -164,6 +167,9 @@ class AttackMixin:
                     self.weapon_attack(pc, pc.d["bonus_attack"], target)
 
     def pick_target(self, pc):
+        override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
+        if override:
+            return override[0]                             # e.g. break a friend out of the wicker cage
         if pc.s["role"] == "body" or self.rules["stake"]:
             return "body"
         open_seals = [s for s in self.seals if self.seals[s] > 0]

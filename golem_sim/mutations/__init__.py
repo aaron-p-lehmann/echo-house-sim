@@ -32,6 +32,12 @@ class Mutation:
     def target_damage(self, pc, target, physical, magic):
         return physical, magic    # damage about to hit a seal, the crystal or the body -> (physical, magic)
 
+    def turn_end(self, actor):
+        pass                      # after any creature's turn (a PC, the golem, or a mutation's creature)
+
+    def ground_target(self, pc):
+        return None               # a ground character's target instead of the usual one (e.g. "cage")
+
     def actors(self):
         return []                 # extra creatures (e.g. wicker poppets): objects with .name, .init and .turn()
 
@@ -41,6 +47,8 @@ MUTATIONS = {}                    # name used in golems/*.json -> class
 from .blood_mutation import BloodMutation  # noqa: E402  (registered below)
 from .mist_mutation import MistMutation  # noqa: E402
 from .heart_mutation import HeartMutation  # noqa: E402
+from .wicker_mutation import WickerMutation  # noqa: E402
 MUTATIONS["blood_mutation"] = BloodMutation
 MUTATIONS["mist_mutation"] = MistMutation
 MUTATIONS["heart_mutation"] = HeartMutation
+MUTATIONS["wicker_mutation"] = WickerMutation

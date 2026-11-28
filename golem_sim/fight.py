@@ -28,6 +28,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.stage = stage.get("name", "built-in defaults")
         self.st = copy.deepcopy({**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})})
         self.seal_steps = False              # heart: seals are coverings worked in fixed steps, not HP
+        self.climb_factor = 1.0              # wicker: difficult terrain halves climbing (and maybe flying)
+        self.fly_factor = 1.0
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
@@ -150,6 +152,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                     self.pc_turn(actor)
                     if not self.end_check():
                         self.legendary()
+                if actor != "lair" and not self.end_check():
+                    self.hook("turn_end", actor)
                 if self.end_check():
                     break
         self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
