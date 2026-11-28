@@ -64,6 +64,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `stagger_gives_both` | `false` | a stagger skips the next shake-off and also gives each climber advantage on their next climb check |
 | `stagger_smash_bonus` | `false` | a stagger makes each climber's next smash roll double dice |
 | `cover_shoots_high` | `false` | characters under cover may shoot the shoulder, palm and crystal at disadvantage |
+| `faerie_fire_one_target` | `true` | Faerie Fire lights one target (the lowest open seal, else the crystal); `false` lights the whole golem |
 | `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
 | `shake_off_every` | 1 | 2 = shake-off only every other round |
 | `retreat_when_down` | none | the party retreats once this many characters are down or dead (downed ones are carried out alive) |

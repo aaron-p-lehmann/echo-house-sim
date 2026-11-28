@@ -39,7 +39,8 @@ DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "attempts": 1,
                  "stagger_gives_both": False,
                  "stagger_smash_bonus": False,       # stagger: each climber's next smash rolls double dice
-                 "cover_shoots_high": False}         # covered characters may shoot shoulder/palm/crystal at disadvantage        # stagger skips shake-off AND gives climbers advantage                      # fights allowed; between them the party rests to full,
+                 "cover_shoots_high": False,
+                 "faerie_fire_one_target": True}     # Joseph 2026-11-28: lights one seal, the crystal or the body         # covered characters may shoot shoulder/palm/crystal at disadvantage        # stagger skips shake-off AND gives climbers advantage                      # fights allowed; between them the party rests to full,
                                                      # damaged seals and the crystal heal, broken seals stay broken          # the armor's handholds: climb at full speed               # 2 = shake-off only on even rounds
 
 
@@ -106,6 +107,7 @@ class Fight:
         self.sweep_block = False
         self.skip_shake = False
         self.faerie_fire = None   # caster's name while active
+        self.ff_target = None     # what it lights (one seal, the crystal or the body)
         self.bane = None
         self.swats = 0
         self.result = {"seal_broken": {}, "staggers": 0, "sweeps": 0, "sweeps_blocked": 0, "swats": 0}
@@ -194,7 +196,7 @@ class Fight:
     def drop_conc(self, pc):
         self.log(f"  {pc.name} loses concentration on {pc.conc}")
         if pc.conc == "Faerie Fire":
-            self.faerie_fire = None
+            self.faerie_fire = self.ff_target = None
         elif pc.conc == "Bane":
             self.bane = None
         elif pc.conc == "Heroism":
@@ -335,6 +337,8 @@ class Fight:
         if self.seals[target] <= 0:
             self.result["seal_broken"][target] = self.round
             self.log(f"  THE {target.upper()} SEAL BREAKS")
+            if self.faerie_fire and self.ff_target == target:  # the lit target is gone: the caster can recast
+                self.drop_conc(next(p for p in self.pcs if p.name == self.faerie_fire))
             for c in self.climbers():                          # post-break shake-off (Q12)
                 if ZONES[c.zone] == SEAL_ZONE[target]:
                     penalty = 2 if smashed and c is pc else 0
@@ -345,7 +349,7 @@ class Fight:
     def weapon_attack(self, pc, weapon, target, adv=0):
         # one attack roll with weapon (dict) at target -> True if it hit
         ac = BODY_AC if target == "body" else CRYSTAL_AC if target == "crystal" else SEAL_AC
-        if self.faerie_fire:
+        if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
         hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
         self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{weapon['hit']} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
@@ -501,6 +505,10 @@ class Fight:
             pc.conc = spell
             if spell == "Faerie Fire":
                 self.faerie_fire = pc.name
+                if self.rules["faerie_fire_one_target"]:      # lights the lowest open seal, else the crystal
+                    open_seals = [s for s in self.seals if self.seals[s] > 0]
+                    self.ff_target = min(open_seals, key=lambda s: self.seals[s]) if open_seals else "crystal"
+                    self.log(f"  Faerie Fire outlines the {self.ff_target}")
             else:
                 self.bane = pc.name
 
