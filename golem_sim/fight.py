@@ -3,11 +3,29 @@ import random
 
 from .dice import roll, test, attack, damage
 
-ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade"]          # climbing route (RULES §0 Q1)
-HEIGHT = {"Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
-CATCH = {"Blade": ["Legs"], "Palm": ["Legs"], "Shoulders": ["Torso", "Legs"],   # J: no falling across the body
+ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]  # climbing zones (RULES §0 Q1, TG zone table)
+PARENT = {"Legs": None, "Torso": "Legs", "Shoulders": "Torso", "Head": "Shoulders", "Palm": "Shoulders", "Blade": "Palm"}
+HIGH = ("shoulder", "palm", "forehead", "crystal")                # out of melee reach from the ground
+HEIGHT = {"Head": 35, "Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
+CATCH = {"Head": ["Shoulders", "Torso", "Legs"], "Blade": ["Legs"], "Palm": ["Legs"], "Shoulders": ["Torso", "Legs"],   # J: no falling across the body
          "Torso": ["Legs"], "Legs": []}
-SEAL_ZONE = {"knee": "Legs", "shoulder": "Shoulders", "palm": "Palm"}
+SEAL_ZONE = {"knee": "Legs", "shoulder": "Shoulders", "palm": "Palm", "forehead": "Head"}
+
+
+def lineage(z):
+    # zone name (or None = ground) -> [None, "Legs", ..., z]
+    return [None] if z is None else lineage(PARENT[z]) + [z]
+
+
+def route(a, b):
+    # zone indices (None = ground) -> list of zone indices to step through, ending at b
+    la = lineage(None if a is None else ZONES[a])
+    lb = lineage(None if b is None else ZONES[b])
+    i = 0
+    while i < min(len(la), len(lb)) and la[i] == lb[i]:
+        i += 1
+    steps = la[i - 1:-1][::-1] + lb[i:]                 # up to the common zone, then down to b
+    return [None if z is None else ZONES.index(z) for z in steps]
 SEAL_AC, SEAL_HP, CRYSTAL_AC, CRYSTAL_HP, BODY_AC = 16, 18, 14, 25, 14
 DC = 13            # shake-off, swat, sweep, quake
 CLIMB_DC = 12      # getting on, moving zones, catching a lower zone
@@ -32,6 +50,7 @@ DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "ground_high_damage": 1.0,          # multiplier on ground damage to shoulder, palm and crystal
                  "smash_dice": "2d4",
                  "seal_hp": 18, "crystal_hp": 25,
+                 "seals": ["knee", "shoulder", "palm"],    # any of knee, shoulder, palm, forehead
                  "stagger_threshold": STAGGER,
                  "braced_at_seal": False,            # climbers at an unbroken seal have advantage on shake-off
                  "shake_off_every": 1,
@@ -102,7 +121,7 @@ class Fight:
         for p in self.pcs:
             p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
         self.cone = []
-        self.seals = {s: self.rules["seal_hp"] for s in SEAL_ZONE}
+        self.seals = {s: self.rules["seal_hp"] for s in self.rules["seals"]}
         self.crystal = self.rules["crystal_hp"]
         for seal in carry.get("broken", []):        # broken seals stay broken between attempts
             self.seals[seal] = 0
@@ -258,18 +277,18 @@ class Fight:
     def goal(self, pc):
         # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,
         # else the nearest above; "highest_first" goes for the highest seal; then the crystal
-        here = -1 if pc.zone is None else pc.zone
-        seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in ("knee", "shoulder", "palm") if self.seals[s] > 0]
+        seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in self.seals if self.seals[s] > 0]
         if not seals:
             return ZONES.index("Blade"), "crystal"
         if isinstance(pc.s["seal_order"], list):            # e.g. ["shoulder", "palm", "knee"]
             for name in pc.s["seal_order"]:
-                if self.seals[name] > 0:
+                if self.seals.get(name, 0) > 0:
                     return ZONES.index(SEAL_ZONE[name]), name
         if pc.s["seal_order"] == "highest_first":
-            return max(seals)
-        below = [t for t in seals if t[0] <= here]          # nearest down first, then nearest up (N)
-        return max(below) if below else min(seals)
+            return max(seals, key=lambda t: HEIGHT[ZONES[t[0]]])
+        here = 0 if pc.zone is None else HEIGHT[ZONES[pc.zone]]
+        # nearest first (fewest zones to climb), going down before up (N)
+        return min(seals, key=lambda t: (len(route(pc.zone, t[0])), HEIGHT[ZONES[t[0]]] > here))
 
     def climber_turn(self, pc):
         climb = pc.d["speed"] if self.rules["climb_full_speed"] else pc.d["speed"] // 2
@@ -279,7 +298,7 @@ class Fight:
             move //= 2
             self.log(f"  {pc.name} stands up")
         target_zone, target = self.goal(pc)
-        needed = abs(target_zone - (-1 if pc.zone is None else pc.zone))
+        needed = len(route(pc.zone, target_zone))
         base, action_used = move, False
         if needed > move // 15 and pc.s["ki_dash"] and pc.ki:
             pc.ki -= 1
@@ -292,9 +311,13 @@ class Fight:
         zones = move // 15
         while zones and pc.zone != target_zone:
             zones -= 1
-            dest = 0 if pc.zone is None else pc.zone + (1 if pc.zone < target_zone else -1)
+            dest = route(pc.zone, target_zone)[0]
             adv, pc.adv_next = (1 if pc.adv_next else 0), False
             margin = self.skill(pc, CLIMB_DC, f"climb to {ZONES[dest]}" + (" (staggered: advantage)" if adv else ""), adv)
+            if margin >= 0 and dest is None:
+                pc.zone, pc.near = None, True
+                self.log(f"  {pc.name} climbs down to the ground")
+                return
             if margin >= 0:
                 pc.zone = dest
             elif margin <= -5:
@@ -312,11 +335,15 @@ class Fight:
             self.hit_target(pc, target, climber=True)
 
     # ---------- attacking seals, crystal, body ----------
+    def palm_up(self):
+        # the off hand is free (one-handed sword) until a palm seal breaks
+        return self.seals.get("palm", 1) > 0
+
     def target_hp(self, target):
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
     def damage_target(self, pc, target, dmg, smashed=False):
-        if pc.zone is None and target in ("shoulder", "palm", "crystal") and self.rules["ground_high_damage"] != 1:
+        if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1:
             dmg = int(dmg * self.rules["ground_high_damage"])
         if target == "body":
             pc.window_body += dmg
@@ -411,7 +438,7 @@ class Fight:
         else:
             weapon = pc.d.get("fallback_ranged", pc.d["ranged"])
         adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
-        if pc.covered and target in ("shoulder", "palm", "crystal"):   # a partial view from under the ceiling
+        if pc.covered and target in HIGH:   # a partial view from under the ceiling
             adv = -1
         self.weapon_attack(pc, weapon, target, adv)
         if melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
@@ -558,7 +585,8 @@ class Fight:
         for c in self.climbers():
             if c.to_palm:
                 c.to_palm = False
-                c.zone = max(c.zone, ZONES.index("Palm"))
+                if ZONES[c.zone] in ("Legs", "Torso", "Shoulders"):
+                    c.zone = ZONES.index("Palm")
                 self.log(f"  the hand carries {c.name} to the Palm")
         if self.round % self.rules["shake_off_every"]:
             self.log("  no shake-off this round")
@@ -573,7 +601,7 @@ class Fight:
                 if self.check(c, bonus, DC, "shake-off save" + (" (braced)" if braced else ""), 1 if braced else 0) < 0:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in self.climbers():
-            if ZONES[c.zone] == "Palm" and (self.seals["palm"] > 0 or self.g["crush_after_palm"]):
+            if ZONES[c.zone] == "Palm" and (self.palm_up() or self.g["crush_after_palm"]):
                 self.hurt(c, roll(self.rng, "1d6"), "palm crush")
         if self.end_check():
             return
@@ -632,7 +660,7 @@ class Fight:
             return
         climbers = self.climbers()
         ground_up = [p for p in self.ground() if p.up and not p.covered]
-        palm_gone = self.seals["palm"] <= 0 and self.g["sweep_every_turn_after_palm"]
+        palm_gone = not self.palm_up() and self.g["sweep_every_turn_after_palm"]
         if self.formation == "bunched":
             self.cone = [p for p in self.ground() if not p.covered]
         else:
@@ -652,7 +680,7 @@ class Fight:
                 self.blocked_logged = True
                 self.result["sweeps_blocked"] += 1
                 self.log("  (golem wants to Sweep but is staggered)")
-        can_swat = self.seals["palm"] > 0 or self.g["swat_after_palm"]
+        can_swat = self.palm_up() or self.g["swat_after_palm"]
         if climbers and can_swat and self.swats < self.g["max_swats_per_round"]:
             self.swat(climbers)
 
@@ -660,7 +688,7 @@ class Fight:
         self.pool = 0
         self.result["sweeps"] += 1
         caught = self.cone
-        dice = "2d8" if self.seals["palm"] > 0 else "2d10"
+        dice = "2d8" if self.palm_up() else "2d10"
         self.log(f"  LEGENDARY: Sweep ({dice}) catches {', '.join(p.name for p in caught)}")
         for p in caught:
             if not p.up:
@@ -690,7 +718,7 @@ class Fight:
         margin = self.save(c, ["str", "dex"], DC, "save vs knock-off")
         if margin < 0:
             self.fall(c, "swatted off")
-        elif margin >= 5 and c.s["swat_jump"] and c.zone < ZONES.index("Palm") and self.seals["palm"] > 0:
+        elif margin >= 5 and c.s["swat_jump"] and ZONES[c.zone] in ("Legs", "Torso", "Shoulders") and self.palm_up():
             jump = self.skill(c, CLIMB_DC + 5, "swat jump onto the hand (reaction)")
             if jump >= 0:
                 c.to_palm = True
@@ -707,7 +735,8 @@ class Fight:
                 continue
             if self.save(p, ["dex"], DC, "Dex save vs Quake") < 0:
                 if p.zone is not None:
-                    p.zone = p.zone - 1 if p.zone > 0 else None
+                    parent = PARENT[ZONES[p.zone]]
+                    p.zone = None if parent is None else ZONES.index(parent)
                     self.log(f"  {p.name} slips back to {p.where}")
                 else:
                     p.prone = True

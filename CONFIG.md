@@ -58,6 +58,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 | `max_rounds` | 12 | a fight still going after this is a loss (Joseph: longer is boring) |
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
+| `seals` | `["knee", "shoulder", "palm"]` | which seals exist: any of knee, shoulder, palm, forehead |
 | `seal_hp`, `crystal_hp` | 18, 25 | hit points of each seal and the crystal |
 | `smash_dice` | `2d4` | climber's smash dice (plus Str) |
 | `ground_high_damage` | 1.0 | multiplier on ground damage to the shoulder, palm and crystal; 0 = only climbers can hurt them |
