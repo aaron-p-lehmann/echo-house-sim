@@ -1,9 +1,10 @@
-"""Summarise saved results: python3 report.py
+"""Summarise saved results: python3 report.py [--stage first_smash | --all]
 
 Reads the newest results folder of every scenario under results/ and writes
-reports/report.md, reports/summary.csv and reports/chart.svg.
+reports/report.md, reports/summary.csv and reports/chart.svg. By default only scenarios on the
+first_smash stage (the current rules) are included; --all includes every stage.
 """
-import csv, json, statistics
+import argparse, csv, json, statistics
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -70,13 +71,20 @@ def chart(rows):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stage", default="first_smash")
+    ap.add_argument("--all", action="store_true")
+    args = ap.parse_args()
     rows, chars = [], []
     for scen in sorted((ROOT / "results").iterdir()):
         versions = [v for v in scen.iterdir() if (v / "scenario.json").exists() and any(v.glob("batch_*"))]
         if not versions:
             continue
         newest = max(versions, key=lambda v: (v / "scenario.json").stat().st_mtime)
-        note = json.loads((newest / "scenario.json").read_text()).get("note", "")
+        meta = json.loads((newest / "scenario.json").read_text())
+        if not args.all and meta.get("stage") != args.stage:
+            continue
+        note = meta.get("note", "")
         row, cs = summarise(scen.name, load(newest), note)
         rows.append(row)
         chars += [c for c in cs if c not in chars]
@@ -92,7 +100,7 @@ def main():
     (out / "chart.svg").write_text(chart(rows))
 
     md = ["# Golem fight report", "",
-          "Newest results of each scenario, best win rate first. Rounds are for won fights only.", "",
+          f"Stage: {'all' if args.all else args.stage}. Newest results of each scenario, best win rate first. Rounds are for won fights only.", "",
           "![win and death rates](chart.svg)", "",
           "| Scenario | Fights | Win | Rounds to win (mean ± sd) | 10–90% | Someone drops | Someone dies | Fights with a stagger | Sweeps blocked / fight |",
           "|---|---|---|---|---|---|---|---|---|"]

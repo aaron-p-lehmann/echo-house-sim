@@ -21,7 +21,7 @@ Many fights, saved in batches of 100 under `results/`. Rerunning the command ski
 ```bash
 python3 report.py
 ```
-Summarises the newest results of every scenario into `reports/report.md`, `reports/summary.csv` and `reports/chart.svg`.
+Summarises the newest results of the current-rules scenarios (the `first_smash` stage) into `reports/report.md`, `reports/summary.csv` and `reports/chart.svg`. Add `--all` to include the original-rules scenarios, or `--stage NAME` for another stage.
 
 ## The pieces
 
