@@ -1,0 +1,209 @@
+--- Attempt 1 ---
+R0 Initiative: lair 20, G'Norma 19, Nokka 19, Blaze 18, golem 15, Thun 10
+R1 Lair: QUAKE
+R1   Thun: Dex save vs Quake 23 vs DC 13 -> pass (+10)
+R1   Blaze: Dex save vs Quake 3 vs DC 13 -> FAIL (-10)
+R1   Blaze is knocked prone
+R1   G'Norma: Dex save vs Quake 17 vs DC 13 -> pass (+4)
+R1   Nokka: Dex save vs Quake 17 vs DC 13 -> pass (+4)
+R1 G'Norma (24 HP, ground, far):
+R1   G'Norma gives Thun Bardic Inspiration (2 left)
+R1   G'Norma casts Bane on the golem: its save 3 vs DC 13 -> affected
+R1   LEGENDARY: Sweep (2d8) catches Blaze, G'Norma, Nokka
+R1   Blaze: Dex save vs Sweep 4 vs DC 13 -> FAIL (-9)
+R1   Blaze takes 15 (sweep): 26 -> 11 HP
+R1   G'Norma: Dex save vs Sweep 17 vs DC 13 -> pass (+4)
+R1   G'Norma takes 5 (sweep): 24 -> 19 HP
+R1   G'Norma: concentration on Bane 9 vs DC 10 -> FAIL (-1)
+R1   G'Norma loses concentration on Bane
+R1   Nokka: Dex save vs Sweep 18 vs DC 13 -> pass (+5)
+R1   Nokka takes 1 (sweep): 22 -> 21 HP
+R1 Nokka (21 HP, ground, far):
+R1   Nokka attacks the knee with antique rifle +1: 18+6 vs AC 16 -> hit
+R1   11 to the knee seal (7 left)
+R1 Blaze (11 HP, ground, near):
+R1   Blaze stands up
+R1   Blaze attacks the knee with quarterstaff +1: 16+6 vs AC 16 -> hit
+R1   Blaze smites (+9)
+R1   15 to the knee seal (0 left)
+R1   THE KNEE SEAL BREAKS
+R1 Golem turn (seals {'knee': -8, 'shoulder': 18, 'palm': 18}, crystal 25):
+R1   no shake-off this round
+R1   Broadsword at Blaze: 19+6 vs AC 19 -> hit
+R1   Blaze takes 14 (broadsword): 11 -> 0 HP
+R1   Blaze DROPS to 0 HP
+R1 Thun (20 HP, ground, near):
+R1   Thun uses Step of the Wind to Dash (ki left 1)
+R1   Thun: climb to Legs 24 vs DC 12 -> pass (+12)
+R1   Thun: climb to Torso 13 vs DC 12 -> pass (+1)
+R1   Thun: climb to Shoulders 11 vs DC 12 +BI 4 -> pass (+3)
+R1   Thun smashes the shoulder two-handed
+R1   14 to the shoulder seal (4 left)
+R1   LEGENDARY: Swat at Thun (Shoulders): 3+6 vs AC 17 -> miss
+R2 G'Norma (19 HP, ground, far):
+R2   G'Norma gives Thun Bardic Inspiration (1 left)
+R2   G'Norma heals Blaze with Cure Wounds for 11: now 11 HP
+R2   LEGENDARY: Swat at Thun (Shoulders): 17+6 vs AC 17 -> hit
+R2   Thun: save vs knock-off 25 vs DC 13 -> pass (+12)
+R2   Thun: swat jump onto the hand (reaction) 17 vs DC 17 -> pass (+0)
+R2   Thun rides the back of the hand toward the Palm
+R2 Nokka (21 HP, ground, far):
+R2   Nokka attacks the shoulder with antique rifle +1: 20+6 vs AC 16 -> CRIT
+R2   5 to the shoulder seal (0 left)
+R2   THE SHOULDER SEAL BREAKS
+R2   Thun: post-break shake-off save 18 vs DC 13 -> pass (+5)
+R2   LEGENDARY: Swat at Thun (Shoulders): 4+6 vs AC 17 -> miss
+R2 Blaze (11 HP, ground, near):
+R2   Blaze attacks the palm with javelin: 3+5 vs AC 16 -> miss
+R2 Golem turn (seals {'knee': -8, 'shoulder': -1, 'palm': 18}, crystal 25):
+R2   the hand carries Thun to the Palm
+R2   Thun: shake-off save 20 vs DC 13 -> pass (+7)
+R2   Thun takes 2 (palm crush): 20 -> 18 HP
+R2   Crystal Bolt at Thun: 14+5 vs AC 17 -> hit
+R2   Thun takes 11 (crystal bolt): 18 -> 7 HP
+R2 Thun (7 HP, Palm):
+R2   Thun heals Thun with a potion of healing for 6: now 13 HP
+R2   LEGENDARY: Sweep (2d8) catches Blaze, G'Norma, Nokka
+R2   Blaze: Dex save vs Sweep 20 vs DC 13 -> pass (+7)
+R2   Blaze takes 3 (sweep): 11 -> 8 HP
+R2   G'Norma: Dex save vs Sweep 21 vs DC 13 -> pass (+8)
+R2   G'Norma takes 7 (sweep): 19 -> 12 HP
+R2   Nokka: Dex save vs Sweep 12 vs DC 13 -> FAIL (-1)
+R2   Nokka takes 6 (sweep): 21 -> 15 HP
+R3 Lair: QUAKE
+R3   Thun: Dex save vs Quake 8 vs DC 13 +BI 2 -> FAIL (-3)
+R3   Thun slips back to Shoulders
+R3   Blaze: Dex save vs Quake 8 vs DC 13 -> FAIL (-5)
+R3   Blaze is knocked prone
+R3   G'Norma: Dex save vs Quake 8 vs DC 13 -> FAIL (-5)
+R3   G'Norma is knocked prone
+R3   Nokka: Dex save vs Quake 8 vs DC 13 -> FAIL (-5)
+R3   Nokka is knocked prone
+R3 G'Norma (12 HP, ground, far):
+R3   G'Norma stands up
+R3   G'Norma gives Thun Bardic Inspiration (0 left)
+R3   G'Norma casts Bane on the golem: its save 14 vs DC 13 -> resisted
+R3 Nokka (15 HP, ground, far):
+R3   Nokka stands up
+R3   Nokka attacks the palm with antique rifle +1: 2+6 vs AC 16 -> miss
+R3 Blaze (8 HP, ground, near):
+R3   Blaze takes cover under the ceiling
+R3   Blaze stands up
+R3   Blaze heals Blaze with Lay on Hands for 10: now 18 HP
+R3   Blaze attacks the palm with javelin: 5+5 vs AC 16 -> miss
+R3 Golem turn (seals {'knee': -8, 'shoulder': -1, 'palm': 18}, crystal 25):
+R3   no shake-off this round
+R3   Crystal Bolt at Nokka: 12+5 vs AC 15 -> hit
+R3   Nokka takes 8 (crystal bolt): 15 -> 7 HP
+R3 Thun (13 HP, Shoulders):
+R3   Thun: climb to Palm 20 vs DC 12 -> pass (+8)
+R3   Thun smashes the palm two-handed
+R3   12 to the palm seal (6 left)
+R3   LEGENDARY: Sweep (2d8) catches G'Norma
+R3   G'Norma: Dex save vs Sweep 6 vs DC 13 -> FAIL (-7)
+R3   G'Norma takes 10 (sweep): 12 -> 2 HP
+R4 G'Norma (2 HP, ground, far):
+R4   G'Norma takes cover under the ceiling
+R4   G'Norma heals G'Norma with a potion of healing for 7: now 9 HP
+R4 Nokka (7 HP, ground, far):
+R4   Nokka takes cover under the ceiling
+R4   Nokka heals Nokka with a potion of healing for 9: now 16 HP
+R4 Blaze (18 HP, ground, under cover):
+R4   Blaze comes out from cover
+R4   Blaze attacks the palm with javelin: 13+5 vs AC 16 -> hit
+R4   2 to the palm seal (4 left)
+R4 Golem turn (seals {'knee': -8, 'shoulder': -1, 'palm': 4}, crystal 25):
+R4   Thun: shake-off save 11 vs DC 13 +BI 4 -> pass (+2)
+R4   Thun takes 1 (palm crush): 13 -> 12 HP
+R4   Crystal Bolt at Thun: 5+5 vs AC 17 -> miss
+R4 Thun (12 HP, Palm):
+R4   Thun smashes the palm two-handed
+R4   9 to the palm seal (0 left)
+R4   THE PALM SEAL BREAKS
+R4   Thun: post-break shake-off save 22 vs DC 13 -> pass (+9)
+R4   LEGENDARY: Sweep (2d10) catches Blaze
+R4   Blaze: Dex save vs Sweep 8 vs DC 13 -> FAIL (-5)
+R4   Blaze takes 14 (sweep): 18 -> 4 HP
+R5 Lair: QUAKE
+R5   Thun: Dex save vs Quake 12 vs DC 13 -> FAIL (-1)
+R5   Thun slips back to Shoulders
+R5   Blaze: Dex save vs Quake 9 vs DC 13 -> FAIL (-4)
+R5   Blaze is knocked prone
+R5   G'Norma: Dex save vs Quake 7 vs DC 13 -> FAIL (-6)
+R5   G'Norma is knocked prone
+R5   Nokka: Dex save vs Quake 20 vs DC 13 -> pass (+7)
+R5 G'Norma (9 HP, ground, under cover):
+R5   G'Norma stands up
+R5   G'Norma attacks the crystal with Starry Wisp: 1+5 vs AC 14 -> miss
+R5 Nokka (16 HP, ground, under cover):
+R5   Nokka comes out from cover
+R5   Nokka attacks the crystal with antique rifle +1: 15+6 vs AC 14 -> hit
+R5   5 to the crystal (20 left)
+R5 Blaze (4 HP, ground, near):
+R5   Blaze takes cover under the ceiling
+R5   Blaze stands up
+R5   Blaze heals Blaze with a potion of healing for 6: now 10 HP
+R5 Golem turn (seals {'knee': -8, 'shoulder': -1, 'palm': -5}, crystal 20):
+R5   no shake-off this round
+R5   Crystal Bolt at Thun: 11+5 vs AC 17 -> miss
+R5 Thun (12 HP, Shoulders):
+R5   Thun: climb to Palm 14 vs DC 12 -> pass (+2)
+R5   Thun: climb to Blade 11 vs DC 12 -> FAIL (-1)
+R6 G'Norma (9 HP, ground, under cover):
+R6   G'Norma attacks the crystal with Starry Wisp: 10+5 vs AC 14 -> hit
+R6   4 to the crystal (16 left)
+R6 Nokka (16 HP, ground, far):
+R6   Nokka attacks the crystal with antique rifle +1: 4+6 vs AC 14 -> miss
+R6 Blaze (10 HP, ground, under cover):
+R6   Blaze comes out from cover
+R6   Blaze attacks the crystal with javelin: 17+5 vs AC 14 -> hit
+R6   4 to the crystal (12 left)
+R6   LEGENDARY: Sweep (2d10) catches Blaze
+R6   Blaze: Dex save vs Sweep 19 vs DC 13 -> pass (+6)
+R6   Blaze takes 7 (sweep): 10 -> 3 HP
+R6 Golem turn (seals {'knee': -8, 'shoulder': -1, 'palm': -5}, crystal 12):
+R6   Thun: shake-off save 13 vs DC 13 -> pass (+0)
+R6   Broadsword at Blaze: 3+6 vs AC 19 -> miss
+R6 Thun (12 HP, Palm):
+R6   Thun: climb to Blade 20 vs DC 12 -> pass (+8)
+R6   Thun smashes the crystal two-handed
+R6   7 to the crystal (5 left)
+R7 Lair: QUAKE
+R7   Thun: Dex save vs Quake 22 vs DC 13 -> pass (+9)
+R7   Blaze: Dex save vs Quake 19 vs DC 13 -> pass (+6)
+R7   G'Norma: Dex save vs Quake 18 vs DC 13 -> pass (+5)
+R7   Nokka: Dex save vs Quake 11 vs DC 13 -> FAIL (-2)
+R7   Nokka is knocked prone
+R7 G'Norma (9 HP, ground, under cover):
+R7   G'Norma attacks the crystal with Starry Wisp: 2+5 vs AC 14 -> miss
+R7 Nokka (16 HP, ground, far):
+R7   Nokka stands up
+R7   Nokka attacks the crystal with antique rifle +1: 19+6 vs AC 14 -> hit
+R7   5 to the crystal (0 left)
+R7   THE CRYSTAL SHATTERS
+R7 FIGHT OVER: WIN after 7 rounds
+
+{
+ "seal_broken": {
+  "knee": 1,
+  "shoulder": 2,
+  "palm": 4
+ },
+ "staggers": 0,
+ "sweeps": 5,
+ "sweeps_blocked": 0,
+ "swats": 3,
+ "win": true,
+ "rounds": 7,
+ "dropped": [
+  "Blaze"
+ ],
+ "dead": [],
+ "damage_taken": {
+  "Thun": 14,
+  "Blaze": 53,
+  "G'Norma": 22,
+  "Nokka": 15
+ },
+ "attempts": 1
+}

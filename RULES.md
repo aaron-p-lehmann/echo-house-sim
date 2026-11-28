@@ -156,3 +156,19 @@ All answered except Q 8; see section 0. Kept for the record.
 | S | Stagger damage is the total of everyone's hits on the body in one round. | `rules.stagger_threshold` |
 | M | Faerie Fire lights one target: one seal, the crystal or the body (Joseph, 2026-11-28). The caster lights the lowest open seal, else the crystal, and recasts when it breaks. Concentration saves as normal. | `rules.faerie_fire_one_target` |
 | N | A climber goes for the nearest unbroken seal at or below them, then the nearest above. A flying climber (Nokka) goes for the highest seal first. | `seal_order`: `nearest_down` / `highest_first` |
+
+## 6. Climbing package (built with Joseph, 2026-11-27/28; not yet in the docs)
+
+Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climber, with wins mostly by round 12.
+
+| Change from First Smash | Setting |
+|---|---|
+| Ground attacks do half damage to the shoulder seal, palm seal and crystal (knee and body unchanged) | `ground_high_damage` 0.5 |
+| Characters under the ceiling may shoot the shoulder, palm and crystal at disadvantage | `cover_shoots_high` |
+| A climber's smash is 4d4 + Str | `smash_dice` |
+| Shake-off every other round | `shake_off_every` 2 |
+| Climbers move at full speed between zones | `climb_full_speed` |
+| Swats do no damage (knock-off save only); up to 3 a round | `swat_damage` false, `max_swats_per_round` 3 |
+| No automatic sweep every turn after the palm seal breaks | `sweep_every_turn_after_palm` false |
+| From round 13, damaged unbroken seals (and the exposed crystal) regain 8 HP at the start of each golem turn | `regen_from_round` 13, `regen_per_round` 8 |
+| Faerie Fire lights one target | `faerie_fire_one_target` (default) |

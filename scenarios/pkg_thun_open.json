@@ -35,6 +35,8 @@
     "shake_off_every": 2,
     "smash_dice": "4d4",
     "climb_full_speed": true,
-    "cover_shoots_high": true
+    "cover_shoots_high": true,
+    "regen_from_round": 13,
+    "regen_per_round": 8
   }
 }
