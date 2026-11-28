@@ -8,6 +8,7 @@ from .mutations import MUTATIONS
 
 ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]  # climbing zones (RULES §0 Q1, TG zone table)
 PARENT = {"Legs": None, "Torso": "Legs", "Shoulders": "Torso", "Head": "Shoulders", "Palm": "Shoulders", "Blade": "Palm"}
+BB_TRIGGERS = ("crystal", "palm", "knee")   # parts that move willingly: sword swing, swat, walking (Joseph)
 HIGH = ("shoulder", "palm", "forehead", "crystal")                # out of melee reach from the ground
 HEIGHT = {"Head": 35, "Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
 CATCH = {"Head": ["Shoulders", "Torso", "Legs"], "Blade": ["Legs"], "Palm": ["Legs"], "Shoulders": ["Torso", "Legs"],   # J: no falling across the body
@@ -112,6 +113,7 @@ class PC:
         self.adv_next = False                 # advantage on the next climb check (stagger)
         self.power_next = False               # next smash rolls double dice (stagger)
         self.casts = 0                        # spells cast this fight
+        self.bb_mark = None                   # part sheathed by this PC's Booming Blade
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
         self.window_body = self.total_body = 0  # damage to its body, the same way
         self.taken = 0
@@ -359,6 +361,15 @@ class Fight:
             self.hit_target(pc, target, climber=True)
 
     # ---------- attacking seals, crystal, body ----------
+    def booming(self, part):
+        # part of the golem moves willingly -> Booming Blade thunder on anyone's mark there
+        for p in self.pcs:
+            if p.bb_mark == part and self.target_hp(part) > 0:
+                p.bb_mark = None
+                dmg = roll(self.rng, "1d8")
+                self.log(f"  Booming Blade thunder on the {part} ({p.name}): {dmg}")
+                self.damage_target(p, part, dmg)
+
     def palm_up(self):
         # the off hand is free (one-handed sword) until a palm seal breaks
         return self.seals.get("palm", 1) > 0
@@ -446,7 +457,8 @@ class Fight:
     def hit_target(self, pc, target, climber=False):
         if self.target_hp(target) <= 0:
             return
-        if climber and pc.s["climber_attack"] == "smash" and not pc.s["booming_blade"]:
+        bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
+        if climber and pc.s["climber_attack"] == "smash" and not bb:
             dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
             if pc.power_next:                                  # the golem is reeling: the smash drives deep
                 pc.power_next = False
@@ -466,9 +478,11 @@ class Fight:
         adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
         if pc.covered and target in HIGH:   # a partial view from under the ceiling
             adv = -1
-        self.weapon_attack(pc, weapon, target, adv)
-        if melee and pc.s["booming_blade"]:              # cast as a spell, so no Martial Arts or Flurry after it
+        hit = self.weapon_attack(pc, weapon, target, adv)
+        if melee and bb:                                 # cast as a spell, so no Martial Arts or Flurry after it
             self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
+            if hit:
+                pc.bb_mark = target
         elif melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
             self.bonus_used = True
             flurry = pc.ki and (target == "body" or self.rules["allow_flurry_on_seals"])
@@ -583,6 +597,7 @@ class Fight:
                 self.death_save(pc)
             return
         self.bonus_used = False
+        pc.bb_mark = None                                # Booming Blade lasts until the caster's next turn
         if pc.heroism:
             pc.temp = max(pc.temp, 2)
         self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
@@ -659,6 +674,9 @@ class Fight:
                                      self.rng.random()))
         reach = lambda p: p.zone is None and (p.near or self.g["moves"])
         if reach(top):
+            if not top.near and self.g["moves"]:
+                self.booming("knee")                       # it walks to reach them
+            self.booming("crystal")                        # the sword swings
             adv = 1 if top.prone else 0
             b = self.bane_d4()
             w = self.st["broadsword"]
@@ -721,6 +739,7 @@ class Fight:
 
     def sweep(self):
         self.pool = 0
+        self.booming("crystal")
         self.result["sweeps"] += 1
         caught = self.cone
         dice = self.st["sweep_dice"] if self.palm_up() else self.st["sweep_dice_two_handed"]
@@ -738,8 +757,12 @@ class Fight:
 
     def swat(self, climbers):
         self.pool -= 1
+        self.booming("palm")                               # the hand moves; this may break the palm seal
         self.swats += 1
         self.result["swats"] += 1
+        climbers = self.climbers()
+        if not climbers or self.end_check():
+            return
         c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
         b = self.bane_d4()
         w = self.st["swat"]
