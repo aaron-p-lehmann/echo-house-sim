@@ -43,6 +43,7 @@ class MistMutation(Mutation):
         "toss_cost": 2,
         "tosses_per_round": 1,
         "toss_when": "climbers",        # "climbers": only with a climber on it; "always"
+        "stagger_blocks_toss": True,    # a staggered golem can't turn incorporeal (Joseph)
         "toss_hold_dc": 16,             # Acrobatics to hold on at a seal
         "toss_others_catch": False,     # climbers not at a seal get the usual catch save as they fall
         "stone_chance": 0.5,            # chance the toss passes through stone
@@ -136,6 +137,8 @@ class MistMutation(Mutation):
             return False
         if self.s["toss_when"] == "climbers" and not climbers:
             return False
+        if self.s["stagger_blocks_toss"] and f.sweep_block:
+            return False                                # reeling from a stagger
         if self.corporeal() and self.s["toss_when"] == "climbers":
             return False                                # pointless: climbers aren't dislodged
         f.pool -= self.s["toss_cost"]

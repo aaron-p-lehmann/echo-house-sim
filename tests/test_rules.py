@@ -183,3 +183,10 @@ def test_mist_toss(zone, check, stays):
     thun = pc(f, "Thun"); thun.zone = Z(zone)
     assert mist.legendary()
     assert (thun.zone is not None) == stays
+
+
+def test_mist_no_toss_while_staggered():
+    f = make_fight(stage="first_smash_mist", strategies={"Thun": {"role": "climb"}})
+    pc(f, "Thun").zone = Z("Palm")
+    f.sweep_block = True
+    assert not f.mutations[0].legendary()

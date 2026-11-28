@@ -224,5 +224,7 @@ From The Golem, Mist (Mordent) and Mordent smash. Every point is a setting (CONF
 | Chains form the first time the wind blows. Holding one (a bonus action each turn) keeps your place; one loose chain swings at a random ground character each wind (+5, 1d8) | TG; cost and attack numbers are my defaults |
 | Incorporeal toss (legendary, 2): a climber at a seal holds on with DC 16 Acrobatics, anyone else falls with no catch. Through stone (50% default): hold on for 6d6 or let go and fall ("smart": let go if 6d6 could drop you) | TG; stone chance and choice are my defaults |
 | With belladonna the toss doesn't dislodge climbers, so the golem doesn't bother | TG |
+| A staggered golem can't use the toss | Joseph, 2026-11-28 (`stagger_blocks_toss`) |
+| Only the stake hurts the seals at Mordent; the first check above used first-smash rules (ground fire allowed), so it overstates ghostly resistance's effect on the ground team | note |
 
 First check at level-2 numbers: with default mist, the climbing plans win 0% (tosses every round strip climbers); with belladonna or without ghostly, about 64–66% / 11–17% deaths. Mordent is level 7/8 with stake seals.
