@@ -41,7 +41,8 @@ DEFAULT_STATS = {
     "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
     "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
     "palm_crush": "1d6",
-    "palm_throw": None,           # dice when it throws a crushed climber down (first smash: 2d6, Dex save for half)
+    "palm_throw": None,           # dice when it throws a climber off the palm (Dex save for half, lands on feet)
+    "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
     "swat_cant_reach": [],        # zones the free hand can't reach (first smash: Shoulders, Torso)
 }
 STAGGER = 15
@@ -664,10 +665,12 @@ class Fight:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in self.climbers():
             if ZONES[c.zone] == "Palm" and (self.palm_up() or self.g["crush_after_palm"]):
-                self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
+                if self.st["palm_crush"]:
+                    self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
                 if c.up and c.zone is not None and self.st["palm_throw"]:   # then it throws them down
                     dmg = roll(self.rng, self.st["palm_throw"])
-                    ok = self.save(c, ["dex"], self.st["dc"], "Dex save vs the throw") >= 0
+                    dc = self.st["palm_throw_dc"] or self.st["dc"]
+                    ok = self.save(c, ["dex"], dc, "Dex save vs the throw") >= 0
                     c.zone, c.near, c.covered, c.prone = None, True, False, not ok
                     self.log(f"  the golem throws {c.name} down" + (", landing on their feet" if ok else ", prone"))
                     self.hurt(c, dmg // 2 if ok else dmg, "thrown from the palm")

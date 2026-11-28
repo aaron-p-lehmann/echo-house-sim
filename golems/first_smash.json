@@ -8,7 +8,8 @@
       "Shoulders",
       "Torso"
     ],
-    "palm_throw": "2d6"
+    "palm_throw": "2d6",
+    "palm_crush": null
   },
   "golem": {
     "max_swats_per_round": 3,
