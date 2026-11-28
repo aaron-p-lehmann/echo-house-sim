@@ -30,7 +30,9 @@
     }
   },
   "about": {
-    "eldritch_cannon": "a small cannon: Force Ballista (2d8 force), Flamethrower, or Protector (temp HP to allies).",
-    "arcane_firearm": "+1d8 to artificer spell damage."
+    "eldritch_cannon": "a small cannon: Force Ballista (2d8 force) or Protector (1d8 + Int temp HP) modeled (strategy cannon); Flamethrower not.",
+    "arcane_firearm": "+1d8 to artificer spell damage. No effect (no damage spells in the sim).",
+    "explosive_cannon": "+1d8 to the cannon. Modeled.",
+    "shield": "reaction +5 AC. Modeled (strategy shield)."
   }
 }

@@ -30,7 +30,9 @@
     }
   },
   "about": {
-    "vow_of_enmity": "Channel Divinity: advantage on attacks against one creature for 1 minute (the golem's body, seals?).",
-    "relentless_avenger": "after an opportunity attack hit, move half speed."
+    "vow_of_enmity": "Channel Divinity, bonus action: advantage on attacks against one creature for 1 minute (the golem, all its parts). Modeled (strategy vow_of_enmity).",
+    "relentless_avenger": "after an opportunity attack hit, move half speed. No effect.",
+    "hunters_mark": "oath spell: bonus action, concentration, +1d6 on weapon hits. Modeled (strategy hunters_mark).",
+    "abjure_enemy": "the golem can't be frightened. No effect."
   }
 }

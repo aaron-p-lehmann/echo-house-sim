@@ -378,7 +378,8 @@
       "name": "antique rifle +1",
       "hit": 8,
       "dmg": "1d10+4",
-      "range": 30
+      "range": 30,
+      "magic_weapon": true
     },
     "slots": 9,
     "spell_dc": 15,

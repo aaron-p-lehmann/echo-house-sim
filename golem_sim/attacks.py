@@ -80,16 +80,21 @@ class AttackMixin:
             adv += 1                                       # attacks against a stunned creature
         if self.seals_obscured and self.obscured_disadvantage and target != "body" and pc.zone is None:
             adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
+        sub_hit, sub_adv = self.subclass_attack_bonus(pc, weapon, target)
+        adv += sub_adv
         if pc.restrained or pc.frightened:
             adv = min(adv, 0) - 1
-        hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
-        self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{weapon['hit']} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        to_hit = weapon["hit"] + sub_hit
+        hit, crit, nat = attack(self.rng, to_hit, ac, max(-1, min(1, adv)))
+        self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{to_hit} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
             return False
         dmg = damage(self.rng, *self.split(weapon["dmg"]), crit)
         magic = 0
         if weapon.get("magic"):                            # a spell attack: none of it is physical
             dmg, magic = 0, dmg
+        phys, extra_magic = self.subclass_damage(pc, weapon, crit)
+        dmg, magic = dmg + phys, magic + extra_magic
         n = self.smite_dice(pc) if weapon is pc.d.get("melee") and target != "body" else 0
         if n:
             extra = damage(self.rng, f"{n}d8", 0, crit)
@@ -292,6 +297,7 @@ class AttackMixin:
             if needy:
                 pc.bi_uses -= 1
                 needy[0].inspired = pc.d.get("inspiration_die", "1d6")
+                needy[0].inspired_valor = pc.has("combat_inspiration")
                 self.bonus_used = True
                 self.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
         # action

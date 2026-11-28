@@ -30,7 +30,8 @@
     }
   },
   "about": {
-    "sacred_weapon": "Channel Divinity: +Cha to weapon attacks for 1 minute.",
-    "aura_of_devotion": "allies within 10 ft can't be charmed."
+    "sacred_weapon": "Channel Divinity, the action: +Cha to weapon attack rolls for 1 minute. Modeled (strategy sacred_weapon).",
+    "aura_of_devotion": "allies within 10 ft can't be charmed. No effect.",
+    "turn_the_unholy": "fiends and undead only. No effect on the golem."
   }
 }

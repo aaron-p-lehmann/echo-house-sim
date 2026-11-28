@@ -320,3 +320,20 @@ At level 2 nothing changes (the regression test still matches).
 
 **What it does to the first fight (2,000 fights each, Thun climbing in the open):** level 2 wins 83%, level 5 and 10 win 100% with no deaths, in about 5 and 4 rounds. The first fight is a level-2 tutorial, so this is only a check that the features work. If Thun punches instead of smashing (`climber_attack: "weapon"`), he tries Stunning Strike 2.4 times a fight at level 5 and stuns it about once; at level 10, 3.1 tries and 1.5 stuns.
 
+## 16. Subclass features (2026-11-28)
+
+Joseph asked for the useful subclass abilities. None of these subclasses is chosen yet (choices files say `null`), so a scenario only gets them from a party built with one (tests/test_subclasses.py shows how: `build(char, level, subclass="vengeance")`). Druid circles aren't written (Fauna is unlikely to fight, and Wild Shape isn't modeled).
+
+| Subclass | Modeled | Not modeled (no effect here, or a later choice) |
+|---|---|---|
+| Devotion (Blaze) | Sacred Weapon: his first turn on the ground, the action, then +Cha to weapon attack rolls for the fight (not Fire Bolt) | Turn the Unholy (the golem is a construct), Aura of Devotion (the golem doesn't charm), oath spells |
+| Vengeance (Blaze) | Vow of Enmity: his first turn, a bonus action, advantage on attacks against the golem for the fight. Hunter's Mark: next free bonus action, a slot, concentration, +1d6 on weapon hits | Abjure Enemy (the golem can't be frightened), Relentless Avenger, Haste and the other oath spells |
+| Lore (G'Norma) | Cutting Words: her reaction and a Bardic Inspiration use, when a golem attack hits by less than her die could take off; it rolls the die | on checks or damage (the golem barely makes checks); Additional Magical Secrets (her pick) |
+| Valor (G'Norma) | Combat Inspiration: an ally holding her die spends it on AC when a golem hit is within its reach (before using it on a check) | on damage; Extra Attack (she attacks with Starry Wisp, a cantrip); armor and shields (her pick) |
+| Artillerist (Nokka) | Eldritch Cannon: built on his first ground turn (the action), then a bonus action each turn: Force Ballista (spell attack, 2d8 force, at his target) or Protector (1d8 + Int temp HP to him and whoever stands with him). Explosive Cannon (9): +1d8. Shield (reaction, a slot) | the golem never attacks the cannon; Flamethrower; Arcane Firearm (he casts no damage spells in the sim); Shatter, Fireball and the other spells |
+| Battle Smith (Nokka) | Steel Defender: a bonus action each turn, Force-Empowered Rend (spell attack, 1d8 + proficiency force) at the knee seal if there is one, else the body (counts toward a stagger); its reaction gives disadvantage to one golem attack a round on someone in the sword's reach. Extra Attack (5). Arcane Jolt (9): +2d6 force once a turn on a rifle or defender hit, Int-mod times. Shield | the golem never attacks the defender; Battle Ready (his Int equals his Dex); Heroism, Warding Bond and the other spells |
+
+Reactions share one per round with Slow Fall and Flash of Genius. Shield counts for the one attack only.
+
+**First fight at level 3** (2,000 fights, Thun climbing in the open; no subclass 94% wins, 1% deaths, 7.4 rounds): Devotion 94%, Vengeance 98% (6.4 rounds), Lore 93%, Valor 94%, Artillerist 99% (6.2 rounds), Battle Smith 96%. The level-3 first fight is easy anyway; these mostly show the features work.
+

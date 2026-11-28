@@ -62,6 +62,14 @@ DEFAULT_STRATEGY = {
     "searing_arc_strike": False,  # Sun Soul (6): 2 ki, Burning Hands at the golem's body after a ground attack
     "stillness_of_mind": True,    # monk: use the action to end being frightened
     "countercharm": True,         # bard: use the action to steady frightened allies
+    "sacred_weapon": True,        # Devotion: Channel Divinity (the action) for +Cha to weapon attacks
+    "vow_of_enmity": True,        # Vengeance: Channel Divinity (bonus action) for advantage on the golem
+    "hunters_mark": True,         # Vengeance: Hunter's Mark (bonus action, a slot, concentration)
+    "cutting_words": True,        # Lore: spend Bardic Inspiration to turn aside the golem's hits
+    "cannon": "ballista",         # Artillerist: "ballista", "protector", or null (don't build one)
+    "steel_defender": True,       # Battle Smith: command the defender (bonus action) and let it deflect
+    "arcane_jolt": True,          # Battle Smith (9): +2d6 force on a hit, Int-mod times a day
+    "shield": True,               # cast Shield (reaction) when it would turn a hit
 }
 
 # ---------- golem tactics (stage or scenario "golem") ----------

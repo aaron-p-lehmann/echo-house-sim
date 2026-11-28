@@ -14,9 +14,10 @@ from .characters import CharacterMixin
 from .climbing import ClimbingMixin
 from .attacks import AttackMixin
 from .golem import GolemMixin
+from .subclasses import SubclassMixin
 
 
-class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
+class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixin):
     def __init__(self, party_data, scenario, seed, verbose=False, carry=None):
         self.rng = random.Random(seed)
         self.verbose = verbose
@@ -33,6 +34,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.golem_stunned = None            # the monk who stunned it (until the end of their next turn)
         self.stun_fresh = False
         self.countercharm_by = None          # a bard's Countercharm: advantage on saves against fear
+        self.jolted = False                  # an Arcane Jolt used this turn
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
@@ -82,8 +84,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                 q = next((x for x in self.pcs if x.name == n), None)
                 if q is None or q is p or len(p.s["shares_area"]) > 4:
                     raise ValueError(f"{p.name}'s shares_area {p.s['shares_area']}: up to four other characters in the fight")
-                if p.s["role"] != "climb" and q.s["role"] != "climb" and p.s["area"] != q.s["area"]:
-                    raise ValueError(f"{p.name} shares an area with {n} but stands in '{p.s['area']}' and {n} in '{q.s['area']}'")
+                a, b = p.s["area"], q.s["area"]
+                if "golem" not in (a, b) and a != b and "ceiling" in (a, b):
+                    raise ValueError(f"{p.name} stands with {n}, but one is under the ceiling ('{a}', '{b}')")
 
     def spot(self, p):
         # where a ground character stands now (ducking for cover or being blown about changes it)
@@ -91,7 +94,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
 
     def together(self, a, b):
         # are a and b standing together on the ground? (either one's shares_area lists the other, same area now)
-        return (a.zone is None and b.zone is None and self.spot(a) == self.spot(b)
+        # the sword's reach and the open count as one stretch of floor (Joseph); the ceiling is apart
+        sa, sb = self.spot(a), self.spot(b)
+        return (a.zone is None and b.zone is None and (sa == sb or "ceiling" not in (sa, sb))
                 and (b.name in a.s["shares_area"] or a.name in b.s["shares_area"]))
 
     def groups(self):
@@ -138,6 +143,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                 pc.restrained = False
                 self.log(f"  {pc.name} breaks free")
             return
+        if self.subclass_turn(pc):                       # Sacred Weapon, building the cannon: the action
+            self.subclass_after(pc)
+            return
         if pc.s["role"] == "climb":
             self.climber_turn(pc)
             pc.on_hand = False
@@ -149,6 +157,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                     pc.near = not hide and pc.s["area"] == "sword"
                     self.log(f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}")
             self.ground_turn(pc)
+        self.subclass_after(pc)
 
     def hook(self, name, *args):
         # call a mutation hook on every mutation -> True if any returned True

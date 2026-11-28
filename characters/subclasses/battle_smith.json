@@ -31,7 +31,9 @@
     }
   },
   "about": {
-    "steel_defender": "a companion construct (its own turn).",
-    "battle_ready": "Int for weapon attacks."
+    "steel_defender": "a companion construct: Force-Empowered Rend each turn and Deflect Attack. Modeled (strategy steel_defender).",
+    "battle_ready": "Int for weapon attacks. No effect (his Int equals his Dex).",
+    "arcane_jolt": "+2d6 force on a hit, Int mod times a day. Modeled (strategy arcane_jolt).",
+    "shield": "reaction +5 AC. Modeled (strategy shield)."
   }
 }

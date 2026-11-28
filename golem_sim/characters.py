@@ -127,6 +127,8 @@ class CharacterMixin:
             self.faerie_fire = self.ff_target = None
         elif pc.conc == "Bane":
             self.bane = None
+        elif pc.conc == "Hunter's Mark":
+            pass                                           # nothing else to undo
         elif pc.conc == "Heroism":
             for p in self.pcs:
                 p.heroism = False

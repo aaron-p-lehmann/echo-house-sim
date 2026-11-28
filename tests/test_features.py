@@ -161,9 +161,11 @@ def test_flash_of_genius_turns_a_near_miss():
 
 
 # ---------- where characters stand ----------
-def test_shares_area_must_match_areas():
+def test_shares_area_sword_and_open_mix_but_not_the_ceiling():
+    f = make_fight(strategies={"Blaze": {"area": "sword", "shares_area": ["Nokka"]}, "Nokka": {"area": "open"}})
+    assert f.together(pc(f, "Blaze"), pc(f, "Nokka"))
     with pytest.raises(ValueError):
-        make_fight(strategies={"Blaze": {"area": "sword", "shares_area": ["Nokka"]}, "Nokka": {"area": "open"}})
+        make_fight(strategies={"Blaze": {"area": "sword", "shares_area": ["Nokka"]}, "Nokka": {"area": "ceiling"}})
 
 
 def test_shares_area_names_other_characters():

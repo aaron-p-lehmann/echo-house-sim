@@ -112,19 +112,15 @@ class GolemMixin:
                 self.booming("body")
             self.booming("crystal")                        # the sword swings
             adv = 1 if top.prone or top.restrained or top.paralyzed else 0
-            b = self.bane_d4()
             w = self.st["broadsword"]
-            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], adv)
-            self.log(f"  Broadsword at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            hit, crit = self.golem_attack(top, w, adv, "Broadsword")
             if hit:
                 self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "broadsword")
                 self.hook("sword_hit", top, crit, False)
             self.blade_swing()
         else:
-            b = self.bane_d4()
             w = self.st["bolt"]
-            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], 1 if top.restrained else 0)
-            self.log(f"  Crystal Bolt at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            hit, crit = self.golem_attack(top, w, 1 if top.restrained else 0, "Crystal Bolt")
             if hit:
                 self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
 
@@ -196,10 +192,8 @@ class GolemMixin:
         if not climbers or self.end_check():
             return
         c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
-        b = self.bane_d4()
         w = self.st["swat"]
-        hit, crit, nat = attack(self.rng, w["hit"] - b, c.d["ac"], 1 if c.restrained else 0)
-        self.log(f"  LEGENDARY: Swat at {c.name} ({ZONES[c.zone]}): {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {c.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        hit, crit = self.golem_attack(c, w, 1 if c.restrained else 0, f"LEGENDARY: Swat ({ZONES[c.zone]})")
         if not hit:
             return
         if self.g["swat_damage"]:

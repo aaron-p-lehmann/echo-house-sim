@@ -56,7 +56,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 |---|---|---|
 | `role` | `seals` | `climb`, `seals` (attack seals, then the crystal), `body` (hit the body to stagger it), `support` (Faerie Fire / Bane / Heroism once, then attack seals) |
 | `area` | `open` | where they are on the battlefield: `golem` (climbing it; the same as `role: "climb"`), `sword` (on the ground in its 20-ft reach; melee on the knee and body), `open` (on the ground outside its reach), `ceiling` (under a ceiling: can't be hit, can only shoot the knee and body) |
-| `shares_area` | `[]` | up to four other characters standing with them, e.g. `["Blaze", "Nokka"]`. Either one listing the other is enough, and both must start in the same `area` (the sim stops with an error otherwise). They count as together only while both are on the ground in the same area, so ducking for cover or being blown about splits them. Together = within 10 ft for Blaze's auras. A conscious character not under the ceiling with two or more conscious others standing with them always draws a Sweep, aimed at the biggest group (unconscious characters don't count toward it but are still in the cone) |
+| `shares_area` | `[]` | up to four other characters standing with them, e.g. `["Blaze", "Nokka"]`. Either one listing the other is enough. The sword's reach and the open count as one stretch of floor, so those two mix; the ceiling only goes with the ceiling (the sim stops with an error otherwise). They count as together only while both are on the ground, so ducking under the ceiling splits them from those outside it. Together = within 10 ft for Blaze's auras. A conscious character not under the ceiling with two or more conscious others standing with them always draws a Sweep, aimed at the biggest group (unconscious characters don't count toward it but are still in the cone) |
 | `heal_downed` | `true` | spend heals (and potions) on allies at 0 HP |
 | `cover_at` | none | a ground character with this many HP or fewer ducks under the ceiling, and comes back out once healed above it |
 | `heal_at` | 0.4 | drink a potion, or get Lay on Hands from Blaze, at or below this share of max HP |
@@ -76,6 +76,14 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `searing_arc_strike` | `false` | Sun Soul (6): 2 ki for Burning Hands at the body after an attack near the golem |
 | `stillness_of_mind` | `true` | monk (7): spend the turn ending being frightened |
 | `countercharm` | `true` | bard (6): spend the action on Countercharm while an ally is frightened |
+| `sacred_weapon` | `true` | Devotion (3): first turn on the ground, Channel Divinity (the action) for +Cha to weapon attacks all fight |
+| `vow_of_enmity` | `true` | Vengeance (3): first turn, Channel Divinity (bonus action) for advantage on attacks against the golem all fight |
+| `hunters_mark` | `true` | Vengeance (3): Hunter's Mark (bonus action, a slot, concentration): +1d6 on weapon hits |
+| `cutting_words` | `true` | Lore (3): spend Bardic Inspiration (reaction) on a golem hit the die could turn into a miss |
+| `cannon` | `"ballista"` | Artillerist (3): build an Eldritch Cannon on the first ground turn (the action), then fire it each turn (bonus action): `"ballista"` (2d8 force at his target), `"protector"` (1d8 + Int temp HP to him and whoever stands with him), or `null` |
+| `steel_defender` | `true` | Battle Smith (3): the defender rends the golem's legs each turn (bonus action) and deflects one attack a round on someone in the sword's reach |
+| `arcane_jolt` | `true` | Battle Smith (9): +2d6 force on a hit with the rifle or the defender, once a turn, Int-mod times a fight |
+| `shield` | `true` | Artillerist or Battle Smith: cast Shield (reaction, a slot) on a golem hit that +5 AC would turn |
 
 ## Golem tactics
 

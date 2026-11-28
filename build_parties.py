@@ -30,13 +30,13 @@ def apply(d, step):
     d.setdefault("spells_always", []).extend(step.get("spells_always", []))
 
 
-def build(char, level):
-    # a character file + level -> that character's numbers at that level
+def build(char, level, subclass=None):
+    # a character file + level -> that character's numbers at that level (subclass: try one not chosen yet)
     d = copy.deepcopy(char["base"])
     d.update(copy.deepcopy(char.get("base_extra", {})))
     d["level"], d["class"] = level, char["class"]
     choices = json.loads((ROOT / "characters" / f"{char['file']}.choices.json").read_text())
-    sub = choices.get("subclass") or char.get("subclass")
+    sub = subclass or choices.get("subclass") or char.get("subclass")
     steps = [char["by_level"].get(str(n), {}) for n in range(3, level + 1)]
     if sub:
         sfile = ROOT / "characters" / "subclasses" / f"{sub}.json"
