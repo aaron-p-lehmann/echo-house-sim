@@ -23,7 +23,8 @@ DEFAULT_STATS = {
     "body_ac": 14, "seal_ac": 16, "crystal_ac": 14,
     "initiative": -2, "legendary_pool": 3,
     "broadsword": {"hit": 6, "dice": "2d8", "bonus": 4},
-    "bolt": {"hit": 5, "dice": "2d6", "bonus": 0},   # null = no Crystal Bolt (TG: first fight only?)
+    "bolt": {"hit": 5, "dice": "2d6", "bonus": 0},   # null = no Crystal Bolt
+    "bolt_after_seals": False,    # the bolt only fires once every seal is broken (later stages; Joseph)
     "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
     "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
     "palm_crush": "1d6",

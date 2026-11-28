@@ -89,7 +89,9 @@ class GolemMixin:
                                      p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
                                      self.rng.random()))
         reach = lambda p: p.zone is None and (p.near or self.g["moves"])
-        if not reach(top) and self.st["bolt"] is None:    # no bolt this stage: swing at whoever it can reach
+        bolt = self.st["bolt"] is not None and not (self.st["bolt_after_seals"] and any(
+            hp > 0 for hp in self.seals.values()))      # later stages: only once the crystal is uncovered
+        if not reach(top) and not bolt:                 # no bolt now: swing at whoever it can reach
             reachable = [p for p in up if reach(p)]
             if not reachable:
                 self.log("  nobody in sword reach, and no bolt")

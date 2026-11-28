@@ -270,3 +270,13 @@ def test_no_bolt_swings_at_someone_in_reach():
     f.verbose = True
     f.golem_action()
     assert any("Broadsword at Blaze" in l for l in f.log_lines)
+
+
+@pytest.mark.parametrize("seals_left, uses_bolt", [(1, False), (0, True)])
+def test_bolt_after_seals(seals_left, uses_bolt):
+    f = make_fight(stats={"bolt_after_seals": True}, strategies={"Blaze": {"position": "near"}, "Thun": {"role": "climb"}})
+    f.seals = {"palm": seals_left, "forehead": 0}
+    thun = pc(f, "Thun"); thun.zone = Z("Blade"); thun.total_dmg = 50
+    f.verbose = True
+    f.golem_action()
+    assert any("Crystal Bolt" in l for l in f.log_lines) == uses_bolt
