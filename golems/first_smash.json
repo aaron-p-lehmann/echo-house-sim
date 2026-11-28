@@ -20,6 +20,9 @@
     "seals": [
       "palm",
       "forehead"
-    ]
+    ],
+    "stagger_threshold": 12,
+    "stagger_loses_action": true,
+    "stagger_vulnerable": true
   }
 }
