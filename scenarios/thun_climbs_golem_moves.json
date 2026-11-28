@@ -1,6 +1,7 @@
 {
   "name": "thun_climbs_golem_moves",
   "note": "Thun climbs; the golem walks up to 20 ft to reach far characters.",
+  "stage": "first_smash_original",
   "party": [
     "Thun",
     "Blaze",

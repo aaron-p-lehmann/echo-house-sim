@@ -1,0 +1,32 @@
+"""Stage mutations (blood, wicker, mist, heart...). A stage file lists the ones it uses by name.
+
+Each mutation is a class that overrides whichever hooks it needs. self.fight is the Fight, so a
+mutation can use its rng, log(), pcs, seals, crystal, hurt(), save(), check() and so on.
+To add one: write a subclass in this folder and register it in MUTATIONS.
+"""
+
+
+class Mutation:
+    def __init__(self, fight):
+        self.fight = fight
+
+    def round_start(self):
+        pass                      # top of each round
+
+    def golem_turn_start(self):
+        pass                      # after the legendary pool refills, before shake-off
+
+    def lair_action(self):
+        return False              # True = it used this round's lair action (instead of the Quake)
+
+    def legendary(self):
+        return False              # after a creature's turn; True = it spent legendary actions
+
+    def seal_damage(self, pc, target, dmg):
+        return dmg                # damage about to hit a seal or the crystal -> damage actually dealt
+
+    def actors(self):
+        return []                 # extra creatures (e.g. wicker poppets): objects with .name, .init and .turn()
+
+
+MUTATIONS = {}                    # name used in golems/*.json -> class

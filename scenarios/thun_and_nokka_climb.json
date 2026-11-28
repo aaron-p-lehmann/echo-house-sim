@@ -1,6 +1,7 @@
 {
   "name": "thun_and_nokka_climb",
   "note": "Two climbers.",
+  "stage": "first_smash_original",
   "party": [
     "Thun",
     "Blaze",

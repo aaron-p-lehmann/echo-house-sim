@@ -1,6 +1,7 @@
 {
   "name": "thun_climbs_blaze_body",
   "note": "Thun climbs; Blaze hits the body to stagger it.",
+  "stage": "first_smash_original",
   "party": [
     "Thun",
     "Blaze",

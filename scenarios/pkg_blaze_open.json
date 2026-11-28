@@ -1,6 +1,7 @@
 {
   "name": "pkg_blaze_open",
-  "note": "Climbing package. Blaze climbs; everyone else in the open.",
+  "note": "Blaze climbs; everyone else in the open.",
+  "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
@@ -24,23 +25,5 @@
       "role": "support",
       "position": "far"
     }
-  },
-  "golem": {
-    "max_swats_per_round": 3,
-    "swat_damage": false,
-    "sweep_every_turn_after_palm": false
-  },
-  "rules": {
-    "ground_high_damage": 0.5,
-    "shake_off_every": 2,
-    "smash_dice": "4d4",
-    "climb_full_speed": true,
-    "cover_shoots_high": true,
-    "regen_from_round": 13,
-    "regen_per_round": 8,
-    "seals": [
-      "palm",
-      "forehead"
-    ]
   }
 }

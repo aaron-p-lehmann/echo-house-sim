@@ -1,7 +1,10 @@
 """One fight against the first crystal golem. Rules and their sources: RULES.md."""
+import json
 import random
+from pathlib import Path
 
 from .dice import roll, test, attack, damage
+from .mutations import MUTATIONS
 
 ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]  # climbing zones (RULES §0 Q1, TG zone table)
 PARENT = {"Legs": None, "Torso": "Legs", "Shoulders": "Torso", "Head": "Shoulders", "Palm": "Shoulders", "Blade": "Palm"}
@@ -26,9 +29,18 @@ def route(a, b):
         i += 1
     steps = la[i - 1:-1][::-1] + lb[i:]                 # up to the common zone, then down to b
     return [None if z is None else ZONES.index(z) for z in steps]
-SEAL_AC, SEAL_HP, CRYSTAL_AC, CRYSTAL_HP, BODY_AC = 16, 18, 14, 25, 14
-DC = 13            # shake-off, swat, sweep, quake
-CLIMB_DC = 12      # getting on, moving zones, catching a lower zone
+# The golem's numbers. A stage file (golems/*.json) overrides any of these under "stats".
+DEFAULT_STATS = {
+    "dc": 13,                     # shake-off, swat, sweep, quake
+    "climb_dc": 12,               # getting on, moving zones, catching a lower zone
+    "body_ac": 14, "seal_ac": 16, "crystal_ac": 14,
+    "initiative": -2, "legendary_pool": 3,
+    "broadsword": {"hit": 6, "dice": "2d8", "bonus": 4},
+    "bolt": {"hit": 5, "dice": "2d6", "bonus": 0},
+    "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
+    "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
+    "palm_crush": "1d6",
+}
 STAGGER = 15
 
 DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
@@ -65,6 +77,13 @@ DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "regen_per_round": 0,               # ...this much at the start of each golem turn
                  "rage_from_round": None}            # from this round, it sweeps whenever it can     # Joseph 2026-11-28: lights one seal, the crystal or the body         # covered characters may shoot shoulder/palm/crystal at disadvantage        # stagger skips shake-off AND gives climbers advantage                      # fights allowed; between them the party rests to full,
                                                      # damaged seals and the crystal heal, broken seals stay broken          # the armor's handholds: climb at full speed               # 2 = shake-off only on even rounds
+
+
+def load_stage(name):
+    # stage name -> its settings from golems/<name>.json ({} for none)
+    if not name:
+        return {}
+    return json.loads((Path(__file__).parent.parent / "golems" / f"{name}.json").read_text())
 
 
 class PC:
@@ -115,8 +134,12 @@ class Fight:
         strategies = scenario.get("strategies", {})
         self.pcs = [PC(n, party_data[n], strategies.get(n, {})) for n in scenario["party"]]
         self.formation = scenario.get("formation", "spread")
-        self.g = {**DEFAULT_GOLEM, **scenario.get("golem", {})}
-        self.rules = {**DEFAULT_RULES, **scenario.get("rules", {})}
+        stage = load_stage(scenario.get("stage"))     # golems/<stage>.json; the scenario overrides it
+        self.stage = stage.get("name", "built-in defaults")
+        self.st = {**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})}
+        self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
+        self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
+        self.mutations = [MUTATIONS[m](self) for m in stage.get("mutations", [])]
         carry = carry or {}
         for p in self.pcs:
             p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
@@ -125,7 +148,7 @@ class Fight:
         self.crystal = self.rules["crystal_hp"]
         for seal in carry.get("broken", []):        # broken seals stay broken between attempts
             self.seals[seal] = 0
-        self.pool = 3
+        self.pool = self.st["legendary_pool"]
         self.round = 0
         self.body_dmg = 0
         self.sweep_block = False
@@ -266,7 +289,7 @@ class Fight:
             pc.zone, pc.near, pc.covered = None, True, False      # Nokka flutters down: no damage (Q16)
             self.log(f"  {pc.name} flies down to the ground, no damage")
             return
-        if pc.up and CATCH[z] and self.save(pc, ["dex"], CLIMB_DC, "Dex save to catch a lower zone") >= 0:
+        if pc.up and CATCH[z] and self.save(pc, ["dex"], self.st["climb_dc"], "Dex save to catch a lower zone") >= 0:
             pc.zone = ZONES.index(CATCH[z][0])
             self.log(f"  {pc.name} catches hold at {pc.where}")
             return
@@ -313,7 +336,7 @@ class Fight:
             zones -= 1
             dest = route(pc.zone, target_zone)[0]
             adv, pc.adv_next = (1 if pc.adv_next else 0), False
-            margin = self.skill(pc, CLIMB_DC, f"climb to {ZONES[dest]}" + (" (staggered: advantage)" if adv else ""), adv)
+            margin = self.skill(pc, self.st["climb_dc"], f"climb to {ZONES[dest]}" + (" (staggered: advantage)" if adv else ""), adv)
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
@@ -358,6 +381,8 @@ class Fight:
                 self.result["staggers"] += 1
                 self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
             return
+        for m in self.mutations:
+            dmg = m.seal_damage(pc, target, dmg)
         pc.window_dmg += dmg
         pc.total_dmg += dmg
         if target == "crystal":
@@ -376,13 +401,13 @@ class Fight:
             for c in self.climbers():                          # post-break shake-off (Q12)
                 if ZONES[c.zone] == SEAL_ZONE[target]:
                     penalty = 2 if smashed and c is pc else 0
-                    if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, DC,
+                    if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, self.st["dc"],
                                   "post-break shake-off save") < 0:
                         self.fall(c, "shaken off after the seal broke")
 
     def weapon_attack(self, pc, weapon, target, adv=0):
         # one attack roll with weapon (dict) at target -> True if it hit
-        ac = BODY_AC if target == "body" else CRYSTAL_AC if target == "crystal" else SEAL_AC
+        ac = self.st["body_ac" if target == "body" else "crystal_ac" if target == "crystal" else "seal_ac"]
         if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
         hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
@@ -570,8 +595,13 @@ class Fight:
             self.ground_turn(pc)
 
     # ---------- the golem ----------
+    def hook(self, name, *args):
+        # call a mutation hook on every mutation -> True if any returned True
+        return any([getattr(m, name)(*args) for m in self.mutations])
+
     def golem_turn(self):
-        self.pool = 3
+        self.pool = self.st["legendary_pool"]
+        self.hook("golem_turn_start")
         if self.rules["regen_from_round"] is not None and self.round >= self.rules["regen_from_round"]:
             n = self.rules["regen_per_round"]              # the crystal knits its unbroken parts back together
             for seal in self.seals:
@@ -598,11 +628,11 @@ class Fight:
                 braced = self.rules["braced_at_seal"] and any(
                     ZONES[c.zone] == z and self.seals[s] > 0 for s, z in SEAL_ZONE.items())
                 bonus = max(c.d["saves"]["str"], c.d["saves"]["dex"])
-                if self.check(c, bonus, DC, "shake-off save" + (" (braced)" if braced else ""), 1 if braced else 0) < 0:
+                if self.check(c, bonus, self.st["dc"], "shake-off save" + (" (braced)" if braced else ""), 1 if braced else 0) < 0:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in self.climbers():
             if ZONES[c.zone] == "Palm" and (self.palm_up() or self.g["crush_after_palm"]):
-                self.hurt(c, roll(self.rng, "1d6"), "palm crush")
+                self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
         if self.end_check():
             return
         self.golem_action()
@@ -628,17 +658,19 @@ class Fight:
         if reach(top):
             adv = 1 if top.prone else 0
             b = self.bane_d4()
-            hit, crit, nat = attack(self.rng, 6 - b, top.d["ac"], adv)
-            self.log(f"  Broadsword at {top.name}: {nat}+6{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            w = self.st["broadsword"]
+            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], adv)
+            self.log(f"  Broadsword at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
             if hit:
-                self.hurt(top, damage(self.rng, "2d8", 4, crit), "broadsword")
+                self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "broadsword")
             self.blade_swing()
         else:
             b = self.bane_d4()
-            hit, crit, nat = attack(self.rng, 5 - b, top.d["ac"])
-            self.log(f"  Crystal Bolt at {top.name}: {nat}+5{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            w = self.st["bolt"]
+            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"])
+            self.log(f"  Crystal Bolt at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
             if hit:
-                self.hurt(top, damage(self.rng, "2d6", 0, crit), "crystal bolt")
+                self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
 
     def threat(self, pc):
         # pc -> average damage of their best attack (used only to break ties in K)
@@ -651,12 +683,12 @@ class Fight:
     def blade_swing(self):
         # a climber on the blade is swung with every sword attack
         for c in self.climbers():
-            if ZONES[c.zone] == "Blade" and self.save(c, ["str", "dex"], DC, "hold on to the swinging blade") < 0:
+            if ZONES[c.zone] == "Blade" and self.save(c, ["str", "dex"], self.st["dc"], "hold on to the swinging blade") < 0:
                 self.fall(c, "thrown from the blade", extra_d10=True)
 
     def legendary(self):
-        # called after each PC's turn; spends the pool per the golem tactics
-        if self.pool == 0 or self.over:
+        # called after each creature's turn; spends the pool per the golem tactics
+        if self.pool == 0 or self.over or self.hook("legendary"):
             return
         climbers = self.climbers()
         ground_up = [p for p in self.ground() if p.up and not p.covered]
@@ -673,7 +705,7 @@ class Fight:
         want_sweep = caught and not quiet and (raging or (not climbers or palm_gone or many
                                     or (self.formation == "bunched" and self.g["sweep_if_bunched"])
                                     or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers))))
-        if want_sweep and self.pool == 3:
+        if want_sweep and self.pool == self.st["legendary_pool"]:
             if not self.sweep_block:
                 return self.sweep()
             if not self.blocked_logged:
@@ -688,14 +720,14 @@ class Fight:
         self.pool = 0
         self.result["sweeps"] += 1
         caught = self.cone
-        dice = "2d8" if self.palm_up() else "2d10"
+        dice = self.st["sweep_dice"] if self.palm_up() else self.st["sweep_dice_two_handed"]
         self.log(f"  LEGENDARY: Sweep ({dice}) catches {', '.join(p.name for p in caught)}")
         for p in caught:
             if not p.up:
                 self.hurt(p, 1, "sweep")
                 continue
             dmg = roll(self.rng, dice)
-            if self.save(p, ["dex"], DC, "Dex save vs Sweep") >= 0:
+            if self.save(p, ["dex"], self.st["dc"], "Dex save vs Sweep") >= 0:
                 dmg //= 2
             self.hurt(p, dmg, "sweep")
         self.blade_swing()
@@ -707,19 +739,20 @@ class Fight:
         self.result["swats"] += 1
         c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
         b = self.bane_d4()
-        hit, crit, nat = attack(self.rng, 6 - b, c.d["ac"])
-        self.log(f"  LEGENDARY: Swat at {c.name} ({ZONES[c.zone]}): {nat}+6{f'-{b} bane' if b else ''} vs AC {c.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        w = self.st["swat"]
+        hit, crit, nat = attack(self.rng, w["hit"] - b, c.d["ac"])
+        self.log(f"  LEGENDARY: Swat at {c.name} ({ZONES[c.zone]}): {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {c.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
             return
         if self.g["swat_damage"]:
-            self.hurt(c, damage(self.rng, "1d4", 4, crit), "swat")
+            self.hurt(c, damage(self.rng, w["dice"], w["bonus"], crit), "swat")
         if not c.up:
             return
-        margin = self.save(c, ["str", "dex"], DC, "save vs knock-off")
+        margin = self.save(c, ["str", "dex"], self.st["dc"], "save vs knock-off")
         if margin < 0:
             self.fall(c, "swatted off")
         elif margin >= 5 and c.s["swat_jump"] and ZONES[c.zone] in ("Legs", "Torso", "Shoulders") and self.palm_up():
-            jump = self.skill(c, CLIMB_DC + 5, "swat jump onto the hand (reaction)")
+            jump = self.skill(c, self.st["climb_dc"] + 5, "swat jump onto the hand (reaction)")
             if jump >= 0:
                 c.to_palm = True
                 self.log(f"  {c.name} rides the back of the hand toward the Palm")
@@ -733,7 +766,7 @@ class Fight:
         for p in self.pcs:
             if not p.up:
                 continue
-            if self.save(p, ["dex"], DC, "Dex save vs Quake") < 0:
+            if self.save(p, ["dex"], self.st["dc"], "Dex save vs Quake") < 0:
                 if p.zone is not None:
                     parent = PARENT[ZONES[p.zone]]
                     p.zone = None if parent is None else ZONES.index(parent)
@@ -745,8 +778,10 @@ class Fight:
     # ---------- the fight ----------
     def run(self):
         order = [(roll(self.rng, "1d20") + p.d["init"], self.rng.random(), p) for p in self.pcs]
-        order.append((roll(self.rng, "1d20") - 2, self.rng.random(), "golem"))
+        order.append((roll(self.rng, "1d20") + self.st["initiative"], self.rng.random(), "golem"))
         order.append((20, -1, "lair"))                     # initiative 20, loses ties
+        for m in self.mutations:
+            order += [(a.init, self.rng.random(), a) for a in m.actors()]
         order.sort(key=lambda t: (t[0], t[1]), reverse=True)
         self.log("Initiative: " + ", ".join(f"{a if isinstance(a, str) else a.name} {i}" for i, _, a in order))
         while not self.over:
@@ -758,12 +793,17 @@ class Fight:
             self.body_dmg = 0
             self.swats = 0
             self.blocked_logged = False
+            self.hook("round_start")
             for _, _, actor in order:
                 if actor == "lair":
-                    if self.round % 2 == 1:
+                    if not self.hook("lair_action") and self.round % 2 == 1:
                         self.quake()
                 elif actor == "golem":
                     self.golem_turn()
+                elif not isinstance(actor, PC):                # a mutation's creature
+                    actor.turn()
+                    if not self.end_check():
+                        self.legendary()
                 else:
                     if self.should_retreat():
                         self.over = "retreat"
@@ -799,7 +839,7 @@ class Fight:
 
 def campaign(party_data, scenario, seed, verbose=False):
     # one or more attempts at the golem (rules.attempts), with retreats -> (combined result, log lines)
-    rules = {**DEFAULT_RULES, **scenario.get("rules", {})}
+    rules = {**DEFAULT_RULES, **load_stage(scenario.get("stage")).get("rules", {}), **scenario.get("rules", {})}
     carry, total, log, dead = {}, None, [], []
     for attempt in range(1, rules["attempts"] + 1):
         party = [n for n in scenario["party"] if n not in dead]

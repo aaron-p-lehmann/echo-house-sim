@@ -10,16 +10,17 @@ skips batches that already exist.
 """
 import argparse, hashlib, json, zlib
 from pathlib import Path
-from golem_sim.fight import campaign
+from golem_sim.fight import campaign, load_stage
 
 BATCH = 100
 ROOT = Path(__file__).parent
 
 
-def version(scenario_text):
-    # scenario + party + engine source -> short hash naming the results folder
+def version(scenario_text, stage, party_file):
+    # scenario + stage + party + engine source -> short hash naming the results folder
     h = hashlib.sha256(scenario_text.encode())
-    for f in ["party.json", "golem_sim/fight.py", "golem_sim/dice.py"]:
+    h.update(json.dumps(stage, sort_keys=True).encode())
+    for f in [party_file, *sorted(str(p.relative_to(ROOT)) for p in (ROOT / "golem_sim").rglob("*.py"))]:
         h.update((ROOT / f).read_bytes())
     return h.hexdigest()[:10]
 
@@ -32,8 +33,10 @@ def batch_seed(name, batch):
 def run(path, fights):
     text = Path(path).read_text()
     scenario = json.loads(text)
-    party = json.loads((ROOT / "party.json").read_text())
-    out = ROOT / "results" / scenario["name"] / version(text)
+    stage = load_stage(scenario.get("stage"))
+    party_file = scenario.get("party_file", stage.get("party_file", "party.json"))
+    party = json.loads((ROOT / party_file).read_text())
+    out = ROOT / "results" / scenario["name"] / version(text, stage, party_file)
     out.mkdir(parents=True, exist_ok=True)
     (out / "scenario.json").write_text(text)
     done = 0

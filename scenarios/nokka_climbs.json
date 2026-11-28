@@ -1,6 +1,7 @@
 {
   "name": "nokka_climbs",
   "note": "Nokka climbs; the rest work the seals, G'Norma supports.",
+  "stage": "first_smash_original",
   "party": [
     "Thun",
     "Blaze",

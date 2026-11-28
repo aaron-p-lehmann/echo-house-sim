@@ -11,6 +11,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 ```
 {
   "name": "thun_climbs",              results go to results/<name>/
+  "stage": "first_smash",            which golem: golems/<stage>.json (numbers, package rules, mutations)
   "note": "free text for the report",
   "party": ["Thun", "Blaze", "G'Norma", "Nokka"],   leave a character out to simulate their absence
   "formation": "spread",             "spread" (Sweep catches 2 at random) or "bunched" (catches everyone on the ground)
@@ -19,6 +20,17 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
   "rules": {...}
 }
 ```
+
+## Stages (the modular golem)
+
+Each smash is a file in `golems/`:
+
+- `first_smash.json`: the fight as the First Smash doc has it now (climbing package included).
+- `first_smash_original.json`: the fight as first written, kept for comparison.
+
+A stage file has `stats` (the golem's numbers: DCs, ACs, attacks, swat and sweep dice, palm crush, initiative, legendary pool; defaults in `DEFAULT_STATS` in `golem_sim/fight.py`), `golem` (tactics), `rules` (everything in the Rules switches table), `party_file` (which character file to use) and `mutations` (names of stage mechanics in `golem_sim/mutations/`). A scenario can override any of `stats`, `golem` and `rules`; the scenario wins.
+
+A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). None are written yet.
 
 ## Per-character strategy
 

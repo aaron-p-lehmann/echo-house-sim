@@ -157,7 +157,7 @@ All answered except Q 8; see section 0. Kept for the record.
 | M | Faerie Fire lights one target: one seal, the crystal or the body (Joseph, 2026-11-28). The caster lights the lowest open seal, else the crystal, and recasts when it breaks. Concentration saves as normal. | `rules.faerie_fire_one_target` |
 | N | A climber goes for the nearest unbroken seal at or below them, then the nearest above. A flying climber (Nokka) goes for the highest seal first. | `seal_order`: `nearest_down` / `highest_first` |
 
-## 6. Climbing package (built with Joseph, 2026-11-27/28; not yet in the docs)
+## 6. Climbing package (built with Joseph, 2026-11-27/28; written into First Smash and The Golem 2026-11-28; lives in golems/first_smash.json)
 
 Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climber, with wins mostly by round 12.
 

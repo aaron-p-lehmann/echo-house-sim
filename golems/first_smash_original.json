@@ -1,0 +1,9 @@
+{
+  "name": "first_smash_original",
+  "note": "The first fight as originally written (three seals, no climbing package). Kept for comparison.",
+  "party_file": "party.json",
+  "mutations": [],
+  "stats": {},
+  "golem": {},
+  "rules": {}
+}

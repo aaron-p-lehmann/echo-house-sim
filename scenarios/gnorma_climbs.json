@@ -1,6 +1,7 @@
 {
   "name": "gnorma_climbs",
   "note": "G'Norma climbs; the rest work the seals.",
+  "stage": "first_smash_original",
   "party": [
     "Thun",
     "Blaze",
