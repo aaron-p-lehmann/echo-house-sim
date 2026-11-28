@@ -41,7 +41,10 @@ DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "stagger_gives_both": False,
                  "stagger_smash_bonus": False,       # stagger: each climber's next smash rolls double dice
                  "cover_shoots_high": False,
-                 "faerie_fire_one_target": True}     # Joseph 2026-11-28: lights one seal, the crystal or the body         # covered characters may shoot shoulder/palm/crystal at disadvantage        # stagger skips shake-off AND gives climbers advantage                      # fights allowed; between them the party rests to full,
+                 "faerie_fire_one_target": True,
+                 "regen_from_round": None,           # from this round, damaged unbroken seals (and the crystal) heal
+                 "regen_per_round": 0,               # ...this much at the start of each golem turn
+                 "rage_from_round": None}            # from this round, it sweeps whenever it can     # Joseph 2026-11-28: lights one seal, the crystal or the body         # covered characters may shoot shoulder/palm/crystal at disadvantage        # stagger skips shake-off AND gives climbers advantage                      # fights allowed; between them the party rests to full,
                                                      # damaged seals and the crystal heal, broken seals stay broken          # the armor's handholds: climb at full speed               # 2 = shake-off only on even rounds
 
 
@@ -542,6 +545,14 @@ class Fight:
     # ---------- the golem ----------
     def golem_turn(self):
         self.pool = 3
+        if self.rules["regen_from_round"] is not None and self.round >= self.rules["regen_from_round"]:
+            n = self.rules["regen_per_round"]              # the crystal knits its unbroken parts back together
+            for seal in self.seals:
+                if 0 < self.seals[seal] < self.rules["seal_hp"]:
+                    self.seals[seal] = min(self.rules["seal_hp"], self.seals[seal] + n)
+            if self.crystal < self.rules["crystal_hp"] and all(v <= 0 for v in self.seals.values()):
+                self.crystal = min(self.rules["crystal_hp"], self.crystal + n)
+            self.log(f"  the crystal pulses: damaged seals and crystal regain {n} HP")
         blocking = self.sweep_block
         self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
         for c in self.climbers():
@@ -629,9 +640,11 @@ class Fight:
         caught = sum(p.up for p in self.cone)
         many = self.g["sweep_if_catches_more_than"] is not None and caught > self.g["sweep_if_catches_more_than"]
         quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone
-        want_sweep = caught and not quiet and (not climbers or palm_gone or many
+        raging = self.rules["rage_from_round"] is not None and self.round >= self.rules["rage_from_round"]
+        quiet = quiet and not raging
+        want_sweep = caught and not quiet and (raging or (not climbers or palm_gone or many
                                     or (self.formation == "bunched" and self.g["sweep_if_bunched"])
-                                    or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))
+                                    or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers))))
         if want_sweep and self.pool == 3:
             if not self.sweep_block:
                 return self.sweep()
