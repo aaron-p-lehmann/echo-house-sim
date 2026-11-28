@@ -9,8 +9,8 @@ class PC:
         self.max_hp = self.hp = data["hp"]
         self.temp = 0
         self.zone = None                      # None = on the ground, else an index into ZONES
-        self.near = self.s["position"] == "near" or self.s["role"] == "climb"
-        self.covered = self.s["position"] == "covered"   # under a ceiling: out of the golem's reach (Q8)
+        self.near = self.s["area"] == "golem" or self.s["role"] == "climb"
+        self.covered = self.s["area"] == "ceiling"       # under a ceiling: out of the golem's reach (Q8)
         self.prone = self.dead = self.stable = self.dropped = False
         self.ds_ok = self.ds_fail = 0
         self.slots = data.get("slots", 0)

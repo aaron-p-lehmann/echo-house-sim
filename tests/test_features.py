@@ -86,7 +86,7 @@ def test_stillness_of_mind():
 
 
 def test_sun_bolt_bonus_spends_ki():
-    f = make_fight(level=3, strategies={"Thun": {"position": "covered"}})
+    f = make_fight(level=3, strategies={"Thun": {"area": "ceiling"}})
     thun = pc(f, "Thun"); ki = thun.ki
     shots = []
     f.weapon_attack = lambda p, w, t, adv=0: shots.append(w["name"]) or False
@@ -104,15 +104,18 @@ def test_extra_attack():
     assert len(swings) == 2
 
 
-def test_aura_of_protection_near_and_far():
-    f = make_fight(level=6)
-    blaze, thun = pc(f, "Blaze"), pc(f, "Thun")
+def test_aura_of_protection_needs_shares_area():
+    f = make_fight(level=6, strategies={"Blaze": {"area": "golem", "shares_area": ["Thun"]}, "Thun": {"area": "golem"}})
+    blaze, thun, nokka = pc(f, "Blaze"), pc(f, "Thun"), pc(f, "Nokka")
     cha = blaze.d["spell_mod"]
-    blaze.zone = thun.zone = None; blaze.near = thun.near = True; blaze.covered = thun.covered = False
     assert f.aura_bonus(thun) == cha and f.aura_bonus(blaze) == cha
+    assert f.aura_bonus(nokka) == 0                    # in the open, but not standing with Blaze
+    thun.covered, thun.near = True, False              # ducks under the ceiling: no longer together
+    assert f.aura_bonus(thun) == 0
+    thun.covered, thun.near = False, True
     thun.zone = Z("Torso")
     assert f.aura_bonus(thun) == 0
-    blaze.zone = Z("Torso")
+    blaze.zone = Z("Torso")                            # climbing: the same zone counts
     assert f.aura_bonus(thun) == cha
     blaze.hp = 0
     assert f.aura_bonus(thun) == 0
@@ -155,3 +158,40 @@ def test_flash_of_genius_turns_a_near_miss():
     uses = nokka.flash_uses
     assert f.check(thun, 0, 11, "test") >= 0
     assert nokka.flash_uses == uses - 1 and nokka.reaction_round == f.round
+
+
+# ---------- where characters stand ----------
+def test_shares_area_must_match_areas():
+    with pytest.raises(ValueError):
+        make_fight(strategies={"Blaze": {"area": "golem", "shares_area": ["Nokka"]}, "Nokka": {"area": "open"}})
+
+
+def test_shares_area_names_other_characters():
+    with pytest.raises(ValueError):
+        make_fight(strategies={"Blaze": {"shares_area": ["Blaze"]}})
+
+
+GROUP = {n: {"area": "open", "shares_area": ["Blaze", "G'Norma", "Nokka"]} for n in ("Blaze", "G'Norma", "Nokka")}
+for n in GROUP:
+    GROUP[n]["shares_area"] = [x for x in GROUP[n]["shares_area"] if x != n]
+
+
+@pytest.mark.parametrize("group, sweeps", [(True, True), (False, False)])
+def test_three_together_in_the_open_draw_the_sweep(group, sweeps):
+    strategies = {"Thun": {"role": "climb"}, **(GROUP if group else {})}
+    f = make_fight(strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]})
+    pc(f, "Thun").zone = Z("Shoulders")
+    f.pool = f.st["legendary_pool"]
+    f.legendary()
+    assert (f.result["sweeps"] == 1) == sweeps
+    if sweeps:
+        assert {"Blaze", "G'Norma", "Nokka"} <= {p.name for p in f.cone}
+
+
+def test_group_under_the_ceiling_is_safe():
+    strategies = {"Thun": {"role": "climb"}, **{n: {**s, "area": "ceiling"} for n, s in GROUP.items()}}
+    f = make_fight(strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]})
+    pc(f, "Thun").zone = Z("Shoulders")
+    f.pool = f.st["legendary_pool"]
+    f.legendary()
+    assert f.result["sweeps"] == 0

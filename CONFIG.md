@@ -14,7 +14,6 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
   "stage": "first_smash",            which golem: golems/<stage>.json (numbers, package rules, mutations)
   "note": "free text for the report",
   "party": ["Thun", "Blaze", "G'Norma", "Nokka"],   leave a character out to simulate their absence
-  "formation": "spread",             "spread" (Sweep catches 2 at random) or "bunched" (catches everyone on the ground)
   "strategies": { "<character>": {...} },
   "golem": {...},
   "rules": {...}
@@ -56,7 +55,8 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | Key | Default | Options |
 |---|---|---|
 | `role` | `seals` | `climb`, `seals` (attack seals, then the crystal), `body` (hit the body to stagger it), `support` (Faerie Fire / Bane / Heroism once, then attack seals) |
-| `position` | `far` | `near` (in sword reach; melee on the knee and body), `far` (outside 20 ft), `covered` (under a ceiling: can't be hit, can only shoot the knee and body) |
+| `area` | `open` | where they stand on the battlefield: `golem` (in sword reach; melee on the knee and body), `open` (outside its 20-ft reach), `ceiling` (under a ceiling: can't be hit, can only shoot the knee and body) |
+| `shares_area` | `[]` | up to four other characters standing with them, e.g. `["Blaze", "Nokka"]`. Either one listing the other is enough, and both must start in the same `area` (the sim stops with an error otherwise). They count as together only while both are on the ground in the same area, so ducking for cover or being blown about splits them. Together = within 10 ft for Blaze's auras; the Sweep's cone takes in the biggest group in the open; a group of three or more in the open always draws a Sweep |
 | `heal_downed` | `true` | spend heals (and potions) on allies at 0 HP |
 | `cover_at` | none | a ground character with this many HP or fewer ducks under the ceiling, and comes back out once healed above it |
 | `heal_at` | 0.4 | drink a potion, or get Lay on Hands from Blaze, at or below this share of max HP |
@@ -86,10 +86,10 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `target` | `damage` | who its sword and bolt go after: `damage` (whoever hurts the seals most) or `casters` (concentrating casters first, then anyone who has cast a spell) |
 | `swat_damage` | `true` (first fight: `false`) | `false`: a swat does no damage, only the knock-off save |
 | `no_sweep_while_climbing` | `false` | no sweeps while a climber is up (until the palm seal breaks) |
-| `sweep_if_bunched` | `true` | sweep while climbers are up if the ground team is bunched |
+| `sweep_if_bunched` | `true` | whenever a character not under the ceiling has two or more others standing with them (`shares_area`) and it has its full legendary pool, it sweeps, climbers or not (Joseph) |
 | `sweep_if_palm` | `true` | sweep while a climber is on the palm |
 | `sweep_every_turn_after_palm` | `false` | once the palm seal breaks, sweep whenever it can |
-| `spread_cone_chance` | 0.5 | chance each spread-out ground character is inside the Sweep's cone (rolled at each chance to sweep) |
+| `spread_cone_chance` | 0.5 | chance each ground character outside the cone's group (see `shares_area`) is inside the Sweep's cone too (rolled at each chance to sweep) |
 | `sweep_if_catches_more_than` | none | e.g. 3: sweep whenever the cone would catch 4 or more ground characters, even with a climber up |
 | `swat_after_palm` | `false` | keeps swatting after it goes two-handed |
 | `crush_after_palm` | `false` | the palm still crushes after the palm seal breaks |

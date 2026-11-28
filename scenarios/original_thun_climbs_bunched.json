@@ -1,6 +1,6 @@
 {
   "name": "original_thun_climbs_bunched",
-  "note": "Thun climbs; ground team bunched up.",
+  "note": "Thun climbs; ground team bunched up. (now: the ground three stand together at the golem's feet)",
   "stage": "first_smash_original",
   "party": [
     "Thun",
@@ -8,22 +8,33 @@
     "G'Norma",
     "Nokka"
   ],
-  "formation": "bunched",
   "strategies": {
     "Thun": {
       "role": "climb"
     },
     "Blaze": {
       "role": "seals",
-      "position": "near"
+      "area": "golem",
+      "shares_area": [
+        "G'Norma",
+        "Nokka"
+      ]
     },
     "G'Norma": {
       "role": "support",
-      "position": "far"
+      "area": "golem",
+      "shares_area": [
+        "Blaze",
+        "Nokka"
+      ]
     },
     "Nokka": {
       "role": "seals",
-      "position": "far"
+      "area": "golem",
+      "shares_area": [
+        "Blaze",
+        "G'Norma"
+      ]
     }
   },
   "golem": {},

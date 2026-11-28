@@ -214,7 +214,7 @@
     "hellish_rebuke": "tiefling, from 3rd level: reaction 2d10 fire once a day when something damages him. Not modeled.",
     "channel_divinity": "oath ability, once per short rest (see the subclass).",
     "extra_attack": "two attacks with the Attack action (not with cantrips or Booming Blade). Modeled; a smite can go on each hit.",
-    "aura_of_protection": "allies within 10 ft (and Blaze) add his Cha mod to saves. Modeled: 'within 10 ft' = the same climbing zone, or both on the ground at the same spot (near/far, covered or not).",
+    "aura_of_protection": "allies within 10 ft (and Blaze) add Blaze's Cha mod to saves. Modeled: 'within 10 ft' = the same climbing zone, or standing together on the ground (strategy shares_area).",
     "aura_of_courage": "allies within 10 ft can't be frightened (the poppets' fear). Modeled, same 10 ft as the Aura of Protection.",
     "asi_4": "choices file.",
     "asi_8": "choices file.",

@@ -147,7 +147,7 @@ class WickerMutation(Mutation):
             self.caged[target] = 0
             target.zone, target.restrained, target.restrain_dc = None, True, self.s["cage_break_dc"]
             target.covered = True                       # inside the chest: out of reach of sword and sweep
-            target.cage_home = (target.near, target.s["position"] == "covered")
+            target.cage_home = (target.near, target.s["area"] == "ceiling")
             f.log(f"  {target.name} is shut in the wicker cage in its chest")
         return True
 

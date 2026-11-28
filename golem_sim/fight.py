@@ -23,7 +23,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.log_lines = []
         strategies = scenario.get("strategies", {})
         self.pcs = [PC(n, party_data[n], strategies.get(n, {})) for n in scenario["party"]]
-        self.formation = scenario.get("formation", "spread")
         stage = load_stage(scenario.get("stage"))     # golems/<stage>.json; the scenario overrides it
         self.stage = stage.get("name", "built-in defaults")
         self.st = copy.deepcopy({**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})})
@@ -67,6 +66,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.mutations = [MUTATIONS[m](self, {**ms(stage, m), **ms(scenario, m)}) for m in stage.get("mutations", [])]
         self.bonus_used = False   # current PC has used their bonus action
         self.blocked_logged = False
+        self.check_areas()
 
     def log(self, msg):
         if self.verbose:
@@ -74,6 +74,30 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
 
     def climbers(self):
         return [p for p in self.pcs if p.up and p.zone is not None]
+
+    def check_areas(self):
+        # shares_area: each name another character in the fight, at most four, and in the same starting area
+        for p in self.pcs:
+            for n in p.s["shares_area"]:
+                q = next((x for x in self.pcs if x.name == n), None)
+                if q is None or q is p or len(p.s["shares_area"]) > 4:
+                    raise ValueError(f"{p.name}'s shares_area {p.s['shares_area']}: up to four other characters in the fight")
+                if p.s["role"] != "climb" and q.s["role"] != "climb" and p.s["area"] != q.s["area"]:
+                    raise ValueError(f"{p.name} shares an area with {n} but stands in '{p.s['area']}' and {n} in '{q.s['area']}'")
+
+    def spot(self, p):
+        # where a ground character stands now (ducking for cover or being blown about changes it)
+        return "ceiling" if p.covered else "golem" if p.near else "open"
+
+    def together(self, a, b):
+        # are a and b standing together on the ground? (either one's shares_area lists the other, same area now)
+        return (a.zone is None and b.zone is None and self.spot(a) == self.spot(b)
+                and (b.name in a.s["shares_area"] or a.name in b.s["shares_area"]))
+
+    def groups(self):
+        # each ground character with the ones standing with them, biggest group first
+        g = [[p] + [q for q in self.ground() if q is not p and self.together(p, q)] for p in self.ground()]
+        return sorted(g, key=lambda x: (len(x), sum(p.window_dmg for p in x)), reverse=True)
 
     def ground(self):
         return [p for p in self.pcs if not p.dead and p.zone is None]
@@ -121,7 +145,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                 hide = pc.hp <= pc.s["cover_at"]
                 if hide != pc.covered:
                     pc.covered = hide
-                    pc.near = not hide and pc.s["position"] == "near"
+                    pc.near = not hide and pc.s["area"] == "golem"
                     self.log(f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}")
             self.ground_turn(pc)
 

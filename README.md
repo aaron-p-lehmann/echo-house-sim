@@ -27,7 +27,7 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 
 | Path | What it is |
 |---|---|
-| `scenarios/*.json` | One plan per file: which golem stage, who's in the party, the formation, and each character's strategy. `first_smash_*` files are plans for the first fight as it stands; `original_*` files use the first fight as originally written. |
+| `scenarios/*.json` | One plan per file: which golem stage, who's in the party, and each character's strategy (including where they stand and who with). `first_smash_*` files are plans for the first fight as it stands; `original_*` files use the first fight as originally written. |
 | `golems/*.json` | One file per smash (the modular golem): its own numbers and mechanics on top of the shared rules in `golem_sim/settings.py`. `first_smash.json` is the first fight (no stake, the bolt from the start, harmless swats, two seals, stagger at 12). A stage can `extend` another and change only what it lists, like the `first_smash_blood/mist/heart` test stages. |
 | `characters/` | Each character: level-2 numbers from the sheet and what the class adds at each level (`<name>.json`), subclass files (`subclasses/`), and the player's choices (`<name>.choices.json`). |
 | `parties/party_l2.json` … `party_l10.json` | The party at each level, written by `python3 build_parties.py`. Don't edit these; edit `characters/` and rebuild. |

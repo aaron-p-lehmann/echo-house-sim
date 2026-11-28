@@ -39,12 +39,13 @@ class CharacterMixin:
                           max(-1, min(1, adv)))
 
     def close(self, a, b):
-        # are a and b within 10 ft? (a paladin's aura): the same climbing zone, or the same spot on the ground
+        # are a and b within 10 ft? (a paladin's aura): the same climbing zone, or standing together on the
+        # ground (shares_area, Joseph)
         if a is b:
             return True
         if a.zone is not None or b.zone is not None:
             return a.zone == b.zone
-        return a.covered == b.covered and a.near == b.near
+        return self.together(a, b)
 
     def aura_bonus(self, pc):
         # Aura of Protection: a conscious paladin within 10 ft adds their Cha mod to pc's saves

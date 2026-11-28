@@ -40,7 +40,8 @@ DEFAULT_STATS = {
 # ---------- per-character strategy (scenario "strategies") ----------
 DEFAULT_STRATEGY = {
     "role": "seals",              # climb / seals / body / support
-    "position": "far",            # near / far / covered
+    "area": "open",               # where they stand: "golem" (in its reach), "open" (outside it), "ceiling" (under cover)
+    "shares_area": [],            # up to four other characters standing with them (in the same area)
     "heal_downed": True,
     "climber_attack": "smash",    # smash / weapon
     "palm": "hop",                # hop: climb back off the palm after smashing it; stay

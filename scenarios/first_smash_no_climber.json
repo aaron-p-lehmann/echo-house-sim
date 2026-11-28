@@ -8,28 +8,27 @@
     "G'Norma",
     "Nokka"
   ],
-  "formation": "spread",
   "strategies": {
     "Thun": {
       "role": "seals",
-      "position": "near",
       "cover_at": 9,
-      "booming_blade": "smash"
+      "booming_blade": "smash",
+      "area": "golem"
     },
     "Blaze": {
       "role": "seals",
-      "position": "near",
-      "cover_at": 9
+      "cover_at": 9,
+      "area": "golem"
     },
     "Nokka": {
       "role": "seals",
-      "position": "far",
-      "cover_at": 9
+      "cover_at": 9,
+      "area": "open"
     },
     "G'Norma": {
       "role": "support",
-      "position": "far",
-      "cover_at": 9
+      "cover_at": 9,
+      "area": "open"
     }
   }
 }

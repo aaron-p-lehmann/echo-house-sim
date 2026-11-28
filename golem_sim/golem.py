@@ -141,8 +141,11 @@ class GolemMixin:
         climbers = self.climbers()
         ground_up = [p for p in self.ground() if p.up and not p.covered]
         palm_gone = not self.palm_up() and self.g["sweep_every_turn_after_palm"]
-        if self.formation == "bunched":
-            self.cone = [p for p in self.ground() if not p.covered]
+        group = next((g for g in self.groups() if not g[0].covered), [])
+        bunched = len(group) >= 3                          # someone in the open with two or more standing with them
+        if len(group) >= 2:                                # the cone takes in the biggest group, maybe others too
+            self.cone = group + [p for p in self.ground() if p not in group and not p.covered
+                                 and self.rng.random() < self.g["spread_cone_chance"]]
         else:
             self.cone = [p for p in self.ground() if not p.covered and self.rng.random() < self.g["spread_cone_chance"]]
         caught = sum(p.up for p in self.cone)
@@ -150,9 +153,9 @@ class GolemMixin:
         quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone
         raging = self.rules["rage_from_round"] is not None and self.round >= self.rules["rage_from_round"]
         quiet = quiet and not raging
-        want_sweep = caught and not quiet and (raging or (not climbers or palm_gone or many
-                                    or (self.formation == "bunched" and self.g["sweep_if_bunched"])
-                                    or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers))))
+        want_sweep = caught and ((bunched and self.g["sweep_if_bunched"])   # Joseph: a group of three always draws it
+                                 or (not quiet and (raging or not climbers or palm_gone or many
+                                     or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))))
         if want_sweep and self.pool == self.st["legendary_pool"]:
             if not self.sweep_block:
                 return self.sweep()
