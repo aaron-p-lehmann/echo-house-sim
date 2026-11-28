@@ -457,6 +457,7 @@ class Fight:
     def hit_target(self, pc, target, climber=False):
         if self.target_hp(target) <= 0:
             return
+        bb_smash = pc.s["booming_blade"] == "smash"       # Joseph's option: Booming Blade rides on the smash
         bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
         if climber and pc.s["climber_attack"] == "smash" and not bb:
             dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
@@ -464,7 +465,9 @@ class Fight:
                 pc.power_next = False
                 dmg += roll(self.rng, self.rules["smash_dice"])
                 self.log(f"  (staggered golem: {pc.name}'s smash rolls double dice)")
-            self.log(f"  {pc.name} smashes the {target} two-handed")
+            self.log(f"  {pc.name} smashes the {target} two-handed" + (" with Booming Blade" if bb_smash else ""))
+            if bb_smash:
+                pc.bb_mark = target
             self.damage_target(pc, target, dmg, smashed=True)
             return
         melee = climber or (pc.near and target in ("knee", "body"))
