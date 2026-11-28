@@ -2,8 +2,8 @@
 with "wicker_mutation", whose burning they catch.
 
 First lair action: a wicker poppet of each character steps off the golem. After that they act together
-on one initiative count of their own. Each fights like a ghoul with maximum hit points (40); its claws'
-paralysis works only on its own double, and it prefers to attack its own double. Poppets can't climb
+on one initiative count of their own. Each fights like a ghoul with maximum hit points (40); its claws
+frighten its own double (Joseph: fear instead of the ghoul's paralysis) and no one else, and it prefers to attack its own double. Poppets can't climb
 (the doc), unless "climb" is on: then a poppet climbs after a double who's on the golem.
 Fire: a poppet close enough to the burning golem catches fire. While a character's poppet burns, that
 character is immune to fire: each time they would take fire damage, the poppet takes 1d4 instead, so
@@ -46,9 +46,12 @@ class Poppets(Mutation):
         "hp": 40, "ac": 12,             # ghoul, max HP
         "claws": {"hit": 4, "dice": "2d4", "bonus": 2},
         "bite": {"hit": 2, "dice": "2d6", "bonus": 2},
-        "attack": "claws",              # "claws" (paralysis on the double) or "bite"
-        "paralysis_dc": 10,             # Con save; repeated at the end of each of the double's turns
-        "elves_immune": True,           # ghoul paralysis doesn't work on elves
+        "attack": "claws",              # "claws" (its touch effect on the double) or "bite"
+        "touch_effect": "frightened",   # what the claws do to its own double: "frightened" (Joseph, in place
+                                        # of the ghoul's paralysis), "paralyzed", or None
+        "touch_save": "wis",            # the save against it: "wis" for fear, "con" for paralysis
+        "paralysis_dc": 10,             # its DC; the double repeats the save at the end of each of their turns
+        "elves_immune": True,           # elves are immune to ghoul paralysis (not to fear)
         "unreachable_double": "other",  # double out of reach: attack the nearest "other" character, or "wait"
         "climb": False,                 # poppets climb after a double on the golem (the doc: they can't)
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
@@ -150,20 +153,25 @@ class Poppets(Mutation):
         if not hit:
             return
         f.hurt(target, damage(f.rng, w["dice"], w["bonus"], crit), pop.name)
-        if (self.s["attack"] == "claws" and target is pop.double and target.up and not target.paralyzed
-                and not (self.s["elves_immune"] and target.d.get("elf"))):
-            if f.save(target, ["con"], self.s["paralysis_dc"], "Con save vs paralysis") < 0:
-                target.paralyzed = True
-                f.log(f"  {target.name} is paralyzed by their own poppet")
-                if target.zone is not None:
+        effect = self.s["touch_effect"]
+        if (effect and self.s["attack"] == "claws" and target is pop.double and target.up
+                and not getattr(target, effect)
+                and not (effect == "paralyzed" and self.s["elves_immune"] and target.d.get("elf"))):
+            save = self.s["touch_save"]
+            if f.save(target, [save], self.s["paralysis_dc"], f"{save.title()} save vs its touch ({effect})") < 0:
+                setattr(target, effect, True)
+                f.log(f"  {target.name} is {effect} by their own poppet")
+                if effect == "paralyzed" and target.zone is not None:
                     f.fall(target, "paralyzed", catch=False)
 
     def turn_end(self, actor):
-        # a paralyzed character repeats the save at the end of each of their turns
-        if getattr(actor, "paralyzed", False) and actor.up:
-            if self.fight.save(actor, ["con"], self.s["paralysis_dc"], "Con save to shake off paralysis") >= 0:
-                actor.paralyzed = False
-                self.fight.log(f"  {actor.name} can move again")
+        # an affected double repeats the save at the end of each of their turns
+        effect = self.s["touch_effect"]
+        if effect and getattr(actor, effect, False) and actor.up:
+            save = self.s["touch_save"]
+            if self.fight.save(actor, [save], self.s["paralysis_dc"], f"{save.title()} save to shake it off") >= 0:
+                setattr(actor, effect, False)
+                self.fight.log(f"  {actor.name} is no longer {effect}")
 
     # ---------- fire ----------
     def ignite(self):

@@ -24,10 +24,14 @@ class CharacterMixin:
             self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
             return -99
         adv = -1 if pc.restrained and kinds == ["dex"] else 0
+        if len(kinds) == 1 and kinds[0] in pc.d.get("save_adv", []):
+            adv += 1                                       # e.g. Gnomish Cunning on Wis saves
         return self.check(pc, bonus, dc, what + (" (restrained)" if adv else ""), adv)
 
     def skill(self, pc, dc, what, adv=0):
-        return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, adv)
+        if pc.frightened:
+            adv = min(adv, 0) - 1                          # frightened: disadvantage on ability checks
+        return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, max(-1, adv))
 
     def hurt(self, pc, amount, source):
         if pc.dead or amount <= 0:

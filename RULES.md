@@ -271,7 +271,7 @@ A separate mutation, `poppets`, listed alongside `wicker_mutation`. From The Gol
 | Rule | Source / status |
 |---|---|
 | The first lair action brings out a poppet of each character. They act together on one initiative count (ghoul Dex +2) | TG |
-| Each is a ghoul with max HP (40, AC 12): claws +4, 2d4+2. Its paralysis (DC 10 Con, repeated at the end of each of the double's turns) works only on its own double; elves are immune, as with ghouls (Thun, Fauna). It attacks its own double when it can reach them, otherwise another character it can reach | TG + ghoul; the fallback target is my default |
+| Each is a ghoul with max HP (40, AC 12): claws +4, 2d4+2. Instead of paralysis, its claws frighten its own double (DC 10 Wis, repeated at the end of each of their turns): disadvantage on attacks and ability checks, including climb checks. No one else is affected. Paralysis remains an option (`touch_effect`). It attacks its own double when it can reach them, otherwise another character it can reach | Joseph, 2026-11-28 (fear for paralysis; in TG); the fallback target is my default |
 | Poppets can't climb (doc default). With `climb` on, a poppet climbs after a double who's on the golem (climb check +1) and fights them there | TG; `climb` is Joseph's idea to test |
 | A poppet at the burning golem (climbing it, or waiting at its feet for a climbing double) catches fire. The first time the golem burns, the DM lights one (a climber's) if none caught | TG; "at the golem" is my reading |
 | While a character's poppet burns, that character is immune to fire: each time they'd take fire, the poppet takes 1d4 instead, until it burns away | TG |
@@ -279,3 +279,5 @@ A separate mutation, `poppets`, listed alongside `wicker_mutation`. From The Gol
 | Engine: fire is now its own kind of damage (`burn`): resistances apply (Blaze, tiefling) and a burning poppet can absorb it; the wicker's sword fire is dealt separately from the sword's damage | needed for the above |
 
 First check at level 2: four 40-HP ghoul poppets overwhelm a level-2 party (0% wins, about 40% deaths, with or without climbing poppets). A burning poppet shields someone in about 80% of fights. With climbing poppets, Thun's poppet chases him up the golem in about 60% of fights, and is burning while it climbs in about 35%. Tepest is a level 6/7 fight.
+
+Also added for this: Wisdom saves for every character, and G'Norma's advantage on Int, Wis and Cha saves (Gnomish Cunning).

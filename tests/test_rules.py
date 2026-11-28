@@ -335,18 +335,30 @@ def test_burning_poppet_shields_its_double():
     assert thun.hp == thun.max_hp and pops.poppets["Thun"].hp == 40 - 3
 
 
-def test_paralysis_only_on_the_double_and_not_elves():
+def test_fear_only_on_the_double():
     f, pops = poppet_fight()
-    g, blaze, thun = pc(f, "G'Norma"), pc(f, "Blaze"), pc(f, "Thun")
-    f.rng.queue = [20, 20, 1, 1, 1, 1, 1]              # hit; 2d4 damage; Con save 1 (fail)
+    g, blaze = pc(f, "G'Norma"), pc(f, "Blaze")
+    f.rng.queue = [20, 20, 1, 1, 1, 1, 1, 1]           # hit; 2d4 damage (crit: 4d4); Wis save 1 (fail)
     pops.claw(pops.poppets["G'Norma"], g)
-    assert g.paralyzed
+    assert g.frightened and not g.paralyzed
     f.rng.queue = [20, 20, 1, 1, 1, 1]
     pops.claw(pops.poppets["G'Norma"], blaze)          # not its double
-    assert not blaze.paralyzed
+    assert not blaze.frightened
+
+
+def test_paralysis_option_spares_elves():
+    f, pops = poppet_fight(touch_effect="paralyzed", touch_save="con")
+    thun = pc(f, "Thun")
     f.rng.queue = [20, 20, 1, 1, 1, 1]
-    pops.claw(pops.poppets["Thun"], thun)              # an elf
+    pops.claw(pops.poppets["Thun"], thun)
     assert not thun.paralyzed
+
+
+def test_frightened_means_disadvantage_on_climb_checks():
+    f, pops = poppet_fight()
+    thun = pc(f, "Thun"); thun.frightened = True
+    f.rng.queue = [20, 1]                              # disadvantage keeps the 1
+    assert f.skill(thun, 12, "climb") < 0
 
 
 @pytest.mark.parametrize("climb, expect_zone", [(False, None), (True, "Legs")])

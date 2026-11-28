@@ -78,7 +78,7 @@ class AttackMixin:
             adv += 1
         if self.seals_obscured and self.obscured_disadvantage and target != "body" and pc.zone is None:
             adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
-        if pc.restrained:
+        if pc.restrained or pc.frightened:
             adv = min(adv, 0) - 1
         hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
         self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{weapon['hit']} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
