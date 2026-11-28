@@ -180,3 +180,18 @@ Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climb
 | Palm: a climber still on the palm at the start of the golem's turn is crushed and thrown down in one go: 2d6 bludgeoning and prone, or DC 13 Dex for half and landing on their feet (changed from 1d6 + 2d6 the same day). Climbers smash the palm and climb back to the shoulders if they have movement left. Joseph, 2026-11-28. | `stats.palm_crush` null, `palm_throw` "2d6", `palm_throw_dc`; strategy `palm` "hop" |
 | Swat jump: beating the knock-off save by 5 lets the climber jump onto the back of the hand as a reaction, no check. That puts them at the palm seal; the golem won't throw them (or swat them) before their next turn. Joseph, 2026-11-28. In First Smash and The Golem. | strategy `swat_jump` |
 | The back seal can't be shot from under the ceiling (the golem's body is in the way): it takes a climber or shooters in the open. Joseph, 2026-11-28. Back and chest seals count as high (half damage from the ground), like the others. | `HIDDEN_FROM_COVER`, `HIGH` in fight.py |
+
+## 7. Seal placement study (2026-11-28)
+
+Every 2- and 3-seal combination of knee, back, chest, shoulder, palm and forehead, on the first-smash rules with the level-2 party (4 players), 1,500 fights each. "Effect" = average win/death change from including that seal, compared with combinations of the same size without it.
+
+| Seal | Thun climbs, others duck at 9 | Nobody climbs | What it does |
+|---|---|---|---|
+| Knee | +7 win | +24 win | Easiest: in melee reach from the ground at full damage. Makes not climbing viable. |
+| Chest | +1 | −4 | Middling; 20 ft up, half damage from the ground. |
+| Back | +0.5 | −6 | Like the chest, but hidden from cover, so it forces a climber or shooters into the open. |
+| Shoulder | −0.4 | −4 | Middling; neutral for the climber. |
+| Palm | −3 win, +2 death | −6 | Hard and dangerous: the crush-and-throw, and a two-handed sweep once broken. |
+| Forehead | −5 | −5 | Hardest for the climber: highest point, its own branch off the shoulders, 35-ft fall. |
+
+Each extra seal costs the climbing plan roughly 10–15 points of win rate. Without a knee seal, not climbing almost never works (1–2% with three seals). Script: scratch `place.py` (not kept); rerun by looping `rules.seals` over combinations.
