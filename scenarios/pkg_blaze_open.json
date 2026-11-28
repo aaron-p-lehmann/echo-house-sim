@@ -12,7 +12,8 @@
   "strategies": {
     "Thun": {
       "role": "seals",
-      "position": "near"
+      "position": "near",
+      "booming_blade": "smash"
     },
     "Blaze": {
       "role": "climb"

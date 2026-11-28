@@ -174,3 +174,4 @@ Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climb
 | Faerie Fire lights one target | `faerie_fire_one_target` (default) |
 | Two seals, palm and forehead, 18 HP each (no knee or shoulder seal). Route to the forehead: Shoulders → Head; the head branches off the shoulders like the palm (TG zone table). Joseph, 2026-11-28. | `seals` |
 | Booming Blade: the golem's parts move willingly for the spell. Sword swing (attack or sweep) moves the crystal, a swat moves the palm, walking moves the knee. Booming Blade on the body thunders when the golem walks, and the thunder counts toward a stagger. Joseph, 2026-11-28. | `booming_blade` (strategy) |
+| A climber may Booming Blade as part of a smash: the smash is unchanged and the target is sheathed in thunder (Joseph, 2026-11-28: fine if Jasper wants it). All `pkg_*` scenarios now play Thun this way. | `booming_blade: "smash"` |

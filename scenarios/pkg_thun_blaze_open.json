@@ -11,7 +11,8 @@
   "formation": "spread",
   "strategies": {
     "Thun": {
-      "role": "climb"
+      "role": "climb",
+      "booming_blade": "smash"
     },
     "Blaze": {
       "role": "climb",

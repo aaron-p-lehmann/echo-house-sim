@@ -13,7 +13,8 @@
     "Thun": {
       "role": "seals",
       "position": "near",
-      "cover_at": 9
+      "cover_at": 9,
+      "booming_blade": "smash"
     },
     "Blaze": {
       "role": "seals",
