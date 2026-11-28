@@ -13,12 +13,12 @@
       "role": "seals",
       "cover_at": 9,
       "booming_blade": "smash",
-      "area": "golem"
+      "area": "sword"
     },
     "Blaze": {
       "role": "seals",
       "cover_at": 9,
-      "area": "golem"
+      "area": "sword"
     },
     "Nokka": {
       "role": "seals",

@@ -142,7 +142,7 @@ class GolemMixin:
         ground_up = [p for p in self.ground() if p.up and not p.covered]
         palm_gone = not self.palm_up() and self.g["sweep_every_turn_after_palm"]
         group = next((g for g in self.groups() if not g[0].covered), [])
-        bunched = len(group) >= 3                          # someone in the open with two or more standing with them
+        bunched = sum(p.up for p in group) >= 3            # someone conscious with two or more conscious others with them
         if len(group) >= 2:                                # the cone takes in the biggest group, maybe others too
             self.cone = group + [p for p in self.ground() if p not in group and not p.covered
                                  and self.rng.random() < self.g["spread_cone_chance"]]

@@ -12,11 +12,11 @@
     "Thun": {
       "role": "seals",
       "booming_blade": "smash",
-      "area": "golem"
+      "area": "sword"
     },
     "Blaze": {
       "role": "seals",
-      "area": "golem"
+      "area": "sword"
     },
     "Nokka": {
       "role": "climb"

@@ -265,7 +265,7 @@ def test_heart_fire_rides_on_the_bolt():
 
 
 def test_no_bolt_swings_at_someone_in_reach():
-    f = make_fight(stats={"bolt": None}, strategies={"Blaze": {"area": "golem"}, "Thun": {"role": "climb"}})
+    f = make_fight(stats={"bolt": None}, strategies={"Blaze": {"area": "sword"}, "Thun": {"role": "climb"}})
     thun = pc(f, "Thun"); thun.zone = Z("Palm"); thun.total_dmg = 50     # the top threat is out of reach
     f.verbose = True
     f.golem_action()
@@ -274,7 +274,7 @@ def test_no_bolt_swings_at_someone_in_reach():
 
 @pytest.mark.parametrize("seals_left, uses_bolt", [(1, False), (0, True)])
 def test_bolt_after_seals(seals_left, uses_bolt):
-    f = make_fight(stats={"bolt_after_seals": True}, strategies={"Blaze": {"area": "golem"}, "Thun": {"role": "climb"}})
+    f = make_fight(stats={"bolt_after_seals": True}, strategies={"Blaze": {"area": "sword"}, "Thun": {"role": "climb"}})
     f.seals = {"palm": seals_left, "forehead": 0}
     thun = pc(f, "Thun"); thun.zone = Z("Blade"); thun.total_dmg = 50
     f.verbose = True
@@ -306,7 +306,7 @@ def test_wicker_burning_sword_and_climber_fire():
 
 
 def test_wicker_cage_and_breaking_it_open():
-    f = make_fight(stage="first_smash_wicker", strategies={"Blaze": {"area": "golem"}}, dice=[20, 20])
+    f = make_fight(stage="first_smash_wicker", strategies={"Blaze": {"area": "sword"}}, dice=[20, 20])
     wicker = f.mutations[0]
     blaze, nokka = pc(f, "Blaze"), pc(f, "Nokka")
     blaze.total_dmg = 99                              # its top target

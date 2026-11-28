@@ -14,7 +14,7 @@
     },
     "Blaze": {
       "role": "seals",
-      "area": "golem",
+      "area": "sword",
       "shares_area": [
         "G'Norma",
         "Nokka"
@@ -22,7 +22,7 @@
     },
     "G'Norma": {
       "role": "support",
-      "area": "golem",
+      "area": "sword",
       "shares_area": [
         "Blaze",
         "Nokka"
@@ -30,7 +30,7 @@
     },
     "Nokka": {
       "role": "seals",
-      "area": "golem",
+      "area": "sword",
       "shares_area": [
         "Blaze",
         "G'Norma"

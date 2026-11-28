@@ -11,11 +11,11 @@
   "strategies": {
     "Thun": {
       "role": "seals",
-      "area": "golem"
+      "area": "sword"
     },
     "Blaze": {
       "role": "seals",
-      "area": "golem"
+      "area": "sword"
     },
     "G'Norma": {
       "role": "support",

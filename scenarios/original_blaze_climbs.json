@@ -11,7 +11,7 @@
   "strategies": {
     "Thun": {
       "role": "seals",
-      "area": "golem"
+      "area": "sword"
     },
     "Blaze": {
       "role": "climb"

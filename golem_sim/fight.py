@@ -87,7 +87,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
 
     def spot(self, p):
         # where a ground character stands now (ducking for cover or being blown about changes it)
-        return "ceiling" if p.covered else "golem" if p.near else "open"
+        return "golem" if p.zone is not None else "ceiling" if p.covered else "sword" if p.near else "open"
 
     def together(self, a, b):
         # are a and b standing together on the ground? (either one's shares_area lists the other, same area now)
@@ -95,9 +95,10 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                 and (b.name in a.s["shares_area"] or a.name in b.s["shares_area"]))
 
     def groups(self):
-        # each ground character with the ones standing with them, biggest group first
-        g = [[p] + [q for q in self.ground() if q is not p and self.together(p, q)] for p in self.ground()]
-        return sorted(g, key=lambda x: (len(x), sum(p.window_dmg for p in x)), reverse=True)
+        # each conscious ground character with everyone standing with them (downed ones too), biggest first by
+        # how many are conscious (Joseph: unconscious characters don't count toward drawing the Sweep)
+        g = [[p] + [q for q in self.ground() if q is not p and self.together(p, q)] for p in self.ground() if p.up]
+        return sorted(g, key=lambda x: (sum(p.up for p in x), sum(p.window_dmg for p in x)), reverse=True)
 
     def ground(self):
         return [p for p in self.pcs if not p.dead and p.zone is None]
@@ -145,7 +146,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                 hide = pc.hp <= pc.s["cover_at"]
                 if hide != pc.covered:
                     pc.covered = hide
-                    pc.near = not hide and pc.s["area"] == "golem"
+                    pc.near = not hide and pc.s["area"] == "sword"
                     self.log(f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}")
             self.ground_turn(pc)
 

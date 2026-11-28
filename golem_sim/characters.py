@@ -43,8 +43,12 @@ class CharacterMixin:
         # ground (shares_area, Joseph)
         if a is b:
             return True
-        if a.zone is not None or b.zone is not None:
-            return a.zone == b.zone
+        if a.zone is not None and b.zone is not None:      # both climbing: the same zone or the next one (Joseph)
+            za, zb = ZONES[a.zone], ZONES[b.zone]
+            return za == zb or PARENT[za] == zb or PARENT[zb] == za
+        if a.zone is not None or b.zone is not None:       # one at the Legs, the other at the golem's feet
+            c, g = (a, b) if a.zone is not None else (b, a)
+            return ZONES[c.zone] == "Legs" and self.spot(g) == "sword"
         return self.together(a, b)
 
     def aura_bonus(self, pc):

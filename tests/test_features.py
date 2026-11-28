@@ -105,7 +105,7 @@ def test_extra_attack():
 
 
 def test_aura_of_protection_needs_shares_area():
-    f = make_fight(level=6, strategies={"Blaze": {"area": "golem", "shares_area": ["Thun"]}, "Thun": {"area": "golem"}})
+    f = make_fight(level=6, strategies={"Blaze": {"area": "sword", "shares_area": ["Thun"]}, "Thun": {"area": "sword"}})
     blaze, thun, nokka = pc(f, "Blaze"), pc(f, "Thun"), pc(f, "Nokka")
     cha = blaze.d["spell_mod"]
     assert f.aura_bonus(thun) == cha and f.aura_bonus(blaze) == cha
@@ -163,7 +163,7 @@ def test_flash_of_genius_turns_a_near_miss():
 # ---------- where characters stand ----------
 def test_shares_area_must_match_areas():
     with pytest.raises(ValueError):
-        make_fight(strategies={"Blaze": {"area": "golem", "shares_area": ["Nokka"]}, "Nokka": {"area": "open"}})
+        make_fight(strategies={"Blaze": {"area": "sword", "shares_area": ["Nokka"]}, "Nokka": {"area": "open"}})
 
 
 def test_shares_area_names_other_characters():
@@ -195,3 +195,30 @@ def test_group_under_the_ceiling_is_safe():
     f.pool = f.st["legendary_pool"]
     f.legendary()
     assert f.result["sweeps"] == 0
+
+
+def test_unconscious_characters_dont_draw_the_sweep():
+    strategies = {"Thun": {"role": "climb"}, **GROUP}
+    f = make_fight(strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]})
+    pc(f, "Thun").zone = Z("Shoulders")
+    pc(f, "Nokka").hp = 0
+    f.pool = f.st["legendary_pool"]
+    f.legendary()
+    assert f.result["sweeps"] == 0
+
+
+@pytest.mark.parametrize("blaze, other, inside", [
+    ("Torso", "Shoulders", True), ("Torso", "Legs", True), ("Torso", "Head", False),
+    ("Palm", "Blade", True), ("Head", "Palm", False), ("Legs", None, True),
+])
+def test_aura_reaches_the_next_climbing_zone(blaze, other, inside):
+    f = make_fight(level=6, strategies={"Thun": {"area": "sword"}})
+    b, t = pc(f, "Blaze"), pc(f, "Thun")
+    b.zone = Z(blaze)
+    t.zone = None if other is None else Z(other)
+    assert (f.aura_bonus(t) > 0) == inside
+
+
+def test_area_golem_means_climbing():
+    f = make_fight(strategies={"Blaze": {"area": "golem"}})
+    assert pc(f, "Blaze").s["role"] == "climb"
