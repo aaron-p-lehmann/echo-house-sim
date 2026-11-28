@@ -1,0 +1,53 @@
+# golem-sim
+
+A Monte Carlo simulator for the Echo House crystal golem fights. It plays a fight out thousands of times, with each character following a strategy you set, and reports how often the party wins, how long it takes, who drops and who dies.
+
+Plain Python 3, standard library only. There's nothing to install.
+
+## Quick start
+
+Run these from this folder.
+
+```bash
+python3 run_one.py scenarios/pkg_thun_duck9.json 7
+```
+One fight with a blow-by-blow log. The number is the seed, and the same seed always gives the same fight. The log is also saved in `logs/`.
+
+```bash
+python3 run.py scenarios/pkg_*.json --fights 2000
+```
+Many fights, saved in batches of 100 under `results/`. Rerunning the command skips finished batches, so an interrupted run picks up where it stopped. Changing a scenario, stage, party file or the engine starts a fresh results folder, and old results are never overwritten.
+
+```bash
+python3 report.py
+```
+Summarises the newest results of every scenario into `reports/report.md`, `reports/summary.csv` and `reports/chart.svg`.
+
+## The pieces
+
+| Path | What it is |
+|---|---|
+| `scenarios/*.json` | One plan per file: which golem stage, who's in the party, the formation, and each character's strategy. The `pkg_*` files use the current first-fight rules; the others use the original rules. |
+| `golems/*.json` | One file per smash (the modular golem): its numbers, tactics, rules and mutations. `first_smash.json` matches the Crystal Golem — First Smash doc. |
+| `party.json` | The characters' numbers at level 2, from their sheets and the max-HP house rule. |
+| `golem_sim/fight.py` | The fight engine. |
+| `golem_sim/mutations/` | Stage mechanics (blood, wicker, mist, heart) as add-ons that hook into the fight. None are written yet. |
+| `golem_sim/dice.py` | Dice, checks and attack rolls. |
+| `CONFIG.md` | Every setting a scenario or stage can use, and how stages and mutations work. |
+| `RULES.md` | Every rule the engine encodes, where it came from, and Joseph's rulings. |
+| `PROGRESS.md` | The build plan and a log of what's been done. To resume work, read this and RULES.md. |
+
+## Common tasks
+
+- **Try a new plan:** copy a file in `scenarios/`, give it a new `name`, and change the party or strategies. CONFIG.md lists the options.
+- **Change the golem:** edit its stage file in `golems/`, or override single values in a scenario's `stats`, `golem` or `rules`.
+- **Add a later smash:** copy `golems/first_smash.json`, change the numbers, and list any mutations it needs. Write each new mutation as a subclass of `Mutation` in `golem_sim/mutations/` and register it in `MUTATIONS`.
+- **Leave someone out:** remove them from the scenario's `party`.
+
+## What the numbers mean
+
+- **Win** means the crystal is smashed within the round limit (12 by default; a longer fight counts as a loss).
+- **Someone drops** means at least one character hit 0 HP.
+- **Someone dies** means at least one character actually died (three failed death saves, or massive damage).
+
+The campaign docs are the source of truth for the rules. If a doc changes, update the matching stage file and RULES.md.
