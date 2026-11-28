@@ -1,0 +1,19 @@
+{
+  "_note": "College of Valor.",
+  "by_level": {
+    "3": {
+      "features": {
+        "combat_inspiration": true,
+        "medium_armor_and_shields": true
+      }
+    },
+    "6": {
+      "features": {
+        "extra_attack": true
+      }
+    }
+  },
+  "about": {
+    "combat_inspiration": "an inspired ally can add the die to damage or to AC against one attack."
+  }
+}

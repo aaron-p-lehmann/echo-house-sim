@@ -1,0 +1,205 @@
+{
+  "name": "G'Norma",
+  "_note": "G'Norma, Forest Gnome Bard (2014 PHB; keeps Starry Wisp by ruling).",
+  "class": "bard",
+  "edition": "2014",
+  "hit_die": 8,
+  "con_mod": 4,
+  "subclass": null,
+  "subclass_options": [
+    "lore",
+    "valor",
+    "glamour",
+    "swords",
+    "whispers",
+    "creation",
+    "eloquence",
+    "spirits"
+  ],
+  "proficient": {
+    "saves": [
+      "dex",
+      "cha"
+    ],
+    "skills": [
+      "acrobatics"
+    ],
+    "jack_of_all_trades": [
+      "athletics"
+    ],
+    "attacks": true,
+    "spell_dc": true
+  },
+  "base": {
+    "hp": 24,
+    "ac": 14,
+    "init": 3,
+    "speed": 30,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 5,
+    "saves": {
+      "str": -1,
+      "dex": 5,
+      "con": 4,
+      "wis": 0
+    },
+    "str_mod": -1,
+    "melee": {
+      "name": "dagger",
+      "hit": 5,
+      "dmg": "1d4+3"
+    },
+    "ranged": {
+      "name": "Starry Wisp",
+      "hit": 5,
+      "dmg": "1d8",
+      "range": 60,
+      "magic": true
+    },
+    "slots": 3,
+    "spell_dc": 13,
+    "spell_mod": 3,
+    "bardic_inspiration": 3,
+    "spells": [
+      "cure_wounds",
+      "bane",
+      "bardic_inspiration"
+    ],
+    "save_adv": [
+      "int",
+      "wis",
+      "cha"
+    ],
+    "edition": "2014"
+  },
+  "by_level": {
+    "3": {
+      "features": {
+        "expertise": true
+      },
+      "set": {
+        "slots": 4,
+        "slots_2nd": 2,
+        "spells_known": 6
+      }
+    },
+    "4": {
+      "features": {
+        "asi_4": true
+      },
+      "set": {
+        "slots": 4,
+        "slots_2nd": 3,
+        "spells_known": 7,
+        "cantrips_known": 4
+      }
+    },
+    "5": {
+      "features": {
+        "font_of_inspiration": true
+      },
+      "set": {
+        "slots_3rd": 2,
+        "spells_known": 8,
+        "inspiration_die": "1d8"
+      },
+      "pools": {
+        "bardic_inspiration": {
+          "size": 3,
+          "per": "short rest",
+          "costs": {
+            "inspire": 1
+          }
+        }
+      }
+    },
+    "6": {
+      "features": {
+        "countercharm": true
+      },
+      "set": {
+        "slots_3rd": 3,
+        "spells_known": 9
+      }
+    },
+    "7": {
+      "set": {
+        "slots_4th": 1,
+        "spells_known": 10
+      }
+    },
+    "8": {
+      "features": {
+        "asi_8": true
+      },
+      "set": {
+        "slots_4th": 2,
+        "spells_known": 11
+      }
+    },
+    "9": {
+      "set": {
+        "slots_4th": 3,
+        "slots_5th": 1,
+        "spells_known": 12
+      }
+    },
+    "10": {
+      "features": {
+        "expertise_10": true,
+        "magical_secrets": true
+      },
+      "set": {
+        "slots_5th": 2,
+        "spells_known": 14,
+        "cantrips_known": 5,
+        "inspiration_die": "1d10"
+      }
+    }
+  },
+  "spell_options": {
+    "_note": "Bard spells relevant to the golem; choose in the choices file (up to spells_known).",
+    "1": [
+      "healing_word",
+      "cure_wounds",
+      "bane",
+      "feather_fall",
+      "faerie_fire",
+      "longstrider",
+      "thunderwave"
+    ],
+    "2": [
+      "enhance_ability",
+      "shatter",
+      "heat_metal",
+      "invisibility",
+      "hold_person"
+    ],
+    "3": [
+      "hypnotic_pattern",
+      "mass_healing_word",
+      "fear",
+      "glyph_of_warding"
+    ],
+    "4": [
+      "dimension_door",
+      "polymorph",
+      "freedom_of_movement",
+      "greater_invisibility"
+    ],
+    "5": [
+      "mass_cure_wounds",
+      "animate_objects",
+      "hold_monster"
+    ]
+  },
+  "about": {
+    "expertise": "double proficiency in two skills (Acrobatics would help climbing).",
+    "font_of_inspiration": "Bardic Inspiration back on a short rest.",
+    "countercharm": "allies near her have advantage on saves against fear (the poppets). Not modeled yet.",
+    "magical_secrets": "two spells from any class at 10.",
+    "asi_4": "choices file.",
+    "asi_8": "choices file."
+  }
+}

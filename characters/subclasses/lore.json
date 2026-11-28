@@ -1,0 +1,19 @@
+{
+  "_note": "College of Lore.",
+  "by_level": {
+    "3": {
+      "features": {
+        "cutting_words": true,
+        "bonus_proficiencies": true
+      }
+    },
+    "6": {
+      "features": {
+        "additional_magical_secrets": true
+      }
+    }
+  },
+  "about": {
+    "cutting_words": "reaction: spend Bardic Inspiration to subtract it from a creature's attack, check or damage (the golem's sword or swat)."
+  }
+}

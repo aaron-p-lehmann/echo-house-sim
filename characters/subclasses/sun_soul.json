@@ -1,0 +1,42 @@
+{
+  "_note": "Way of the Sun Soul (Xanathar's / SCAG), Thun's subclass.",
+  "by_level": {
+    "3": {
+      "features": {
+        "radiant_sun_bolt": true
+      },
+      "set": {
+        "sun_bolt": {
+          "name": "Radiant Sun Bolt",
+          "hit": 6,
+          "dmg": "1d4+4",
+          "range": 30,
+          "magic": true
+        }
+      },
+      "pools": {
+        "ki": {
+          "costs": {
+            "sun_bolt_bonus_action": 1
+          }
+        }
+      }
+    },
+    "6": {
+      "features": {
+        "searing_arc_strike": true
+      },
+      "pools": {
+        "ki": {
+          "costs": {
+            "searing_arc_strike": 2
+          }
+        }
+      }
+    }
+  },
+  "about": {
+    "radiant_sun_bolt": "ranged spell attack, 30 ft, martial arts die + Dex radiant; can replace each Attack-action attack. Not modeled yet.",
+    "searing_arc_strike": "after the Attack action, 2 ki: Burning Hands as a bonus action. Not useful against the golem."
+  }
+}

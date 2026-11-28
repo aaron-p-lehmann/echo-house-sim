@@ -1,0 +1,8 @@
+{
+  "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
+  "asi": {
+    "4": null,
+    "8": null
+  },
+  "subclass": "sun_soul"
+}

@@ -1,0 +1,222 @@
+{
+  "name": "Blaze",
+  "_note": "Blaze Yarrowmist, Tiefling Paladin (2014 PHB; keeps Fire Bolt by ruling).",
+  "class": "paladin",
+  "edition": "2014",
+  "hit_die": 10,
+  "con_mod": 3,
+  "subclass": null,
+  "subclass_options": [
+    "devotion",
+    "ancients",
+    "vengeance",
+    "conquest",
+    "redemption",
+    "glory",
+    "watchers",
+    "crown",
+    "oathbreaker"
+  ],
+  "proficient": {
+    "saves": [
+      "wis",
+      "cha"
+    ],
+    "skills": [],
+    "attacks": true,
+    "spell_dc": true
+  },
+  "base": {
+    "hp": 26,
+    "ac": 19,
+    "init": 2,
+    "speed": 20,
+    "fly": 0,
+    "athletics": 3,
+    "acrobatics": 2,
+    "saves": {
+      "str": 3,
+      "dex": 2,
+      "con": 3,
+      "wis": 2
+    },
+    "str_mod": 3,
+    "melee": {
+      "name": "quarterstaff +1",
+      "hit": 6,
+      "dmg": "1d6+4"
+    },
+    "ranged": {
+      "name": "javelin",
+      "hit": 5,
+      "dmg": "1d6+3",
+      "range": 30,
+      "ammo": 6
+    },
+    "fallback_ranged": {
+      "name": "Fire Bolt",
+      "hit": 4,
+      "dmg": "1d10",
+      "range": 120,
+      "magic": true
+    },
+    "slots": 2,
+    "free_smite": 0,
+    "lay_on_hands": 10,
+    "spell_mod": 2,
+    "spells": [
+      "divine_smite",
+      "lay_on_hands",
+      "heroism"
+    ],
+    "resist": [
+      "fire"
+    ],
+    "smite_bonus_action": false,
+    "lay_on_hands_action": true,
+    "edition": "2014"
+  },
+  "by_level": {
+    "3": {
+      "features": {
+        "divine_health": true,
+        "channel_divinity": true,
+        "hellish_rebuke": true
+      },
+      "set": {
+        "slots": 3
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 15,
+          "costs": {
+            "heal_per_point": 1,
+            "cure_disease_or_poison": 5
+          }
+        },
+        "channel_divinity": {
+          "size": 1,
+          "per": "short rest"
+        }
+      }
+    },
+    "4": {
+      "features": {
+        "asi_4": true
+      },
+      "set": {
+        "slots": 3
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 20
+        }
+      }
+    },
+    "5": {
+      "features": {
+        "extra_attack": true
+      },
+      "set": {
+        "slots": 4,
+        "slots_2nd": 2,
+        "smite_max": "4d8"
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 25
+        }
+      }
+    },
+    "6": {
+      "features": {
+        "aura_of_protection": true
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 30
+        }
+      }
+    },
+    "7": {
+      "set": {
+        "slots": 4,
+        "slots_2nd": 3
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 35
+        }
+      }
+    },
+    "8": {
+      "features": {
+        "asi_8": true
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 40
+        }
+      }
+    },
+    "9": {
+      "set": {
+        "slots": 4,
+        "slots_2nd": 3,
+        "slots_3rd": 2,
+        "smite_max": "5d8"
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 45
+        }
+      }
+    },
+    "10": {
+      "features": {
+        "aura_of_courage": true
+      },
+      "pools": {
+        "lay_on_hands": {
+          "size": 50
+        }
+      }
+    }
+  },
+  "spell_options": {
+    "_note": "Paladin spells relevant to the golem; prepared = Cha mod + half level. Choose in the choices file.",
+    "1": [
+      "bless",
+      "heroism",
+      "shield_of_faith",
+      "cure_wounds",
+      "searing_smite",
+      "thunderous_smite",
+      "wrathful_smite",
+      "command"
+    ],
+    "2": [
+      "aid",
+      "find_steed",
+      "magic_weapon",
+      "branding_smite"
+    ],
+    "3": [
+      "revivify",
+      "crusaders_mantle",
+      "aura_of_vitality",
+      "blinding_smite"
+    ]
+  },
+  "about": {
+    "divine_health": "immune to disease. No effect.",
+    "hellish_rebuke": "tiefling, from 3rd level: reaction 2d10 fire once a day when something damages him. Not modeled.",
+    "channel_divinity": "oath ability, once per short rest (see the subclass).",
+    "extra_attack": "two attacks with the Attack action. Not modeled yet.",
+    "aura_of_protection": "allies within 10 ft add his Cha mod to saves. Not modeled yet; big against the Sweep and Quake.",
+    "aura_of_courage": "allies within 10 ft can't be frightened (the poppets' fear). Not modeled yet.",
+    "asi_4": "choices file.",
+    "asi_8": "choices file.",
+    "smite_max": "Divine Smite: 2d8 + 1d8 per slot level above 1st (max 5d8); +1d8 against undead and fiends."
+  }
+}

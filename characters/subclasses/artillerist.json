@@ -1,0 +1,36 @@
+{
+  "_note": "Artillerist.",
+  "by_level": {
+    "3": {
+      "features": {
+        "eldritch_cannon": true
+      },
+      "spells_always": [
+        "shield",
+        "thunderwave"
+      ]
+    },
+    "5": {
+      "features": {
+        "arcane_firearm": true
+      },
+      "spells_always": [
+        "scorching_ray",
+        "shatter"
+      ]
+    },
+    "9": {
+      "features": {
+        "explosive_cannon": true
+      },
+      "spells_always": [
+        "fireball",
+        "wind_wall"
+      ]
+    }
+  },
+  "about": {
+    "eldritch_cannon": "a small cannon: Force Ballista (2d8 force), Flamethrower, or Protector (temp HP to allies).",
+    "arcane_firearm": "+1d8 to artificer spell damage."
+  }
+}

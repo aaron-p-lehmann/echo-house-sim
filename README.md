@@ -29,7 +29,8 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 |---|---|
 | `scenarios/*.json` | One plan per file: which golem stage, who's in the party, the formation, and each character's strategy. `first_smash_*` files are plans for the first fight as it stands; `original_*` files use the first fight as originally written. |
 | `golems/*.json` | One file per smash (the modular golem): its own numbers and mechanics on top of the shared rules in `golem_sim/settings.py`. `first_smash.json` is the first fight (no stake, the bolt from the start, harmless swats, two seals, stagger at 12). A stage can `extend` another and change only what it lists, like the `first_smash_blood/mist/heart` test stages. |
-| `party.json` | The characters' numbers at level 2, from their sheets and the max-HP house rule. |
+| `characters/` | Each character: level-2 numbers from the sheet and what the class adds at each level (`<name>.json`), subclass files (`subclasses/`), and the player's choices (`<name>.choices.json`). |
+| `parties/party_l2.json` … `party_l10.json` | The party at each level, written by `python3 build_parties.py`. Don't edit these; edit `characters/` and rebuild. |
 | `golem_sim/settings.py` | Every default and constant: zones, heights, the golem's numbers, tactics, rules switches, strategy defaults. |
 | `golem_sim/fight.py` | The fight loop (setup, turn order, rounds, results) and `campaign()`. |
 | `golem_sim/characters.py` | Checks, saves, damage, healing, death saves, potions. |
@@ -43,6 +44,13 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 | `CONFIG.md` | Every setting a scenario or stage can use, and how stages and mutations work. |
 | `RULES.md` | Every rule the engine encodes, where it came from, and Joseph's rulings. |
 | `PROGRESS.md` | The build plan and a log of what's been done. To resume work, read this and RULES.md. |
+
+## Levels
+
+```bash
+python3 build_parties.py
+```
+Rebuilds `parties/party_l2.json` … `party_l10.json` from `characters/`. Each character file has the level-2 numbers from the sheet, plus what the class guarantees at each level: Hit Points by the house rule, proficiency bonus, features (true/false), pools with their size and what each use costs (ki, Lay on Hands, Bardic Inspiration, Flash of Genius), slots, and the class's golem-relevant spell options. A subclass file adds its own features by level. The choices file holds what players decide (subclass, ability score increases, spells, infusions); `null` means not chosen yet and changes nothing. Each feature's `about` note says whether the simulator models it yet. A later stage points at its level with `"party_file": "parties/party_l6.json"`.
 
 ## Tests
 

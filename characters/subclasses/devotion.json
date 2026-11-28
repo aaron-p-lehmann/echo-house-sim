@@ -1,0 +1,36 @@
+{
+  "_note": "Oath of Devotion.",
+  "by_level": {
+    "3": {
+      "features": {
+        "sacred_weapon": true,
+        "turn_the_unholy": true
+      },
+      "spells_always": [
+        "protection_from_evil_and_good",
+        "sanctuary"
+      ]
+    },
+    "5": {
+      "spells_always": [
+        "lesser_restoration",
+        "zone_of_truth"
+      ]
+    },
+    "7": {
+      "features": {
+        "aura_of_devotion": true
+      }
+    },
+    "9": {
+      "spells_always": [
+        "beacon_of_hope",
+        "dispel_magic"
+      ]
+    }
+  },
+  "about": {
+    "sacred_weapon": "Channel Divinity: +Cha to weapon attacks for 1 minute.",
+    "aura_of_devotion": "allies within 10 ft can't be charmed."
+  }
+}

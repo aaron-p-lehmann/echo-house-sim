@@ -1,0 +1,176 @@
+{
+  "name": "Nokka",
+  "_note": "Nokka Gearfeather, Owlin Artificer (Tasha's Cauldron, 2020).",
+  "class": "artificer",
+  "edition": "2014",
+  "hit_die": 8,
+  "con_mod": 3,
+  "subclass": null,
+  "subclass_options": [
+    "alchemist",
+    "armorer",
+    "artillerist",
+    "battle_smith"
+  ],
+  "proficient": {
+    "saves": [
+      "con",
+      "int"
+    ],
+    "skills": [],
+    "attacks": true,
+    "spell_dc": true
+  },
+  "base": {
+    "hp": 22,
+    "ac": 15,
+    "init": 3,
+    "speed": 20,
+    "fly": 20,
+    "athletics": 1,
+    "acrobatics": 3,
+    "saves": {
+      "str": 1,
+      "dex": 3,
+      "con": 5,
+      "wis": 2
+    },
+    "str_mod": 1,
+    "melee": {
+      "name": "light hammer",
+      "hit": 3,
+      "dmg": "1d4+1"
+    },
+    "ranged": {
+      "name": "antique rifle +1",
+      "hit": 6,
+      "dmg": "1d10+4",
+      "range": 30
+    },
+    "slots": 2,
+    "spell_dc": 13,
+    "spell_mod": 3,
+    "spells": [
+      "cure_wounds",
+      "faerie_fire"
+    ],
+    "edition": "2014"
+  },
+  "by_level": {
+    "3": {
+      "features": {
+        "right_tool_for_the_job": true
+      },
+      "set": {
+        "slots": 3
+      }
+    },
+    "4": {
+      "features": {
+        "asi_4": true
+      }
+    },
+    "5": {
+      "set": {
+        "slots": 4,
+        "slots_2nd": 2
+      }
+    },
+    "6": {
+      "features": {
+        "tool_expertise": true
+      },
+      "set": {
+        "infusions_known": 6,
+        "infused_items": 3
+      }
+    },
+    "7": {
+      "features": {
+        "flash_of_genius": true
+      },
+      "set": {
+        "slots_2nd": 3
+      },
+      "pools": {
+        "flash_of_genius": {
+          "size": 3,
+          "per": "long rest",
+          "costs": {
+            "add_int_to_ally_check_or_save": 1
+          }
+        }
+      }
+    },
+    "8": {
+      "features": {
+        "asi_8": true
+      }
+    },
+    "9": {
+      "set": {
+        "slots_3rd": 2
+      }
+    },
+    "10": {
+      "features": {
+        "magic_item_adept": true
+      },
+      "set": {
+        "infusions_known": 8,
+        "infused_items": 4
+      }
+    }
+  },
+  "base_extra": {
+    "infusions_known": 4,
+    "infused_items": 2
+  },
+  "infusion_options": [
+    "repeating_shot",
+    "enhanced_weapon",
+    "enhanced_defense",
+    "homunculus_servant",
+    "mind_sharpener",
+    "bag_of_holding",
+    "boots_of_the_winding_path (6)",
+    "winged_boots (10)",
+    "gloves_of_thievery",
+    "helm_of_awareness (10)"
+  ],
+  "spell_options": {
+    "_note": "Artificer spells relevant to the golem; prepared = Int mod + half level.",
+    "1": [
+      "cure_wounds",
+      "faerie_fire",
+      "feather_fall",
+      "jump",
+      "longstrider",
+      "catapult",
+      "grease"
+    ],
+    "2": [
+      "spider_climb",
+      "enhance_ability",
+      "aid",
+      "levitate",
+      "heat_metal",
+      "lesser_restoration"
+    ],
+    "3": [
+      "fly",
+      "haste",
+      "revivify",
+      "protection_from_energy",
+      "glyph_of_warding"
+    ]
+  },
+  "about": {
+    "flash_of_genius": "reaction: add Int mod to an ally's check or save within 30 ft (climb checks, shake-off). Not modeled yet.",
+    "right_tool_for_the_job": "No effect.",
+    "tool_expertise": "No effect.",
+    "magic_item_adept": "No effect.",
+    "asi_4": "choices file.",
+    "asi_8": "choices file."
+  }
+}

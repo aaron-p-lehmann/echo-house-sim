@@ -4,7 +4,7 @@
     python3 run.py scenarios/*.json --fights 1000
 
 Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
-<version> is a hash of the scenario, party.json and the engine code, so changing any of
+<version> is a hash of the scenario, its stage, its party file and the engine code, so changing any of
 them starts a fresh folder and never overwrites old results. Rerunning the same command
 skips batches that already exist.
 """
@@ -34,7 +34,7 @@ def run(path, fights):
     text = Path(path).read_text()
     scenario = json.loads(text)
     stage = load_stage(scenario.get("stage"))
-    party_file = scenario.get("party_file", stage.get("party_file", "party.json"))
+    party_file = scenario.get("party_file", stage.get("party_file", "parties/party_l2.json"))
     party = json.loads((ROOT / party_file).read_text())
     out = ROOT / "results" / scenario["name"] / version(text, stage, party_file)
     out.mkdir(parents=True, exist_ok=True)

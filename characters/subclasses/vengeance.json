@@ -1,0 +1,36 @@
+{
+  "_note": "Oath of Vengeance.",
+  "by_level": {
+    "3": {
+      "features": {
+        "vow_of_enmity": true,
+        "abjure_enemy": true
+      },
+      "spells_always": [
+        "bane",
+        "hunters_mark"
+      ]
+    },
+    "5": {
+      "spells_always": [
+        "hold_person",
+        "misty_step"
+      ]
+    },
+    "7": {
+      "features": {
+        "relentless_avenger": true
+      }
+    },
+    "9": {
+      "spells_always": [
+        "haste",
+        "protection_from_energy"
+      ]
+    }
+  },
+  "about": {
+    "vow_of_enmity": "Channel Divinity: advantage on attacks against one creature for 1 minute (the golem's body, seals?).",
+    "relentless_avenger": "after an opportunity attack hit, move half speed."
+  }
+}

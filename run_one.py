@@ -6,7 +6,7 @@ from golem_sim.fight import campaign, load_stage
 scenario = json.loads(Path(sys.argv[1]).read_text())
 seed = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 stage = load_stage(scenario.get("stage"))
-party = json.loads(Path(scenario.get("party_file", stage.get("party_file", "party.json"))).read_text())
+party = json.loads(Path(scenario.get("party_file", stage.get("party_file", "parties/party_l2.json"))).read_text())
 result, log = campaign(party, scenario, seed, verbose=True)
 out = Path("logs") / f"{scenario['name']}_seed{seed}.txt"
 out.parent.mkdir(exist_ok=True)

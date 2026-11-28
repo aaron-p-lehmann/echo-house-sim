@@ -1,0 +1,182 @@
+{
+  "name": "Fauna",
+  "_note": "Fauna Griffon, High Elf Druid (2014 PHB). Her sheet is level 1; level 2 is built from the class.",
+  "class": "druid",
+  "edition": "2014",
+  "hit_die": 8,
+  "con_mod": 2,
+  "subclass": null,
+  "subclass_options": [
+    "land",
+    "moon",
+    "dreams",
+    "shepherd",
+    "spores",
+    "stars",
+    "wildfire"
+  ],
+  "proficient": {
+    "saves": [
+      "int",
+      "wis"
+    ],
+    "skills": [],
+    "attacks": true,
+    "spell_dc": true
+  },
+  "base": {
+    "hp": 20,
+    "ac": 16,
+    "init": 3,
+    "speed": 30,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 3,
+    "saves": {
+      "str": 0,
+      "dex": 3,
+      "con": 2,
+      "wis": 6
+    },
+    "str_mod": 0,
+    "melee": {
+      "name": "unarmed strike",
+      "hit": 2,
+      "dmg": "1"
+    },
+    "ranged": {
+      "name": "Produce Flame",
+      "hit": 6,
+      "dmg": "1d8",
+      "range": 60,
+      "magic": true
+    },
+    "slots": 3,
+    "spell_dc": 14,
+    "spell_mod": 4,
+    "spells": [
+      "healing_word",
+      "cure_wounds",
+      "faerie_fire"
+    ],
+    "elf": true,
+    "edition": "2014"
+  },
+  "base_extra": {
+    "wild_shape": {
+      "uses": 2,
+      "per": "short rest",
+      "max_cr": "1/4",
+      "fly": false,
+      "swim": false
+    }
+  },
+  "by_level": {
+    "3": {
+      "set": {
+        "slots": 4,
+        "slots_2nd": 2
+      }
+    },
+    "4": {
+      "features": {
+        "asi_4": true
+      },
+      "set": {
+        "slots": 4,
+        "slots_2nd": 3,
+        "cantrips_known": 3,
+        "wild_shape": {
+          "uses": 2,
+          "per": "short rest",
+          "max_cr": "1/2",
+          "fly": false,
+          "swim": true
+        }
+      }
+    },
+    "5": {
+      "set": {
+        "slots_3rd": 2
+      }
+    },
+    "6": {
+      "set": {
+        "slots_3rd": 3
+      }
+    },
+    "7": {
+      "set": {
+        "slots_4th": 1
+      }
+    },
+    "8": {
+      "features": {
+        "asi_8": true
+      },
+      "set": {
+        "slots_4th": 2,
+        "wild_shape": {
+          "uses": 2,
+          "per": "short rest",
+          "max_cr": "1",
+          "fly": true,
+          "swim": true
+        }
+      }
+    },
+    "9": {
+      "set": {
+        "slots_4th": 3,
+        "slots_5th": 1
+      }
+    },
+    "10": {
+      "set": {
+        "slots_5th": 2,
+        "cantrips_known": 4
+      }
+    }
+  },
+  "spell_options": {
+    "_note": "Druid spells relevant to the golem; prepared = Wis mod + level.",
+    "1": [
+      "healing_word",
+      "cure_wounds",
+      "faerie_fire",
+      "entangle",
+      "jump",
+      "longstrider",
+      "thunderwave",
+      "absorb_elements"
+    ],
+    "2": [
+      "spike_growth",
+      "enhance_ability",
+      "heat_metal",
+      "moonbeam",
+      "pass_without_trace",
+      "flaming_sphere"
+    ],
+    "3": [
+      "call_lightning",
+      "dispel_magic",
+      "erupting_earth",
+      "conjure_animals"
+    ],
+    "4": [
+      "polymorph",
+      "freedom_of_movement",
+      "stoneskin"
+    ],
+    "5": [
+      "mass_cure_wounds",
+      "tree_stride"
+    ]
+  },
+  "about": {
+    "wild_shape": "Table ruling: she can stay in butterfly form as long as she likes. Flying forms from 8 (or Moon circle).",
+    "asi_4": "choices file.",
+    "asi_8": "choices file."
+  }
+}

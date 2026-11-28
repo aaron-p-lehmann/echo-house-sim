@@ -1,0 +1,169 @@
+{
+  "name": "Thun",
+  "_note": "Thun DaKleese, High Elf Monk (2014 PHB). Level-2 numbers come from his sheet; each level adds what the class guarantees. Features marked in 'about' say whether the simulator models them yet.",
+  "class": "monk",
+  "edition": "2014",
+  "hit_die": 8,
+  "con_mod": 2,
+  "subclass": "sun_soul",
+  "proficient": {
+    "saves": [
+      "str",
+      "dex"
+    ],
+    "skills": [
+      "acrobatics"
+    ],
+    "attacks": true
+  },
+  "base": {
+    "hp": 20,
+    "ac": 17,
+    "init": 4,
+    "speed": 40,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 6,
+    "saves": {
+      "str": 2,
+      "dex": 6,
+      "con": 2,
+      "wis": 3
+    },
+    "str_mod": 0,
+    "melee": {
+      "name": "quarterstaff",
+      "hit": 6,
+      "dmg": "1d6+4"
+    },
+    "ranged": {
+      "name": "dart",
+      "hit": 6,
+      "dmg": "1d4+4",
+      "range": 20
+    },
+    "bonus_attack": {
+      "name": "unarmed strike",
+      "hit": 6,
+      "dmg": "1d4+4"
+    },
+    "ki": 2,
+    "elf": true,
+    "edition": "2014"
+  },
+  "by_level": {
+    "3": {
+      "features": {
+        "deflect_missiles": true
+      },
+      "pools": {
+        "ki": {
+          "size": 3,
+          "costs": {
+            "flurry_of_blows": 1,
+            "patient_defense": 1,
+            "step_of_the_wind": 1
+          }
+        }
+      }
+    },
+    "4": {
+      "features": {
+        "slow_fall": true,
+        "asi_4": true
+      },
+      "pools": {
+        "ki": {
+          "size": 4
+        }
+      }
+    },
+    "5": {
+      "features": {
+        "extra_attack": true,
+        "stunning_strike": true
+      },
+      "set": {
+        "martial_arts_die": "1d6"
+      },
+      "pools": {
+        "ki": {
+          "size": 5,
+          "costs": {
+            "stunning_strike": 1
+          }
+        }
+      }
+    },
+    "6": {
+      "features": {
+        "ki_empowered_strikes": true
+      },
+      "add": {
+        "speed": 5
+      },
+      "pools": {
+        "ki": {
+          "size": 6
+        }
+      }
+    },
+    "7": {
+      "features": {
+        "evasion": true,
+        "stillness_of_mind": true
+      },
+      "pools": {
+        "ki": {
+          "size": 7
+        }
+      }
+    },
+    "8": {
+      "features": {
+        "asi_8": true
+      },
+      "pools": {
+        "ki": {
+          "size": 8
+        }
+      }
+    },
+    "9": {
+      "features": {
+        "vertical_movement": true
+      },
+      "pools": {
+        "ki": {
+          "size": 9
+        }
+      }
+    },
+    "10": {
+      "features": {
+        "purity_of_body": true
+      },
+      "add": {
+        "speed": 5
+      },
+      "pools": {
+        "ki": {
+          "size": 10
+        }
+      }
+    }
+  },
+  "about": {
+    "deflect_missiles": "reaction: reduce a ranged weapon attack's damage (not the Crystal Bolt, a spell). Not modeled.",
+    "slow_fall": "reaction: reduce fall damage by 5 x monk level. Not modeled yet; matters on the golem.",
+    "extra_attack": "two attacks with the Attack action. Not modeled yet (climbers smash once a round anyway).",
+    "stunning_strike": "1 ki after a melee hit: Con save (DC 8 + prof + Wis) or stunned until his next turn. The golem isn't immune to stun. Not modeled yet.",
+    "ki_empowered_strikes": "unarmed strikes count as magical. No effect on the golem.",
+    "evasion": "Dex saves for half take none, and fails take half: the Sweep. Not modeled yet.",
+    "stillness_of_mind": "action: end charmed or frightened (the poppet's fear). Not modeled yet.",
+    "vertical_movement": "moves along vertical surfaces without falling during the move: climbing the golem with no checks? DM ruling needed. Not modeled.",
+    "purity_of_body": "immune to disease and poison. No effect.",
+    "asi_4": "ability score increase or feat at 4 (choices file).",
+    "asi_8": "ability score increase or feat at 8 (choices file)."
+  }
+}

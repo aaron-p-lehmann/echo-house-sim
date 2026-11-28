@@ -1,0 +1,37 @@
+{
+  "_note": "Battle Smith.",
+  "by_level": {
+    "3": {
+      "features": {
+        "steel_defender": true,
+        "battle_ready": true
+      },
+      "spells_always": [
+        "heroism",
+        "shield"
+      ]
+    },
+    "5": {
+      "features": {
+        "extra_attack": true
+      },
+      "spells_always": [
+        "branding_smite",
+        "warding_bond"
+      ]
+    },
+    "9": {
+      "features": {
+        "arcane_jolt": true
+      },
+      "spells_always": [
+        "aura_of_vitality",
+        "conjure_barrage"
+      ]
+    }
+  },
+  "about": {
+    "steel_defender": "a companion construct (its own turn).",
+    "battle_ready": "Int for weapon attacks."
+  }
+}

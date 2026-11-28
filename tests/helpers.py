@@ -6,7 +6,7 @@ from pathlib import Path
 from golem_sim.fight import Fight
 
 ROOT = Path(__file__).parent.parent
-PARTY = json.loads((ROOT / "party.json").read_text())
+PARTY = json.loads((ROOT / "parties" / "party_l2.json").read_text())
 
 
 class ScriptedRng(random.Random):

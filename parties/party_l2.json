@@ -1,5 +1,5 @@
 {
-  "_note": "Level 2, max HP (house rule). Sources and approvals in RULES.md sections 0 and 3. Damage strings are dice+bonus. \"magic\": true marks spell attacks (not physical damage). \"resist\" lists damage resistances; \"elf\" marks elves (immune to ghoul-style paralysis). \"save_adv\" lists saves made with advantage (Gnomish Cunning). All characters use 2014 rules (Joseph 2026-11-28); Blaze keeps Fire Bolt and G'Norma Starry Wisp by ruling. Blaze's speed 20 is from his sheet (encumbered).",
+  "_note": "Level 2, built by build_parties.py from characters/. Don't edit by hand.",
   "Thun": {
     "hp": 20,
     "ac": 17,
@@ -33,7 +33,21 @@
     },
     "ki": 2,
     "elf": true,
-    "edition": "2014"
+    "edition": "2014",
+    "level": 2,
+    "class": "monk",
+    "features": {},
+    "spells_always": [],
+    "subclass": "sun_soul",
+    "proficiency_bonus": 2,
+    "choices": {
+      "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
+      "asi": {
+        "4": null,
+        "8": null
+      },
+      "subclass": "sun_soul"
+    }
   },
   "Blaze": {
     "hp": 26,
@@ -83,7 +97,22 @@
     ],
     "smite_bonus_action": false,
     "lay_on_hands_action": true,
-    "edition": "2014"
+    "edition": "2014",
+    "level": 2,
+    "class": "paladin",
+    "subclass": null,
+    "proficiency_bonus": 2,
+    "choices": {
+      "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
+      "asi": {
+        "4": null,
+        "8": null
+      },
+      "subclass": null,
+      "spells": {
+        "heroism": true
+      }
+    }
   },
   "Fauna": {
     "hp": 20,
@@ -121,7 +150,31 @@
       "faerie_fire"
     ],
     "elf": true,
-    "edition": "2014"
+    "edition": "2014",
+    "wild_shape": {
+      "uses": 2,
+      "per": "short rest",
+      "max_cr": "1/4",
+      "fly": false,
+      "swim": false
+    },
+    "level": 2,
+    "class": "druid",
+    "subclass": null,
+    "proficiency_bonus": 2,
+    "choices": {
+      "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
+      "asi": {
+        "4": null,
+        "8": null
+      },
+      "subclass": null,
+      "spells": {
+        "healing_word": true,
+        "cure_wounds": true,
+        "faerie_fire": true
+      }
+    }
   },
   "G'Norma": {
     "hp": 24,
@@ -164,7 +217,26 @@
       "wis",
       "cha"
     ],
-    "edition": "2014"
+    "edition": "2014",
+    "level": 2,
+    "class": "bard",
+    "subclass": null,
+    "proficiency_bonus": 2,
+    "choices": {
+      "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
+      "asi": {
+        "4": null,
+        "8": null
+      },
+      "subclass": null,
+      "spells": {
+        "cure_wounds": true,
+        "bane": true,
+        "charm_person": true,
+        "dissonant_whispers": true,
+        "tashas_hideous_laughter": true
+      }
+    }
   },
   "Nokka": {
     "hp": 22,
@@ -199,6 +271,27 @@
       "cure_wounds",
       "faerie_fire"
     ],
-    "edition": "2014"
+    "edition": "2014",
+    "infusions_known": 4,
+    "infused_items": 2,
+    "level": 2,
+    "class": "artificer",
+    "subclass": null,
+    "proficiency_bonus": 2,
+    "choices": {
+      "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
+      "asi": {
+        "4": null,
+        "8": null
+      },
+      "subclass": null,
+      "infusions": {
+        "repeating_shot": true
+      },
+      "spells": {
+        "cure_wounds": true,
+        "faerie_fire": true
+      }
+    }
   }
 }
