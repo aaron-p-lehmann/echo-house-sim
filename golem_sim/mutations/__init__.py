@@ -30,3 +30,6 @@ class Mutation:
 
 
 MUTATIONS = {}                    # name used in golems/*.json -> class
+
+from .blood import BloodObscure  # noqa: E402  (registered below)
+MUTATIONS["blood_obscure"] = BloodObscure

@@ -123,6 +123,7 @@ class PC:
         self.power_next = False               # next smash rolls double dice (stagger)
         self.casts = 0                        # spells cast this fight
         self.bb_mark = None                   # part sheathed by this PC's Booming Blade
+        self.found = set()                    # seals this climber has found in the blood
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
         self.window_body = self.total_body = 0  # damage to its body, the same way
         self.taken = 0
@@ -156,6 +157,7 @@ class Fight:
         for p in self.pcs:
             p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
         self.cone = []
+        self.seals_obscured = False          # set by the blood mutation
         self.seals = {s: self.rules["seal_hp"] for s in self.rules["seals"]}
         self.crystal = self.rules["crystal_hp"]
         for seal in carry.get("broken", []):        # broken seals stay broken between attempts
@@ -445,6 +447,8 @@ class Fight:
         ac = self.st["body_ac" if target == "body" else "crystal_ac" if target == "crystal" else "seal_ac"]
         if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
+        if self.seals_obscured and target != "body" and pc.zone is None:
+            adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
         hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
         self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{weapon['hit']} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
@@ -479,6 +483,10 @@ class Fight:
 
     def hit_target(self, pc, target, climber=False):
         if self.target_hp(target) <= 0:
+            return
+        if climber and self.seals_obscured and target != "crystal" and target not in pc.found:
+            pc.found.add(target)                           # feeling around in the blood takes the action
+            self.log(f"  {pc.name} feels around in the blood for the {target} seal")
             return
         bb_smash = pc.s["booming_blade"] == "smash"       # Joseph's option: Booming Blade rides on the smash
         bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)

@@ -195,3 +195,5 @@ Every 2- and 3-seal combination of knee, back, chest, shoulder, palm and forehea
 | Forehead | −5 | −5 | Hardest for the climber: highest point, its own branch off the shoulders, 35-ft fall. |
 
 Each extra seal costs the climbing plan roughly 10–15 points of win rate. Without a knee seal, not climbing almost never works (1–2% with three seals). Script: scratch `place.py` (not kept); rerun by looping `rules.seals` over combinations.
+
+**With the blood's obscuring** (test stage `first_smash_blood`: from round 2 the seals are heavily obscured; ground attacks on seals and crystal at disadvantage; a climber spends an action finding each seal), same sweep: the climbing plan's average win falls from 81% to 41% (deaths 6% → 9%), and not climbing from 18% to 4%. The ranking holds and stretches: knee +18 for the climber, forehead −10, palm −5 with +3 deaths; back, chest and shoulder stay near neutral. The obscuring alone is a big difficulty jump; Barovia's numbers will need it in mind.
