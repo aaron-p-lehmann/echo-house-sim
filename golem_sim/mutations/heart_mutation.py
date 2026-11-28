@@ -1,0 +1,134 @@
+"""The Heart smash mutation (The Golem: Heart (Barovia 2), Heart smash). Works on any stage that lists
+"heart_mutation".
+
+The seals are coverings with no hit points: a climber spends one turn ripping one off and another
+putting a piece of the Heart of Strahd into the hole. Each piece makes the golem deadlier: +1 to hit at
+the second, fourth and sixth pieces; the third sets its sword alight (+1d6 fire), the sixth adds
+another 1d6. Anyone on the blade takes the sword's fire on each of its turns.
+Legendary action (2): the Heart zaps one character (DC 17 Con). A bound character takes half the
+damage of the next hit on a seal, or all of a hit on the crystal; the bond then ends. One at a time.
+
+Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Override them in a stage
+or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
+"""
+from . import Mutation
+from ..dice import roll
+from ..settings import ZONES
+
+
+class HeartMutation(Mutation):
+    DEFAULTS = {
+        # the coverings
+        "coverings": True,              # seals are coverings worked in steps (no HP)
+        "steps_per_covering": 2,        # rip it off, insert the piece: one climber action each
+        "climber_only": True,           # only a climber can work a covering (the ground team can't)
+        # escalation per Heart piece placed
+        "hit_bonus_at": [2, 4, 6],      # +1 to hit at each of these piece counts
+        "fire_at": [[3, "1d6"], [6, "1d6"]],   # extra fire dice on the sword at these piece counts
+        "fire_on_sweep": True,          # the burning sword's fire also rides on the sweep
+        "burning_blade": True,          # climbers on the blade take the fire on each golem turn
+        # the zap (legendary)
+        "zap": True,
+        "zap_cost": 2,
+        "zaps_per_round": 1,
+        "zap_dc": 17,                   # Con save
+        "zap_target": "lowest_hp",      # "lowest_hp", "random" or "stake_carrier"
+        "bond_seal_dice": "4d4",        # damage of a covering hit, for the bond (coverings have no HP)
+        "bond_seal_share": 0.5,         # share a bound character takes from a seal hit
+        "bond_crystal_share": 1.0,      # share from a crystal hit
+    }
+
+    def __init__(self, fight, settings=None):
+        super().__init__(fight, settings)
+        f = fight
+        self.base = {k: dict(f.st[k]) for k in ("broadsword", "bolt")}
+        self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
+        self.bound = None
+        self.zaps = 0
+        self.pieces_seen = 0
+        if self.s["coverings"]:
+            f.seal_steps = True
+            for seal in f.seals:
+                if f.seals[seal] > 0:                   # broken (carried over) seals stay broken
+                    f.seals[seal] = self.s["steps_per_covering"]
+
+    def pieces(self):
+        return sum(1 for hp in self.fight.seals.values() if hp <= 0)
+
+    def fire(self, n):
+        return [d for at, d in self.s["fire_at"] if n >= at]
+
+    def escalate(self):
+        # recompute the golem's sword and bolt from the number of pieces placed
+        f, n = self.fight, self.pieces()
+        bonus = sum(1 for at in self.s["hit_bonus_at"] if n >= at)
+        fire = self.fire(n)
+        for k in ("broadsword", "bolt"):
+            f.st[k]["hit"] = self.base[k]["hit"] + bonus
+        f.st["broadsword"]["dice"] = "+".join([self.base["broadsword"]["dice"]] + fire)
+        if self.s["fire_on_sweep"]:
+            f.st["sweep_dice"] = "+".join([self.base_sweep[0]] + fire)
+            f.st["sweep_dice_two_handed"] = "+".join([self.base_sweep[1]] + fire)
+        if n != self.pieces_seen:
+            self.pieces_seen = n
+            f.log(f"  the Heart grows stronger: {n} piece(s) in place, +{bonus} to hit"
+                  + (f", sword alight ({'+'.join(fire)} fire)" if fire else ""))
+
+    def round_start(self):
+        self.zaps = 0
+        self.escalate()
+
+    def golem_turn_start(self):
+        f = self.fight
+        self.escalate()
+        fire = self.fire(self.pieces())
+        if self.s["burning_blade"] and fire:
+            for c in f.climbers():
+                if ZONES[c.zone] == "Blade":
+                    f.hurt(c, roll(f.rng, "+".join(fire)), "the burning blade")
+
+    def target_damage(self, pc, target, physical, magic):
+        f = self.fight
+        covering = self.s["coverings"] and target not in ("crystal", "body")
+        if covering and ((pc.zone is None and self.s["climber_only"]) or physical <= 0):
+            return 0, 0                                 # only a climber's own hands work a covering (not thunder)
+        if self.bound is not None and not self.bound.dead and (physical + magic) > 0:
+            if target == "crystal":
+                share = int((physical + magic) * self.s["bond_crystal_share"])
+            elif target != "body":
+                raw = roll(f.rng, self.s["bond_seal_dice"]) if self.s["coverings"] else physical + magic
+                share = int(raw * self.s["bond_seal_share"])
+            else:
+                share = 0
+            if share or target != "body":
+                b, self.bound = self.bound, None
+                f.log(f"  the Heart's bond hurts {b.name}")
+                f.hurt(b, share, "the Heart's bond")
+        if covering:
+            f.log(f"  {pc.name} {'rips off the covering' if f.seals[target] > 1 else 'sets a Heart piece in the hole'}"
+                  f" ({target})")
+            return 1, 0
+        return physical, magic
+
+    def legendary(self):
+        f = self.fight
+        if not (self.s["zap"] and self.bound is None and f.pool >= self.s["zap_cost"]
+                and self.zaps < self.s["zaps_per_round"]):
+            return False
+        up = [p for p in f.pcs if p.up]
+        if not up:
+            return False
+        t = self.s["zap_target"]
+        if t == "stake_carrier" and any(p.has_stake for p in up):
+            target = next(p for p in up if p.has_stake)
+        elif t == "random":
+            target = f.rng.choice(up)
+        else:
+            target = min(up, key=lambda p: p.hp)
+        f.pool -= self.s["zap_cost"]
+        self.zaps += 1
+        f.log(f"  LEGENDARY: the Heart zaps {target.name}")
+        if f.save(target, ["con"], self.s["zap_dc"], "Con save vs the Heart's zap") < 0:
+            self.bound = target
+            f.log(f"  {target.name} is bound to the Heart")
+        return True

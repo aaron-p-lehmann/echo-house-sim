@@ -43,7 +43,8 @@ class AttackMixin:
                 self.result["staggers"] += 1
                 self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
             return
-        if self.sweep_block and self.rules["stagger_vulnerable"]:   # reeling: seals and crystal take double
+        if self.sweep_block and self.rules["stagger_vulnerable"] and not (self.seal_steps and target != "crystal"):
+            # reeling: seals and crystal take double (not covering steps)
             dmg *= 2
         pc.window_dmg += dmg
         pc.total_dmg += dmg
@@ -166,6 +167,8 @@ class AttackMixin:
         if pc.s["role"] == "body" or self.rules["stake"]:
             return "body"
         open_seals = [s for s in self.seals if self.seals[s] > 0]
+        if open_seals and self.seal_steps:
+            return "body"                                  # coverings are climbers' work
         if pc.covered and not self.rules["cover_shoots_high"]:
             return "knee" if "knee" in open_seals else "body"
         if not open_seals:

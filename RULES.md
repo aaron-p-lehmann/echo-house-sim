@@ -239,3 +239,13 @@ First check at level-2 numbers: with default mist, the climbing plans win 0% (to
 | Belladonna (mist): a character carrying it keeps the golem solid if they're where it counts: on the golem, in the open or on the golem, or anywhere | Joseph, 2026-11-28 (`belladonna_where`) |
 
 First check (level-2 party, first-smash numbers, 18-hp seals): Thun climbing with the stake wins 58% / 9% deaths (vs 84% / 8% without the stake rule); a second stake and climber 56%; one stake shared by two climbers 43%.
+
+## 11. Heart mutation (Heart smash), built 2026-11-28; Open Questions still open
+
+From The Golem, Heart (Barovia 2) and Heart smash. Every point is a setting (CONFIG.md).
+
+| Rule | Source / status |
+|---|---|
+| Seals are coverings with no HP: one climber action rips one off, another sets a Heart piece in the hole. Only a climber's own smash works a covering (not ground fire, not Booming Blade thunder); staggering doesn't speed it up | TG; the exclusions are my defaults |
+| Each piece placed: +1 to hit at the 2nd, 4th and 6th; the 3rd sets the sword alight (+1d6 fire), the 6th adds another 1d6; the fire also rides on the sweep; anyone on the blade takes the fire on each golem turn | TG; fire on the sweep is my default |
+| The Heart's zap (legendary, 2): DC 17 Con. A bound character takes half of the next seal hit (coverings have no HP, so a 4d4 roll stands in) or all of a crystal hit; the bond then ends; one at a time. It zaps the lowest-HP character by default | TG; target and the 4d4 stand-in are my defaults |

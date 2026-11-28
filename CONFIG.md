@@ -44,7 +44,9 @@ Each mutation's settings can be overridden in a stage or a scenario:
 
 **mist_mutation** (Mordent): ghostly — `ghostly`, `belladonna`; the wind — `wind`, `wind_rounds`, `wind_dc`, `wind_moves_ground`, `wind_hits_climbers`, `wind_damage`; the chains — `chains`, `hold_chain_cost` (bonus / action / free), `holders_auto_save`, `loose_chain_attacks`, `chain_attack`; the toss — `toss`, `toss_cost`, `tosses_per_round`, `toss_when` (climbers / always), `toss_hold_dc`, `toss_others_catch`, `stone_chance`, `stone_dice`, `stone_choice` (hold / let_go / smart), `stagger_blocks_toss`. Belladonna: `belladonna` (true = solid all fight) or `belladonna_where` (climber / open_or_climber / anywhere) for characters with the `belladonna` strategy key. Characters' strategy key `hold_chain` (default true). Defaults and notes at the top of `golem_sim/mutations/mist_mutation.py`. Test stage: `first_smash_mist`.
 
-A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`.
+**heart_mutation** (Heart smash): the coverings — `coverings`, `steps_per_covering`, `climber_only`; escalation per piece — `hit_bonus_at`, `fire_at`, `fire_on_sweep`, `burning_blade`; the zap — `zap`, `zap_cost`, `zaps_per_round`, `zap_dc`, `zap_target` (lowest_hp / random / stake_carrier), `bond_seal_dice`, `bond_seal_share`, `bond_crystal_share`. Defaults and notes at the top of `golem_sim/mutations/heart_mutation.py`. Test stage: `first_smash_heart`.
+
+A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`, `heart_mutation`.
 
 ## Per-character strategy
 

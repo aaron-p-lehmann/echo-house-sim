@@ -2,6 +2,7 @@
 
 Fight is assembled from topic mixins: characters.py, climbing.py, attacks.py, golem.py.
 """
+import copy
 import random
 
 from .dice import roll
@@ -25,14 +26,13 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.formation = scenario.get("formation", "spread")
         stage = load_stage(scenario.get("stage"))     # golems/<stage>.json; the scenario overrides it
         self.stage = stage.get("name", "built-in defaults")
-        self.st = {**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})}
+        self.st = copy.deepcopy({**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})})
+        self.seal_steps = False              # heart: seals are coverings worked in fixed steps, not HP
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
         self.obscured_disadvantage = True    # ground attacks on obscured seals are at disadvantage
         self.find_seal_cost = "action"       # what finding an obscured seal costs a climber: action / bonus / none
-        ms = lambda src, m: src.get("mutation_settings", {}).get(m, {})
-        self.mutations = [MUTATIONS[m](self, {**ms(stage, m), **ms(scenario, m)}) for m in stage.get("mutations", [])]
         self.stake_on_ground = 0
         if self.rules["stake"]:                         # hand out the stakes
             first = [p for p in self.pcs if p.s["stake"]] + [p for p in self.pcs if p.s["role"] == "climb"]
@@ -57,6 +57,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.swats = 0
         self.result = {"seal_broken": {}, "staggers": 0, "sweeps": 0, "sweeps_blocked": 0, "swats": 0}
         self.over = None          # "win" / "loss"
+        ms = lambda src, m: src.get("mutation_settings", {}).get(m, {})
+        self.mutations = [MUTATIONS[m](self, {**ms(stage, m), **ms(scenario, m)}) for m in stage.get("mutations", [])]
         self.bonus_used = False   # current PC has used their bonus action
         self.blocked_logged = False
 

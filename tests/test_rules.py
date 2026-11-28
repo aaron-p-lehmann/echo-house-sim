@@ -226,3 +226,32 @@ def test_belladonna_where(where, holder_zone, covered, solid):
     mist = f.mutations[0]; mist.s["belladonna_where"] = where
     g = pc(f, "G'Norma"); g.zone = None if holder_zone is None else Z(holder_zone); g.covered = covered
     assert mist.corporeal() == solid
+
+
+# ---------- the Heart ----------
+def test_heart_covering_takes_two_climber_turns_and_escalates():
+    f = make_fight(stage="first_smash_heart", strategies={"Thun": {"role": "climb"}})
+    heart = f.mutations[0]
+    thun, nokka = pc(f, "Thun"), pc(f, "Nokka")
+    thun.zone = Z("Palm")
+    f.damage_target(nokka, "palm", 10)                 # ground fire: nothing
+    f.damage_target(thun, "palm", 0, magic=5)          # thunder: nothing
+    assert f.seals["palm"] == 2
+    f.damage_target(thun, "palm", 9)                   # rip it off
+    f.damage_target(thun, "palm", 9)                   # set the piece
+    assert f.seals["palm"] == 0
+    f.seals["forehead"] = 0; f.seals["extra"] = 0      # three pieces in place
+    heart.escalate()
+    assert f.st["broadsword"]["hit"] == 6 + 1          # +1 at two pieces
+    assert f.st["broadsword"]["dice"] == "2d8+1d6"     # alight at three
+
+
+def test_heart_bond_takes_all_of_a_crystal_hit():
+    f = make_fight(stage="first_smash_heart")
+    heart = f.mutations[0]
+    g, thun = pc(f, "G'Norma"), pc(f, "Thun")
+    heart.bound = g
+    f.seals = {"palm": 0, "forehead": 0}
+    thun.zone = Z("Blade")
+    f.damage_target(thun, "crystal", 7)
+    assert g.hp == g.max_hp - 7 and heart.bound is None

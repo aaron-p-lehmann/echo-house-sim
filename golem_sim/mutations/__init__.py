@@ -40,5 +40,7 @@ MUTATIONS = {}                    # name used in golems/*.json -> class
 
 from .blood_mutation import BloodMutation  # noqa: E402  (registered below)
 from .mist_mutation import MistMutation  # noqa: E402
+from .heart_mutation import HeartMutation  # noqa: E402
 MUTATIONS["blood_mutation"] = BloodMutation
 MUTATIONS["mist_mutation"] = MistMutation
+MUTATIONS["heart_mutation"] = HeartMutation
