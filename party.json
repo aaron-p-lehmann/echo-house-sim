@@ -1,5 +1,5 @@
 {
-  "_note": "Level 2, max HP (house rule). Sources and approvals in RULES.md sections 0 and 3. Damage strings are dice+bonus. \"magic\": true marks spell attacks (not physical damage). \"resist\" lists damage resistances; \"elf\" marks elves (immune to ghoul-style paralysis). \"save_adv\" lists saves made with advantage (Gnomish Cunning).",
+  "_note": "Level 2, max HP (house rule). Sources and approvals in RULES.md sections 0 and 3. Damage strings are dice+bonus. \"magic\": true marks spell attacks (not physical damage). \"resist\" lists damage resistances; \"elf\" marks elves (immune to ghoul-style paralysis). \"save_adv\" lists saves made with advantage (Gnomish Cunning). All characters use 2014 rules (Joseph 2026-11-28); Blaze keeps Fire Bolt and G'Norma Starry Wisp by ruling. Blaze's speed 20 is from his sheet (encumbered).",
   "Thun": {
     "hp": 20,
     "ac": 17,
@@ -32,13 +32,14 @@
       "dmg": "1d4+4"
     },
     "ki": 2,
-    "elf": true
+    "elf": true,
+    "edition": "2014"
   },
   "Blaze": {
     "hp": 26,
     "ac": 19,
-    "init": 4,
-    "speed": 30,
+    "init": 2,
+    "speed": 20,
     "fly": 0,
     "athletics": 3,
     "acrobatics": 2,
@@ -69,7 +70,7 @@
       "magic": true
     },
     "slots": 2,
-    "free_smite": 1,
+    "free_smite": 0,
     "lay_on_hands": 10,
     "spell_mod": 2,
     "spells": [
@@ -79,7 +80,10 @@
     ],
     "resist": [
       "fire"
-    ]
+    ],
+    "smite_bonus_action": false,
+    "lay_on_hands_action": true,
+    "edition": "2014"
   },
   "Fauna": {
     "hp": 20,
@@ -116,7 +120,8 @@
       "cure_wounds",
       "faerie_fire"
     ],
-    "elf": true
+    "elf": true,
+    "edition": "2014"
   },
   "G'Norma": {
     "hp": 24,
@@ -158,7 +163,8 @@
       "int",
       "wis",
       "cha"
-    ]
+    ],
+    "edition": "2014"
   },
   "Nokka": {
     "hp": 22,
@@ -192,6 +198,7 @@
     "spells": [
       "cure_wounds",
       "faerie_fire"
-    ]
+    ],
+    "edition": "2014"
   }
 }

@@ -281,3 +281,14 @@ A separate mutation, `poppets`, listed alongside `wicker_mutation`. From The Gol
 First check at level 2: four 40-HP ghoul poppets overwhelm a level-2 party (0% wins, about 40% deaths, with or without climbing poppets). A burning poppet shields someone in about 80% of fights. With climbing poppets, Thun's poppet chases him up the golem in about 60% of fights, and is burning while it climbs in about 35%. Tepest is a level 6/7 fight.
 
 Also added for this: Wisdom saves for every character, and G'Norma's advantage on Int, Wis and Cha saves (Gnomish Cunning).
+
+## 14. 2014 rules for everyone (Joseph, 2026-11-28)
+
+All five characters use 2014 rules. Blaze keeps Fire Bolt and G'Norma keeps Starry Wisp (they've been using them). Changes at level 2:
+
+| Character | Change |
+|---|---|
+| Blaze | No Alert feat: initiative +2 (was +4). Divine Smite is the 2014 feature: a slot on any melee hit, no bonus action, no free daily smite. Lay on Hands takes his action. No Weapon Mastery. Speed 20 from the sheet (encumbered). |
+| G'Norma | Gnome Cunning is advantage on Int, Wis and Cha saves against magic; the only such save in the sim is her poppet's touch, which counts as magic. Expertise arrives at level 3 (no effect in the sim). |
+
+The first fight still lands on target with these: Thun climbing, 82–83% wins, someone dies 6–8%.

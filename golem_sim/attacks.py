@@ -104,7 +104,9 @@ class AttackMixin:
         return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
 
     def free_smite_or_slot(self, pc):
-        if "divine_smite" not in pc.d.get("spells", []) or self.bonus_used:
+        # Divine Smite on a melee hit: 2014 = a slot, no bonus action; 2024 = a bonus action, one free a day
+        bonus_action = pc.d.get("smite_bonus_action", True)
+        if "divine_smite" not in pc.d.get("spells", []) or (bonus_action and self.bonus_used):
             return False
         if pc.free_smite:
             pc.free_smite -= 1
@@ -112,7 +114,8 @@ class AttackMixin:
             pc.slots -= 1
         else:
             return False
-        self.bonus_used = True
+        if bonus_action:
+            self.bonus_used = True
         return True
 
     def hit_target(self, pc, target, climber=False):
@@ -205,8 +208,10 @@ class AttackMixin:
             target = min(hurt_allies, key=lambda p: p.hp)
             amt = min(pc.loh, target.max_hp - target.hp)
             pc.loh -= amt
-            self.bonus_used = True
             self.heal(pc, target, amt, "Lay on Hands")
+            if pc.d.get("lay_on_hands_action"):
+                return                                     # 2014: Lay on Hands takes the action
+            self.bonus_used = True
         # bonus-action heals
         if downed and pc.s["heal_downed"]:
             if "healing_word" in spells and pc.slots:
@@ -216,8 +221,10 @@ class AttackMixin:
             elif "lay_on_hands" in spells and pc.loh:
                 amt = min(pc.loh, downed[0].max_hp)
                 pc.loh -= amt
-                self.bonus_used = True
                 self.heal(pc, downed[0], amt, "Lay on Hands")
+                if pc.d.get("lay_on_hands_action"):
+                    return                                 # 2014: Lay on Hands takes the action
+                self.bonus_used = True
         if "bardic_inspiration" in spells and pc.bi_uses and not self.bonus_used:
             needy = [p for p in self.climbers() if not p.inspired] or [p for p in self.pcs if p.up and p is not pc and not p.inspired]
             if needy:
