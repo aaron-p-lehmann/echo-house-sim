@@ -1,22 +1,130 @@
-"""Barovia's blood mutation. Works on any stage that lists "blood_mutation" (built 2026-11-28).
+"""Barovia's blood mutation (The Golem: Blood (Barovia)). Works on any stage that lists "blood_mutation".
 
-So far it has only the obscuring part.
+Lair action: blood spreads. The seals are heavily obscured, and for characters the blood works like
+web: a Dex save at the start of their turn or restrained (break free with a Strength check).
+Legendary action (2): the golem draws the blood into itself, hurting everyone in it, healing the crystal
+(up to a cap per draw) and damaged seals; broken seals stay broken. The seals are uncovered until the
+blood spreads again.
 
-The lair action on even rounds spreads the blood: from then on the seals are heavily obscured.
-Ground attacks on seals and the crystal are at disadvantage (Faerie Fire doesn't help), and a
-climber spends their action finding each seal before they can smash it (The Golem: opening a
-seal in the blood takes a full action). Still to add (Open Questions, Barovia): the blood as web on characters, the blood-draw legendary action,
-and the seals being uncovered after a draw until the blood spreads again.
+Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Override them in a stage or
+scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
 """
 from . import Mutation
+from ..dice import roll
 
 
 class BloodMutation(Mutation):
+    DEFAULTS = {
+        "spread_rounds": "even",       # lair action rounds it spreads the blood: "even", "odd" or "every"
+                                       # (the Quake keeps the other rounds; a lair action can't repeat)
+        "obscures_seals": True,        # spread blood hides the seals
+        "ground_disadvantage": True,   # ground attacks on hidden seals and the crystal at disadvantage
+        "find_seal_cost": "action",    # a climber finding a hidden seal: "action", "bonus" or "none"
+        "web": True,                   # the blood works like web on characters
+        "web_dc": None,                # its save and escape DC (None = the golem's DC)
+        "web_hits_climbers": False,    # climbers on the golem are caught too
+        "web_reaches_cover": True,     # the blood reaches characters under the ceiling
+        "draw": True,                  # the blood-draw legendary action
+        "draw_cost": 2,
+        "draw_ground_dice": "1d6",     # to each conscious character in the blood
+        "draw_climber_dice": "2d6",    # to each climber
+        "draw_heal_cap": 0.5,          # max crystal healing per draw, as a share of its max HP
+        "draw_heals_seals": True,      # leftover healing goes to damaged (not broken) seals
+        "draw_uncovers": True,         # after a draw the seals are visible until the blood spreads again
+        "draw_clears_web": True,       # drawing the blood in frees anyone it restrained
+        "draw_when": "damaged",        # "damaged": only if a seal or the crystal is hurt; "always"
+        "draws_per_round": 1,
+    }
+
+    def __init__(self, fight, settings=None):
+        super().__init__(fight, settings)
+        self.blood_up = False
+        self.draws = 0
+        fight.obscured_disadvantage = self.s["ground_disadvantage"]
+        fight.find_seal_cost = self.s["find_seal_cost"]
+
+    def dc(self):
+        return self.s["web_dc"] or self.fight.st["dc"]
+
+    def in_blood(self, pc):
+        if pc.zone is not None:
+            return self.s["web_hits_climbers"]
+        return not pc.covered or self.s["web_reaches_cover"]
+
+    def round_start(self):
+        self.draws = 0
+
     def lair_action(self):
         f = self.fight
-        if f.round % 2 == 0:
-            if not f.seals_obscured:
-                f.log("Lair: blood pours from the ceiling and walls; the seals are hidden")
-            f.seals_obscured = True
+        r = self.s["spread_rounds"]
+        if r == "every" or (r == "even") == (f.round % 2 == 0):
+            if not self.blood_up:
+                f.log("Lair: blood pours from the ceiling, the walls and the seals")
+            self.blood_up = True
+            f.seals_obscured = self.s["obscures_seals"]
             return True
         return False
+
+    def pc_turn_start(self, pc):
+        f = self.fight
+        if self.blood_up and self.s["web"] and not pc.restrained and self.in_blood(pc):
+            if f.save(pc, ["dex"], self.dc(), "Dex save vs the blood") < 0:
+                pc.restrained, pc.restrain_dc = True, self.dc()
+                f.log(f"  {pc.name} is stuck in the blood (restrained)")
+
+    def damaged(self):
+        f = self.fight
+        return (0 < f.crystal < f.rules["crystal_hp"]
+                or any(0 < hp < f.rules["seal_hp"] for hp in f.seals.values()))
+
+    def legendary(self):
+        f = self.fight
+        if not (self.s["draw"] and self.blood_up and f.pool >= self.s["draw_cost"]
+                and self.draws < self.s["draws_per_round"]):
+            return False
+        if self.s["draw_when"] == "damaged" and not self.damaged():
+            return False
+        f.pool -= self.s["draw_cost"]
+        self.draws += 1
+        f.log("  LEGENDARY: the golem draws the blood into itself")
+        total = 0
+        for p in f.pcs:
+            if not p.up:
+                continue
+            if p.zone is not None:
+                dice = self.s["draw_climber_dice"]
+            elif self.in_blood(p):
+                dice = self.s["draw_ground_dice"]
+            else:
+                continue
+            dmg = roll(f.rng, dice)
+            before = p.hp
+            f.hurt(p, dmg, "blood draw")
+            total += before - p.hp
+        self.heal(total)
+        if self.s["draw_uncovers"]:
+            f.seals_obscured = False
+        if self.s["draw_clears_web"]:
+            self.blood_up = False
+            for p in f.pcs:
+                p.restrained = False
+        return True
+
+    def heal(self, amount):
+        # damage drawn -> heals the crystal (capped) and then damaged seals; broken seals stay broken
+        f = self.fight
+        cap = int(self.s["draw_heal_cap"] * f.rules["crystal_hp"])
+        if 0 < f.crystal < f.rules["crystal_hp"]:
+            h = min(amount, cap, f.rules["crystal_hp"] - f.crystal)
+            f.crystal += h
+            amount -= h
+            f.log(f"  the crystal heals {h}")
+        if self.s["draw_heals_seals"]:
+            for seal, hp in f.seals.items():
+                if amount <= 0:
+                    break
+                if 0 < hp < f.rules["seal_hp"]:
+                    h = min(amount, f.rules["seal_hp"] - hp)
+                    f.seals[seal] += h
+                    amount -= h
+                    f.log(f"  the {seal} seal heals {h}")

@@ -124,6 +124,8 @@ class PC:
         self.casts = 0                        # spells cast this fight
         self.bb_mark = None                   # part sheathed by this PC's Booming Blade
         self.found = set()                    # seals this climber has found in the blood
+        self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC
+        self.restrain_dc = 0
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
         self.window_body = self.total_body = 0  # damage to its body, the same way
         self.taken = 0
@@ -152,12 +154,15 @@ class Fight:
         self.st = {**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})}
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
-        self.mutations = [MUTATIONS[m](self) for m in stage.get("mutations", [])]
+        self.seals_obscured = False          # set by the blood mutation
+        self.obscured_disadvantage = True    # ground attacks on obscured seals are at disadvantage
+        self.find_seal_cost = "action"       # what finding an obscured seal costs a climber: action / bonus / none
+        ms = lambda src, m: src.get("mutation_settings", {}).get(m, {})
+        self.mutations = [MUTATIONS[m](self, {**ms(stage, m), **ms(scenario, m)}) for m in stage.get("mutations", [])]
         carry = carry or {}
         for p in self.pcs:
             p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
         self.cone = []
-        self.seals_obscured = False          # set by the blood mutation
         self.seals = {s: self.rules["seal_hp"] for s in self.rules["seals"]}
         self.crystal = self.rules["crystal_hp"]
         for seal in carry.get("broken", []):        # broken seals stay broken between attempts
@@ -197,9 +202,10 @@ class Fight:
         return margin
 
     def save(self, pc, kinds, dc, what):
-        # best of the listed saves (e.g. ["str", "dex"]) -> margin
+        # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex saves
         bonus = max(pc.d["saves"][k] for k in kinds)
-        return self.check(pc, bonus, dc, what)
+        adv = -1 if pc.restrained and kinds == ["dex"] else 0
+        return self.check(pc, bonus, dc, what + (" (restrained)" if adv else ""), adv)
 
     def skill(self, pc, dc, what, adv=0):
         return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, adv)
@@ -447,8 +453,10 @@ class Fight:
         ac = self.st["body_ac" if target == "body" else "crystal_ac" if target == "crystal" else "seal_ac"]
         if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
-        if self.seals_obscured and target != "body" and pc.zone is None:
+        if self.seals_obscured and self.obscured_disadvantage and target != "body" and pc.zone is None:
             adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
+        if pc.restrained:
+            adv = min(adv, 0) - 1
         hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
         self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{weapon['hit']} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
@@ -484,10 +492,13 @@ class Fight:
     def hit_target(self, pc, target, climber=False):
         if self.target_hp(target) <= 0:
             return
-        if climber and self.seals_obscured and target != "crystal" and target not in pc.found:
-            pc.found.add(target)                           # feeling around in the blood takes the action
-            self.log(f"  {pc.name} feels around in the blood for the {target} seal")
-            return
+        if climber and self.seals_obscured and target != "crystal" and target not in pc.found \
+                and self.find_seal_cost != "none":
+            pc.found.add(target)                           # feeling around in the blood for it
+            self.log(f"  {pc.name} feels around in the blood for the {target} seal ({self.find_seal_cost})")
+            if self.find_seal_cost == "action" or self.bonus_used:
+                return
+            self.bonus_used = True
         bb_smash = pc.s["booming_blade"] == "smash"       # Joseph's option: Booming Blade rides on the smash
         bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
         if climber and pc.s["climber_attack"] == "smash" and not bb:
@@ -639,6 +650,13 @@ class Fight:
         if pc.heroism:
             pc.temp = max(pc.temp, 2)
         self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
+        self.hook("pc_turn_start", pc)
+        if pc.restrained:                                # use the action to break free (Strength check)
+            bonus = max(pc.d["athletics"], pc.d["str_mod"])
+            if self.check(pc, bonus, pc.restrain_dc, "Strength check to break free") >= 0:
+                pc.restrained = False
+                self.log(f"  {pc.name} breaks free")
+            return
         if pc.s["role"] == "climb":
             self.climber_turn(pc)
             pc.on_hand = False
@@ -735,7 +753,7 @@ class Fight:
                 self.booming("knee")                       # it walks to reach them
                 self.booming("body")
             self.booming("crystal")                        # the sword swings
-            adv = 1 if top.prone else 0
+            adv = 1 if top.prone or top.restrained else 0
             b = self.bane_d4()
             w = self.st["broadsword"]
             hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], adv)
@@ -746,7 +764,7 @@ class Fight:
         else:
             b = self.bane_d4()
             w = self.st["bolt"]
-            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"])
+            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], 1 if top.restrained else 0)
             self.log(f"  Crystal Bolt at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
             if hit:
                 self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
@@ -825,7 +843,7 @@ class Fight:
         c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
         b = self.bane_d4()
         w = self.st["swat"]
-        hit, crit, nat = attack(self.rng, w["hit"] - b, c.d["ac"])
+        hit, crit, nat = attack(self.rng, w["hit"] - b, c.d["ac"], 1 if c.restrained else 0)
         self.log(f"  LEGENDARY: Swat at {c.name} ({ZONES[c.zone]}): {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {c.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
             return

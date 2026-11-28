@@ -7,14 +7,21 @@ To add one: write a subclass in this folder and register it in MUTATIONS.
 
 
 class Mutation:
-    def __init__(self, fight):
+    DEFAULTS = {}                 # every setting, overridable per stage or scenario under
+                                  # "mutation_settings": {"<mutation name>": {...}}
+
+    def __init__(self, fight, settings=None):
         self.fight = fight
+        self.s = {**self.DEFAULTS, **(settings or {})}
 
     def round_start(self):
         pass                      # top of each round
 
     def golem_turn_start(self):
         pass                      # after the legendary pool refills, before shake-off
+
+    def pc_turn_start(self, pc):
+        pass                      # start of a conscious character's turn (e.g. a save against the web)
 
     def lair_action(self):
         return False              # True = it used this round's lair action (instead of the Quake)

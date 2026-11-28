@@ -197,3 +197,18 @@ Every 2- and 3-seal combination of knee, back, chest, shoulder, palm and forehea
 Each extra seal costs the climbing plan roughly 10–15 points of win rate. Without a knee seal, not climbing almost never works (1–2% with three seals). Script: scratch `place.py` (not kept); rerun by looping `rules.seals` over combinations.
 
 **With the blood's obscuring** (test stage `first_smash_blood`: from round 2 the seals are heavily obscured; ground attacks on seals and crystal at disadvantage; a climber spends an action finding each seal), same sweep: the climbing plan's average win falls from 81% to 41% (deaths 6% → 9%), and not climbing from 18% to 4%. The ranking holds and stretches: knee +18 for the climber, forehead −10, palm −5 with +3 deaths; back, chest and shoulder stay near neutral. The obscuring alone is a big difficulty jump; Barovia's numbers will need it in mind.
+
+## 8. Blood mutation (Barovia), built 2026-11-28; Open Questions still open
+
+From The Golem, Blood (Barovia). Every point below is a setting (CONFIG.md, Mutation settings).
+
+| Rule | Source / status |
+|---|---|
+| Lair action spreads the blood (even rounds; the Quake keeps odd rounds, since a lair action can't repeat) | TG; round split is my default |
+| Seals heavily obscured: ground attacks on seals and crystal at disadvantage, Faerie Fire no help; a climber spends an action finding each seal | TG ("opening a seal takes a full action in the blood") |
+| The blood works like *web* on characters: Dex save at the start of their turn or restrained; an action and a Strength (Athletics) check to break free; restrained = disadvantage on attacks and Dex saves, attacks against them have advantage | TG + *web*. Default: climbers aren't caught, characters under cover are |
+| Blood draw (legendary, 2): 1d6 to each conscious character in the blood, 2d6 to each climber; the damage heals the crystal (at most half its max per draw), then damaged seals; broken seals stay broken | TG. Default: crystal first, then seals in order |
+| After a draw the seals are uncovered until the blood spreads again | TG. Default: the draw also clears the web |
+| The golem draws when a seal or the crystal is damaged, at most once a round | my default tactic |
+
+First check at level-2 numbers (first-smash rules + blood): Thun climbing wins 3% with someone dying 43% of the time, against 50% / 10% with the obscuring alone. Expected to be far too strong for level 2; Barovia is level 5/6 with 6-hp stake seals.

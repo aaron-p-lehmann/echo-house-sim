@@ -32,7 +32,17 @@ The palm is set in a stage's (or scenario's) `stats`: `palm_crush` (dice, or `nu
 
 A stage file has `stats` (the golem's numbers: DCs, ACs, attacks, swat and sweep dice, palm crush, initiative, legendary pool, zones the swat can't reach; defaults in `DEFAULT_STATS` in `golem_sim/fight.py`), `golem` (tactics), `rules` (everything in the Rules switches table), `party_file` (which character file to use) and `mutations` (names of stage mechanics in `golem_sim/mutations/`). A scenario can override any of `stats`, `golem` and `rules`; the scenario wins.
 
-A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). None are written yet.
+### Mutation settings
+
+Each mutation's settings can be overridden in a stage or a scenario:
+
+```
+"mutation_settings": {"blood_mutation": {"web_dc": 14, "web_hits_climbers": true}}
+```
+
+**blood_mutation** (Barovia): `spread_rounds` (even / odd / every), `obscures_seals`, `ground_disadvantage`, `find_seal_cost` (action / bonus / none), `web`, `web_dc` (null = golem DC), `web_hits_climbers`, `web_reaches_cover`, `draw`, `draw_cost`, `draw_ground_dice`, `draw_climber_dice`, `draw_heal_cap` (share of crystal max per draw), `draw_heals_seals`, `draw_uncovers`, `draw_clears_web`, `draw_when` (damaged / always), `draws_per_round`. Defaults and notes are at the top of `golem_sim/mutations/blood_mutation.py`. Test stage: `first_smash_blood`.
+
+A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`.
 
 ## Per-character strategy
 
