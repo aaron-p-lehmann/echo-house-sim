@@ -376,3 +376,18 @@ def test_ground_character_fights_their_poppet():
     assert f.pick_target(pc(f, "Nokka")) == "poppet:Nokka"
     f.damage_target(pc(f, "Nokka"), "poppet:Nokka", 15)
     assert pops.poppets["Nokka"].hp == 25
+
+
+def test_burning_poppet_keeps_burning_under_the_ceiling():
+    f, pops = poppet_fight()
+    g = pc(f, "G'Norma"); g.covered = True
+    pop = pops.poppets["G'Norma"]
+    pop.burning = True
+    pops.lit_by_dm = True
+    pops.take_turn()                                  # follows her under the ceiling
+    assert pop.burning
+    other = pops.poppets["Nokka"]
+    pc(f, "Nokka").covered = True
+    f.mutations[0].burning_until = f.round           # the golem is alight
+    pops.ignite()
+    assert not other.burning                          # can't catch fire under the ceiling
