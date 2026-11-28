@@ -75,6 +75,7 @@ DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "retreat_when_down": None,          # retreat once this many characters are down or dead
                  "attempts": 1,
                  "stagger_gives_both": False,
+                 "swat_carry_at_end": False,         # swat jumpers reach the palm at the end of the golem's turn
                  "stagger_vulnerable": False,        # while staggered, seals and crystal take double damage
                  "stagger_loses_action": False,      # a stagger costs it its next action
                  "stagger_smash_bonus": False,       # stagger: each climber's next smash rolls double dice
@@ -632,6 +633,15 @@ class Fight:
         # call a mutation hook on every mutation -> True if any returned True
         return any([getattr(m, name)(*args) for m in self.mutations])
 
+    def carry_to_palm(self):
+        # swat jumpers ride the back of the hand to the palm
+        for c in self.climbers():
+            if c.to_palm:
+                c.to_palm = False
+                if ZONES[c.zone] in ("Legs", "Torso", "Shoulders"):
+                    c.zone = ZONES.index("Palm")
+                self.log(f"  the hand carries {c.name} to the Palm")
+
     def golem_turn(self):
         self.pool = self.st["legendary_pool"]
         self.hook("golem_turn_start")
@@ -645,12 +655,8 @@ class Fight:
             self.log(f"  the crystal pulses: damaged seals and crystal regain {n} HP")
         blocking = self.sweep_block
         self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
-        for c in self.climbers():
-            if c.to_palm:
-                c.to_palm = False
-                if ZONES[c.zone] in ("Legs", "Torso", "Shoulders"):
-                    c.zone = ZONES.index("Palm")
-                self.log(f"  the hand carries {c.name} to the Palm")
+        if not self.rules["swat_carry_at_end"]:
+            self.carry_to_palm()
         if self.round % self.rules["shake_off_every"]:
             self.log("  no shake-off this round")
         elif self.skip_shake:
@@ -680,6 +686,8 @@ class Fight:
             self.log("  staggered: it loses its action")
         else:
             self.golem_action()
+        if self.rules["swat_carry_at_end"]:
+            self.carry_to_palm()
         for p in self.pcs:
             p.window_dmg = p.window_body = 0
         if blocking:

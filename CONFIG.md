@@ -79,6 +79,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `smash_dice` | `2d4` | climber's smash dice (plus Str) |
 | `ground_high_damage` | 1.0 | multiplier on ground damage to the shoulder, palm and crystal; 0 = only climbers can hurt them |
 | `stagger_threshold` | 15 | body damage in one round (all characters together) to stagger it |
+| `swat_carry_at_end` | `false` | a swat jumper reaches the palm at the end of the golem's turn (after the palm throw) instead of the start |
 | `stagger_gives_both` | `false` | a stagger skips the next shake-off and also gives each climber advantage on their next climb check |
 | `stagger_vulnerable` | `false` | while staggered (until the end of its next turn), seals and crystal take double damage |
 | `stagger_loses_action` | `false` | a stagger costs it its next action (no sword or bolt) |
