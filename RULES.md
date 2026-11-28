@@ -172,3 +172,4 @@ Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climb
 | No automatic sweep every turn after the palm seal breaks | `sweep_every_turn_after_palm` false |
 | From round 13, damaged unbroken seals (and the exposed crystal) regain 8 HP at the start of each golem turn | `regen_from_round` 13, `regen_per_round` 8 |
 | Faerie Fire lights one target | `faerie_fire_one_target` (default) |
+| Two seals, palm and forehead, 18 HP each (no knee or shoulder seal). Route to the forehead: Shoulders → Head; the head branches off the shoulders like the palm (TG zone table). Joseph, 2026-11-28. | `seals` |

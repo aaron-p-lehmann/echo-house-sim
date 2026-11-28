@@ -37,6 +37,10 @@
     "climb_full_speed": true,
     "cover_shoots_high": true,
     "regen_from_round": 13,
-    "regen_per_round": 8
+    "regen_per_round": 8,
+    "seals": [
+      "palm",
+      "forehead"
+    ]
   }
 }
