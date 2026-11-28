@@ -1,0 +1,45 @@
+{
+  "name": "pkg_no_climber",
+  "note": "Climbing package. Nobody climbs; others duck at 9 HP.",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "formation": "spread",
+  "strategies": {
+    "Thun": {
+      "role": "seals",
+      "position": "near",
+      "cover_at": 9
+    },
+    "Blaze": {
+      "role": "seals",
+      "position": "near",
+      "cover_at": 9
+    },
+    "Nokka": {
+      "role": "seals",
+      "position": "far",
+      "cover_at": 9
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far",
+      "cover_at": 9
+    }
+  },
+  "golem": {
+    "max_swats_per_round": 3,
+    "swat_damage": false,
+    "sweep_every_turn_after_palm": false
+  },
+  "rules": {
+    "ground_high_damage": 0.5,
+    "shake_off_every": 2,
+    "smash_dice": "4d4",
+    "climb_full_speed": true,
+    "cover_shoots_high": true
+  }
+}
