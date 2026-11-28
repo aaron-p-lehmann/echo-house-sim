@@ -3,7 +3,7 @@
   "note": "Test stage: the first smash plus the blood's obscuring (Barovia preview).",
   "party_file": "party.json",
   "mutations": [
-    "blood_obscure"
+    "blood_mutation"
   ],
   "stats": {
     "swat_cant_reach": [
