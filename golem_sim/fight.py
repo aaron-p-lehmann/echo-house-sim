@@ -47,7 +47,8 @@ DEFAULT_STRATEGY = {"role": "seals", "position": "far", "heal_downed": True,
                     "climber_attack": "smash", "palm": "stay", "swat_jump": True,
                     "ki_dash": True, "seal_order": "nearest_down",
                     "heal_at": 0.4,
-                    "cover_at": None}  # HP at or below which a ground character ducks under the ceiling   # drink a potion / get Lay on Hands at or below this share of max HP
+                    "cover_at": None,
+                    "booming_blade": False}  # melee attacks are Booming Blade (Thun): no bonus-action strike  # HP at or below which a ground character ducks under the ceiling   # drink a potion / get Lay on Hands at or below this share of max HP
 DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_palm": True,
                  "swat_after_palm": False, "crush_after_palm": False,
                  "moves": False,   # moves=True: it walks up to 20 ft to reach "far" characters (Q8)
@@ -445,7 +446,7 @@ class Fight:
     def hit_target(self, pc, target, climber=False):
         if self.target_hp(target) <= 0:
             return
-        if climber and pc.s["climber_attack"] == "smash":
+        if climber and pc.s["climber_attack"] == "smash" and not pc.s["booming_blade"]:
             dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
             if pc.power_next:                                  # the golem is reeling: the smash drives deep
                 pc.power_next = False
@@ -466,7 +467,9 @@ class Fight:
         if pc.covered and target in HIGH:   # a partial view from under the ceiling
             adv = -1
         self.weapon_attack(pc, weapon, target, adv)
-        if melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
+        if melee and pc.s["booming_blade"]:              # cast as a spell, so no Martial Arts or Flurry after it
+            self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
+        elif melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
             self.bonus_used = True
             flurry = pc.ki and (target == "body" or self.rules["allow_flurry_on_seals"])
             if flurry:

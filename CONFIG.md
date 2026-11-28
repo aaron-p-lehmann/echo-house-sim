@@ -43,6 +43,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `heal_at` | 0.4 | drink a potion, or get Lay on Hands from Blaze, at or below this share of max HP |
 | `climber_attack` | `smash` | `smash` (2d4 + Str, no roll) or `weapon` (normal attack roll) |
 | `seal_order` | `nearest_down` | `highest_first` (Nokka's default), or a list such as `["shoulder", "palm", "knee"]` |
+| `booming_blade` | `false` | every melee attack is Booming Blade, on the ground or on the golem instead of smashing. It's a spell, so no Martial Arts strike or Flurry afterwards, and the golem never moves willingly, so the thunder never goes off |
 | `swat_jump` | `true` | try the swat jump onto the hand |
 | `ki_dash` | `true` | Thun spends ki on Step of the Wind to climb faster |
 
