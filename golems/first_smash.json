@@ -5,8 +5,8 @@
   "mutations": [],
   "stats": {
     "swat_cant_reach": [
-      "Shoulders",
-      "Torso"
+      "shoulder",
+      "back"
     ],
     "palm_throw": "2d6",
     "palm_crush": null

@@ -13,7 +13,8 @@ HIGH = ("shoulder", "palm", "forehead", "crystal")                # out of melee
 HEIGHT = {"Head": 35, "Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
 CATCH = {"Head": ["Shoulders", "Torso", "Legs"], "Blade": ["Legs"], "Palm": ["Legs"], "Shoulders": ["Torso", "Legs"],   # J: no falling across the body
          "Torso": ["Legs"], "Legs": []}
-SEAL_ZONE = {"knee": "Legs", "shoulder": "Shoulders", "palm": "Palm", "forehead": "Head"}
+SEAL_ZONE = {"knee": "Legs", "shoulder": "Shoulders", "palm": "Palm", "forehead": "Head",
+             "back": "Torso", "chest": "Torso"}   # lower back and chest share the torso zone
 
 
 def lineage(z):
@@ -43,7 +44,7 @@ DEFAULT_STATS = {
     "palm_crush": "1d6",
     "palm_throw": None,           # dice when it throws a climber off the palm (Dex save for half, lands on feet)
     "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
-    "swat_cant_reach": [],        # zones the free hand can't reach (first smash: Shoulders, Torso)
+    "swat_cant_reach": [],        # seals whose spot the free hand can't reach (Joseph: shoulder, back)
 }
 STAGGER = 15
 
@@ -381,6 +382,13 @@ class Fight:
                 dmg = roll(self.rng, "1d8")
                 self.log(f"  Booming Blade thunder on the {part} ({p.name}): {dmg}")
                 self.damage_target(p, part, dmg)
+
+    def swattable(self, c):
+        # climber -> can the free hand reach them? Not while they're working a shoulder or back seal
+        if c.on_hand:
+            return False
+        target_zone, target = self.goal(c)
+        return not (target in self.st["swat_cant_reach"] and c.zone == target_zone)
 
     def palm_up(self):
         # the off hand is free (one-handed sword) until a palm seal breaks
@@ -771,7 +779,7 @@ class Fight:
                 self.result["sweeps_blocked"] += 1
                 self.log("  (golem wants to Sweep but is staggered)")
         can_swat = self.palm_up() or self.g["swat_after_palm"]
-        reachable = [c for c in climbers if ZONES[c.zone] not in self.st["swat_cant_reach"] and not c.on_hand]
+        reachable = [c for c in climbers if self.swattable(c)]
         if reachable and can_swat and self.swats < self.g["max_swats_per_round"]:
             self.swat(reachable)
 
@@ -798,7 +806,7 @@ class Fight:
         self.booming("palm")                               # the hand moves; this may break the palm seal
         self.swats += 1
         self.result["swats"] += 1
-        climbers = [c for c in self.climbers() if ZONES[c.zone] not in self.st["swat_cant_reach"] and not c.on_hand]
+        climbers = [c for c in self.climbers() if self.swattable(c)]
         if not climbers or self.end_check():
             return
         c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
