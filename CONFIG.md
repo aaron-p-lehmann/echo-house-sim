@@ -77,6 +77,8 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `ground_high_damage` | 1.0 | multiplier on ground damage to the shoulder, palm and crystal; 0 = only climbers can hurt them |
 | `stagger_threshold` | 15 | body damage in one round (all characters together) to stagger it |
 | `stagger_gives_both` | `false` | a stagger skips the next shake-off and also gives each climber advantage on their next climb check |
+| `stagger_vulnerable` | `false` | while staggered (until the end of its next turn), seals and crystal take double damage |
+| `stagger_loses_action` | `false` | a stagger costs it its next action (no sword or bolt) |
 | `stagger_smash_bonus` | `false` | a stagger makes each climber's next smash roll double dice |
 | `cover_shoots_high` | `false` | characters under cover may shoot the shoulder, palm and crystal at disadvantage |
 | `faerie_fire_one_target` | `true` | Faerie Fire lights one target (the lowest open seal, else the crystal); `false` lights the whole golem |

@@ -72,6 +72,8 @@ DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "retreat_when_down": None,          # retreat once this many characters are down or dead
                  "attempts": 1,
                  "stagger_gives_both": False,
+                 "stagger_vulnerable": False,        # while staggered, seals and crystal take double damage
+                 "stagger_loses_action": False,      # a stagger costs it its next action
                  "stagger_smash_bonus": False,       # stagger: each climber's next smash rolls double dice
                  "cover_shoots_high": False,
                  "faerie_fire_one_target": True,
@@ -395,6 +397,8 @@ class Fight:
             return
         for m in self.mutations:
             dmg = m.seal_damage(pc, target, dmg)
+        if self.sweep_block and self.rules["stagger_vulnerable"]:   # reeling: seals and crystal take double
+            dmg *= 2
         pc.window_dmg += dmg
         pc.total_dmg += dmg
         if target == "crystal":
@@ -656,7 +660,10 @@ class Fight:
                 self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
         if self.end_check():
             return
-        self.golem_action()
+        if blocking and self.rules["stagger_loses_action"]:
+            self.log("  staggered: it loses its action")
+        else:
+            self.golem_action()
         for p in self.pcs:
             p.window_dmg = p.window_body = 0
         if blocking:
