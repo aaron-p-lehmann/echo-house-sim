@@ -8,7 +8,7 @@ import argparse, csv, json, statistics
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-SEALS = ["knee", "shoulder", "palm"]
+SEALS = ["knee", "shoulder", "palm", "forehead", "back", "chest"]   # columns shown only if used
 
 
 def load(folder):
@@ -113,11 +113,12 @@ def main():
     for r in rows:
         md.append(f"| {r['scenario']} | " + " | ".join(
             f"{fmt(r.get('dmg_' + c))} ({pct(r['death_' + c])})" if f"dmg_{c}" in r else "out" for c in chars) + " |")
+    used = [s for s in SEALS if any(r[s + "_broken"] > 0 for r in rows)]
     md += ["", "## Seals: how often each breaks, and the average round it breaks", "",
-           "| Scenario | " + " | ".join(SEALS) + " |", "|---|" + "---|" * len(SEALS)]
+           "| Scenario | " + " | ".join(used) + " |", "|---|" + "---|" * len(used)]
     for r in rows:
         md.append(f"| {r['scenario']} | " + " | ".join(
-            f"{pct(r[s + '_broken'])}, round {fmt(r[s + '_round'])}" for s in SEALS) + " |")
+            f"{pct(r[s + '_broken'])}, round {fmt(r[s + '_round'])}" for s in used) + " |")
     md += ["", "## Scenarios", ""] + [f"- **{r['scenario']}**: {r['note']}" for r in rows]
     (out / "report.md").write_text("\n".join(md) + "\n")
     print(f"Wrote {out / 'report.md'}, summary.csv and chart.svg ({len(rows)} scenarios)")
