@@ -9,7 +9,8 @@ from .mutations import MUTATIONS
 ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]  # climbing zones (RULES §0 Q1, TG zone table)
 PARENT = {"Legs": None, "Torso": "Legs", "Shoulders": "Torso", "Head": "Shoulders", "Palm": "Shoulders", "Blade": "Palm"}
 BB_TRIGGERS = ("crystal", "palm", "knee", "body")   # parts that move willingly: swing, swat, walking (Joseph)
-HIGH = ("shoulder", "palm", "forehead", "crystal")                # out of melee reach from the ground
+HIGH = ("shoulder", "palm", "forehead", "back", "chest", "crystal")   # out of melee reach from the ground
+HIDDEN_FROM_COVER = ("back",)     # the golem's body blocks the shot from under the ceiling (Joseph)
 HEIGHT = {"Head": 35, "Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
 CATCH = {"Head": ["Shoulders", "Torso", "Legs"], "Blade": ["Legs"], "Palm": ["Legs"], "Shoulders": ["Torso", "Legs"],   # J: no falling across the body
          "Torso": ["Legs"], "Legs": []}
@@ -526,6 +527,10 @@ class Fight:
             return "knee" if "knee" in open_seals else "body"
         if not open_seals:
             return "body" if self.rules["ground_high_damage"] == 0 else "crystal"
+        if pc.covered:
+            open_seals = [s for s in open_seals if s not in HIDDEN_FROM_COVER]
+            if not open_seals:
+                return "body"
         if pc.near and "knee" in open_seals:
             return "knee"
         if self.rules["ground_high_damage"] == 0:              # high targets are climbers' work
