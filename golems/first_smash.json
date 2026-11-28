@@ -7,7 +7,8 @@
     "swat_cant_reach": [
       "Shoulders",
       "Torso"
-    ]
+    ],
+    "palm_throw": "2d6"
   },
   "golem": {
     "max_swats_per_round": 3,
