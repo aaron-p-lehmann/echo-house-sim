@@ -41,6 +41,7 @@ DEFAULT_STATS = {
     "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
     "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
     "palm_crush": "1d6",
+    "swat_cant_reach": [],        # zones the free hand can't reach (first smash: Shoulders, Torso)
 }
 STAGGER = 15
 
@@ -745,8 +746,9 @@ class Fight:
                 self.result["sweeps_blocked"] += 1
                 self.log("  (golem wants to Sweep but is staggered)")
         can_swat = self.palm_up() or self.g["swat_after_palm"]
-        if climbers and can_swat and self.swats < self.g["max_swats_per_round"]:
-            self.swat(climbers)
+        reachable = [c for c in climbers if ZONES[c.zone] not in self.st["swat_cant_reach"]]
+        if reachable and can_swat and self.swats < self.g["max_swats_per_round"]:
+            self.swat(reachable)
 
     def sweep(self):
         self.pool = 0
@@ -771,7 +773,7 @@ class Fight:
         self.booming("palm")                               # the hand moves; this may break the palm seal
         self.swats += 1
         self.result["swats"] += 1
-        climbers = self.climbers()
+        climbers = [c for c in self.climbers() if ZONES[c.zone] not in self.st["swat_cant_reach"]]
         if not climbers or self.end_check():
             return
         c = max(climbers, key=lambda p: (p.window_dmg, p.zone))

@@ -28,7 +28,7 @@ Each smash is a file in `golems/`:
 - `first_smash.json`: the fight as the First Smash doc has it now (climbing package included).
 - `first_smash_original.json`: the fight as first written, kept for comparison.
 
-A stage file has `stats` (the golem's numbers: DCs, ACs, attacks, swat and sweep dice, palm crush, initiative, legendary pool; defaults in `DEFAULT_STATS` in `golem_sim/fight.py`), `golem` (tactics), `rules` (everything in the Rules switches table), `party_file` (which character file to use) and `mutations` (names of stage mechanics in `golem_sim/mutations/`). A scenario can override any of `stats`, `golem` and `rules`; the scenario wins.
+A stage file has `stats` (the golem's numbers: DCs, ACs, attacks, swat and sweep dice, palm crush, initiative, legendary pool, zones the swat can't reach; defaults in `DEFAULT_STATS` in `golem_sim/fight.py`), `golem` (tactics), `rules` (everything in the Rules switches table), `party_file` (which character file to use) and `mutations` (names of stage mechanics in `golem_sim/mutations/`). A scenario can override any of `stats`, `golem` and `rules`; the scenario wins.
 
 A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). None are written yet.
 

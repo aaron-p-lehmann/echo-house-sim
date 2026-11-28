@@ -3,7 +3,12 @@
   "note": "First golem fight, level 2. Matches the Crystal Golem \u2014 First Smash doc (2026-11-28). Numbers not listed here use DEFAULT_STATS / DEFAULT_GOLEM / DEFAULT_RULES in golem_sim/fight.py.",
   "party_file": "party.json",
   "mutations": [],
-  "stats": {},
+  "stats": {
+    "swat_cant_reach": [
+      "Shoulders",
+      "Torso"
+    ]
+  },
   "golem": {
     "max_swats_per_round": 3,
     "swat_damage": false,
