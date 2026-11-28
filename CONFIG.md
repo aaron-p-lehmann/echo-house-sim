@@ -40,6 +40,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 |---|---|---|
 | `moves` | `false` | `true`: it walks up to 20 ft to reach `far` characters |
 | `max_swats_per_round` | 3 | swats it may spend per round |
+| `target` | `damage` | who its sword and bolt go after: `damage` (whoever hurts the seals most) or `casters` (concentrating casters first, then anyone who has cast a spell) |
 | `swat_damage` | `true` | `false`: a swat does no damage, only the knock-off save |
 | `no_sweep_while_climbing` | `false` | no sweeps while a climber is up (until the palm seal breaks) |
 | `sweep_if_bunched` | `true` | sweep while climbers are up if the ground team is bunched |

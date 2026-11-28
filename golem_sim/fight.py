@@ -25,7 +25,8 @@ DEFAULT_GOLEM = {"max_swats_per_round": 3, "sweep_if_bunched": True, "sweep_if_p
                  "sweep_if_catches_more_than": None,
                  "spread_cone_chance": 0.5,           # chance each spread-out ground character is in the cone
                  "no_sweep_while_climbing": False,
-                 "swat_damage": True}                 # False: a swat only risks knocking the climber off   # e.g. 3: sweep whenever it would catch 4+
+                 "swat_damage": True,
+                 "target": "damage"}   # "casters": its action goes after concentrating casters, then anyone casting                 # False: a swat only risks knocking the climber off   # e.g. 3: sweep whenever it would catch 4+
 DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "potions_each": 1,                  # potions of healing, 2d4+2, an action to drink or give
                  "ground_high_damage": 1.0,          # multiplier on ground damage to shoulder, palm and crystal
@@ -68,6 +69,7 @@ class PC:
         self.to_palm = False                  # swat jump: carried to the Palm next golem turn
         self.adv_next = False                 # advantage on the next climb check (stagger)
         self.power_next = False               # next smash rolls double dice (stagger)
+        self.casts = 0                        # spells cast this fight
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
         self.window_body = self.total_body = 0  # damage to its body, the same way
         self.taken = 0
@@ -205,6 +207,8 @@ class Fight:
         pc.conc = None
 
     def heal(self, healer, pc, amount, how):
+        if how in ("Healing Word", "Cure Wounds"):
+            healer.casts += 1
         was_down = not pc.up
         pc.hp = min(pc.max_hp, pc.hp + amount)
         if was_down:
@@ -498,6 +502,7 @@ class Fight:
     def cast_on_golem(self, pc, spell, save_bonus):
         # Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2
         pc.slots -= 1
+        pc.casts += 1
         total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
         ok = total < pc.d["spell_dc"]
         self.log(f"  {pc.name} casts {spell} on the golem: its save {total} vs DC {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}")
@@ -576,7 +581,9 @@ class Fight:
             self.log("  nobody it can reach")
             return
         # K: most seal/crystal damage (this turn, then whole fight), else most body damage, else the best hitter
-        top = max(up, key=lambda p: (p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
+        caster_first = self.g["target"] == "casters"   # concentrating casters, then anyone who has cast a spell
+        top = max(up, key=lambda p: ((bool(p.conc), p.casts > 0) if caster_first else (0, 0),
+                                     p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
                                      self.rng.random()))
         reach = lambda p: p.zone is None and (p.near or self.g["moves"])
         if reach(top):
