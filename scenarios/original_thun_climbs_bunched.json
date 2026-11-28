@@ -1,6 +1,6 @@
 {
-  "name": "nokka_climbs",
-  "note": "Nokka climbs; the rest work the seals, G'Norma supports.",
+  "name": "original_thun_climbs_bunched",
+  "note": "Thun climbs; ground team bunched up.",
   "stage": "first_smash_original",
   "party": [
     "Thun",
@@ -8,11 +8,10 @@
     "G'Norma",
     "Nokka"
   ],
-  "formation": "spread",
+  "formation": "bunched",
   "strategies": {
     "Thun": {
-      "role": "seals",
-      "position": "near"
+      "role": "climb"
     },
     "Blaze": {
       "role": "seals",
@@ -23,7 +22,8 @@
       "position": "far"
     },
     "Nokka": {
-      "role": "climb"
+      "role": "seals",
+      "position": "far"
     }
   },
   "golem": {},

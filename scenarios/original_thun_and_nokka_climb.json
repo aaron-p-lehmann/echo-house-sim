@@ -1,6 +1,6 @@
 {
-  "name": "thun_climbs_blaze_body",
-  "note": "Thun climbs; Blaze hits the body to stagger it.",
+  "name": "original_thun_and_nokka_climb",
+  "note": "Two climbers.",
   "stage": "first_smash_original",
   "party": [
     "Thun",
@@ -14,7 +14,7 @@
       "role": "climb"
     },
     "Blaze": {
-      "role": "body",
+      "role": "seals",
       "position": "near"
     },
     "G'Norma": {
@@ -22,8 +22,7 @@
       "position": "far"
     },
     "Nokka": {
-      "role": "seals",
-      "position": "far"
+      "role": "climb"
     }
   },
   "golem": {},

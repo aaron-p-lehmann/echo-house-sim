@@ -9,12 +9,12 @@ Plain Python 3, standard library only, so the simulator needs nothing installed.
 Run these from this folder.
 
 ```bash
-python3 run_one.py scenarios/pkg_thun_duck9.json 7
+python3 run_one.py scenarios/first_smash_thun_duck9.json 7
 ```
 One fight with a blow-by-blow log. The number is the seed, and the same seed always gives the same fight. The log is also saved in `logs/`.
 
 ```bash
-python3 run.py scenarios/pkg_*.json --fights 2000
+python3 run.py scenarios/first_smash_*.json --fights 2000
 ```
 Many fights, saved in batches of 100 under `results/`. Rerunning the command skips finished batches, so an interrupted run picks up where it stopped. Changing a scenario, stage, party file or the engine starts a fresh results folder, and old results are never overwritten.
 
@@ -27,8 +27,8 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 
 | Path | What it is |
 |---|---|
-| `scenarios/*.json` | One plan per file: which golem stage, who's in the party, the formation, and each character's strategy. The `pkg_*` files use the current first-fight rules; the others use the original rules. |
-| `golems/*.json` | One file per smash (the modular golem): its numbers, tactics, rules and mutations. `first_smash.json` matches the Crystal Golem — First Smash doc. |
+| `scenarios/*.json` | One plan per file: which golem stage, who's in the party, the formation, and each character's strategy. `first_smash_*` files are plans for the first fight as it stands; `original_*` files use the first fight as originally written. |
+| `golems/*.json` | One file per smash (the modular golem): its own numbers and mechanics on top of the shared rules in `golem_sim/settings.py`. `first_smash.json` is the first fight (no stake, the bolt from the start, harmless swats, two seals, stagger at 12). A stage can `extend` another and change only what it lists, like the `first_smash_blood/mist/heart` test stages. |
 | `party.json` | The characters' numbers at level 2, from their sheets and the max-HP house rule. |
 | `golem_sim/settings.py` | Every default and constant: zones, heights, the golem's numbers, tactics, rules switches, strategy defaults. |
 | `golem_sim/fight.py` | The fight loop (setup, turn order, rounds, results) and `campaign()`. |

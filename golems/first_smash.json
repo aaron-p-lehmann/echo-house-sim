@@ -1,35 +1,46 @@
 {
   "name": "first_smash",
-  "note": "First golem fight, level 2. Matches the Crystal Golem \u2014 First Smash doc (2026-11-28). Numbers not listed here use DEFAULT_STATS / DEFAULT_GOLEM / DEFAULT_RULES in golem_sim/fight.py.",
+  "note": "The first golem fight (level 2), as in the Crystal Golem — First Smash doc. Only what differs from the shared rules in golem_sim/settings.py, plus its own numbers.",
   "party_file": "party.json",
   "mutations": [],
   "stats": {
-    "swat_cant_reach": [
-      "shoulder",
-      "back"
-    ],
-    "palm_throw": "2d6",
-    "palm_crush": null
+    "dc": 13,
+    "climb_dc": 12,
+    "body_ac": 14,
+    "seal_ac": 16,
+    "crystal_ac": 14,
+    "broadsword": {
+      "hit": 6,
+      "dice": "2d8",
+      "bonus": 4
+    },
+    "bolt": {
+      "hit": 5,
+      "dice": "2d6",
+      "bonus": 0
+    },
+    "bolt_after_seals": false,
+    "swat": {
+      "hit": 6,
+      "dice": "1d4",
+      "bonus": 4
+    },
+    "sweep_dice": "2d8",
+    "sweep_dice_two_handed": "2d10",
+    "palm_crush": null,
+    "palm_throw": "2d6"
   },
   "golem": {
-    "max_swats_per_round": 3,
-    "swat_damage": false,
-    "sweep_every_turn_after_palm": false
+    "swat_damage": false
   },
   "rules": {
-    "ground_high_damage": 0.5,
-    "shake_off_every": 2,
-    "smash_dice": "4d4",
-    "climb_full_speed": true,
-    "cover_shoots_high": true,
-    "regen_from_round": 13,
-    "regen_per_round": 8,
+    "stake": false,
     "seals": [
       "palm",
       "forehead"
     ],
-    "stagger_threshold": 12,
-    "stagger_loses_action": true,
-    "stagger_vulnerable": true
+    "seal_hp": 18,
+    "crystal_hp": 25,
+    "stagger_threshold": 12
   }
 }

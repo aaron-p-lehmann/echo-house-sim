@@ -1,7 +1,7 @@
 {
-  "name": "blaze_climbs",
-  "note": "Blaze climbs; the rest work the seals, G'Norma supports.",
-  "stage": "first_smash_original",
+  "name": "first_smash_blaze_open",
+  "note": "Blaze climbs; everyone else in the open.",
+  "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
@@ -12,20 +12,19 @@
   "strategies": {
     "Thun": {
       "role": "seals",
-      "position": "near"
+      "position": "near",
+      "booming_blade": "smash"
     },
     "Blaze": {
       "role": "climb"
     },
-    "G'Norma": {
-      "role": "support",
-      "position": "far"
-    },
     "Nokka": {
       "role": "seals",
       "position": "far"
+    },
+    "G'Norma": {
+      "role": "support",
+      "position": "far"
     }
-  },
-  "golem": {},
-  "rules": {}
+  }
 }

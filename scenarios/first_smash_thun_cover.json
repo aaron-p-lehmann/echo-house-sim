@@ -1,6 +1,6 @@
 {
-  "name": "pkg_thun_open",
-  "note": "Thun climbs; everyone else in the open.",
+  "name": "first_smash_thun_cover",
+  "note": "Thun climbs; Blaze on the knee; Nokka and G'Norma under cover all fight.",
   "stage": "first_smash",
   "party": [
     "Thun",
@@ -20,11 +20,11 @@
     },
     "Nokka": {
       "role": "seals",
-      "position": "far"
+      "position": "covered"
     },
     "G'Norma": {
       "role": "support",
-      "position": "far"
+      "position": "covered"
     }
   }
 }

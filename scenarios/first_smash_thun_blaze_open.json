@@ -1,6 +1,6 @@
 {
-  "name": "pkg_thun_duck9",
-  "note": "Thun climbs; others duck under cover at 9 HP.",
+  "name": "first_smash_thun_blaze_open",
+  "note": "Thun and Blaze (smiting) climb; Nokka and G'Norma in the open.",
   "stage": "first_smash",
   "party": [
     "Thun",
@@ -15,19 +15,17 @@
       "booming_blade": "smash"
     },
     "Blaze": {
-      "role": "seals",
-      "position": "near",
-      "cover_at": 9
+      "role": "climb",
+      "climber_attack": "weapon",
+      "seal_order": "nearest_down"
     },
     "Nokka": {
       "role": "seals",
-      "position": "far",
-      "cover_at": 9
+      "position": "far"
     },
     "G'Norma": {
       "role": "support",
-      "position": "far",
-      "cover_at": 9
+      "position": "far"
     }
   }
 }

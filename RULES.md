@@ -159,7 +159,7 @@ All answered except Q 8; see section 0. Kept for the record.
 
 ## 6. Climbing package (built with Joseph, 2026-11-27/28; written into First Smash and The Golem 2026-11-28; lives in golems/first_smash.json)
 
-Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climber, with wins mostly by round 12.
+Shared rules in `golem_sim/settings.py`; the first fight's own numbers in `golems/first_smash.json`; its plans are `scenarios/first_smash_*.json`. Goal: a tense fight that needs a climber, with wins mostly by round 12.
 
 | Change from First Smash | Setting |
 |---|---|
@@ -174,7 +174,7 @@ Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climb
 | Faerie Fire lights one target | `faerie_fire_one_target` (default) |
 | Two seals, palm and forehead, 18 HP each (no knee or shoulder seal). Route to the forehead: Shoulders → Head; the head branches off the shoulders like the palm (TG zone table). Joseph, 2026-11-28. | `seals` |
 | Booming Blade: the golem's parts move willingly for the spell. Sword swing (attack or sweep) moves the crystal, a swat moves the palm, walking moves the knee. Booming Blade on the body thunders when the golem walks, and the thunder counts toward a stagger. Joseph, 2026-11-28. | `booming_blade` (strategy) |
-| A climber may Booming Blade as part of a smash: the smash is unchanged and the target is sheathed in thunder (Joseph, 2026-11-28: fine if Jasper wants it). All `pkg_*` scenarios now play Thun this way. | `booming_blade: "smash"` |
+| A climber may Booming Blade as part of a smash: the smash is unchanged and the target is sheathed in thunder (Joseph, 2026-11-28: fine if Jasper wants it). All `first_smash_*` scenarios play Thun this way. | `booming_blade: "smash"` |
 | Staggered at 12 body damage in a round (all characters together). Until the end of its next turn it loses its action, can't Sweep, skips its next shake-off, and its seals and crystal take double damage. Joseph, 2026-11-28: makes staggering a real strategy, critical for stake-only fights. | `stagger_threshold` 12, `stagger_loses_action`, `stagger_vulnerable` |
 | The free hand can't reach a climber working the shoulder seal or the lower-back seal; anywhere else, including between seals, it can swat. Joseph, 2026-11-28. | `stats.swat_cant_reach` ["shoulder", "back"] |
 | Palm: a climber still on the palm at the start of the golem's turn is crushed and thrown down in one go: 2d6 bludgeoning and prone, or DC 13 Dex for half and landing on their feet (changed from 1d6 + 2d6 the same day). Climbers smash the palm and climb back to the shoulders if they have movement left. Joseph, 2026-11-28. | `stats.palm_crush` null, `palm_throw` "2d6", `palm_throw_dc`; strategy `palm` "hop" |

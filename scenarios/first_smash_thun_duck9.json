@@ -1,6 +1,6 @@
 {
-  "name": "pkg_thun_cover",
-  "note": "Thun climbs; Blaze on the knee; Nokka and G'Norma under cover all fight.",
+  "name": "first_smash_thun_duck9",
+  "note": "Thun climbs; others duck under cover at 9 HP.",
   "stage": "first_smash",
   "party": [
     "Thun",
@@ -16,15 +16,18 @@
     },
     "Blaze": {
       "role": "seals",
-      "position": "near"
+      "position": "near",
+      "cover_at": 9
     },
     "Nokka": {
       "role": "seals",
-      "position": "covered"
+      "position": "far",
+      "cover_at": 9
     },
     "G'Norma": {
       "role": "support",
-      "position": "covered"
+      "position": "far",
+      "cover_at": 9
     }
   }
 }

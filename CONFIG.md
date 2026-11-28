@@ -2,7 +2,7 @@
 
 Commands (run from the golem-sim folder):
 
-- `python3 run_one.py scenarios/thun_climbs.json 7`: one fight with a blow-by-blow log, saved to logs/
+- `python3 run_one.py scenarios/first_smash_thun_duck9.json 7`: one fight with a blow-by-blow log, saved to logs/
 - `python3 run.py scenarios/*.json --fights 2000`: many fights, saved under results/; rerunning skips finished batches
 - `python3 report.py`: writes reports/report.md, summary.csv and chart.svg
 
@@ -10,7 +10,7 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 
 ```
 {
-  "name": "thun_climbs",              results go to results/<name>/
+  "name": "first_smash_thun_duck9",   results go to results/<name>/
   "stage": "first_smash",            which golem: golems/<stage>.json (numbers, package rules, mutations)
   "note": "free text for the report",
   "party": ["Thun", "Blaze", "G'Norma", "Nokka"],   leave a character out to simulate their absence
@@ -23,14 +23,13 @@ A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field e
 
 ## Stages (the modular golem)
 
-Each smash is a file in `golems/`:
+The defaults in `golem_sim/settings.py` are the golem's **shared rules**, the same in every fight: the climbing package, staggering, the charged stake, the swat's reach, the bolt firing only once the crystal is uncovered, Knitting from round 13, and so on. Each fight is a stage file in `golems/` holding only what's its own:
 
-- `first_smash.json`: the fight as the First Smash doc has it now (climbing package included).
-- `first_smash_original.json`: the fight as first written, kept for comparison.
+- `first_smash.json`: the first fight. Its numbers (DCs, ACs, attacks, sweep dice), two seals at 18 HP, a 25-HP crystal, stagger at 12, the palm's 2d6 throw, and its exceptions to the shared rules: no stake, the bolt from the start, swats that do no damage.
+- `first_smash_original.json`: the first fight as originally written, for comparison. It `extends` first_smash and switches the package back off.
+- `first_smash_blood.json`, `_mist.json`, `_heart.json`: test stages, the first fight plus one mutation.
 
-The palm is set in a stage's (or scenario's) `stats`: `palm_crush` (dice, or `null` for no crush), `palm_throw` (dice, or `null` for no throw) and `palm_throw_dc` (`null` = the golem's usual DC). The first smash uses no separate crush and a 2d6 throw. For example, `"stats": {"palm_crush": "1d6", "palm_throw": "2d6", "palm_throw_dc": 14}`.
-
-A stage file has `stats` (the golem's numbers: DCs, ACs, attacks, swat and sweep dice, palm crush, initiative, legendary pool, zones the swat can't reach; defaults in `DEFAULT_STATS` in `golem_sim/settings.py`), `golem` (tactics), `rules` (everything in the Rules switches table), `party_file` (which character file to use) and `mutations` (names of stage mechanics in `golem_sim/mutations/`). A scenario can override any of `stats`, `golem` and `rules`; the scenario wins.
+A stage file can have `stats` (the golem's numbers; see `DEFAULT_STATS`), `golem` (tactics), `rules` (the Rules switches below), `party_file`, `mutations` (stage mechanics in `golem_sim/mutations/`), `mutation_settings`, and `extends` (start from another stage and change only what's listed). A scenario can override any of `stats`, `golem`, `rules` and `mutation_settings`; the scenario wins.
 
 ### Mutation settings
 
@@ -75,11 +74,11 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `moves` | `false` | `true`: it walks up to 20 ft to reach `far` characters |
 | `max_swats_per_round` | 3 | swats it may spend per round |
 | `target` | `damage` | who its sword and bolt go after: `damage` (whoever hurts the seals most) or `casters` (concentrating casters first, then anyone who has cast a spell) |
-| `swat_damage` | `true` | `false`: a swat does no damage, only the knock-off save |
+| `swat_damage` | `true` (first fight: `false`) | `false`: a swat does no damage, only the knock-off save |
 | `no_sweep_while_climbing` | `false` | no sweeps while a climber is up (until the palm seal breaks) |
 | `sweep_if_bunched` | `true` | sweep while climbers are up if the ground team is bunched |
 | `sweep_if_palm` | `true` | sweep while a climber is on the palm |
-| `sweep_every_turn_after_palm` | `true` | once the palm seal breaks, sweep whenever it can |
+| `sweep_every_turn_after_palm` | `false` | once the palm seal breaks, sweep whenever it can |
 | `spread_cone_chance` | 0.5 | chance each spread-out ground character is inside the Sweep's cone (rolled at each chance to sweep) |
 | `sweep_if_catches_more_than` | none | e.g. 3: sweep whenever the cone would catch 4 or more ground characters, even with a climber up |
 | `swat_after_palm` | `false` | keeps swatting after it goes two-handed |
@@ -91,26 +90,26 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 |---|---|---|
 | `max_rounds` | 12 | a fight still going after this is a loss (Joseph: longer is boring) |
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
-| `stake` | `false` | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
+| `stake` | `true` (first fight: `false`) | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
 | `stakes` | 1 | how many stakes the party has |
 | `stake_drops_when_down` | `true` | a carrier at 0 HP drops it to the floor, where a climber (or a `stake_backup` character) can pick it up with an action |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
-| `seals` | `["knee", "shoulder", "palm"]` | which seals exist: any of knee, shoulder, palm, forehead |
+| `seals` | `["knee", "shoulder", "palm"]` (first fight: palm, forehead) | which seals exist: any of knee, shoulder, palm, forehead, back, chest |
 | `seal_hp`, `crystal_hp` | 18, 25 | hit points of each seal and the crystal |
-| `smash_dice` | `2d4` | climber's smash dice (plus Str) |
-| `ground_high_damage` | 1.0 | multiplier on ground damage to the shoulder, palm and crystal; 0 = only climbers can hurt them |
-| `stagger_threshold` | 15 | body damage in one round (all characters together) to stagger it |
+| `smash_dice` | `4d4` | climber's smash dice (plus Str) |
+| `ground_high_damage` | 0.5 | multiplier on ground damage to high seals (all but the knee) and the crystal; 0 = only climbers can hurt them |
+| `stagger_threshold` | 15 (first fight: 12) | body damage in one round (all characters together) to stagger it |
 | `swat_carry_at_end` | `false` | a swat jumper reaches the palm at the end of the golem's turn (after the palm throw) instead of the start |
 | `stagger_gives_both` | `false` | a stagger skips the next shake-off and also gives each climber advantage on their next climb check |
-| `stagger_vulnerable` | `false` | while staggered (until the end of its next turn), seals and crystal take double damage |
-| `stagger_loses_action` | `false` | a stagger costs it its next action (no sword or bolt) |
+| `stagger_vulnerable` | `true` | while staggered (until the end of its next turn), seals and crystal take double damage |
+| `stagger_loses_action` | `true` | a stagger costs it its next action (no sword or bolt) |
 | `stagger_smash_bonus` | `false` | a stagger makes each climber's next smash roll double dice |
-| `cover_shoots_high` | `false` | characters under cover may shoot the shoulder, palm and crystal at disadvantage |
+| `cover_shoots_high` | `true` | characters under cover may shoot the shoulder, palm and crystal at disadvantage |
 | `faerie_fire_one_target` | `true` | Faerie Fire lights one target (the lowest open seal, else the crystal); `false` lights the whole golem |
-| `regen_from_round`, `regen_per_round` | none, 0 | from that round on, damaged unbroken seals (and the crystal, once exposed) heal this much at the start of each golem turn |
+| `regen_from_round`, `regen_per_round` | 13, 8 | from that round on, damaged unbroken seals (and the crystal, once exposed) heal this much at the start of each golem turn |
 | `rage_from_round` | none | from that round on, the golem sweeps whenever it can |
 | `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
-| `shake_off_every` | 1 | 2 = shake-off only every other round |
+| `shake_off_every` | 2 | 2 = shake-off only every other round |
 | `retreat_when_down` | none | the party retreats once this many characters are down or dead (downed ones are carried out alive) |
 | `attempts` | 1 | tries allowed; between tries the party is back to full HP and slots (spent potions stay spent), damaged seals and the crystal heal, broken seals stay broken |
-| `climb_full_speed` | `false` | climbers move at full speed between zones (the armor's handholds) |
+| `climb_full_speed` | `true` | climbers move at full speed between zones (the armor's handholds) |

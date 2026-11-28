@@ -1,6 +1,6 @@
 {
-  "name": "no_climber",
-  "note": "Nobody climbs; everyone shoots or hits seals.",
+  "name": "original_thun_climbs",
+  "note": "Thun climbs; the rest work the seals, G'Norma supports.",
   "stage": "first_smash_original",
   "party": [
     "Thun",
@@ -11,8 +11,7 @@
   "formation": "spread",
   "strategies": {
     "Thun": {
-      "role": "seals",
-      "position": "near"
+      "role": "climb"
     },
     "Blaze": {
       "role": "seals",

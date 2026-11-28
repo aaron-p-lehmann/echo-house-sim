@@ -1,7 +1,7 @@
 {
-  "name": "thun_and_nokka_climb",
-  "note": "Two climbers.",
-  "stage": "first_smash_original",
+  "name": "first_smash_gnorma_open",
+  "note": "G'Norma climbs; everyone else in the open.",
+  "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
@@ -11,20 +11,20 @@
   "formation": "spread",
   "strategies": {
     "Thun": {
-      "role": "climb"
+      "role": "seals",
+      "position": "near",
+      "booming_blade": "smash"
     },
     "Blaze": {
       "role": "seals",
       "position": "near"
     },
-    "G'Norma": {
-      "role": "support",
+    "Nokka": {
+      "role": "seals",
       "position": "far"
     },
-    "Nokka": {
+    "G'Norma": {
       "role": "climb"
     }
-  },
-  "golem": {},
-  "rules": {}
+  }
 }

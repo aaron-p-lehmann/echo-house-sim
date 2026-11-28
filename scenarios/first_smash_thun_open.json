@@ -1,6 +1,6 @@
 {
-  "name": "pkg_no_climber",
-  "note": "Nobody climbs; others duck at 9 HP.",
+  "name": "first_smash_thun_open",
+  "note": "Thun climbs; everyone else in the open.",
   "stage": "first_smash",
   "party": [
     "Thun",
@@ -11,25 +11,20 @@
   "formation": "spread",
   "strategies": {
     "Thun": {
-      "role": "seals",
-      "position": "near",
-      "cover_at": 9,
+      "role": "climb",
       "booming_blade": "smash"
     },
     "Blaze": {
       "role": "seals",
-      "position": "near",
-      "cover_at": 9
+      "position": "near"
     },
     "Nokka": {
       "role": "seals",
-      "position": "far",
-      "cover_at": 9
+      "position": "far"
     },
     "G'Norma": {
       "role": "support",
-      "position": "far",
-      "cover_at": 9
+      "position": "far"
     }
   }
 }

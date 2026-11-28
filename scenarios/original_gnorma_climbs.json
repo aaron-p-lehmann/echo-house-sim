@@ -1,6 +1,6 @@
 {
-  "name": "thun_climbs_bunched",
-  "note": "Thun climbs; ground team bunched up.",
+  "name": "original_gnorma_climbs",
+  "note": "G'Norma climbs; the rest work the seals.",
   "stage": "first_smash_original",
   "party": [
     "Thun",
@@ -8,18 +8,18 @@
     "G'Norma",
     "Nokka"
   ],
-  "formation": "bunched",
+  "formation": "spread",
   "strategies": {
     "Thun": {
-      "role": "climb"
+      "role": "seals",
+      "position": "near"
     },
     "Blaze": {
       "role": "seals",
       "position": "near"
     },
     "G'Norma": {
-      "role": "support",
-      "position": "far"
+      "role": "climb"
     },
     "Nokka": {
       "role": "seals",

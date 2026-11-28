@@ -1,37 +1,8 @@
 {
   "name": "first_smash_blood",
-  "note": "Test stage: the first smash plus the blood's obscuring (Barovia preview).",
-  "party_file": "party.json",
+  "note": "Test stage: the first smash plus the blood mutation (preview at level 2).",
+  "extends": "first_smash",
   "mutations": [
     "blood_mutation"
-  ],
-  "stats": {
-    "swat_cant_reach": [
-      "shoulder",
-      "back"
-    ],
-    "palm_throw": "2d6",
-    "palm_crush": null
-  },
-  "golem": {
-    "max_swats_per_round": 3,
-    "swat_damage": false,
-    "sweep_every_turn_after_palm": false
-  },
-  "rules": {
-    "ground_high_damage": 0.5,
-    "shake_off_every": 2,
-    "smash_dice": "4d4",
-    "climb_full_speed": true,
-    "cover_shoots_high": true,
-    "regen_from_round": 13,
-    "regen_per_round": 8,
-    "seals": [
-      "palm",
-      "forehead"
-    ],
-    "stagger_threshold": 12,
-    "stagger_loses_action": true,
-    "stagger_vulnerable": true
-  }
+  ]
 }

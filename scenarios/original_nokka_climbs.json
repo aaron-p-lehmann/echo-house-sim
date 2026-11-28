@@ -1,6 +1,6 @@
 {
-  "name": "thun_climbs_golem_moves",
-  "note": "Thun climbs; the golem walks up to 20 ft to reach far characters.",
+  "name": "original_nokka_climbs",
+  "note": "Nokka climbs; the rest work the seals, G'Norma supports.",
   "stage": "first_smash_original",
   "party": [
     "Thun",
@@ -11,7 +11,8 @@
   "formation": "spread",
   "strategies": {
     "Thun": {
-      "role": "climb"
+      "role": "seals",
+      "position": "near"
     },
     "Blaze": {
       "role": "seals",
@@ -22,12 +23,9 @@
       "position": "far"
     },
     "Nokka": {
-      "role": "seals",
-      "position": "far"
+      "role": "climb"
     }
   },
-  "golem": {
-    "moves": true
-  },
+  "golem": {},
   "rules": {}
 }

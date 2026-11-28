@@ -1,6 +1,6 @@
 {
-  "name": "pkg_gnorma_open",
-  "note": "G'Norma climbs; everyone else in the open.",
+  "name": "first_smash_nokka_open",
+  "note": "Nokka climbs; everyone else in the open.",
   "stage": "first_smash",
   "party": [
     "Thun",
@@ -20,11 +20,11 @@
       "position": "near"
     },
     "Nokka": {
-      "role": "seals",
-      "position": "far"
+      "role": "climb"
     },
     "G'Norma": {
-      "role": "climb"
+      "role": "support",
+      "position": "far"
     }
   }
 }

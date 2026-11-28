@@ -1,6 +1,6 @@
 {
-  "name": "gnorma_climbs",
-  "note": "G'Norma climbs; the rest work the seals.",
+  "name": "original_blaze_climbs",
+  "note": "Blaze climbs; the rest work the seals, G'Norma supports.",
   "stage": "first_smash_original",
   "party": [
     "Thun",
@@ -15,11 +15,11 @@
       "position": "near"
     },
     "Blaze": {
-      "role": "seals",
-      "position": "near"
+      "role": "climb"
     },
     "G'Norma": {
-      "role": "climb"
+      "role": "support",
+      "position": "far"
     },
     "Nokka": {
       "role": "seals",

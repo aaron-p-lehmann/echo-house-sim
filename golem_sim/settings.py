@@ -1,4 +1,6 @@
-"""Constants and defaults. A stage file (golems/*.json) or scenario overrides the DEFAULT_* dicts.
+"""Constants and defaults. The DEFAULT_* dicts are the golem's shared rules, the same in every fight
+(Joseph: fights stay as similar as possible). Each stage file (golems/*.json) adds its own numbers and
+mechanics; a scenario can override anything.
 Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
 import json
 from pathlib import Path
@@ -24,13 +26,13 @@ DEFAULT_STATS = {
     "initiative": -2, "legendary_pool": 3,
     "broadsword": {"hit": 6, "dice": "2d8", "bonus": 4},
     "bolt": {"hit": 5, "dice": "2d6", "bonus": 0},   # null = no Crystal Bolt
-    "bolt_after_seals": False,    # the bolt only fires once every seal is broken (later stages; Joseph)
+    "bolt_after_seals": True,     # the bolt only fires once every seal is broken (all but the first fight)
     "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
     "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
     "palm_crush": "1d6",
     "palm_throw": None,           # dice when it throws a climber off the palm (Dex save for half, lands on feet)
     "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
-    "swat_cant_reach": [],        # seals whose spot the free hand can't reach (Joseph: shoulder, back)
+    "swat_cant_reach": ["shoulder", "back"],   # seal spots the free hand can't reach (Joseph)
 }
 
 # ---------- per-character strategy (scenario "strategies") ----------
@@ -60,7 +62,7 @@ DEFAULT_GOLEM = {
     "swat_after_palm": False,
     "crush_after_palm": False,
     "moves": False,               # walks up to 20 ft to reach "far" characters (Q8)
-    "sweep_every_turn_after_palm": True,
+    "sweep_every_turn_after_palm": False,
     "sweep_if_catches_more_than": None,  # e.g. 3: sweep whenever it would catch 4+
     "spread_cone_chance": 0.5,    # chance each spread-out ground character is in the cone
     "no_sweep_while_climbing": False,
@@ -73,28 +75,28 @@ DEFAULT_RULES = {
     "max_rounds": 12,             # past this, a loss (Joseph: longer is boring)
     "allow_flurry_on_seals": False,
     "potions_each": 1,            # potions of healing, 2d4+2, an action to drink or give
-    "ground_high_damage": 1.0,    # multiplier on ground damage to high seals and the crystal
-    "smash_dice": "2d4",
+    "ground_high_damage": 0.5,    # multiplier on ground damage to high seals and the crystal
+    "smash_dice": "4d4",
     "seal_hp": 18, "crystal_hp": 25,
     "seals": ["knee", "shoulder", "palm"],   # any of SEAL_ZONE's keys
     "stagger_threshold": STAGGER,
     "stagger_gives_both": False,  # stagger also gives climbers advantage on their next move
-    "stagger_vulnerable": False,  # while staggered, seals and crystal take double damage
-    "stagger_loses_action": False,  # a stagger costs it its next action
+    "stagger_vulnerable": True,   # while staggered, seals and crystal take double damage
+    "stagger_loses_action": True, # a stagger costs it its next action
     "stagger_smash_bonus": False, # stagger: each climber's next smash rolls double dice
     "braced_at_seal": False,      # climbers at an unbroken seal have advantage on shake-off
-    "shake_off_every": 1,         # 2 = shake-off only on even rounds
-    "climb_full_speed": False,    # the armor's handholds: climb at full speed
-    "cover_shoots_high": False,   # covered characters may shoot high targets at disadvantage
+    "shake_off_every": 2,         # 2 = shake-off only on even rounds
+    "climb_full_speed": True,     # the armor's handholds: climb at full speed
+    "cover_shoots_high": True,    # covered characters may shoot high targets at disadvantage
     "faerie_fire_one_target": True,  # lights one seal, the crystal or the body (Joseph)
     "swat_carry_at_end": False,   # old swat-jump timing (unused by the current jump rule)
     "retreat_when_down": None,    # retreat once this many characters are down or dead
     "attempts": 1,                # fights allowed; between them the party rests to full
-    "regen_from_round": None,     # from this round, damaged unbroken seals (and the crystal) heal
-    "regen_per_round": 0,         # ...this much at the start of each golem turn
+    "regen_from_round": 13,       # from this round, damaged unbroken seals (and the crystal) heal
+    "regen_per_round": 8,         # ...this much at the start of each golem turn
     "rage_from_round": None,      # from this round, it sweeps whenever it can
-    # the charged stake (Barovia on): only a climber's smash with the stake hurts seals and crystal
-    "stake": False,
+    # the charged stake (every fight after the first): only a climber's smash with it hurts seals and crystal
+    "stake": True,
     "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
 }
@@ -117,7 +119,15 @@ def route(a, b):
 
 
 def load_stage(name):
-    # stage name -> its settings from golems/<name>.json ({} for none)
+    # stage name -> its settings from golems/<name>.json ({} for none). A stage can say
+    # "extends": "<other stage>" to start from that one and change only what it lists.
     if not name:
         return {}
-    return json.loads((Path(__file__).parent.parent / "golems" / f"{name}.json").read_text())
+    stage = json.loads((Path(__file__).parent.parent / "golems" / f"{name}.json").read_text())
+    if "extends" not in stage:
+        return stage
+    parent = load_stage(stage["extends"])
+    merged = {**parent, **{k: v for k, v in stage.items() if k not in ("stats", "golem", "rules", "mutation_settings")}}
+    for k in ("stats", "golem", "rules", "mutation_settings"):
+        merged[k] = {**parent.get(k, {}), **stage.get(k, {})}
+    return merged

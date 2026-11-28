@@ -1,6 +1,6 @@
 {
-  "name": "pkg_nokka_open",
-  "note": "Nokka climbs; everyone else in the open.",
+  "name": "first_smash_no_climber",
+  "note": "Nobody climbs; others duck at 9 HP.",
   "stage": "first_smash",
   "party": [
     "Thun",
@@ -13,18 +13,23 @@
     "Thun": {
       "role": "seals",
       "position": "near",
+      "cover_at": 9,
       "booming_blade": "smash"
     },
     "Blaze": {
       "role": "seals",
-      "position": "near"
+      "position": "near",
+      "cover_at": 9
     },
     "Nokka": {
-      "role": "climb"
+      "role": "seals",
+      "position": "far",
+      "cover_at": 9
     },
     "G'Norma": {
       "role": "support",
-      "position": "far"
+      "position": "far",
+      "cover_at": 9
     }
   }
 }

@@ -1,6 +1,6 @@
 """Run many fights of one or more scenarios, saved in resumable batches.
 
-    python3 run.py scenarios/thun_climbs.json --fights 2000
+    python3 run.py scenarios/first_smash_thun_duck9.json --fights 2000
     python3 run.py scenarios/*.json --fights 1000
 
 Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
