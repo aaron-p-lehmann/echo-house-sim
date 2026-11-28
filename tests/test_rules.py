@@ -267,5 +267,6 @@ def test_heart_fire_rides_on_the_bolt():
 def test_no_bolt_swings_at_someone_in_reach():
     f = make_fight(stats={"bolt": None}, strategies={"Blaze": {"position": "near"}, "Thun": {"role": "climb"}})
     thun = pc(f, "Thun"); thun.zone = Z("Palm"); thun.total_dmg = 50     # the top threat is out of reach
+    f.verbose = True
     f.golem_action()
-    assert any("Broadsword at Blaze" in l for l in f.log_lines) or not f.verbose
+    assert any("Broadsword at Blaze" in l for l in f.log_lines)
