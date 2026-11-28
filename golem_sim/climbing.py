@@ -47,7 +47,11 @@ class ClimbingMixin:
         target_zone, target = self.goal(pc)
         needed = len(route(pc.zone, target_zone))
         base, action_used = move, False
-        if needed > move // 15 and pc.s["ki_dash"] and pc.ki:
+        if self.rules["stake"] and not pc.has_stake and pc.zone is None and self.stake_on_ground:
+            self.stake_on_ground -= 1                      # pick up the dropped stake (action)
+            pc.has_stake = action_used = True
+            self.log(f"  {pc.name} picks up the stake")
+        if needed > move // 15 and pc.s["ki_dash"] and pc.ki and not action_used:
             pc.ki -= 1
             move += base
             self.log(f"  {pc.name} uses Step of the Wind to Dash (ki left {pc.ki})")

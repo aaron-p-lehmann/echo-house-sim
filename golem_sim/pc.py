@@ -30,7 +30,8 @@ class PC:
         self.casts = 0                        # spells cast this fight
         self.bb_mark = None                   # part sheathed by this PC's Booming Blade
         self.found = set()                    # seals this climber has found in the blood
-        self.holding_chain = False            # holding one of the mist's chains (Mordent)
+        self.holding_chain = False
+        self.has_stake = False            # holding one of the mist's chains (Mordent)
         self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC
         self.restrain_dc = 0
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)

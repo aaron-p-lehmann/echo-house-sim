@@ -228,3 +228,14 @@ From The Golem, Mist (Mordent) and Mordent smash. Every point is a setting (CONF
 | Only the stake hurts the seals at Mordent; the first check above used first-smash rules (ground fire allowed), so it overstates ghostly resistance's effect on the ground team | note |
 
 First check at level-2 numbers: with default mist, the climbing plans win 0% (tosses every round strip climbers); with belladonna or without ghostly, about 64–66% / 11–17% deaths. Mordent is level 7/8 with stake seals.
+
+## 10. The charged stake (all later stages), built 2026-11-28
+
+| Rule | Source / status |
+|---|---|
+| Only a climber smashing with the stake hurts seals and the crystal. Everyone else hits the body (staggering). Wearing down has no mechanical effect until the crystal breaks; the DM describes it. | TG; Joseph, 2026-11-28 |
+| One stake (Joseph's plan); more is a setting for testing | Joseph |
+| A carrier who drops to 0 HP drops the stake (RAW: unconscious creatures drop what they hold). A climber on the ground, or a `stake_backup` character, picks it up with an action | my default (setting) |
+| Belladonna (mist): a character carrying it keeps the golem solid if they're where it counts: on the golem, in the open or on the golem, or anywhere | Joseph, 2026-11-28 (`belladonna_where`) |
+
+First check (level-2 party, first-smash numbers, 18-hp seals): Thun climbing with the stake wins 58% / 9% deaths (vs 84% / 8% without the stake rule); a second stake and climber 56%; one stake shared by two climbers 43%.

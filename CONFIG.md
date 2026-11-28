@@ -42,7 +42,7 @@ Each mutation's settings can be overridden in a stage or a scenario:
 
 **blood_mutation** (Barovia): `spread_rounds` (even / odd / every), `obscures_seals`, `ground_disadvantage`, `find_seal_cost` (action / bonus / none), `web`, `web_dc` (null = golem DC), `web_hits_climbers`, `web_reaches_cover`, `draw`, `draw_cost`, `draw_ground_dice`, `draw_climber_dice`, `draw_heal_cap` (share of crystal max per draw), `draw_heals_seals`, `draw_uncovers`, `draw_clears_web`, `draw_when` (damaged / always), `draws_per_round`. Defaults and notes are at the top of `golem_sim/mutations/blood_mutation.py`. Test stage: `first_smash_blood`.
 
-**mist_mutation** (Mordent): ghostly — `ghostly`, `belladonna`; the wind — `wind`, `wind_rounds`, `wind_dc`, `wind_moves_ground`, `wind_hits_climbers`, `wind_damage`; the chains — `chains`, `hold_chain_cost` (bonus / action / free), `holders_auto_save`, `loose_chain_attacks`, `chain_attack`; the toss — `toss`, `toss_cost`, `tosses_per_round`, `toss_when` (climbers / always), `toss_hold_dc`, `toss_others_catch`, `stone_chance`, `stone_dice`, `stone_choice` (hold / let_go / smart). Characters' strategy key `hold_chain` (default true). Defaults and notes at the top of `golem_sim/mutations/mist_mutation.py`. Test stage: `first_smash_mist`.
+**mist_mutation** (Mordent): ghostly — `ghostly`, `belladonna`; the wind — `wind`, `wind_rounds`, `wind_dc`, `wind_moves_ground`, `wind_hits_climbers`, `wind_damage`; the chains — `chains`, `hold_chain_cost` (bonus / action / free), `holders_auto_save`, `loose_chain_attacks`, `chain_attack`; the toss — `toss`, `toss_cost`, `tosses_per_round`, `toss_when` (climbers / always), `toss_hold_dc`, `toss_others_catch`, `stone_chance`, `stone_dice`, `stone_choice` (hold / let_go / smart), `stagger_blocks_toss`. Belladonna: `belladonna` (true = solid all fight) or `belladonna_where` (climber / open_or_climber / anywhere) for characters with the `belladonna` strategy key. Characters' strategy key `hold_chain` (default true). Defaults and notes at the top of `golem_sim/mutations/mist_mutation.py`. Test stage: `first_smash_mist`.
 
 A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of the golem's turn, the lair action, legendary actions, damage to a seal, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`.
 
@@ -59,6 +59,10 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `seal_order` | `nearest_down` | `highest_first` (Nokka's default), or a list such as `["shoulder", "palm", "knee"]` |
 | `booming_blade` | `false` | `true`: every melee attack is Booming Blade, on the ground or on the golem instead of smashing; `"smart"`: only on the crystal, palm or knee, else smash; `"smash"`: a climber smashes as normal and the smash also carries Booming Blade's thunder. It's a spell, so no Martial Arts strike or Flurry afterwards. The thunder (1d8) goes off when the part moves: the crystal when it swings its sword (attack or sweep), the palm when it swats, the knee and the body when it walks (thunder on the body counts toward a stagger) |
 | `palm` | `hop` | after smashing the palm, climb back to the shoulders if there's movement left (`stay` = stay on the palm) |
+| `stake` | `false` | starts the fight carrying the stake (otherwise the first climbers in party order get it) |
+| `stake_backup` | `false` | on the ground: picks up a dropped stake and starts climbing |
+| `belladonna` | `false` | carries belladonna (mist) |
+| `hold_chain` | `true` | holds one of the mist's chains when there are some |
 | `swat_jump` | `true` | try the swat jump onto the hand |
 | `ki_dash` | `true` | Thun spends ki on Step of the Wind to climb faster |
 
@@ -85,6 +89,9 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 |---|---|---|
 | `max_rounds` | 12 | a fight still going after this is a loss (Joseph: longer is boring) |
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
+| `stake` | `false` | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
+| `stakes` | 1 | how many stakes the party has |
+| `stake_drops_when_down` | `true` | a carrier at 0 HP drops it to the floor, where a climber (or a `stake_backup` character) can pick it up with an action |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
 | `seals` | `["knee", "shoulder", "palm"]` | which seals exist: any of knee, shoulder, palm, forehead |
 | `seal_hp`, `crystal_hp` | 18, 25 | hit points of each seal and the crystal |

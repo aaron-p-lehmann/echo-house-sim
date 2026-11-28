@@ -54,6 +54,10 @@ class CharacterMixin:
             pc.ds_ok = pc.ds_fail = 0
             pc.stable = False
             self.log(f"  {pc.name} DROPS to 0 HP")
+            if pc.has_stake and self.rules["stake_drops_when_down"]:
+                pc.has_stake = False
+                self.stake_on_ground += 1
+                self.log(f"  the stake falls from {pc.name}'s hand to the cavern floor")
             if pc.zone is not None:            # unconscious climbers let go
                 self.fall(pc, "unconscious")
 

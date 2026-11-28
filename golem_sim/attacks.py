@@ -23,6 +23,8 @@ class AttackMixin:
 
     def damage_target(self, pc, target, dmg, smashed=False, magic=0):
         # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the crystal or the body
+        if self.rules["stake"] and target != "body" and not (pc.has_stake and pc.zone is not None):
+            return                                         # only the stake hurts seals and the crystal
         for m in self.mutations:
             dmg, magic = m.target_damage(pc, target, dmg, magic)
         dmg += magic
@@ -110,6 +112,8 @@ class AttackMixin:
         return True
 
     def hit_target(self, pc, target, climber=False):
+        if self.rules["stake"] and target != "body" and not (climber and pc.has_stake):
+            target = "body"                                # without the stake, only the body is worth hitting
         if self.target_hp(target) <= 0:
             return
         if climber and self.seals_obscured and target != "crystal" and target not in pc.found \
@@ -159,7 +163,7 @@ class AttackMixin:
                     self.weapon_attack(pc, pc.d["bonus_attack"], target)
 
     def pick_target(self, pc):
-        if pc.s["role"] == "body":
+        if pc.s["role"] == "body" or self.rules["stake"]:
             return "body"
         open_seals = [s for s in self.seals if self.seals[s] > 0]
         if pc.covered and not self.rules["cover_shoots_high"]:
@@ -180,6 +184,11 @@ class AttackMixin:
         if pc.prone:
             pc.prone = False
             self.log(f"  {pc.name} stands up")
+        if self.rules["stake"] and self.stake_on_ground and pc.s["stake_backup"]:
+            self.stake_on_ground -= 1                      # take up the stake and start climbing
+            pc.has_stake, pc.s["role"], pc.near, pc.covered = True, "climb", True, False
+            self.log(f"  {pc.name} picks up the stake and heads for the golem")
+            return
         downed = [p for p in self.pcs if not p.dead and not p.up]
         spells = pc.d.get("spells", [])
         hurt_allies = [p for p in self.ground() if self.low(p)]

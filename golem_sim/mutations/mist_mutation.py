@@ -23,7 +23,10 @@ class MistMutation(Mutation):
     DEFAULTS = {
         # ghostly
         "ghostly": True,                # resists physical damage to seals, crystal and stagger
-        "belladonna": False,            # the party keeps it corporeal for the whole fight
+        "belladonna": False,            # True: corporeal all fight, whoever has it (a quick switch)
+        "belladonna_where": "anywhere", # where a belladonna carrier (strategy "belladonna") must be:
+                                        # "climber" (on the golem), "open_or_climber" (not under the
+                                        # ceiling), or "anywhere"
         # the wind (lair action)
         "wind": True,
         "wind_rounds": "even",          # "even", "odd" or "every" (the Quake keeps the other rounds)
@@ -57,7 +60,17 @@ class MistMutation(Mutation):
         self.tosses = 0
 
     def corporeal(self):
-        return self.s["belladonna"] or not self.s["ghostly"]
+        # is the golem solid right now? (no ghostly, or belladonna where it counts)
+        if self.s["belladonna"] or not self.s["ghostly"]:
+            return True
+        where = self.s["belladonna_where"]
+        for p in self.fight.pcs:
+            if p.dead or not p.s["belladonna"]:
+                continue
+            on_golem = p.zone is not None
+            if where == "anywhere" or on_golem or (where == "open_or_climber" and not p.covered):
+                return True
+        return False
 
     # ---------- ghostly ----------
     def target_damage(self, pc, target, physical, magic):

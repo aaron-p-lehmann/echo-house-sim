@@ -190,3 +190,39 @@ def test_mist_no_toss_while_staggered():
     pc(f, "Thun").zone = Z("Palm")
     f.sweep_block = True
     assert not f.mutations[0].legendary()
+
+
+# ---------- the stake ----------
+def test_only_the_stake_hurts_seals():
+    f = make_fight(rules={"stake": True}, strategies={"Thun": {"role": "climb"}})
+    thun, blaze = pc(f, "Thun"), pc(f, "Blaze")
+    assert thun.has_stake and not blaze.has_stake
+    f.damage_target(blaze, "palm", 10)              # from the ground: nothing
+    assert f.seals["palm"] == 18
+    thun.zone = Z("Palm")
+    f.damage_target(thun, "palm", 10)               # the stake, on the golem
+    assert f.seals["palm"] == 8
+    assert f.pick_target(blaze) == "body"
+
+
+def test_dropped_stake_is_picked_up():
+    f = make_fight(rules={"stake": True}, strategies={"Thun": {"role": "climb"}, "Blaze": {"stake_backup": True}})
+    thun, blaze = pc(f, "Thun"), pc(f, "Blaze")
+    f.hurt(thun, 100 - 80, "test")                  # 20 damage: Thun drops (not massive)
+    assert not thun.has_stake and f.stake_on_ground == 1
+    f.ground_turn(blaze)
+    assert blaze.has_stake and blaze.s["role"] == "climb" and f.stake_on_ground == 0
+
+
+@pytest.mark.parametrize("where, holder_zone, covered, solid", [
+    ("climber", "Palm", False, True),
+    ("climber", None, False, False),
+    ("open_or_climber", None, False, True),
+    ("open_or_climber", None, True, False),
+    ("anywhere", None, True, True),
+])
+def test_belladonna_where(where, holder_zone, covered, solid):
+    f = make_fight(stage="first_smash_mist", strategies={"G'Norma": {"belladonna": True}})
+    mist = f.mutations[0]; mist.s["belladonna_where"] = where
+    g = pc(f, "G'Norma"); g.zone = None if holder_zone is None else Z(holder_zone); g.covered = covered
+    assert mist.corporeal() == solid

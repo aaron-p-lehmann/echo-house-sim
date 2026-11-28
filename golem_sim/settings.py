@@ -45,6 +45,10 @@ DEFAULT_STRATEGY = {
     "heal_at": 0.4,               # drink a potion / get Lay on Hands at or below this share of max HP
     "cover_at": None,             # HP at or below which a ground character ducks under the ceiling
     "booming_blade": False,       # True / "smart" / "smash" (Thun)
+    "stake": False,               # starts with the stake (else the first climbers in party order do)
+    "stake_backup": False,        # a ground character who picks up a dropped stake and starts climbing
+    "belladonna": False,          # carries belladonna (mist)
+    "hold_chain": True,           # holds a mist chain when there are some
 }
 
 # ---------- golem tactics (stage or scenario "golem") ----------
@@ -88,6 +92,10 @@ DEFAULT_RULES = {
     "regen_from_round": None,     # from this round, damaged unbroken seals (and the crystal) heal
     "regen_per_round": 0,         # ...this much at the start of each golem turn
     "rage_from_round": None,      # from this round, it sweeps whenever it can
+    # the charged stake (Barovia on): only a climber's smash with the stake hurts seals and crystal
+    "stake": False,
+    "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
+    "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
 }
 
 

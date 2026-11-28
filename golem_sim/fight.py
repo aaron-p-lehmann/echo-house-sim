@@ -33,6 +33,11 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.find_seal_cost = "action"       # what finding an obscured seal costs a climber: action / bonus / none
         ms = lambda src, m: src.get("mutation_settings", {}).get(m, {})
         self.mutations = [MUTATIONS[m](self, {**ms(stage, m), **ms(scenario, m)}) for m in stage.get("mutations", [])]
+        self.stake_on_ground = 0
+        if self.rules["stake"]:                         # hand out the stakes
+            first = [p for p in self.pcs if p.s["stake"]] + [p for p in self.pcs if p.s["role"] == "climb"]
+            for p in list(dict.fromkeys(first))[:self.rules["stakes"]]:
+                p.has_stake = True
         carry = carry or {}
         for p in self.pcs:
             p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
