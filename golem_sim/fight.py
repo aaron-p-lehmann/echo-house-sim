@@ -115,7 +115,8 @@ class PC:
         self.inspired = False                 # holding a Bardic Inspiration d6
         self.conc = None                      # spell this PC is concentrating on
         self.heroism = False                  # under Blaze's Heroism
-        self.to_palm = False                  # swat jump: carried to the Palm next golem turn
+        self.to_palm = False                  # (old swat-jump timing; unused unless set by a mutation)
+        self.on_hand = False                  # rode a swat onto the back of the hand: safe until their next turn
         self.adv_next = False                 # advantage on the next climb check (stagger)
         self.power_next = False               # next smash rolls double dice (stagger)
         self.casts = 0                        # spells cast this fight
@@ -619,6 +620,7 @@ class Fight:
         self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
         if pc.s["role"] == "climb":
             self.climber_turn(pc)
+            pc.on_hand = False
         else:
             if pc.s["cover_at"] is not None and pc.zone is None:   # duck under cover when hurt, come out when healed
                 hide = pc.hp <= pc.s["cover_at"]
@@ -670,7 +672,7 @@ class Fight:
                 if self.check(c, bonus, self.st["dc"], "shake-off save" + (" (braced)" if braced else ""), 1 if braced else 0) < 0:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in self.climbers():
-            if ZONES[c.zone] == "Palm" and (self.palm_up() or self.g["crush_after_palm"]):
+            if ZONES[c.zone] == "Palm" and not c.on_hand and (self.palm_up() or self.g["crush_after_palm"]):
                 if self.st["palm_crush"]:
                     self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
                 if c.up and c.zone is not None and self.st["palm_throw"]:   # then it throws them down
@@ -769,7 +771,7 @@ class Fight:
                 self.result["sweeps_blocked"] += 1
                 self.log("  (golem wants to Sweep but is staggered)")
         can_swat = self.palm_up() or self.g["swat_after_palm"]
-        reachable = [c for c in climbers if ZONES[c.zone] not in self.st["swat_cant_reach"]]
+        reachable = [c for c in climbers if ZONES[c.zone] not in self.st["swat_cant_reach"] and not c.on_hand]
         if reachable and can_swat and self.swats < self.g["max_swats_per_round"]:
             self.swat(reachable)
 
@@ -796,7 +798,7 @@ class Fight:
         self.booming("palm")                               # the hand moves; this may break the palm seal
         self.swats += 1
         self.result["swats"] += 1
-        climbers = [c for c in self.climbers() if ZONES[c.zone] not in self.st["swat_cant_reach"]]
+        climbers = [c for c in self.climbers() if ZONES[c.zone] not in self.st["swat_cant_reach"] and not c.on_hand]
         if not climbers or self.end_check():
             return
         c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
@@ -814,14 +816,10 @@ class Fight:
         if margin < 0:
             self.fall(c, "swatted off")
         elif margin >= 5 and c.s["swat_jump"] and ZONES[c.zone] in ("Legs", "Torso", "Shoulders") and self.palm_up():
-            jump = self.skill(c, self.st["climb_dc"] + 5, "swat jump onto the hand (reaction)")
-            if jump >= 0:
-                c.to_palm = True
-                self.log(f"  {c.name} rides the back of the hand toward the Palm")
-            elif jump <= -5:
-                if HEIGHT["Palm"] > HEIGHT[ZONES[c.zone]]:   # fall from the higher of the two points
-                    c.zone = ZONES.index("Palm")
-                self.fall(c, "missed the swat jump")
+            # beat the save by 5: jump onto the back of the hand, no check (Joseph). It puts them at the
+            # palm seal, and the golem won't throw them before their next turn.
+            c.zone, c.on_hand = ZONES.index("Palm"), True
+            self.log(f"  {c.name} jumps onto the back of the hand, at the palm seal")
 
     def quake(self):
         self.log("Lair: QUAKE")
