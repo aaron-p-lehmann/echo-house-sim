@@ -66,13 +66,25 @@ class WickerMutation(Mutation):
         return self.fight.round <= self.burning_until
 
     def set_fire(self, on):
+        # the bolt carries the fire in its dice; the sword's fire is dealt separately (sword_hit), so a
+        # burning poppet can shield its double from it and fire resistance applies
         f = self.fight
-        extra = ("+" + self.s["sword_fire"]) if on else ""
-        f.st["broadsword"]["dice"] = self.base_sword + extra
-        if self.s["fire_on_sweep"]:
-            f.st["sweep_dice"], f.st["sweep_dice_two_handed"] = (d + extra for d in self.base_sweep)
         if self.s["fire_on_bolt"] and self.base_bolt:
-            f.st["bolt"]["dice"] = self.base_bolt + extra
+            f.st["bolt"]["dice"] = self.base_bolt + (("+" + self.s["sword_fire"]) if on else "")
+
+    def sword_hit(self, pc, crit, saved):
+        if not self.burning() or pc.dead:
+            return
+        f = self.fight
+        dice = self.s["sword_fire"]
+        if crit:
+            dice = "+".join([dice, dice])
+        dmg = roll(f.rng, dice)
+        if saved:
+            if not self.s["fire_on_sweep"]:
+                return
+            dmg //= 2
+        f.burn(pc, dmg, "the burning sword")
 
     # ---------- burning ----------
     def round_start(self):
@@ -98,11 +110,11 @@ class WickerMutation(Mutation):
         if self.s["fire_tick"] == "golem_turn" and actor != "golem":
             return
         for c in f.climbers():
-            f.hurt(c, roll(f.rng, self.s["climber_fire"]), "the burning wicker")
+            f.burn(c, self.s["climber_fire"], "the burning wicker")
         if self.s["cage_fire"]:
             for p in list(self.caged):
                 if not p.dead:
-                    f.hurt(p, roll(f.rng, self.s["climber_fire"]), "burning in the cage")
+                    f.burn(p, self.s["climber_fire"], "burning in the cage")
         if actor == "golem" and self.s["self_burn"]:
             dmg = roll(f.rng, self.s["self_burn"])
             f.log(f"  the golem burns itself for {dmg}")

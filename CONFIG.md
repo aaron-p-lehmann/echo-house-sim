@@ -47,7 +47,9 @@ Each mutation's settings can be overridden in a stage or a scenario:
 
 **wicker_mutation** (Tepest, no poppets yet): terrain — `difficult_terrain`, `terrain_slows_flyers`; burning — `burn`, `burn_rounds`, `burn_duration`, `climber_fire`, `fire_tick` (every_turn / golem_turn), `sword_fire`, `fire_on_sweep`, `fire_on_bolt`, `self_burn`, `self_burn_staggers`; the cage — `cage`, `cage_cost`, `cages_per_round`, `cage_capacity`, `cage_hit`, `cage_targets` (near_or_climber / climber / near), `cage_hp`, `cage_ac`, `cage_break_dc`, `cage_fire`, `free_caged`, `freed_drop`. Defaults and notes at the top of `golem_sim/mutations/wicker_mutation.py`. Test stage: `first_smash_wicker`.
 
-A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of a character's turn, start of the golem's turn, end of any turn, the lair action, legendary actions, damage to a target, a ground character's target, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`, `heart_mutation`, `wicker_mutation` (no poppets).
+**poppets** (Tepest; list it with `wicker_mutation`): `spawn_round`, `initiative`, `hp`, `ac`, `claws`, `bite`, `attack` (claws / bite), `paralysis_dc`, `elves_immune`, `unreachable_double` (other / wait), `climb` (poppets climb after a climbing double), `climb_bonus`, `catch_fire` (at_golem / all / none), `dm_lights_first`, `proxy_fire`, `fight_poppets`. Defaults and notes at the top of `golem_sim/mutations/poppets.py`. Test stage: `first_smash_wicker_poppets`.
+
+A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of a character's turn, start of the golem's turn, end of any turn, the lair action, legendary actions, damage to a target, a ground character's target, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`, `heart_mutation`, `wicker_mutation`, `poppets`.
 
 ## Per-character strategy
 

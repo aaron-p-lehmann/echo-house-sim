@@ -30,6 +30,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.seal_steps = False              # heart: seals are coverings worked in fixed steps, not HP
         self.climb_factor = 1.0              # wicker: difficult terrain halves climbing (and maybe flying)
         self.fly_factor = 1.0
+        self.melee_targets = set()           # mutation targets a ground character can hit in melee (poppets)
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
@@ -94,6 +95,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
             pc.temp = max(pc.temp, 2)
         self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
         self.hook("pc_turn_start", pc)
+        if pc.paralyzed:
+            self.log(f"  {pc.name} is paralyzed")
+            return
         if pc.restrained:                                # use the action to break free (Strength check)
             bonus = max(pc.d["athletics"], pc.d["str_mod"])
             if self.check(pc, bonus, pc.restrain_dc, "Strength check to break free") >= 0:

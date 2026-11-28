@@ -103,13 +103,14 @@ class GolemMixin:
                 self.booming("knee")                       # it walks to reach them
                 self.booming("body")
             self.booming("crystal")                        # the sword swings
-            adv = 1 if top.prone or top.restrained else 0
+            adv = 1 if top.prone or top.restrained or top.paralyzed else 0
             b = self.bane_d4()
             w = self.st["broadsword"]
             hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], adv)
             self.log(f"  Broadsword at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
             if hit:
                 self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "broadsword")
+                self.hook("sword_hit", top, crit, False)
             self.blade_swing()
         else:
             b = self.bane_d4()
@@ -168,9 +169,11 @@ class GolemMixin:
                 self.hurt(p, 1, "sweep")
                 continue
             dmg = roll(self.rng, dice)
-            if self.save(p, ["dex"], self.st["dc"], "Dex save vs Sweep") >= 0:
+            saved = self.save(p, ["dex"], self.st["dc"], "Dex save vs Sweep") >= 0
+            if saved:
                 dmg //= 2
             self.hurt(p, dmg, "sweep")
+            self.hook("sword_hit", p, False, saved)
         self.blade_swing()
         self.end_check()
 

@@ -263,3 +263,19 @@ From The Golem, Wicker (Tepest) and Tepest smash. Every point is a setting (CONF
 | Not here, because they're stage numbers rather than the mutation: Tepest's swat (3d4 + Str, DC 15) and palm (2d6, restrained, thrown next turn for 2d6, DC 15 Dex for half) | TG; for the Tepest stage file |
 
 First check at level 2 (first-smash numbers): with burning every other round, the climbing plans win 2% with about 50% deaths. The fire after every turn is the killer (fire only on the golem's turn: about 7% wins, 20% deaths); difficult terrain alone already drops wins to about 10%. Tepest is a level 6/7 fight.
+
+## 13. The poppets (Tepest), built 2026-11-28; Open Questions still open
+
+A separate mutation, `poppets`, listed alongside `wicker_mutation`. From The Golem, Tepest smash. Every point is a setting.
+
+| Rule | Source / status |
+|---|---|
+| The first lair action brings out a poppet of each character. They act together on one initiative count (ghoul Dex +2) | TG |
+| Each is a ghoul with max HP (40, AC 12): claws +4, 2d4+2. Its paralysis (DC 10 Con, repeated at the end of each of the double's turns) works only on its own double; elves are immune, as with ghouls (Thun, Fauna). It attacks its own double when it can reach them, otherwise another character it can reach | TG + ghoul; the fallback target is my default |
+| Poppets can't climb (doc default). With `climb` on, a poppet climbs after a double who's on the golem (climb check +1) and fights them there | TG; `climb` is Joseph's idea to test |
+| A poppet at the burning golem (climbing it, or waiting at its feet for a climbing double) catches fire. The first time the golem burns, the DM lights one (a climber's) if none caught | TG; "at the golem" is my reading |
+| While a character's poppet burns, that character is immune to fire: each time they'd take fire, the poppet takes 1d4 instead, until it burns away | TG |
+| Ground characters attack their own poppet while it's attacking them | my default |
+| Engine: fire is now its own kind of damage (`burn`): resistances apply (Blaze, tiefling) and a burning poppet can absorb it; the wicker's sword fire is dealt separately from the sword's damage | needed for the above |
+
+First check at level 2: four 40-HP ghoul poppets overwhelm a level-2 party (0% wins, about 40% deaths, with or without climbing poppets). A burning poppet shields someone in about 80% of fights. With climbing poppets, Thun's poppet chases him up the golem in about 60% of fights, and is burning while it climbs in about 35%. Tepest is a level 6/7 fight.

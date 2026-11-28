@@ -1,0 +1,218 @@
+"""Tepest's wicker poppets (The Golem: Tepest smash), as a separate mutation: "poppets". Usually listed
+with "wicker_mutation", whose burning they catch.
+
+First lair action: a wicker poppet of each character steps off the golem. After that they act together
+on one initiative count of their own. Each fights like a ghoul with maximum hit points (40); its claws'
+paralysis works only on its own double, and it prefers to attack its own double. Poppets can't climb
+(the doc), unless "climb" is on: then a poppet climbs after a double who's on the golem.
+Fire: a poppet close enough to the burning golem catches fire. While a character's poppet burns, that
+character is immune to fire: each time they would take fire damage, the poppet takes 1d4 instead, so
+it burns until that destroys it. The DM sets someone's poppet on fire early so the party sees it.
+
+Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Override them in a stage or
+scenario: "mutation_settings": {"poppets": {"climb": true, ...}}.
+"""
+from . import Mutation
+from ..dice import roll, attack, damage, test
+from ..settings import ZONES, HEIGHT, route
+
+
+class Poppet:
+    def __init__(self, double, s):
+        self.double, self.name = double, f"{double.name}'s poppet"
+        self.hp, self.ac = s["hp"], s["ac"]
+        self.zone = None            # None = on the ground
+        self.burning = False
+        self.at_feet = False        # right at the golem (close enough to catch its fire)
+
+    @property
+    def alive(self):
+        return self.hp > 0
+
+
+class PoppetGroup:
+    # the poppets' shared turn in the initiative order
+    def __init__(self, mutation, init):
+        self.m, self.name, self.init = mutation, "poppets", init
+
+    def turn(self):
+        self.m.take_turn()
+
+
+class Poppets(Mutation):
+    DEFAULTS = {
+        "spawn_round": 1,               # the lair action of this round brings them out (the first)
+        "initiative": 2,                # ghoul Dex +2; one roll for all of them
+        "hp": 40, "ac": 12,             # ghoul, max HP
+        "claws": {"hit": 4, "dice": "2d4", "bonus": 2},
+        "bite": {"hit": 2, "dice": "2d6", "bonus": 2},
+        "attack": "claws",              # "claws" (paralysis on the double) or "bite"
+        "paralysis_dc": 10,             # Con save; repeated at the end of each of the double's turns
+        "elves_immune": True,           # ghoul paralysis doesn't work on elves
+        "unreachable_double": "other",  # double out of reach: attack the nearest "other" character, or "wait"
+        "climb": False,                 # poppets climb after a double on the golem (the doc: they can't)
+        "climb_bonus": 1,               # their climb checks (ghoul Str +1)
+        "catch_fire": "at_golem",       # who catches the golem's fire: "at_golem" (climbing it, or waiting at its
+                                        # feet for a climbing double), "all" (any poppet), or "none"
+        "dm_lights_first": True,        # the first time the golem burns, the DM lights a poppet if none caught
+        "proxy_fire": "1d4",            # what a burning poppet takes instead of its double's fire
+        "fight_poppets": True,          # ground characters attack the poppet attacking them
+    }
+
+    def __init__(self, fight, settings=None):
+        super().__init__(fight, settings)
+        self.poppets = {}               # double's name -> Poppet
+        self.out = False
+        self.lit_by_dm = False
+        self.group = PoppetGroup(self, roll(fight.rng, "1d20") + self.s["initiative"])
+
+    def actors(self):
+        return [self.group]
+
+    def wicker(self):
+        return next((m for m in self.fight.mutations if hasattr(m, "burning")), None)
+
+    def golem_burning(self):
+        w = self.wicker()
+        return bool(w and w.burning())
+
+    # ---------- coming out ----------
+    def lair_action(self):
+        f = self.fight
+        if self.out or f.round != self.s["spawn_round"]:
+            return False
+        self.out = True
+        for p in f.pcs:
+            if not p.dead:
+                pop = Poppet(p, self.s)
+                self.poppets[p.name] = pop
+                key = f"poppet:{p.name}"
+                f.st[key + "_ac"] = pop.ac
+                f.melee_targets.add(key)
+        f.log("Lair: wicker poppets of each character step off the golem")
+        return True
+
+    # ---------- the poppets' turn ----------
+    def reachable(self, pop, pc):
+        w = self.wicker()
+        if w and pc in getattr(w, "caged", {}):
+            return False                                    # shut in the golem's chest
+        return pc.up and (pc.zone == pop.zone if pc.zone is not None else pop.zone is None)
+
+    def take_turn(self):
+        f = self.fight
+        if not self.out:
+            return
+        for pop in self.poppets.values():
+            if not pop.alive:
+                continue
+            d = pop.double
+            pop.at_feet = False
+            if d.up and d.zone is not None:                 # double is climbing
+                if self.s["climb"]:
+                    self.climb_toward(pop, d)
+                elif pop.zone is None:
+                    pop.at_feet = True                      # waits at the golem's feet
+            elif pop.zone is not None and (d.zone is None or not d.up):
+                pop.zone = None                             # climbs down after them
+            target = d if self.reachable(pop, d) else None
+            if target is None and self.s["unreachable_double"] == "other":
+                others = [p for p in f.pcs if p is not d and self.reachable(pop, p)]
+                if others:
+                    target = f.rng.choice(others)
+            if target is not None:
+                self.claw(pop, target)
+        self.ignite()
+
+    def climb_toward(self, pop, d):
+        f = self.fight
+        if pop.zone == d.zone:
+            return
+        dest = route(pop.zone, d.zone)[0]
+        total, margin = test(f.rng, self.s["climb_bonus"], f.st["climb_dc"])
+        if margin >= 0:
+            pop.zone = dest
+            f.log(f"  {pop.name} climbs after {d.name} to {ZONES[dest] if dest is not None else 'the ground'}")
+        elif margin <= -5 and pop.zone is not None:
+            h = HEIGHT[ZONES[pop.zone]]
+            dmg = roll(f.rng, f"{h // 10}d6")
+            pop.hp -= dmg
+            pop.zone = None
+            f.log(f"  {pop.name} falls off the golem ({dmg})")
+
+    def claw(self, pop, target):
+        f = self.fight
+        w = self.s[self.s["attack"]]
+        adv = 1 if (target.paralyzed or target.restrained or target.prone) else 0
+        hit, crit, nat = attack(f.rng, w["hit"], target.d["ac"], adv)
+        crit = crit or (hit and target.paralyzed)           # within 5 ft of a paralyzed target
+        f.log(f"  {pop.name} attacks {target.name}: {nat}+{w['hit']} vs AC {target.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        if not hit:
+            return
+        f.hurt(target, damage(f.rng, w["dice"], w["bonus"], crit), pop.name)
+        if (self.s["attack"] == "claws" and target is pop.double and target.up and not target.paralyzed
+                and not (self.s["elves_immune"] and target.d.get("elf"))):
+            if f.save(target, ["con"], self.s["paralysis_dc"], "Con save vs paralysis") < 0:
+                target.paralyzed = True
+                f.log(f"  {target.name} is paralyzed by their own poppet")
+                if target.zone is not None:
+                    f.fall(target, "paralyzed", catch=False)
+
+    def turn_end(self, actor):
+        # a paralyzed character repeats the save at the end of each of their turns
+        if getattr(actor, "paralyzed", False) and actor.up:
+            if self.fight.save(actor, ["con"], self.s["paralysis_dc"], "Con save to shake off paralysis") >= 0:
+                actor.paralyzed = False
+                self.fight.log(f"  {actor.name} can move again")
+
+    # ---------- fire ----------
+    def ignite(self):
+        f = self.fight
+        if not self.golem_burning() or self.s["catch_fire"] == "none":
+            return
+        for pop in self.poppets.values():
+            near = pop.zone is not None or pop.at_feet
+            if pop.alive and not pop.burning and (self.s["catch_fire"] == "all" or near):
+                pop.burning = True
+                f.log(f"  {pop.name} catches fire: {pop.double.name} is now immune to fire")
+        if self.s["dm_lights_first"] and not self.lit_by_dm:
+            self.lit_by_dm = True
+            if not any(p.burning for p in self.poppets.values()):
+                live = [p for p in self.poppets.values() if p.alive]
+                if live:
+                    pop = next((p for p in live if p.double.zone is not None), live[0])   # a climber's, if any
+                    pop.burning = True
+                    f.log(f"  (the DM sets {pop.name} alight so the party sees it)")
+
+    def round_start(self):
+        self.ignite()
+
+    def absorb_fire(self, pc):
+        pop = self.poppets.get(pc.name)
+        if pop and pop.alive and pop.burning:
+            dmg = roll(self.fight.rng, self.s["proxy_fire"])
+            pop.hp -= dmg
+            self.fight.log(f"  {pop.name} burns instead of {pc.name} ({dmg}; {max(0, pop.hp)} left)")
+            if not pop.alive:
+                self.fight.log(f"  {pop.name} burns away")
+            return True
+        return False
+
+    # ---------- the party fighting back ----------
+    def ground_target(self, pc):
+        if not self.s["fight_poppets"] or pc.zone is not None:
+            return None
+        mine = self.poppets.get(pc.name)
+        if mine and mine.alive and mine.zone is None and not mine.at_feet:
+            return f"poppet:{pc.name}"
+        return None
+
+    def target_damage(self, pc, target, physical, magic):
+        if target.startswith("poppet:"):
+            pop = self.poppets.get(target[len("poppet:"):])
+            if pop and pop.alive:
+                pop.hp -= physical + magic
+                self.fight.log(f"  {physical + magic} to {pop.name} ({max(0, pop.hp)} left)")
+                if not pop.alive:
+                    self.fight.log(f"  {pop.name} is torn apart")
+        return physical, magic

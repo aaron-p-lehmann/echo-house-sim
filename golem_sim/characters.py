@@ -20,6 +20,9 @@ class CharacterMixin:
     def save(self, pc, kinds, dc, what):
         # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex saves
         bonus = max(pc.d["saves"][k] for k in kinds)
+        if pc.paralyzed and set(kinds) <= {"str", "dex"}:
+            self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
+            return -99
         adv = -1 if pc.restrained and kinds == ["dex"] else 0
         return self.check(pc, bonus, dc, what + (" (restrained)" if adv else ""), adv)
 
@@ -60,6 +63,16 @@ class CharacterMixin:
                 self.log(f"  the stake falls from {pc.name}'s hand to the cavern floor")
             if pc.zone is not None:            # unconscious climbers let go
                 self.fall(pc, "unconscious")
+
+    def burn(self, pc, amount, source):
+        # fire damage to pc: a mutation may absorb it (a burning poppet); fire resistance halves it
+        if isinstance(amount, str):
+            amount = roll(self.rng, amount)
+        if any([m.absorb_fire(pc) for m in self.mutations]):
+            return
+        if "fire" in pc.d.get("resist", []):
+            amount //= 2
+        self.hurt(pc, amount, source)
 
     def die(self, pc, why):
         pc.dead = True

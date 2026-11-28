@@ -140,7 +140,7 @@ class AttackMixin:
                 pc.bb_mark = target
             self.damage_target(pc, target, dmg, smashed=True)
             return
-        melee = climber or (pc.near and target in ("knee", "body"))
+        melee = climber or (pc.near and target in ("knee", "body")) or target in self.melee_targets
         if melee:
             weapon = pc.d["melee"]
         elif pc.ammo > 0:

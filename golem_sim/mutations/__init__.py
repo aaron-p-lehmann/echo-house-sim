@@ -38,6 +38,12 @@ class Mutation:
     def ground_target(self, pc):
         return None               # a ground character's target instead of the usual one (e.g. "cage")
 
+    def sword_hit(self, pc, crit, saved):
+        pass                      # after the sword hits pc (an attack, or a sweep; saved = they made the save)
+
+    def absorb_fire(self, pc):
+        return False              # True = this mutation takes fire damage meant for pc (a burning poppet)
+
     def actors(self):
         return []                 # extra creatures (e.g. wicker poppets): objects with .name, .init and .turn()
 
@@ -48,7 +54,9 @@ from .blood_mutation import BloodMutation  # noqa: E402  (registered below)
 from .mist_mutation import MistMutation  # noqa: E402
 from .heart_mutation import HeartMutation  # noqa: E402
 from .wicker_mutation import WickerMutation  # noqa: E402
+from .poppets import Poppets  # noqa: E402
 MUTATIONS["blood_mutation"] = BloodMutation
 MUTATIONS["mist_mutation"] = MistMutation
 MUTATIONS["heart_mutation"] = HeartMutation
 MUTATIONS["wicker_mutation"] = WickerMutation
+MUTATIONS["poppets"] = Poppets

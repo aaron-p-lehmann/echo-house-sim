@@ -1,5 +1,5 @@
 {
-  "_note": "Level 2, max HP (house rule). Sources and approvals in RULES.md sections 0 and 3. Damage strings are dice+bonus. \"magic\": true marks spell attacks (not physical damage).",
+  "_note": "Level 2, max HP (house rule). Sources and approvals in RULES.md sections 0 and 3. Damage strings are dice+bonus. \"magic\": true marks spell attacks (not physical damage). \"resist\" lists damage resistances; \"elf\" marks elves (immune to ghoul-style paralysis).",
   "Thun": {
     "hp": 20,
     "ac": 17,
@@ -30,7 +30,8 @@
       "hit": 6,
       "dmg": "1d4+4"
     },
-    "ki": 2
+    "ki": 2,
+    "elf": true
   },
   "Blaze": {
     "hp": 26,
@@ -73,6 +74,9 @@
       "divine_smite",
       "lay_on_hands",
       "heroism"
+    ],
+    "resist": [
+      "fire"
     ]
   },
   "Fauna": {
@@ -108,7 +112,8 @@
       "healing_word",
       "cure_wounds",
       "faerie_fire"
-    ]
+    ],
+    "elf": true
   },
   "G'Norma": {
     "hp": 24,

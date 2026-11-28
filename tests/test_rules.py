@@ -293,13 +293,16 @@ def test_wicker_burning_sword_and_climber_fire():
     wicker = f.mutations[0]
     f.round = 2
     assert wicker.lair_action() and wicker.burning()
-    assert f.st["broadsword"]["dice"] == "2d8+2d6" and f.st["sweep_dice"] == "2d8+2d6"
     thun = pc(f, "Thun"); thun.zone = Z("Legs")
     wicker.turn_end("golem")
     assert thun.hp == thun.max_hp - 3
+    f.rng.queue = [4, 4]                              # the sword's 2d6 fire
+    blaze = pc(f, "Blaze")
+    wicker.sword_hit(blaze, False, False)
+    assert blaze.hp == blaze.max_hp - 4               # tiefling: fire resistance halves 8
     f.round = 3
     wicker.round_start()
-    assert not wicker.burning() and f.st["broadsword"]["dice"] == "2d8"
+    assert not wicker.burning()
 
 
 def test_wicker_cage_and_breaking_it_open():
@@ -313,3 +316,51 @@ def test_wicker_cage_and_breaking_it_open():
     f.damage_target(nokka, "cage", 20)
     assert blaze not in wicker.caged and not blaze.restrained
     assert f.body_dmg == 0                            # cage damage isn't stagger damage
+
+
+# ---------- the poppets ----------
+def poppet_fight(**settings):
+    f = make_fight(stage="first_smash_wicker_poppets", strategies={"Thun": {"role": "climb"}})
+    pops = f.mutations[1]; pops.s.update(settings)
+    pops.lair_action()
+    return f, pops
+
+
+def test_burning_poppet_shields_its_double():
+    f, pops = poppet_fight()
+    thun = pc(f, "Thun")
+    pops.poppets["Thun"].burning = True
+    f.rng.queue = [3]                                 # the poppet's 1d4
+    f.burn(thun, 10, "test fire")
+    assert thun.hp == thun.max_hp and pops.poppets["Thun"].hp == 40 - 3
+
+
+def test_paralysis_only_on_the_double_and_not_elves():
+    f, pops = poppet_fight()
+    g, blaze, thun = pc(f, "G'Norma"), pc(f, "Blaze"), pc(f, "Thun")
+    f.rng.queue = [20, 20, 1, 1, 1, 1, 1]              # hit; 2d4 damage; Con save 1 (fail)
+    pops.claw(pops.poppets["G'Norma"], g)
+    assert g.paralyzed
+    f.rng.queue = [20, 20, 1, 1, 1, 1]
+    pops.claw(pops.poppets["G'Norma"], blaze)          # not its double
+    assert not blaze.paralyzed
+    f.rng.queue = [20, 20, 1, 1, 1, 1]
+    pops.claw(pops.poppets["Thun"], thun)              # an elf
+    assert not thun.paralyzed
+
+
+@pytest.mark.parametrize("climb, expect_zone", [(False, None), (True, "Legs")])
+def test_poppet_chases_a_climbing_double(climb, expect_zone):
+    f, pops = poppet_fight(climb=climb)
+    thun = pc(f, "Thun"); thun.zone = Z("Torso")
+    f.rng.queue = [20, 20]                             # its climb check
+    pops.climb_toward(pops.poppets["Thun"], thun) if climb else None
+    pop = pops.poppets["Thun"]
+    assert (ZONES[pop.zone] if pop.zone is not None else None) == expect_zone
+
+
+def test_ground_character_fights_their_poppet():
+    f, pops = poppet_fight()
+    assert f.pick_target(pc(f, "Nokka")) == "poppet:Nokka"
+    f.damage_target(pc(f, "Nokka"), "poppet:Nokka", 15)
+    assert pops.poppets["Nokka"].hp == 25
