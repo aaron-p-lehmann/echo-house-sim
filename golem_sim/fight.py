@@ -8,7 +8,7 @@ from .mutations import MUTATIONS
 
 ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]  # climbing zones (RULES §0 Q1, TG zone table)
 PARENT = {"Legs": None, "Torso": "Legs", "Shoulders": "Torso", "Head": "Shoulders", "Palm": "Shoulders", "Blade": "Palm"}
-BB_TRIGGERS = ("crystal", "palm", "knee")   # parts that move willingly: sword swing, swat, walking (Joseph)
+BB_TRIGGERS = ("crystal", "palm", "knee", "body")   # parts that move willingly: swing, swat, walking (Joseph)
 HIGH = ("shoulder", "palm", "forehead", "crystal")                # out of melee reach from the ground
 HEIGHT = {"Head": 35, "Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
 CATCH = {"Head": ["Shoulders", "Torso", "Legs"], "Blade": ["Legs"], "Palm": ["Legs"], "Shoulders": ["Torso", "Legs"],   # J: no falling across the body
@@ -364,7 +364,7 @@ class Fight:
     def booming(self, part):
         # part of the golem moves willingly -> Booming Blade thunder on anyone's mark there
         for p in self.pcs:
-            if p.bb_mark == part and self.target_hp(part) > 0:
+            if p.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
                 p.bb_mark = None
                 dmg = roll(self.rng, "1d8")
                 self.log(f"  Booming Blade thunder on the {part} ({p.name}): {dmg}")
@@ -676,6 +676,7 @@ class Fight:
         if reach(top):
             if not top.near and self.g["moves"]:
                 self.booming("knee")                       # it walks to reach them
+                self.booming("body")
             self.booming("crystal")                        # the sword swings
             adv = 1 if top.prone else 0
             b = self.bane_d4()
