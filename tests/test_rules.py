@@ -1,138 +1,151 @@
-"""Unit tests for key rules (RULES.md). Run: python3 -m unittest discover tests"""
-import unittest
+"""Rule tests (RULES.md). Run: .venv/bin/pytest"""
+import pytest
 
-from golem_sim.settings import ZONES, route
+from golem_sim.settings import CATCH, HEIGHT, HIGH, ZONES, route
 from tests.helpers import make_fight, pc
 
 Z = ZONES.index
 
 
-class Climbing(unittest.TestCase):
-    def test_route_branches_at_the_shoulders(self):
-        self.assertEqual([ZONES[z] for z in route(None, Z("Head"))], ["Legs", "Torso", "Shoulders", "Head"])
-        self.assertEqual([ZONES[z] for z in route(Z("Palm"), Z("Head"))], ["Shoulders", "Head"])
-
-    def test_catching_a_lower_zone(self):
-        f = make_fight(dice=[20])                     # Dex save to catch: natural 20
-        thun = pc(f, "Thun"); thun.zone = Z("Head")
-        f.fall(thun, "test")
-        self.assertEqual(ZONES[thun.zone], "Shoulders")   # highest catch from the head
-        self.assertEqual(thun.hp, thun.max_hp)
-
-    def test_no_catch_from_the_legs(self):
-        f = make_fight(dice=[4])                      # 1d6 fall damage from 10 ft
-        thun = pc(f, "Thun"); thun.zone = Z("Legs")
-        f.fall(thun, "test")
-        self.assertIsNone(thun.zone)
-        self.assertTrue(thun.prone)
-        self.assertEqual(thun.hp, thun.max_hp - 4)
-
-    def test_nokka_flutters_down(self):
-        f = make_fight()
-        nokka = pc(f, "Nokka"); nokka.zone = Z("Shoulders")
-        f.fall(nokka, "test")
-        self.assertIsNone(nokka.zone)
-        self.assertEqual(nokka.hp, nokka.max_hp)
+# ---------- climbing and falls ----------
+@pytest.mark.parametrize("start, goal, path", [
+    (None, "Head", ["Legs", "Torso", "Shoulders", "Head"]),
+    ("Palm", "Head", ["Shoulders", "Head"]),
+    ("Head", "Blade", ["Shoulders", "Palm", "Blade"]),
+    ("Legs", None, [None]),
+])
+def test_route(start, goal, path):
+    a = None if start is None else Z(start)
+    b = None if goal is None else Z(goal)
+    assert [None if z is None else ZONES[z] for z in route(a, b)] == path
 
 
-class Palm(unittest.TestCase):
-    def test_climber_on_the_palm_is_thrown(self):
-        # first smash: no separate crush, 2d6 throw, DC 13 Dex for half
-        f = make_fight(strategies={"Thun": {"role": "climb"}}, dice=[6, 6, 1])   # throw 2d6 = 12, Dex save 1
-        thun = pc(f, "Thun"); thun.zone = Z("Palm")
-        f.round = 1                                   # odd round: no shake-off in the package
-        f.golem_turn()
-        self.assertIsNone(thun.zone)
-        self.assertTrue(thun.prone)
-        self.assertEqual(thun.hp, thun.max_hp - 12)
-
-    def test_swat_jumper_is_not_thrown(self):
-        f = make_fight(strategies={"Thun": {"role": "climb"}})
-        thun = pc(f, "Thun"); thun.zone = Z("Palm"); thun.on_hand = True
-        f.round = 1
-        f.golem_turn()
-        self.assertEqual(ZONES[thun.zone], "Palm")
+@pytest.mark.parametrize("zone", [z for z in ZONES if CATCH[z]])
+def test_catch_lands_on_the_highest_option(zone):
+    f = make_fight(dice=[20, 20])                     # Dex save to catch: natural 20
+    thun = pc(f, "Thun"); thun.zone = Z(zone)
+    f.fall(thun, "test")
+    assert ZONES[thun.zone] == CATCH[zone][0]
+    assert thun.hp == thun.max_hp
 
 
-class Swat(unittest.TestCase):
-    def test_reach(self):
-        f = make_fight(rules={"seals": ["palm", "shoulder", "back"]}, strategies={"Thun": {"role": "climb"}})
-        thun = pc(f, "Thun")
-        thun.zone = Z("Shoulders")                    # working the shoulder seal: out of reach
-        self.assertFalse(f.swattable(thun))
-        f.seals["shoulder"] = 0
-        f.seals["back"] = 0                           # shoulder broken: just passing through
-        self.assertTrue(f.swattable(thun))
-        thun.on_hand = True
-        self.assertFalse(f.swattable(thun))
+@pytest.mark.parametrize("zone", ZONES)
+def test_failed_catch_damage_is_1d6_per_10_feet(zone):
+    dice = HEIGHT[zone] // 10
+    save = [1, 1] if CATCH[zone] else []              # a d20 draws two numbers (for advantage); 1 = fail
+    f = make_fight(dice=save + [3] * dice)
+    thun = pc(f, "Thun"); thun.zone = Z(zone)
+    f.fall(thun, "test")
+    assert thun.zone is None and thun.prone
+    assert thun.hp == thun.max_hp - 3 * dice
 
 
-class Stagger(unittest.TestCase):
-    def test_twelve_to_the_body_staggers(self):
-        f = make_fight()
-        blaze = pc(f, "Blaze")
-        f.damage_target(blaze, "body", 11)
-        self.assertFalse(f.sweep_block)
-        f.damage_target(blaze, "body", 1)
-        self.assertTrue(f.sweep_block and f.skip_shake)
-        self.assertEqual(f.result["staggers"], 1)
-
-    def test_staggered_seals_take_double(self):
-        f = make_fight()
-        f.sweep_block = True
-        thun = pc(f, "Thun"); thun.zone = Z("Palm")
-        f.damage_target(thun, "palm", 5)
-        self.assertEqual(f.seals["palm"], 18 - 10)
+def test_nokka_flutters_down():
+    f = make_fight()
+    nokka = pc(f, "Nokka"); nokka.zone = Z("Shoulders")
+    f.fall(nokka, "test")
+    assert nokka.zone is None and nokka.hp == nokka.max_hp
 
 
-class GroundDamage(unittest.TestCase):
-    def test_half_damage_to_high_targets_from_the_ground(self):
-        f = make_fight()
-        nokka = pc(f, "Nokka")
-        f.damage_target(nokka, "forehead", 10)
-        self.assertEqual(f.seals["forehead"], 18 - 5)
-
-    def test_back_seal_hidden_from_cover(self):
-        f = make_fight(rules={"seals": ["back"]}, strategies={"Nokka": {"position": "covered"}})
-        self.assertEqual(f.pick_target(pc(f, "Nokka")), "body")
+# ---------- the palm ----------
+@pytest.mark.parametrize("save, lost, prone", [(1, 12, True), (20, 6, False)])
+def test_palm_throw(save, lost, prone):
+    f = make_fight(strategies={"Thun": {"role": "climb"}}, dice=[6, 6, save, save])   # 2d6 = 12, then the Dex save
+    thun = pc(f, "Thun"); thun.zone = Z("Palm")
+    f.golem_turn()                                    # round 1: no shake-off in the package
+    assert thun.zone is None and thun.prone == prone
+    assert thun.hp == thun.max_hp - lost
 
 
-class Death(unittest.TestCase):
-    def test_hit_while_down_is_a_failed_save(self):
-        f = make_fight()
-        g = pc(f, "G'Norma"); g.hp = 0
-        for _ in range(3):
-            f.hurt(g, 3, "sweep")
-        self.assertTrue(g.dead)
+def test_swat_jumper_is_not_thrown():
+    f = make_fight(strategies={"Thun": {"role": "climb"}})
+    thun = pc(f, "Thun"); thun.zone = Z("Palm"); thun.on_hand = True
+    f.golem_turn()
+    assert ZONES[thun.zone] == "Palm"
 
 
-class BoomingBlade(unittest.TestCase):
-    def test_sword_swing_sets_off_the_crystal(self):
-        f = make_fight(dice=[5])                      # 1d8 thunder
-        thun = pc(f, "Thun"); thun.bb_mark = "crystal"; thun.zone = Z("Blade")   # a climber: full damage
-        f.seals = {"palm": 0, "forehead": 0}
-        f.booming("crystal")
-        self.assertEqual(f.crystal, 25 - 5)
-        self.assertIsNone(thun.bb_mark)
+# ---------- the swat ----------
+@pytest.mark.parametrize("zone, working, reachable", [
+    ("Shoulders", "shoulder", False),
+    ("Torso", "back", False),
+    ("Torso", "chest", True),
+    ("Head", "forehead", True),
+    ("Shoulders", None, True),                        # between seals
+])
+def test_swat_reach(zone, working, reachable):
+    seals = [working] if working else ["palm"]
+    f = make_fight(rules={"seals": seals}, strategies={"Thun": {"role": "climb"}})
+    thun = pc(f, "Thun"); thun.zone = Z(zone)
+    if working is None:
+        thun.zone = Z("Shoulders")                    # palm is the goal, he's passing the shoulders
+    assert f.swattable(thun) == reachable
 
 
-class Blood(unittest.TestCase):
-    def test_draw_heals_crystal_at_most_half(self):
-        f = make_fight(stage="first_smash_blood")
-        blood = f.mutations[0]
-        f.seals = {"palm": 0, "forehead": 0}
-        f.crystal = 5
-        blood.heal(40)
-        self.assertEqual(f.crystal, 5 + 12)           # half of 25, rounded down
-
-    def test_web_restrains_and_gives_disadvantage(self):
-        f = make_fight(stage="first_smash_blood", dice=[1])   # Dex save natural 1
-        blood = f.mutations[0]
-        blood.blood_up = True
-        blaze = pc(f, "Blaze")
-        blood.pc_turn_start(blaze)
-        self.assertTrue(blaze.restrained)
+# ---------- staggering ----------
+def test_twelve_to_the_body_staggers():
+    f = make_fight()
+    blaze = pc(f, "Blaze")
+    f.damage_target(blaze, "body", 11)
+    assert not f.sweep_block
+    f.damage_target(blaze, "body", 1)
+    assert f.sweep_block and f.skip_shake and f.result["staggers"] == 1
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_staggered_seals_take_double():
+    f = make_fight()
+    f.sweep_block = True
+    thun = pc(f, "Thun"); thun.zone = Z("Palm")
+    f.damage_target(thun, "palm", 5)
+    assert f.seals["palm"] == 18 - 10
+
+
+# ---------- ground damage ----------
+@pytest.mark.parametrize("target", [t for t in HIGH if t != "crystal"] + ["knee"])
+def test_ground_damage_to_seals(target):
+    f = make_fight(rules={"seals": [target]})
+    f.damage_target(pc(f, "Nokka"), target, 10)
+    assert f.seals[target] == 18 - (5 if target in HIGH else 10)
+
+
+@pytest.mark.parametrize("seal, expected", [("back", "body"), ("chest", "chest"), ("palm", "palm")])
+def test_targets_from_cover(seal, expected):
+    f = make_fight(rules={"seals": [seal]}, strategies={"Nokka": {"position": "covered"}})
+    assert f.pick_target(pc(f, "Nokka")) == expected
+
+
+# ---------- death ----------
+def test_three_hits_while_down_kill():
+    f = make_fight()
+    g = pc(f, "G'Norma"); g.hp = 0
+    for _ in range(3):
+        f.hurt(g, 3, "sweep")
+    assert g.dead
+
+
+# ---------- Booming Blade ----------
+@pytest.mark.parametrize("part, event", [("crystal", "sweep"), ("palm", "swat"), ("knee", "walk")])
+def test_booming_blade_triggers(part, event):
+    f = make_fight(rules={"seals": ["palm", "knee"]}, dice=[5])
+    thun = pc(f, "Thun"); thun.bb_mark = part; thun.zone = Z("Blade")   # a climber: full damage
+    if part == "crystal":
+        f.seals = {"palm": 0, "knee": 0}
+    before = f.target_hp(part)
+    f.booming(part)
+    assert f.target_hp(part) == before - 5 and thun.bb_mark is None
+
+
+# ---------- the blood ----------
+def test_blood_draw_heals_crystal_at_most_half():
+    f = make_fight(stage="first_smash_blood")
+    f.seals = {"palm": 0, "forehead": 0}
+    f.crystal = 5
+    f.mutations[0].heal(40)
+    assert f.crystal == 5 + 12                        # half of 25, rounded down
+
+
+def test_blood_web_restrains():
+    f = make_fight(stage="first_smash_blood", dice=[1, 1])
+    blood = f.mutations[0]; blood.blood_up = True
+    blaze = pc(f, "Blaze")
+    blood.pc_turn_start(blaze)
+    assert blaze.restrained

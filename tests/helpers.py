@@ -10,7 +10,8 @@ PARTY = json.loads((ROOT / "party.json").read_text())
 
 
 class ScriptedRng(random.Random):
-    # randint returns queued values first (in order), then falls back to a seeded generator
+    # randint returns queued values first (in order), then falls back to a seeded generator.
+    # Note: every d20 draws two numbers (for advantage/disadvantage), so queue a d20 twice.
     def __init__(self, *values):
         super().__init__(0)
         self.queue = list(values)

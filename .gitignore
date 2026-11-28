@@ -2,3 +2,5 @@ results/*/*/*.tmp
 __pycache__/
 results/
 reports/
+.venv/
+.pytest_cache/

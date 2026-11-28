@@ -2,7 +2,7 @@
 
 A Monte Carlo simulator for the Echo House crystal golem fights. It plays a fight out thousands of times, with each character following a strategy you set, and reports how often the party wins, how long it takes, who drops and who dies.
 
-Plain Python 3, standard library only. There's nothing to install.
+Plain Python 3, standard library only, so the simulator needs nothing installed. Only the tests use pytest.
 
 ## Quick start
 
@@ -46,13 +46,21 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 
 ## Tests
 
-```bash
-python3 -m unittest discover tests
-```
-Unit tests check key rules (falls, the palm throw, swat reach, staggering, half damage from the ground, Booming Blade, the blood). The regression test reruns every scenario for 60 seeds and compares a hash with `tests/golden.json`, so it fails if anything about the fights changed. After an intended rule change, refresh it:
+The tests use pytest, installed in a local virtual environment (`.venv`, not in git). Once:
 
 ```bash
-python3 -m tests.update_golden
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+```
+
+Then:
+
+```bash
+.venv/bin/pytest
+```
+Rule tests check what we decided (falls and catches for every zone, the palm throw, swat reach, staggering, half damage from the ground for every high seal, cover, Booming Blade, the blood), mostly as tables: adding a case is one line. The regression test reruns every scenario for 60 seeds and compares a hash with `tests/golden.json`, so it fails if anything about the fights changed. After an intended rule change, refresh it:
+
+```bash
+.venv/bin/python -m tests.update_golden
 ```
 
 ## Common tasks
