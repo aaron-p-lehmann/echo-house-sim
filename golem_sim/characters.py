@@ -1,0 +1,111 @@
+"""Checks, damage, healing and death for characters. Part of Fight (fight.py)."""
+from .dice import roll, test, attack, damage
+from .settings import *  # noqa: F401,F403
+from .settings import route
+
+
+class CharacterMixin:
+    def check(self, pc, bonus, dc, what, adv=0):
+        # d20 + bonus vs dc, spending a held Bardic Inspiration if it turns a failure -> margin
+        total, margin = test(self.rng, bonus, dc, adv)
+        note = f"{what} {total} vs DC {dc}"
+        if margin < 0 and pc.inspired and margin >= -6:
+            die = roll(self.rng, "1d6")
+            pc.inspired = False
+            margin += die
+            note += f" +BI {die}"
+        self.log(f"  {pc.name}: {note} -> {'pass' if margin >= 0 else 'FAIL'} ({margin:+d})")
+        return margin
+
+    def save(self, pc, kinds, dc, what):
+        # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex saves
+        bonus = max(pc.d["saves"][k] for k in kinds)
+        adv = -1 if pc.restrained and kinds == ["dex"] else 0
+        return self.check(pc, bonus, dc, what + (" (restrained)" if adv else ""), adv)
+
+    def skill(self, pc, dc, what, adv=0):
+        return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, adv)
+
+    def hurt(self, pc, amount, source):
+        if pc.dead or amount <= 0:
+            return
+        if not pc.up:                          # already at 0 HP: a hit is a failed death save
+            pc.ds_fail += 1
+            pc.stable = False
+            self.log(f"  {pc.name} is hit while down ({source}): death save failure {pc.ds_fail}/3")
+            if pc.ds_fail >= 3:
+                self.die(pc, source)
+            return
+        absorbed = min(pc.temp, amount)
+        pc.temp -= absorbed
+        amount -= absorbed
+        pc.taken += amount
+        before = pc.hp
+        pc.hp = max(0, pc.hp - amount)
+        self.log(f"  {pc.name} takes {amount + absorbed} ({source}){f', {absorbed} to temp HP' if absorbed else ''}: {before} -> {pc.hp} HP")
+        if pc.conc and amount > 0:
+            if pc.hp == 0 or self.save(pc, ["con"], max(10, amount // 2), f"concentration on {pc.conc}") < 0:
+                self.drop_conc(pc)
+        if pc.hp == 0:
+            pc.dropped = True
+            if amount - before >= pc.max_hp:
+                self.die(pc, "massive damage")
+                return
+            pc.ds_ok = pc.ds_fail = 0
+            pc.stable = False
+            self.log(f"  {pc.name} DROPS to 0 HP")
+            if pc.zone is not None:            # unconscious climbers let go
+                self.fall(pc, "unconscious")
+
+    def die(self, pc, why):
+        pc.dead = True
+        pc.hp = 0
+        self.log(f"  {pc.name} DIES ({why})")
+
+    def drop_conc(self, pc):
+        self.log(f"  {pc.name} loses concentration on {pc.conc}")
+        if pc.conc == "Faerie Fire":
+            self.faerie_fire = self.ff_target = None
+        elif pc.conc == "Bane":
+            self.bane = None
+        elif pc.conc == "Heroism":
+            for p in self.pcs:
+                p.heroism = False
+        pc.conc = None
+
+    def heal(self, healer, pc, amount, how):
+        if how in ("Healing Word", "Cure Wounds"):
+            healer.casts += 1
+        was_down = not pc.up
+        pc.hp = min(pc.max_hp, pc.hp + amount)
+        if was_down:
+            pc.ds_ok = pc.ds_fail = 0
+            pc.stable = False
+        self.log(f"  {healer.name} heals {pc.name} with {how} for {amount}: now {pc.hp} HP")
+
+    def death_save(self, pc):
+        n = self.rng.randint(1, 20)
+        if n == 20:
+            pc.hp = 1
+            self.log(f"{pc.name}: death save natural 20, back up at 1 HP")
+            return
+        if n == 1:
+            pc.ds_fail += 2
+        elif n < 10:
+            pc.ds_fail += 1
+        else:
+            pc.ds_ok += 1
+        self.log(f"{pc.name}: death save {n} ({pc.ds_ok} ok / {pc.ds_fail} failed)")
+        if pc.ds_fail >= 3:
+            self.die(pc, "failed death saves")
+        elif pc.ds_ok >= 3:
+            pc.stable = True
+            self.log(f"  {pc.name} is stable")
+
+    def low(self, p):
+        return p.up and p.hp <= p.s["heal_at"] * p.max_hp
+
+    def drink(self, pc, who=None):
+        # pc uses their action to drink a potion of healing, or give it to who
+        pc.potions -= 1
+        self.heal(pc, who or pc, roll(self.rng, "2d4+2"), "a potion of healing")

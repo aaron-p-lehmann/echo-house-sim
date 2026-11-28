@@ -1,0 +1,34 @@
+"""Helpers for building small fights with chosen dice."""
+import json
+import random
+from pathlib import Path
+
+from golem_sim.fight import Fight
+
+ROOT = Path(__file__).parent.parent
+PARTY = json.loads((ROOT / "party.json").read_text())
+
+
+class ScriptedRng(random.Random):
+    # randint returns queued values first (in order), then falls back to a seeded generator
+    def __init__(self, *values):
+        super().__init__(0)
+        self.queue = list(values)
+
+    def randint(self, a, b):
+        return self.queue.pop(0) if self.queue else super().randint(a, b)
+
+
+def make_fight(party=("Thun", "Blaze", "G'Norma", "Nokka"), strategies=None, stage="first_smash",
+               rules=None, golem=None, stats=None, dice=()):
+    # a fresh Fight on round 1 whose next dice rolls are `dice`
+    sc = {"name": "test", "stage": stage, "party": list(party), "formation": "spread",
+          "strategies": strategies or {}, "rules": rules or {}, "golem": golem or {}, "stats": stats or {}}
+    f = Fight(PARTY, sc, 0)
+    f.rng = ScriptedRng(*dice)
+    f.round = 1
+    return f
+
+
+def pc(f, name):
+    return next(p for p in f.pcs if p.name == name)

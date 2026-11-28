@@ -30,7 +30,7 @@ Each smash is a file in `golems/`:
 
 The palm is set in a stage's (or scenario's) `stats`: `palm_crush` (dice, or `null` for no crush), `palm_throw` (dice, or `null` for no throw) and `palm_throw_dc` (`null` = the golem's usual DC). The first smash uses no separate crush and a 2d6 throw. For example, `"stats": {"palm_crush": "1d6", "palm_throw": "2d6", "palm_throw_dc": 14}`.
 
-A stage file has `stats` (the golem's numbers: DCs, ACs, attacks, swat and sweep dice, palm crush, initiative, legendary pool, zones the swat can't reach; defaults in `DEFAULT_STATS` in `golem_sim/fight.py`), `golem` (tactics), `rules` (everything in the Rules switches table), `party_file` (which character file to use) and `mutations` (names of stage mechanics in `golem_sim/mutations/`). A scenario can override any of `stats`, `golem` and `rules`; the scenario wins.
+A stage file has `stats` (the golem's numbers: DCs, ACs, attacks, swat and sweep dice, palm crush, initiative, legendary pool, zones the swat can't reach; defaults in `DEFAULT_STATS` in `golem_sim/settings.py`), `golem` (tactics), `rules` (everything in the Rules switches table), `party_file` (which character file to use) and `mutations` (names of stage mechanics in `golem_sim/mutations/`). A scenario can override any of `stats`, `golem` and `rules`; the scenario wins.
 
 ### Mutation settings
 

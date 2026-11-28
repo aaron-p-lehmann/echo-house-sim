@@ -149,7 +149,7 @@ All answered except Q 8; see section 0. Kept for the record.
 | G | Melee characters on the ground switch to ranged once the knee is broken (Blaze: 6 javelins, then Fire Bolt). | — |
 | H | Blaze smites on every melee hit on a seal or the crystal while slots last (free smite first). | — |
 | I | Bardic Inspiration goes to a climber first; spent on the first failed d20 test it can fix. | — |
-| J | Falls can't cross the body. Catch options (highest first): Shoulders → Torso or Legs; Palm → Legs; Torso → Legs; Legs → no catch, you hit the floor. Blade → Legs (confirmed). | `CATCH` in fight.py |
+| J | Falls can't cross the body. Catch options (highest first): Shoulders → Torso or Legs; Palm → Legs; Torso → Legs; Legs → no catch, you hit the floor. Blade → Legs (confirmed). | `CATCH` in settings.py |
 | K | Golem's action target: most seal/crystal damage since its last turn, then over the fight; if none, most damage to its body; if none, the character with the hardest-hitting attack. | — |
 | L | Sweep cone: bunched = every ground character; spread = each ground character (downed ones too) is inside with 50% chance, rolled at each chance to sweep. Changed from "2 at random" at Joseph's request, 2026-11-27. | `golem.spread_cone_chance` |
 | P | Each character has one potion of healing (2014: 2d4+2, an action to drink or give). They drink at 40% HP or below, or give it to a downed ally if they have no healing spell for them. Blaze also uses Lay on Hands (bonus action) on an ally on the ground at 40% HP or below, lowest first. Joseph, 2026-11-27. | `rules.potions_each`, `heal_at` |
@@ -179,7 +179,7 @@ Settings in every `scenarios/pkg_*.json`. Goal: a tense fight that needs a climb
 | The free hand can't reach a climber working the shoulder seal or the lower-back seal; anywhere else, including between seals, it can swat. Joseph, 2026-11-28. | `stats.swat_cant_reach` ["shoulder", "back"] |
 | Palm: a climber still on the palm at the start of the golem's turn is crushed and thrown down in one go: 2d6 bludgeoning and prone, or DC 13 Dex for half and landing on their feet (changed from 1d6 + 2d6 the same day). Climbers smash the palm and climb back to the shoulders if they have movement left. Joseph, 2026-11-28. | `stats.palm_crush` null, `palm_throw` "2d6", `palm_throw_dc`; strategy `palm` "hop" |
 | Swat jump: beating the knock-off save by 5 lets the climber jump onto the back of the hand as a reaction, no check. That puts them at the palm seal; the golem won't throw them (or swat them) before their next turn. Joseph, 2026-11-28. In First Smash and The Golem. | strategy `swat_jump` |
-| The back seal can't be shot from under the ceiling (the golem's body is in the way): it takes a climber or shooters in the open. Joseph, 2026-11-28. Back and chest seals count as high (half damage from the ground), like the others. | `HIDDEN_FROM_COVER`, `HIGH` in fight.py |
+| The back seal can't be shot from under the ceiling (the golem's body is in the way): it takes a climber or shooters in the open. Joseph, 2026-11-28. Back and chest seals count as high (half damage from the ground), like the others. | `HIDDEN_FROM_COVER`, `HIGH` in settings.py |
 
 ## 7. Seal placement study (2026-11-28)
 

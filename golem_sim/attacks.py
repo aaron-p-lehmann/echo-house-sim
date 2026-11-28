@@ -1,0 +1,253 @@
+"""Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight (fight.py)."""
+from .dice import roll, test, attack, damage
+from .settings import *  # noqa: F401,F403
+from .settings import route
+
+
+class AttackMixin:
+    def booming(self, part):
+        # part of the golem moves willingly -> Booming Blade thunder on anyone's mark there
+        for p in self.pcs:
+            if p.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
+                p.bb_mark = None
+                dmg = roll(self.rng, "1d8")
+                self.log(f"  Booming Blade thunder on the {part} ({p.name}): {dmg}")
+                self.damage_target(p, part, dmg)
+
+    def palm_up(self):
+        # the off hand is free (one-handed sword) until a palm seal breaks
+        return self.seals.get("palm", 1) > 0
+
+    def target_hp(self, target):
+        return self.crystal if target == "crystal" else self.seals.get(target, 99)
+
+    def damage_target(self, pc, target, dmg, smashed=False):
+        if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1:
+            dmg = int(dmg * self.rules["ground_high_damage"])
+        if target == "body":
+            pc.window_body += dmg
+            pc.total_body += dmg
+            self.body_dmg += dmg
+            self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
+            if self.body_dmg >= self.rules["stagger_threshold"] and not self.sweep_block:
+                self.sweep_block = self.skip_shake = True
+                for c in self.climbers():
+                    c.adv_next = self.rules["stagger_gives_both"] or c.adv_next  # next move has advantage
+                    c.power_next = self.rules["stagger_smash_bonus"] or c.power_next  # next smash doubled
+                self.result["staggers"] += 1
+                self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
+            return
+        for m in self.mutations:
+            dmg = m.seal_damage(pc, target, dmg)
+        if self.sweep_block and self.rules["stagger_vulnerable"]:   # reeling: seals and crystal take double
+            dmg *= 2
+        pc.window_dmg += dmg
+        pc.total_dmg += dmg
+        if target == "crystal":
+            self.crystal -= dmg
+            self.log(f"  {dmg} to the crystal ({max(0, self.crystal)} left)")
+            if self.crystal <= 0:
+                self.log("  THE CRYSTAL SHATTERS")
+            return
+        self.seals[target] -= dmg
+        self.log(f"  {dmg} to the {target} seal ({max(0, self.seals[target])} left)")
+        if self.seals[target] <= 0:
+            self.result["seal_broken"][target] = self.round
+            self.log(f"  THE {target.upper()} SEAL BREAKS")
+            if self.faerie_fire and self.ff_target == target:  # the lit target is gone: the caster can recast
+                self.drop_conc(next(p for p in self.pcs if p.name == self.faerie_fire))
+            for c in self.climbers():                          # post-break shake-off (Q12)
+                if ZONES[c.zone] == SEAL_ZONE[target]:
+                    penalty = 2 if smashed and c is pc else 0
+                    if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, self.st["dc"],
+                                  "post-break shake-off save") < 0:
+                        self.fall(c, "shaken off after the seal broke")
+
+    def weapon_attack(self, pc, weapon, target, adv=0):
+        # one attack roll with weapon (dict) at target -> True if it hit
+        ac = self.st["body_ac" if target == "body" else "crystal_ac" if target == "crystal" else "seal_ac"]
+        if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
+            adv += 1
+        if self.seals_obscured and self.obscured_disadvantage and target != "body" and pc.zone is None:
+            adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
+        if pc.restrained:
+            adv = min(adv, 0) - 1
+        hit, crit, nat = attack(self.rng, weapon["hit"], ac, max(-1, min(1, adv)))
+        self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{weapon['hit']} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        if not hit:
+            return False
+        dmg = damage(self.rng, *self.split(weapon["dmg"]), crit)
+        if weapon is pc.d.get("melee") and target != "body" and (self.free_smite_or_slot(pc)):
+            extra = damage(self.rng, "2d8", 0, crit)
+            self.log(f"  {pc.name} smites (+{extra})")
+            dmg += extra
+        self.damage_target(pc, target, dmg)
+        return True
+
+    @staticmethod
+    def split(dmg):
+        # "1d6+4" -> ("1d6", 4)
+        if "+" in dmg:
+            dice, bonus = dmg.split("+")
+            return dice, int(bonus)
+        return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
+
+    def free_smite_or_slot(self, pc):
+        if "divine_smite" not in pc.d.get("spells", []) or self.bonus_used:
+            return False
+        if pc.free_smite:
+            pc.free_smite -= 1
+        elif pc.slots:
+            pc.slots -= 1
+        else:
+            return False
+        self.bonus_used = True
+        return True
+
+    def hit_target(self, pc, target, climber=False):
+        if self.target_hp(target) <= 0:
+            return
+        if climber and self.seals_obscured and target != "crystal" and target not in pc.found \
+                and self.find_seal_cost != "none":
+            pc.found.add(target)                           # feeling around in the blood for it
+            self.log(f"  {pc.name} feels around in the blood for the {target} seal ({self.find_seal_cost})")
+            if self.find_seal_cost == "action" or self.bonus_used:
+                return
+            self.bonus_used = True
+        bb_smash = pc.s["booming_blade"] == "smash"       # Joseph's option: Booming Blade rides on the smash
+        bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
+        if climber and pc.s["climber_attack"] == "smash" and not bb:
+            dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
+            if pc.power_next:                                  # the golem is reeling: the smash drives deep
+                pc.power_next = False
+                dmg += roll(self.rng, self.rules["smash_dice"])
+                self.log(f"  (staggered golem: {pc.name}'s smash rolls double dice)")
+            self.log(f"  {pc.name} smashes the {target} two-handed" + (" with Booming Blade" if bb_smash else ""))
+            if bb_smash:
+                pc.bb_mark = target
+            self.damage_target(pc, target, dmg, smashed=True)
+            return
+        melee = climber or (pc.near and target in ("knee", "body"))
+        if melee:
+            weapon = pc.d["melee"]
+        elif pc.ammo > 0:
+            weapon = pc.d["ranged"]
+            pc.ammo -= 1
+        else:
+            weapon = pc.d.get("fallback_ranged", pc.d["ranged"])
+        adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
+        if pc.covered and target in HIGH:   # a partial view from under the ceiling
+            adv = -1
+        hit = self.weapon_attack(pc, weapon, target, adv)
+        if melee and bb:                                 # cast as a spell, so no Martial Arts or Flurry after it
+            self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
+            if hit:
+                pc.bb_mark = target
+        elif melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
+            self.bonus_used = True
+            flurry = pc.ki and (target == "body" or self.rules["allow_flurry_on_seals"])
+            if flurry:
+                pc.ki -= 1
+                self.log(f"  {pc.name} uses Flurry of Blows (ki left {pc.ki})")
+            for _ in range(2 if flurry else 1):
+                if self.target_hp(target) > 0:
+                    self.weapon_attack(pc, pc.d["bonus_attack"], target)
+
+    def pick_target(self, pc):
+        if pc.s["role"] == "body":
+            return "body"
+        open_seals = [s for s in self.seals if self.seals[s] > 0]
+        if pc.covered and not self.rules["cover_shoots_high"]:
+            return "knee" if "knee" in open_seals else "body"
+        if not open_seals:
+            return "body" if self.rules["ground_high_damage"] == 0 else "crystal"
+        if pc.covered:
+            open_seals = [s for s in open_seals if s not in HIDDEN_FROM_COVER]
+            if not open_seals:
+                return "body"
+        if pc.near and "knee" in open_seals:
+            return "knee"
+        if self.rules["ground_high_damage"] == 0:              # high targets are climbers' work
+            return "knee" if "knee" in open_seals else "body"
+        return min(open_seals, key=lambda s: self.seals[s])
+
+    def ground_turn(self, pc):
+        if pc.prone:
+            pc.prone = False
+            self.log(f"  {pc.name} stands up")
+        downed = [p for p in self.pcs if not p.dead and not p.up]
+        spells = pc.d.get("spells", [])
+        hurt_allies = [p for p in self.ground() if self.low(p)]
+        if not downed and hurt_allies and "lay_on_hands" in spells and pc.loh:
+            target = min(hurt_allies, key=lambda p: p.hp)
+            amt = min(pc.loh, target.max_hp - target.hp)
+            pc.loh -= amt
+            self.bonus_used = True
+            self.heal(pc, target, amt, "Lay on Hands")
+        # bonus-action heals
+        if downed and pc.s["heal_downed"]:
+            if "healing_word" in spells and pc.slots:
+                pc.slots -= 1
+                self.bonus_used = True
+                self.heal(pc, downed[0], roll(self.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
+            elif "lay_on_hands" in spells and pc.loh:
+                amt = min(pc.loh, downed[0].max_hp)
+                pc.loh -= amt
+                self.bonus_used = True
+                self.heal(pc, downed[0], amt, "Lay on Hands")
+        if "bardic_inspiration" in spells and pc.bi_uses and not self.bonus_used:
+            needy = [p for p in self.climbers() if not p.inspired] or [p for p in self.pcs if p.up and p is not pc and not p.inspired]
+            if needy:
+                pc.bi_uses -= 1
+                needy[0].inspired = True
+                self.bonus_used = True
+                self.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
+        # action
+        downed = [p for p in self.pcs if not p.dead and not p.up]
+        if downed and pc.s["heal_downed"] and "cure_wounds" in spells and pc.slots:
+            pc.slots -= 1
+            self.heal(pc, downed[0], roll(self.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
+            return
+        if downed and pc.s["heal_downed"] and pc.potions:
+            return self.drink(pc, downed[0])
+        if self.low(pc) and pc.potions:
+            return self.drink(pc)
+        if pc.s["role"] == "support" and not pc.conc and pc.slots:
+            if "faerie_fire" in spells and not self.faerie_fire:
+                return self.cast_on_golem(pc, "Faerie Fire", -2)
+            if "bane" in spells and not self.bane:
+                return self.cast_on_golem(pc, "Bane", -2)
+            climbers = self.climbers()
+            if "heroism" in spells and climbers and not any(p.heroism for p in self.pcs):
+                pc.slots -= 1
+                pc.conc = "Heroism"
+                climbers[0].heroism = True
+                self.log(f"  {pc.name} casts Heroism on {climbers[0].name}")
+                return
+        self.hit_target(pc, self.pick_target(pc))
+
+    def cast_on_golem(self, pc, spell, save_bonus):
+        # Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2
+        pc.slots -= 1
+        pc.casts += 1
+        total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
+        ok = total < pc.d["spell_dc"]
+        self.log(f"  {pc.name} casts {spell} on the golem: its save {total} vs DC {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}")
+        if ok:
+            pc.conc = spell
+            if spell == "Faerie Fire":
+                self.faerie_fire = pc.name
+                if self.rules["faerie_fire_one_target"]:      # lights the lowest open seal, else the crystal
+                    open_seals = [s for s in self.seals if self.seals[s] > 0]
+                    self.ff_target = min(open_seals, key=lambda s: self.seals[s]) if open_seals else "crystal"
+                    self.log(f"  Faerie Fire outlines the {self.ff_target}")
+            else:
+                self.bane = pc.name
+
+    def threat(self, pc):
+        # pc -> average damage of their best attack (used only to break ties in K)
+        def avg(w):
+            dice, bonus = self.split(w["dmg"])
+            n, size = map(int, dice.split("d"))
+            return n * (size + 1) / 2 + bonus
+        return max(avg(pc.d["melee"]), avg(pc.d["ranged"]))

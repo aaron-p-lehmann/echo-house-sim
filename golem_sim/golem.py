@@ -1,0 +1,208 @@
+"""The golem: its turn, targeting, legendary actions (swat, sweep) and the Quake. Part of Fight (fight.py)."""
+from .dice import roll, test, attack, damage
+from .settings import *  # noqa: F401,F403
+from .settings import route
+
+
+class GolemMixin:
+    def bane_d4(self):
+        return roll(self.rng, "1d4") if self.bane else 0
+
+    def swattable(self, c):
+        # climber -> can the free hand reach them? Not while they're working a shoulder or back seal
+        if c.on_hand:
+            return False
+        target_zone, target = self.goal(c)
+        return not (target in self.st["swat_cant_reach"] and c.zone == target_zone)
+
+    def carry_to_palm(self):
+        # swat jumpers ride the back of the hand to the palm
+        for c in self.climbers():
+            if c.to_palm:
+                c.to_palm = False
+                if ZONES[c.zone] in ("Legs", "Torso", "Shoulders"):
+                    c.zone = ZONES.index("Palm")
+                self.log(f"  the hand carries {c.name} to the Palm")
+
+    def golem_turn(self):
+        self.pool = self.st["legendary_pool"]
+        self.hook("golem_turn_start")
+        if self.rules["regen_from_round"] is not None and self.round >= self.rules["regen_from_round"]:
+            n = self.rules["regen_per_round"]              # the crystal knits its unbroken parts back together
+            for seal in self.seals:
+                if 0 < self.seals[seal] < self.rules["seal_hp"]:
+                    self.seals[seal] = min(self.rules["seal_hp"], self.seals[seal] + n)
+            if self.crystal < self.rules["crystal_hp"] and all(v <= 0 for v in self.seals.values()):
+                self.crystal = min(self.rules["crystal_hp"], self.crystal + n)
+            self.log(f"  the crystal pulses: damaged seals and crystal regain {n} HP")
+        blocking = self.sweep_block
+        self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
+        if not self.rules["swat_carry_at_end"]:
+            self.carry_to_palm()
+        if self.round % self.rules["shake_off_every"]:
+            self.log("  no shake-off this round")
+        elif self.skip_shake:
+            self.skip_shake = False
+            self.log("  staggered: no shake-off this turn")
+        else:
+            for c in self.climbers():
+                braced = self.rules["braced_at_seal"] and any(
+                    ZONES[c.zone] == z and self.seals[s] > 0 for s, z in SEAL_ZONE.items())
+                bonus = max(c.d["saves"]["str"], c.d["saves"]["dex"])
+                if self.check(c, bonus, self.st["dc"], "shake-off save" + (" (braced)" if braced else ""), 1 if braced else 0) < 0:
+                    self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
+        for c in self.climbers():
+            if ZONES[c.zone] == "Palm" and not c.on_hand and (self.palm_up() or self.g["crush_after_palm"]):
+                if self.st["palm_crush"]:
+                    self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
+                if c.up and c.zone is not None and self.st["palm_throw"]:   # then it throws them down
+                    dmg = roll(self.rng, self.st["palm_throw"])
+                    dc = self.st["palm_throw_dc"] or self.st["dc"]
+                    ok = self.save(c, ["dex"], dc, "Dex save vs the throw") >= 0
+                    c.zone, c.near, c.covered, c.prone = None, True, False, not ok
+                    self.log(f"  the golem throws {c.name} down" + (", landing on their feet" if ok else ", prone"))
+                    self.hurt(c, dmg // 2 if ok else dmg, "thrown from the palm")
+        if self.end_check():
+            return
+        if blocking and self.rules["stagger_loses_action"]:
+            self.log("  staggered: it loses its action")
+        else:
+            self.golem_action()
+        if self.rules["swat_carry_at_end"]:
+            self.carry_to_palm()
+        for p in self.pcs:
+            p.window_dmg = p.window_body = 0
+        if blocking:
+            self.sweep_block = False
+
+    def golem_action(self):
+        up = [p for p in self.pcs if p.up]
+        if not up:
+            return
+        up = [p for p in up if not p.covered]
+        if not up:
+            self.log("  nobody it can reach")
+            return
+        # K: most seal/crystal damage (this turn, then whole fight), else most body damage, else the best hitter
+        caster_first = self.g["target"] == "casters"   # concentrating casters, then anyone who has cast a spell
+        top = max(up, key=lambda p: ((bool(p.conc), p.casts > 0) if caster_first else (0, 0),
+                                     p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
+                                     self.rng.random()))
+        reach = lambda p: p.zone is None and (p.near or self.g["moves"])
+        if reach(top):
+            if not top.near and self.g["moves"]:
+                self.booming("knee")                       # it walks to reach them
+                self.booming("body")
+            self.booming("crystal")                        # the sword swings
+            adv = 1 if top.prone or top.restrained else 0
+            b = self.bane_d4()
+            w = self.st["broadsword"]
+            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], adv)
+            self.log(f"  Broadsword at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            if hit:
+                self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "broadsword")
+            self.blade_swing()
+        else:
+            b = self.bane_d4()
+            w = self.st["bolt"]
+            hit, crit, nat = attack(self.rng, w["hit"] - b, top.d["ac"], 1 if top.restrained else 0)
+            self.log(f"  Crystal Bolt at {top.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {top.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+            if hit:
+                self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
+
+    def blade_swing(self):
+        # a climber on the blade is swung with every sword attack
+        for c in self.climbers():
+            if ZONES[c.zone] == "Blade" and self.save(c, ["str", "dex"], self.st["dc"], "hold on to the swinging blade") < 0:
+                self.fall(c, "thrown from the blade", extra_d10=True)
+
+    def legendary(self):
+        # called after each creature's turn; spends the pool per the golem tactics
+        if self.pool == 0 or self.over or self.hook("legendary"):
+            return
+        climbers = self.climbers()
+        ground_up = [p for p in self.ground() if p.up and not p.covered]
+        palm_gone = not self.palm_up() and self.g["sweep_every_turn_after_palm"]
+        if self.formation == "bunched":
+            self.cone = [p for p in self.ground() if not p.covered]
+        else:
+            self.cone = [p for p in self.ground() if not p.covered and self.rng.random() < self.g["spread_cone_chance"]]
+        caught = sum(p.up for p in self.cone)
+        many = self.g["sweep_if_catches_more_than"] is not None and caught > self.g["sweep_if_catches_more_than"]
+        quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone
+        raging = self.rules["rage_from_round"] is not None and self.round >= self.rules["rage_from_round"]
+        quiet = quiet and not raging
+        want_sweep = caught and not quiet and (raging or (not climbers or palm_gone or many
+                                    or (self.formation == "bunched" and self.g["sweep_if_bunched"])
+                                    or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers))))
+        if want_sweep and self.pool == self.st["legendary_pool"]:
+            if not self.sweep_block:
+                return self.sweep()
+            if not self.blocked_logged:
+                self.blocked_logged = True
+                self.result["sweeps_blocked"] += 1
+                self.log("  (golem wants to Sweep but is staggered)")
+        can_swat = self.palm_up() or self.g["swat_after_palm"]
+        reachable = [c for c in climbers if self.swattable(c)]
+        if reachable and can_swat and self.swats < self.g["max_swats_per_round"]:
+            self.swat(reachable)
+
+    def sweep(self):
+        self.pool = 0
+        self.booming("crystal")
+        self.result["sweeps"] += 1
+        caught = self.cone
+        dice = self.st["sweep_dice"] if self.palm_up() else self.st["sweep_dice_two_handed"]
+        self.log(f"  LEGENDARY: Sweep ({dice}) catches {', '.join(p.name for p in caught)}")
+        for p in caught:
+            if not p.up:
+                self.hurt(p, 1, "sweep")
+                continue
+            dmg = roll(self.rng, dice)
+            if self.save(p, ["dex"], self.st["dc"], "Dex save vs Sweep") >= 0:
+                dmg //= 2
+            self.hurt(p, dmg, "sweep")
+        self.blade_swing()
+        self.end_check()
+
+    def swat(self, climbers):
+        self.pool -= 1
+        self.booming("palm")                               # the hand moves; this may break the palm seal
+        self.swats += 1
+        self.result["swats"] += 1
+        climbers = [c for c in self.climbers() if self.swattable(c)]
+        if not climbers or self.end_check():
+            return
+        c = max(climbers, key=lambda p: (p.window_dmg, p.zone))
+        b = self.bane_d4()
+        w = self.st["swat"]
+        hit, crit, nat = attack(self.rng, w["hit"] - b, c.d["ac"], 1 if c.restrained else 0)
+        self.log(f"  LEGENDARY: Swat at {c.name} ({ZONES[c.zone]}): {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {c.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        if not hit:
+            return
+        if self.g["swat_damage"]:
+            self.hurt(c, damage(self.rng, w["dice"], w["bonus"], crit), "swat")
+        if not c.up:
+            return
+        margin = self.save(c, ["str", "dex"], self.st["dc"], "save vs knock-off")
+        if margin < 0:
+            self.fall(c, "swatted off")
+        elif margin >= 5 and c.s["swat_jump"] and ZONES[c.zone] in ("Legs", "Torso", "Shoulders") and self.palm_up():
+            # beat the save by 5: jump onto the back of the hand, no check (Joseph). It puts them at the
+            # palm seal, and the golem won't throw them before their next turn.
+            c.zone, c.on_hand = ZONES.index("Palm"), True
+            self.log(f"  {c.name} jumps onto the back of the hand, at the palm seal")
+
+    def quake(self):
+        self.log("Lair: QUAKE")
+        for p in self.pcs:
+            if not p.up:
+                continue
+            if self.save(p, ["dex"], self.st["dc"], "Dex save vs Quake") < 0:
+                if p.zone is not None:
+                    parent = PARENT[ZONES[p.zone]]
+                    p.zone = None if parent is None else ZONES.index(parent)
+                    self.log(f"  {p.name} slips back to {p.where}")
+                else:
+                    p.prone = True
+                    self.log(f"  {p.name} is knocked prone")

@@ -1,0 +1,114 @@
+"""Constants and defaults. A stage file (golems/*.json) or scenario overrides the DEFAULT_* dicts.
+Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
+import json
+from pathlib import Path
+
+# ---------- the golem's body ----------
+ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]  # climbing zones (RULES §0 Q1, TG zone table)
+PARENT = {"Legs": None, "Torso": "Legs", "Shoulders": "Torso", "Head": "Shoulders", "Palm": "Shoulders", "Blade": "Palm"}
+HEIGHT = {"Head": 35, "Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}  # feet (Q6)
+CATCH = {"Head": ["Shoulders", "Torso", "Legs"], "Blade": ["Legs"], "Palm": ["Legs"],   # J: no falling across the body
+         "Shoulders": ["Torso", "Legs"], "Torso": ["Legs"], "Legs": []}
+SEAL_ZONE = {"knee": "Legs", "shoulder": "Shoulders", "palm": "Palm", "forehead": "Head",
+             "back": "Torso", "chest": "Torso"}   # lower back and chest share the torso zone
+HIGH = ("shoulder", "palm", "forehead", "back", "chest", "crystal")   # out of melee reach from the ground
+HIDDEN_FROM_COVER = ("back",)     # the golem's body blocks the shot from under the ceiling (Joseph)
+BB_TRIGGERS = ("crystal", "palm", "knee", "body")   # parts that move willingly: swing, swat, walking (Joseph)
+STAGGER = 15
+
+# ---------- the golem's numbers (stage "stats") ----------
+DEFAULT_STATS = {
+    "dc": 13,                     # shake-off, swat, sweep, quake
+    "climb_dc": 12,               # getting on, moving zones, catching a lower zone
+    "body_ac": 14, "seal_ac": 16, "crystal_ac": 14,
+    "initiative": -2, "legendary_pool": 3,
+    "broadsword": {"hit": 6, "dice": "2d8", "bonus": 4},
+    "bolt": {"hit": 5, "dice": "2d6", "bonus": 0},
+    "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
+    "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
+    "palm_crush": "1d6",
+    "palm_throw": None,           # dice when it throws a climber off the palm (Dex save for half, lands on feet)
+    "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
+    "swat_cant_reach": [],        # seals whose spot the free hand can't reach (Joseph: shoulder, back)
+}
+
+# ---------- per-character strategy (scenario "strategies") ----------
+DEFAULT_STRATEGY = {
+    "role": "seals",              # climb / seals / body / support
+    "position": "far",            # near / far / covered
+    "heal_downed": True,
+    "climber_attack": "smash",    # smash / weapon
+    "palm": "hop",                # hop: climb back off the palm after smashing it; stay
+    "swat_jump": True,
+    "ki_dash": True,
+    "seal_order": "nearest_down", # nearest_down / highest_first / a list of seal names
+    "heal_at": 0.4,               # drink a potion / get Lay on Hands at or below this share of max HP
+    "cover_at": None,             # HP at or below which a ground character ducks under the ceiling
+    "booming_blade": False,       # True / "smart" / "smash" (Thun)
+}
+
+# ---------- golem tactics (stage or scenario "golem") ----------
+DEFAULT_GOLEM = {
+    "max_swats_per_round": 3,
+    "sweep_if_bunched": True,
+    "sweep_if_palm": True,
+    "swat_after_palm": False,
+    "crush_after_palm": False,
+    "moves": False,               # walks up to 20 ft to reach "far" characters (Q8)
+    "sweep_every_turn_after_palm": True,
+    "sweep_if_catches_more_than": None,  # e.g. 3: sweep whenever it would catch 4+
+    "spread_cone_chance": 0.5,    # chance each spread-out ground character is in the cone
+    "no_sweep_while_climbing": False,
+    "swat_damage": True,          # False: a swat only risks knocking the climber off
+    "target": "damage",           # "casters": concentrating casters first, then anyone casting
+}
+
+# ---------- rules switches (stage or scenario "rules") ----------
+DEFAULT_RULES = {
+    "max_rounds": 12,             # past this, a loss (Joseph: longer is boring)
+    "allow_flurry_on_seals": False,
+    "potions_each": 1,            # potions of healing, 2d4+2, an action to drink or give
+    "ground_high_damage": 1.0,    # multiplier on ground damage to high seals and the crystal
+    "smash_dice": "2d4",
+    "seal_hp": 18, "crystal_hp": 25,
+    "seals": ["knee", "shoulder", "palm"],   # any of SEAL_ZONE's keys
+    "stagger_threshold": STAGGER,
+    "stagger_gives_both": False,  # stagger also gives climbers advantage on their next move
+    "stagger_vulnerable": False,  # while staggered, seals and crystal take double damage
+    "stagger_loses_action": False,  # a stagger costs it its next action
+    "stagger_smash_bonus": False, # stagger: each climber's next smash rolls double dice
+    "braced_at_seal": False,      # climbers at an unbroken seal have advantage on shake-off
+    "shake_off_every": 1,         # 2 = shake-off only on even rounds
+    "climb_full_speed": False,    # the armor's handholds: climb at full speed
+    "cover_shoots_high": False,   # covered characters may shoot high targets at disadvantage
+    "faerie_fire_one_target": True,  # lights one seal, the crystal or the body (Joseph)
+    "swat_carry_at_end": False,   # old swat-jump timing (unused by the current jump rule)
+    "retreat_when_down": None,    # retreat once this many characters are down or dead
+    "attempts": 1,                # fights allowed; between them the party rests to full
+    "regen_from_round": None,     # from this round, damaged unbroken seals (and the crystal) heal
+    "regen_per_round": 0,         # ...this much at the start of each golem turn
+    "rage_from_round": None,      # from this round, it sweeps whenever it can
+}
+
+
+def lineage(z):
+    # zone name (or None = ground) -> [None, "Legs", ..., z]
+    return [None] if z is None else lineage(PARENT[z]) + [z]
+
+
+def route(a, b):
+    # zone indices (None = ground) -> list of zone indices to step through, ending at b
+    la = lineage(None if a is None else ZONES[a])
+    lb = lineage(None if b is None else ZONES[b])
+    i = 0
+    while i < min(len(la), len(lb)) and la[i] == lb[i]:
+        i += 1
+    steps = la[i - 1:-1][::-1] + lb[i:]                 # up to the common zone, then down to b
+    return [None if z is None else ZONES.index(z) for z in steps]
+
+
+def load_stage(name):
+    # stage name -> its settings from golems/<name>.json ({} for none)
+    if not name:
+        return {}
+    return json.loads((Path(__file__).parent.parent / "golems" / f"{name}.json").read_text())

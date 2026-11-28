@@ -30,12 +30,30 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 | `scenarios/*.json` | One plan per file: which golem stage, who's in the party, the formation, and each character's strategy. The `pkg_*` files use the current first-fight rules; the others use the original rules. |
 | `golems/*.json` | One file per smash (the modular golem): its numbers, tactics, rules and mutations. `first_smash.json` matches the Crystal Golem — First Smash doc. |
 | `party.json` | The characters' numbers at level 2, from their sheets and the max-HP house rule. |
-| `golem_sim/fight.py` | The fight engine. |
+| `golem_sim/settings.py` | Every default and constant: zones, heights, the golem's numbers, tactics, rules switches, strategy defaults. |
+| `golem_sim/fight.py` | The fight loop (setup, turn order, rounds, results) and `campaign()`. |
+| `golem_sim/characters.py` | Checks, saves, damage, healing, death saves, potions. |
+| `golem_sim/climbing.py` | Falls, choosing the next seal, a climber's turn. |
+| `golem_sim/attacks.py` | Hitting seals, the crystal and the body; the ground team's turns and spells; Booming Blade. |
+| `golem_sim/golem.py` | The golem's turn, targeting, swat, sweep, Quake, palm throw. |
+| `golem_sim/pc.py` | A character's state in a fight. |
+| `tests/` | Unit tests for key rules, and a regression test that pins every scenario's results. |
 | `golem_sim/mutations/` | Stage mechanics (blood, wicker, mist, heart) as add-ons that hook into the fight. None are written yet. |
 | `golem_sim/dice.py` | Dice, checks and attack rolls. |
 | `CONFIG.md` | Every setting a scenario or stage can use, and how stages and mutations work. |
 | `RULES.md` | Every rule the engine encodes, where it came from, and Joseph's rulings. |
 | `PROGRESS.md` | The build plan and a log of what's been done. To resume work, read this and RULES.md. |
+
+## Tests
+
+```bash
+python3 -m unittest discover tests
+```
+Unit tests check key rules (falls, the palm throw, swat reach, staggering, half damage from the ground, Booming Blade, the blood). The regression test reruns every scenario for 60 seeds and compares a hash with `tests/golden.json`, so it fails if anything about the fights changed. After an intended rule change, refresh it:
+
+```bash
+python3 -m tests.update_golden
+```
 
 ## Common tasks
 

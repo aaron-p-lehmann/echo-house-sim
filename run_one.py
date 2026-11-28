@@ -9,5 +9,6 @@ stage = load_stage(scenario.get("stage"))
 party = json.loads(Path(scenario.get("party_file", stage.get("party_file", "party.json"))).read_text())
 result, log = campaign(party, scenario, seed, verbose=True)
 out = Path("logs") / f"{scenario['name']}_seed{seed}.txt"
+out.parent.mkdir(exist_ok=True)
 out.write_text("\n".join(log) + "\n\n" + json.dumps(result, indent=1) + "\n")
 print(out.read_text())
