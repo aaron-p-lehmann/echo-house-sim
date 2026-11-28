@@ -31,6 +31,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
         self.climb_factor = 1.0              # wicker: difficult terrain halves climbing (and maybe flying)
         self.fly_factor = 1.0
         self.melee_targets = set()           # mutation targets a ground character can hit in melee (poppets)
+        self.golem_stunned = None            # the monk who stunned it (until the end of their next turn)
+        self.stun_fresh = False
+        self.countercharm_by = None          # a bard's Countercharm: advantage on saves against fear
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
@@ -95,8 +98,14 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
             pc.temp = max(pc.temp, 2)
         self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
         self.hook("pc_turn_start", pc)
+        if self.countercharm_by is pc:
+            self.countercharm_by = None                    # ends at the start of her next turn (she may renew it)
         if pc.paralyzed:
             self.log(f"  {pc.name} is paralyzed")
+            return
+        if pc.frightened and pc.has("stillness_of_mind") and pc.s["stillness_of_mind"]:
+            pc.frightened = False                          # monk: the action ends it
+            self.log(f"  {pc.name} uses Stillness of Mind: no longer frightened")
             return
         if pc.restrained:                                # use the action to break free (Strength check)
             bonus = max(pc.d["athletics"], pc.d["str_mod"])
@@ -154,6 +163,12 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin):
                         self.log("The party RETREATS, carrying the fallen")
                         break
                     self.pc_turn(actor)
+                    if self.golem_stunned is actor:        # Stunning Strike lasts until the end of the monk's next turn
+                        if self.stun_fresh:
+                            self.stun_fresh = False
+                        else:
+                            self.golem_stunned = None
+                            self.log("  the golem is no longer stunned")
                     if not self.end_check():
                         self.legendary()
                 if actor != "lair" and not self.end_check():

@@ -292,3 +292,31 @@ All five characters use 2014 rules. Blaze keeps Fire Bolt and G'Norma keeps Star
 | G'Norma | Gnome Cunning is advantage on Int, Wis and Cha saves against magic; the only such save in the sim is her poppet's touch, which counts as magic. Expertise arrives at level 3 (no effect in the sim). |
 
 The first fight still lands on target with these: Thun climbing, 82–83% wins, someone dies 6–8%.
+
+## 15. Class features from level 3 to 10 (2026-11-28)
+
+Everything the classes guarantee by level 10, plus Thun's Sun Soul features, is in the level files (README, Levels) and modeled where it can matter against the golem. Subclass features other than Sun Soul, spells and feats wait for the players' choices. Each feature's `about` note in `characters/` says what's modeled. All 2014 rules (§14).
+
+| Feature | How the sim plays it | Setting |
+|---|---|---|
+| Extra Attack (Thun 5, Blaze 5) | Two weapon attacks or Sun Bolts with the Attack action. Not with cantrips or Booming Blade. A climber's smash is its own action, so it stays one smash. | strategy `climber_attack: "weapon"` lets a climber attack instead of smashing |
+| Divine Smite (Blaze) | 2014: on any melee hit, he spends his lowest slot, 2d8 + 1d8 per slot level above 1st (max 5d8). | |
+| Aura of Protection (Blaze 6) | Blaze and allies within 10 ft add his Cha mod to every save. **Within 10 ft (my reading):** the same climbing zone, or both on the ground at the same spot (near or far, under cover or not). He has to be conscious. | |
+| Aura of Courage (Blaze 10) | No one within 10 ft (same reading) can be frightened. They skip the poppet's fear and shake it off when they come close. | |
+| Slow Fall (Thun 4) | His reaction, once a round: a fall's damage drops by 5 × monk level. | |
+| Stunning Strike (Thun 5) | After a melee weapon hit on the golem (body, knee, a seal or the crystal), 1 ki: the golem makes a Con save (+5, CON 20) against his ki DC (8 + prof + Wis). On a fail it's stunned until the end of Thun's next turn: no action, no legendary actions, no shake-off and no palm throw, and attacks on it have advantage. Only one stun at a time. A smash isn't a weapon attack, so a smashing climber can't stun. Lair actions and the crystal's Knitting go on. | strategy `stunning_strike`; stats `con_save`; rule `stun_stops_shake_off` |
+| Evasion (Thun 7) | Dex saves for half (Sweep, palm throw): none on a save, half on a fail. | |
+| Stillness of Mind (Thun 7) | If he's frightened at the start of his turn, he spends the turn ending it (the sim gives up his movement too, to keep it simple). | strategy `stillness_of_mind` |
+| Unarmored Movement, vertical (Thun 9) | **My reading of RAW:** he moves along vertical surfaces, so he climbs the golem with no checks. Shake-off, swats, sweeps and the palm still apply. | rule `vertical_movement_checkless` (default on); strategy `checkless_climb` gives any character checkless climbing, for testing |
+| Radiant Sun Bolt (Thun 3, Sun Soul) | His ranged attack (30 ft, martial arts die + Dex radiant, magic). After attacking with it, 1 ki for two more as a bonus action. | strategy `sun_bolt_bonus` |
+| Searing Arc Strike (Thun 6, Sun Soul) | After an attack on the ground near the golem, 2 ki: Burning Hands, 3d6 fire to the body (counts toward a stagger), golem Dex save (−2) for half. Off by default: the ki is worth more on Sun Bolts and stuns. | strategy `searing_arc_strike`; stats `dex_save` |
+| Bardic Inspiration die (G'Norma 5, 10) | d8 at 5, d10 at 10. She still gives it to whoever fails a check or save by no more than the die can make up. | |
+| Countercharm (G'Norma 6) | If an ally is frightened, she spends her action on it: until the start of her next turn, allies have advantage on saves against fear. The sim doesn't check range. | strategy `countercharm` |
+| Flash of Genius (Nokka 7) | His reaction, once a round, Int-mod times a day: adds Int to a failed check or save it would turn into a success (his own or an ally's). The sim doesn't check the 30 ft range. | |
+
+Not modeled, and why: Deflect Missiles (the golem has no ranged weapon attacks), Ki-Empowered Strikes, Purity of Body, Divine Health, Font of Inspiration, Song of Rest, Expertise (G'Norma picks the skills), Magical Secrets, Tool Expertise, Magic Item Adept (no effect in one fight); infusions, Channel Divinity and other subclass features (choices still to come); Fauna's Wild Shape (Fauna is unlikely to fight; table ruling on the butterfly form is in her file); Blaze's Hellish Rebuke (racial; no damage the golem cares about).
+
+At level 2 nothing changes (the regression test still matches).
+
+**What it does to the first fight (2,000 fights each, Thun climbing in the open):** level 2 wins 83%, level 5 and 10 win 100% with no deaths, in about 5 and 4 rounds. The first fight is a level-2 tutorial, so this is only a check that the features work. If Thun punches instead of smashing (`climber_attack: "weapon"`), he tries Stunning Strike 2.4 times a fight at level 5 and stuns it about once; at level 10, 3.1 tries and 1.5 stuns.
+

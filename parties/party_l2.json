@@ -34,6 +34,7 @@
     "ki": 2,
     "elf": true,
     "edition": "2014",
+    "ki_dc": 13,
     "level": 2,
     "class": "monk",
     "features": {},
@@ -81,7 +82,8 @@
       "hit": 4,
       "dmg": "1d10",
       "range": 120,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
     "slots": 2,
     "free_smite": 0,
@@ -101,6 +103,9 @@
     "level": 2,
     "class": "paladin",
     "subclass": null,
+    "slot_levels": {
+      "1": 2
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
@@ -139,7 +144,8 @@
       "hit": 6,
       "dmg": "1d8",
       "range": 60,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
     "slots": 3,
     "spell_dc": 14,
@@ -161,6 +167,9 @@
     "level": 2,
     "class": "druid",
     "subclass": null,
+    "slot_levels": {
+      "1": 3
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
@@ -201,7 +210,8 @@
       "hit": 5,
       "dmg": "1d8",
       "range": 60,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
     "slots": 3,
     "spell_dc": 13,
@@ -218,9 +228,13 @@
       "cha"
     ],
     "edition": "2014",
+    "inspiration_die": "1d6",
     "level": 2,
     "class": "bard",
     "subclass": null,
+    "slot_levels": {
+      "1": 3
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
@@ -277,6 +291,9 @@
     "level": 2,
     "class": "artificer",
     "subclass": null,
+    "slot_levels": {
+      "1": 2
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",

@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-WEAPONS = ("melee", "ranged", "bonus_attack", "fallback_ranged", "sun_bolt")
+WEAPONS = ("melee", "ranged", "bonus_attack", "fallback_ranged")
 
 
 def apply(d, step):
@@ -64,9 +64,19 @@ def build(char, level):
     if prof.get("spell_dc") and "spell_dc" in d:
         d["spell_dc"] += delta
     if "martial_arts_die" in d:                      # monk: unarmed strikes and the sun bolt grow
-        for w in ("bonus_attack", "sun_bolt"):
-            if w in d:
+        for w in ("bonus_attack", "ranged"):
+            if w in d and (w == "bonus_attack" or d[w]["name"] == "Radiant Sun Bolt"):
                 d[w]["dmg"] = d["martial_arts_die"] + "+" + d[w]["dmg"].split("+")[1]
+    # spell slots: slot_levels by level, "slots" = the total the engine spends from
+    levels = {"1": d.get("slots", 0)}
+    for i, name in ((2, "slots_2nd"), (3, "slots_3rd"), (4, "slots_4th"), (5, "slots_5th")):
+        if d.get(name):
+            levels[str(i)] = d[name]
+    if levels["1"]:
+        d["slot_levels"] = levels
+        d["slots"] = sum(levels.values())
+    if "ki_dc" in d:
+        d["ki_dc"] += delta                          # 8 + proficiency + Wis
     # pools the engine reads directly
     pools = d.get("pools", {})
     if "ki" in pools:

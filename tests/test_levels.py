@@ -32,7 +32,7 @@ def test_monk_by_level():
     assert t5["ki"] == 5 and t5["bonus_attack"]["dmg"] == "1d6+4" and t5["features"]["stunning_strike"]
     assert t5["pools"]["ki"]["costs"]["stunning_strike"] == 1
     assert build(char("thun"), 10)["speed"] == 50
-    assert build(char("thun"), 3)["sun_bolt"]["name"] == "Radiant Sun Bolt"
+    assert build(char("thun"), 3)["ranged"]["name"] == "Radiant Sun Bolt"
 
 
 def test_paladin_by_level():

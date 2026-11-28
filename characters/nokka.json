@@ -166,7 +166,7 @@
     ]
   },
   "about": {
-    "flash_of_genius": "reaction: add Int mod to an ally's check or save within 30 ft (climb checks, shake-off). Not modeled yet.",
+    "flash_of_genius": "reaction: add Int mod to an ally's check or save within 30 ft (climb checks, shake-off). Modeled: used on any failed check or save it turns into a success, once a round, Int-mod times a day; range not checked.",
     "right_tool_for_the_job": "No effect.",
     "tool_expertise": "No effect.",
     "magic_item_adept": "No effect.",

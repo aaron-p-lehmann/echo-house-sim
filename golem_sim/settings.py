@@ -33,6 +33,8 @@ DEFAULT_STATS = {
     "palm_throw": None,           # dice when it throws a climber off the palm (Dex save for half, lands on feet)
     "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
     "swat_cant_reach": ["shoulder", "back"],   # seal spots the free hand can't reach (Joseph)
+    "con_save": 5,                # vs Stunning Strike (CON 20)
+    "dex_save": -2,               # vs Searing Arc Strike (DEX 6)
 }
 
 # ---------- per-character strategy (scenario "strategies") ----------
@@ -52,6 +54,12 @@ DEFAULT_STRATEGY = {
     "stake_backup": False,        # a ground character who picks up a dropped stake and starts climbing
     "belladonna": False,          # carries belladonna (mist)
     "hold_chain": True,           # holds a mist chain when there are some
+    "checkless_climb": False,     # this character climbs between zones with no checks (testing)
+    "stunning_strike": True,      # monk: spend ki to stun the golem after a melee hit on it
+    "sun_bolt_bonus": True,       # Sun Soul: 1 ki for two more Sun Bolts after attacking with one
+    "searing_arc_strike": False,  # Sun Soul (6): 2 ki, Burning Hands at the golem's body after a ground attack
+    "stillness_of_mind": True,    # monk: use the action to end being frightened
+    "countercharm": True,         # bard: use the action to steady frightened allies
 }
 
 # ---------- golem tactics (stage or scenario "golem") ----------
@@ -97,6 +105,8 @@ DEFAULT_RULES = {
     "rage_from_round": None,      # from this round, it sweeps whenever it can
     # the charged stake (every fight after the first): only a climber's smash with it hurts seals and crystal
     "stake": True,
+    "vertical_movement_checkless": True,   # a monk's level-9 Unarmored Movement climbs the golem with no checks
+    "stun_stops_shake_off": True, # a stunned golem doesn't shake off climbers either
     "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
 }

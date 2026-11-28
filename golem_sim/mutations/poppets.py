@@ -156,9 +156,11 @@ class Poppets(Mutation):
         effect = self.s["touch_effect"]
         if (effect and self.s["attack"] == "claws" and target is pop.double and target.up
                 and not getattr(target, effect)
-                and not (effect == "paralyzed" and self.s["elves_immune"] and target.d.get("elf"))):
+                and not (effect == "paralyzed" and self.s["elves_immune"] and target.d.get("elf"))
+                and not (effect == "frightened" and f.fear_immune(target))):
             save = self.s["touch_save"]
-            if f.save(target, [save], self.s["paralysis_dc"], f"{save.title()} save vs its touch ({effect})") < 0:
+            if f.save(target, [save], self.s["paralysis_dc"], f"{save.title()} save vs its touch ({effect})",
+                      self.countercharm(effect)) < 0:
                 setattr(target, effect, True)
                 f.log(f"  {target.name} is {effect} by their own poppet")
                 if effect == "paralyzed" and target.zone is not None:
@@ -169,9 +171,16 @@ class Poppets(Mutation):
         effect = self.s["touch_effect"]
         if effect and getattr(actor, effect, False) and actor.up:
             save = self.s["touch_save"]
-            if self.fight.save(actor, [save], self.s["paralysis_dc"], f"{save.title()} save to shake it off") >= 0:
+            if (effect == "frightened" and self.fight.fear_immune(actor)) or \
+                    self.fight.save(actor, [save], self.s["paralysis_dc"], f"{save.title()} save to shake it off",
+                                    self.countercharm(effect)) >= 0:
                 setattr(actor, effect, False)
                 self.fight.log(f"  {actor.name} is no longer {effect}")
+
+    def countercharm(self, effect):
+        # a bard's Countercharm gives advantage on saves against being frightened (or charmed)
+        c = self.fight.countercharm_by
+        return 1 if effect == "frightened" and c is not None and c.up else 0
 
     # ---------- fire ----------
     def ignite(self):

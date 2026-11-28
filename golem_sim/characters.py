@@ -9,24 +9,57 @@ class CharacterMixin:
         # d20 + bonus vs dc, spending a held Bardic Inspiration if it turns a failure -> margin
         total, margin = test(self.rng, bonus, dc, adv)
         note = f"{what} {total} vs DC {dc}"
-        if margin < 0 and pc.inspired and margin >= -6:
-            die = roll(self.rng, "1d6")
-            pc.inspired = False
+        if margin < 0 and pc.inspired and margin >= -int(pc.inspired.split("d")[1]):
+            die = roll(self.rng, pc.inspired)
+            pc.inspired = None
             margin += die
             note += f" +BI {die}"
+        if margin < 0:                                     # Flash of Genius: an artificer adds Int as a reaction
+            for p in self.pcs:
+                if (p.flash_uses and p.up and p.reaction_round != self.round
+                        and -margin <= p.d.get("spell_mod", 0)):
+                    p.flash_uses -= 1
+                    p.reaction_round = self.round
+                    margin += p.d["spell_mod"]
+                    note += f" +Flash of Genius ({p.name}) {p.d['spell_mod']}"
+                    break
         self.log(f"  {pc.name}: {note} -> {'pass' if margin >= 0 else 'FAIL'} ({margin:+d})")
         return margin
 
-    def save(self, pc, kinds, dc, what):
+    def save(self, pc, kinds, dc, what, adv=0):
         # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex saves
-        bonus = max(pc.d["saves"][k] for k in kinds)
+        bonus = max(pc.d["saves"][k] for k in kinds) + self.aura_bonus(pc)
         if pc.paralyzed and set(kinds) <= {"str", "dex"}:
             self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
             return -99
-        adv = -1 if pc.restrained and kinds == ["dex"] else 0
+        adv += -1 if pc.restrained and kinds == ["dex"] else 0
         if len(kinds) == 1 and kinds[0] in pc.d.get("save_adv", []):
             adv += 1                                       # e.g. Gnomish Cunning on Wis saves
-        return self.check(pc, bonus, dc, what + (" (restrained)" if adv else ""), adv)
+        return self.check(pc, bonus, dc, what + (" (restrained)" if pc.restrained and kinds == ["dex"] else ""),
+                          max(-1, min(1, adv)))
+
+    def close(self, a, b):
+        # are a and b within 10 ft? (a paladin's aura): the same climbing zone, or the same spot on the ground
+        if a is b:
+            return True
+        if a.zone is not None or b.zone is not None:
+            return a.zone == b.zone
+        return a.covered == b.covered and a.near == b.near
+
+    def aura_bonus(self, pc):
+        # Aura of Protection: a conscious paladin within 10 ft adds their Cha mod to pc's saves
+        return max([p.d.get("spell_mod", 0) for p in self.pcs
+                    if p.has("aura_of_protection") and p.up and self.close(p, pc)] or [0])
+
+    def fear_immune(self, pc):
+        # Aura of Courage: no one within 10 ft of a conscious paladin can be frightened
+        return any(p.has("aura_of_courage") and p.up and self.close(p, pc) for p in self.pcs)
+
+    def dex_half(self, pc, dmg, saved):
+        # damage from a Dex save for half -> what pc takes (Evasion: none on a save, half on a failure)
+        if pc.has("evasion") and not pc.paralyzed:
+            return 0 if saved else dmg // 2
+        return dmg // 2 if saved else dmg
 
     def skill(self, pc, dc, what, adv=0):
         if pc.frightened:

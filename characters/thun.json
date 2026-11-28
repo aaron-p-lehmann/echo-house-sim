@@ -49,7 +49,8 @@
     },
     "ki": 2,
     "elf": true,
-    "edition": "2014"
+    "edition": "2014",
+    "ki_dc": 13
   },
   "by_level": {
     "3": {
@@ -154,14 +155,14 @@
     }
   },
   "about": {
-    "deflect_missiles": "reaction: reduce a ranged weapon attack's damage (not the Crystal Bolt, a spell). Not modeled.",
-    "slow_fall": "reaction: reduce fall damage by 5 x monk level. Not modeled yet; matters on the golem.",
-    "extra_attack": "two attacks with the Attack action. Not modeled yet (climbers smash once a round anyway).",
-    "stunning_strike": "1 ki after a melee hit: Con save (DC 8 + prof + Wis) or stunned until his next turn. The golem isn't immune to stun. Not modeled yet.",
+    "deflect_missiles": "reaction: reduce a ranged weapon attack's damage (not the Crystal Bolt, a spell). No effect.",
+    "slow_fall": "reaction: reduce fall damage by 5 x monk level. Modeled (once a round, uses his reaction).",
+    "extra_attack": "two attacks with the Attack action. Modeled for weapon attacks and Sun Bolts; a climber's smash is its own action, so still one smash (strategy climber_attack 'weapon' to punch instead).",
+    "stunning_strike": "1 ki after a melee weapon hit on the golem: Con save (+5) vs his ki DC or stunned until the end of his next turn: no action, legendary actions, shake-off or palm throw, and attacks on it have advantage. Modeled (strategy stunning_strike). Not on a smash.",
     "ki_empowered_strikes": "unarmed strikes count as magical. No effect on the golem.",
-    "evasion": "Dex saves for half take none, and fails take half: the Sweep. Not modeled yet.",
-    "stillness_of_mind": "action: end charmed or frightened (the poppet's fear). Not modeled yet.",
-    "vertical_movement": "moves along vertical surfaces without falling during the move: climbing the golem with no checks? DM ruling needed. Not modeled.",
+    "evasion": "Dex saves for half take none, and fails take half: the Sweep and the palm throw. Modeled.",
+    "stillness_of_mind": "action: end charmed or frightened (the poppet's fear). Modeled (strategy stillness_of_mind); it costs his whole turn in the sim.",
+    "vertical_movement": "moves along vertical surfaces: climbs the golem with no checks. Modeled as rule vertical_movement_checkless (default on; turn it off to make him roll).",
     "purity_of_body": "immune to disease and poison. No effect.",
     "asi_4": "ability score increase or feat at 4 (choices file).",
     "asi_8": "ability score increase or feat at 8 (choices file)."

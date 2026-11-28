@@ -14,13 +14,14 @@ class PC:
         self.prone = self.dead = self.stable = self.dropped = False
         self.ds_ok = self.ds_fail = 0
         self.slots = data.get("slots", 0)
+        self.slot_levels = {int(k): v for k, v in data.get("slot_levels", {"1": self.slots}).items()}
         self.free_smite = data.get("free_smite", 0)
         self.loh = data.get("lay_on_hands", 0)
         self.ki = data.get("ki", 0)
         self.potions = 0                      # set by the fight from rules.potions_each
         self.bi_uses = data.get("bardic_inspiration", 0)
         self.ammo = data.get("ranged", {}).get("ammo", 99)
-        self.inspired = False                 # holding a Bardic Inspiration d6
+        self.inspired = None                  # a held Bardic Inspiration die, e.g. "1d6"
         self.conc = None                      # spell this PC is concentrating on
         self.heroism = False                  # under Blaze's Heroism
         self.to_palm = False                  # (old swat-jump timing; unused unless set by a mutation)
@@ -33,12 +34,27 @@ class PC:
         self.holding_chain = False
         self.has_stake = False
         self.paralyzed = False
-        self.frightened = False               # e.g. its own poppet's touch: disadvantage on attacks and checks            # holding one of the mist's chains (Mordent)
+        self.frightened = False               # e.g. its own poppet's touch: disadvantage on attacks and checks
+        self.reaction_round = 0               # the round this PC last used their reaction
+        self.flash_uses = data.get("pools", {}).get("flash_of_genius", {}).get("size", 0) \
+            if data.get("features", {}).get("flash_of_genius") else 0
         self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC
         self.restrain_dc = 0
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
         self.window_body = self.total_body = 0  # damage to its body, the same way
         self.taken = 0
+
+    def has(self, feature):
+        return bool(self.d.get("features", {}).get(feature))
+
+    def spend_slot(self, lowest=1):
+        # spend the lowest available spell slot (at least `lowest`) -> its level, or 0 if none
+        for lvl in sorted(self.slot_levels):
+            if lvl >= lowest and self.slot_levels[lvl] > 0:
+                self.slot_levels[lvl] -= 1
+                self.slots -= 1
+                return lvl
+        return 0
 
     @property
     def up(self):

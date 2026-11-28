@@ -58,7 +58,8 @@
       "hit": 4,
       "dmg": "1d10",
       "range": 120,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
     "slots": 2,
     "free_smite": 0,
@@ -212,11 +213,11 @@
     "divine_health": "immune to disease. No effect.",
     "hellish_rebuke": "tiefling, from 3rd level: reaction 2d10 fire once a day when something damages him. Not modeled.",
     "channel_divinity": "oath ability, once per short rest (see the subclass).",
-    "extra_attack": "two attacks with the Attack action. Not modeled yet.",
-    "aura_of_protection": "allies within 10 ft add his Cha mod to saves. Not modeled yet; big against the Sweep and Quake.",
-    "aura_of_courage": "allies within 10 ft can't be frightened (the poppets' fear). Not modeled yet.",
+    "extra_attack": "two attacks with the Attack action (not with cantrips or Booming Blade). Modeled; a smite can go on each hit.",
+    "aura_of_protection": "allies within 10 ft (and Blaze) add his Cha mod to saves. Modeled: 'within 10 ft' = the same climbing zone, or both on the ground at the same spot (near/far, covered or not).",
+    "aura_of_courage": "allies within 10 ft can't be frightened (the poppets' fear). Modeled, same 10 ft as the Aura of Protection.",
     "asi_4": "choices file.",
     "asi_8": "choices file.",
-    "smite_max": "Divine Smite: 2d8 + 1d8 per slot level above 1st (max 5d8); +1d8 against undead and fiends."
+    "smite_max": "Divine Smite: 2d8 + 1d8 per slot level above 1st (max 5d8); +1d8 against undead and fiends. Modeled; he spends his lowest slot."
   }
 }

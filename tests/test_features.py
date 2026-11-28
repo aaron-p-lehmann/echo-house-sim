@@ -1,0 +1,157 @@
+"""Class features from level 3 up (RULES.md section 15). Run: .venv/bin/pytest"""
+import pytest
+
+from golem_sim.settings import ZONES
+from tests.helpers import make_fight, pc
+
+Z = ZONES.index
+
+
+# ---------- Thun (monk, Sun Soul) ----------
+def test_slow_fall_cuts_fall_damage():
+    f = make_fight(level=4, dice=[1, 1] + [6] * 3)     # fails the catch, 3d6 = 18 from the shoulders
+    thun = pc(f, "Thun"); thun.zone = Z("Shoulders")
+    f.fall(thun, "test")
+    assert thun.hp == thun.max_hp                     # Slow Fall at level 4 takes off 20
+    assert thun.reaction_round == f.round
+
+
+def test_slow_fall_once_per_round():
+    f = make_fight(level=4, dice=[1, 1] + [6] * 3 + [1, 1] + [6] * 3)
+    thun = pc(f, "Thun")
+    for _ in range(2):
+        thun.zone = Z("Shoulders")
+        f.fall(thun, "test")
+    assert thun.hp == thun.max_hp - 18
+
+
+@pytest.mark.parametrize("level, checks", [(8, True), (9, False)])
+def test_vertical_movement_skips_climb_checks(level, checks):
+    f = make_fight(level=level, strategies={"Thun": {"role": "climb"}})
+    thun = pc(f, "Thun")
+    calls = []
+    f.skill = lambda *a, **k: calls.append(a) or 10
+    f.climber_turn(thun)
+    assert bool(calls) == checks
+
+
+def test_checkless_climb_can_be_turned_off():
+    f = make_fight(level=9, strategies={"Thun": {"role": "climb"}}, rules={"vertical_movement_checkless": False})
+    thun = pc(f, "Thun")
+    calls = []
+    f.skill = lambda *a, **k: calls.append(a) or 10
+    f.climber_turn(thun)
+    assert calls
+
+
+def test_checkless_climb_per_character():
+    f = make_fight(strategies={"Blaze": {"role": "climb", "checkless_climb": True}})
+    blaze = pc(f, "Blaze")
+    calls = []
+    f.skill = lambda *a, **k: calls.append(a) or 10
+    f.climber_turn(blaze)
+    assert not calls and blaze.zone is not None
+
+
+@pytest.mark.parametrize("saved, lost", [(True, 0), (False, 5)])
+def test_evasion(saved, lost):
+    f = make_fight(level=7)
+    thun = pc(f, "Thun")
+    assert f.dex_half(thun, 10, saved) == lost
+    assert f.dex_half(pc(f, "Blaze"), 10, saved) == (5 if saved else 10)
+
+
+def test_stunning_strike_stuns_on_a_failed_save():
+    f = make_fight(level=5, dice=[1, 1])               # the golem's Con save: natural 1
+    thun = pc(f, "Thun"); ki = thun.ki
+    f.try_stun(thun, "body")
+    assert f.golem_stunned is thun and thun.ki == ki - 1
+
+
+def test_stunned_golem_does_nothing():
+    f = make_fight(level=5, strategies={"Thun": {"role": "climb"}})
+    thun = pc(f, "Thun"); thun.zone = Z("Palm")
+    f.golem_stunned = thun
+    f.round = 2                                        # a shake-off round
+    hp = [p.hp for p in f.pcs]
+    f.golem_turn()
+    assert ZONES[thun.zone] == "Palm" and [p.hp for p in f.pcs] == hp and f.pool == 0
+
+
+def test_stillness_of_mind():
+    f = make_fight(level=7)
+    thun = pc(f, "Thun"); thun.frightened = True
+    f.pc_turn(thun)
+    assert not thun.frightened
+
+
+def test_sun_bolt_bonus_spends_ki():
+    f = make_fight(level=3, strategies={"Thun": {"position": "covered"}})
+    thun = pc(f, "Thun"); ki = thun.ki
+    shots = []
+    f.weapon_attack = lambda p, w, t, adv=0: shots.append(w["name"]) or False
+    f.hit_target(thun, "palm")
+    assert shots == ["Radiant Sun Bolt"] * 3 and thun.ki == ki - 1
+
+
+# ---------- Blaze (paladin) ----------
+def test_extra_attack():
+    f = make_fight(level=5)
+    blaze = pc(f, "Blaze"); blaze.near = True
+    swings = []
+    f.weapon_attack = lambda p, w, t, adv=0: swings.append(w["name"]) or False
+    f.hit_target(blaze, "knee")
+    assert len(swings) == 2
+
+
+def test_aura_of_protection_near_and_far():
+    f = make_fight(level=6)
+    blaze, thun = pc(f, "Blaze"), pc(f, "Thun")
+    cha = blaze.d["spell_mod"]
+    blaze.zone = thun.zone = None; blaze.near = thun.near = True; blaze.covered = thun.covered = False
+    assert f.aura_bonus(thun) == cha and f.aura_bonus(blaze) == cha
+    thun.zone = Z("Torso")
+    assert f.aura_bonus(thun) == 0
+    blaze.zone = Z("Torso")
+    assert f.aura_bonus(thun) == cha
+    blaze.hp = 0
+    assert f.aura_bonus(thun) == 0
+
+
+def test_aura_of_courage():
+    f = make_fight(level=10)
+    blaze, thun = pc(f, "Blaze"), pc(f, "Thun")
+    blaze.zone = thun.zone = Z("Head")
+    assert f.fear_immune(thun)
+    assert not make_fight(level=9).fear_immune(pc(make_fight(level=9), "Thun"))
+
+
+def test_smite_scales_with_slot():
+    f = make_fight(level=9)
+    assert f.smite_dice(pc(f, "Blaze")) == 2           # lowest slot first: 1st level = 2d8
+
+
+# ---------- G'Norma (bard) ----------
+@pytest.mark.parametrize("level, die", [(2, "1d6"), (5, "1d8"), (10, "1d10")])
+def test_inspiration_die_grows(level, die):
+    f = make_fight(level=level)
+    assert pc(f, "G'Norma").d["inspiration_die"] == die
+
+
+def test_countercharm_gives_advantage_on_fear_saves():
+    f = make_fight(level=6, stage="first_smash_wicker_poppets")
+    gnorma, thun = pc(f, "G'Norma"), pc(f, "Thun")
+    thun.frightened = True
+    f.ground_turn(gnorma)
+    assert f.countercharm_by is gnorma
+    pops = next(m for m in f.mutations if hasattr(m, "countercharm"))
+    assert pops.countercharm("frightened") == 1
+
+
+# ---------- Nokka (artificer) ----------
+def test_flash_of_genius_turns_a_near_miss():
+    f = make_fight(level=7, dice=[10, 10])            # 10 + Thun's bonus vs a DC just above it
+    thun, nokka = pc(f, "Thun"), pc(f, "Nokka")
+    uses = nokka.flash_uses
+    assert f.check(thun, 0, 11, "test") >= 0
+    assert nokka.flash_uses == uses - 1 and nokka.reaction_round == f.round

@@ -21,10 +21,11 @@
       "dmg": "1d6+4"
     },
     "ranged": {
-      "name": "dart",
+      "name": "Radiant Sun Bolt",
       "hit": 6,
       "dmg": "1d4+4",
-      "range": 20
+      "range": 30,
+      "magic": true
     },
     "bonus_attack": {
       "name": "unarmed strike",
@@ -34,6 +35,7 @@
     "ki": 3,
     "elf": true,
     "edition": "2014",
+    "ki_dc": 13,
     "level": 3,
     "class": "monk",
     "features": {
@@ -52,13 +54,6 @@
       }
     },
     "spells_always": [],
-    "sun_bolt": {
-      "name": "Radiant Sun Bolt",
-      "hit": 6,
-      "dmg": "1d4+4",
-      "range": 30,
-      "magic": true
-    },
     "subclass": "sun_soul",
     "proficiency_bonus": 2,
     "choices": {
@@ -102,7 +97,8 @@
       "hit": 4,
       "dmg": "1d10",
       "range": 120,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
     "slots": 3,
     "free_smite": 0,
@@ -142,6 +138,9 @@
     },
     "spells_always": [],
     "subclass": null,
+    "slot_levels": {
+      "1": 3
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
@@ -180,9 +179,10 @@
       "hit": 6,
       "dmg": "1d8",
       "range": 60,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
-    "slots": 4,
+    "slots": 6,
     "spell_dc": 14,
     "spell_mod": 4,
     "spells": [
@@ -205,6 +205,10 @@
     "features": {},
     "spells_always": [],
     "subclass": null,
+    "slot_levels": {
+      "1": 4,
+      "2": 2
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
@@ -245,9 +249,10 @@
       "hit": 5,
       "dmg": "1d8",
       "range": 60,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
-    "slots": 4,
+    "slots": 6,
     "spell_dc": 13,
     "spell_mod": 3,
     "bardic_inspiration": 3,
@@ -262,6 +267,7 @@
       "cha"
     ],
     "edition": "2014",
+    "inspiration_die": "1d6",
     "level": 3,
     "class": "bard",
     "slots_2nd": 2,
@@ -271,6 +277,10 @@
     },
     "spells_always": [],
     "subclass": null,
+    "slot_levels": {
+      "1": 4,
+      "2": 2
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
@@ -331,6 +341,9 @@
     },
     "spells_always": [],
     "subclass": null,
+    "slot_levels": {
+      "1": 3
+    },
     "proficiency_bonus": 2,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",

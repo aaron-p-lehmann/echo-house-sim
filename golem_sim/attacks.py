@@ -76,6 +76,8 @@ class AttackMixin:
         ac = self.st.get(f"{target}_ac", self.st["seal_ac"])   # body_ac, crystal_ac, a mutation's (cage_ac), else seal_ac
         if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
+        if self.golem_stunned and (target == "body" or target == "crystal" or target in self.seals):
+            adv += 1                                       # attacks against a stunned creature
         if self.seals_obscured and self.obscured_disadvantage and target != "body" and pc.zone is None:
             adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
         if pc.restrained or pc.frightened:
@@ -88,8 +90,9 @@ class AttackMixin:
         magic = 0
         if weapon.get("magic"):                            # a spell attack: none of it is physical
             dmg, magic = 0, dmg
-        if weapon is pc.d.get("melee") and target != "body" and (self.free_smite_or_slot(pc)):
-            extra = damage(self.rng, "2d8", 0, crit)
+        n = self.smite_dice(pc) if weapon is pc.d.get("melee") and target != "body" else 0
+        if n:
+            extra = damage(self.rng, f"{n}d8", 0, crit)
             self.log(f"  {pc.name} smites (+{extra})")
             magic += extra
         self.damage_target(pc, target, dmg, magic=magic)
@@ -103,20 +106,22 @@ class AttackMixin:
             return dice, int(bonus)
         return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
 
-    def free_smite_or_slot(self, pc):
-        # Divine Smite on a melee hit: 2014 = a slot, no bonus action; 2024 = a bonus action, one free a day
+    def smite_dice(self, pc):
+        # Divine Smite on a melee hit -> number of d8s (0 = no smite). 2014: a slot, no bonus action,
+        # 2d8 + 1d8 per slot level above 1st (max 5d8); 2024: a bonus action, one free a day
         bonus_action = pc.d.get("smite_bonus_action", True)
         if "divine_smite" not in pc.d.get("spells", []) or (bonus_action and self.bonus_used):
-            return False
+            return 0
         if pc.free_smite:
             pc.free_smite -= 1
-        elif pc.slots:
-            pc.slots -= 1
+            level = 1
         else:
-            return False
+            level = pc.spend_slot()
+            if not level:
+                return 0
         if bonus_action:
             self.bonus_used = True
-        return True
+        return min(5, 1 + level)
 
     def hit_target(self, pc, target, climber=False):
         if self.rules["stake"] and (target == "crystal" or target in self.seals) and not (climber and pc.has_stake):
@@ -154,11 +159,25 @@ class AttackMixin:
         adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
         if pc.covered and target in HIGH:   # a partial view from under the ceiling
             adv = -1
-        hit = self.weapon_attack(pc, weapon, target, adv)
+        attacks = 2 if pc.has("extra_attack") and not weapon.get("cantrip") and not bb else 1
+        hit = False
+        for i in range(attacks):
+            if self.target_hp(target) <= 0:
+                break
+            if i and weapon is pc.d.get("ranged") and pc.ammo <= 0:
+                weapon = pc.d.get("fallback_ranged", weapon)
+            elif i and weapon is pc.d.get("ranged"):
+                pc.ammo -= 1
+            if self.weapon_attack(pc, weapon, target, adv):
+                hit = True
+                if melee:
+                    self.try_stun(pc, target)
         if melee and bb:                                 # cast as a spell, so no Martial Arts or Flurry after it
             self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
             if hit:
                 pc.bb_mark = target
+        elif self.sun_soul_bonus(pc, weapon, target, melee):
+            pass
         elif melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
             self.bonus_used = True
             flurry = pc.ki and (target == "body" or self.rules["allow_flurry_on_seals"])
@@ -166,8 +185,46 @@ class AttackMixin:
                 pc.ki -= 1
                 self.log(f"  {pc.name} uses Flurry of Blows (ki left {pc.ki})")
             for _ in range(2 if flurry else 1):
+                if self.target_hp(target) > 0 and self.weapon_attack(pc, pc.d["bonus_attack"], target):
+                    self.try_stun(pc, target)
+
+    def sun_soul_bonus(self, pc, weapon, target, melee):
+        # Sun Soul bonus actions after the Attack action -> True if one was used
+        if self.bonus_used or not pc.ki:
+            return False
+        if (not melee and weapon.get("name") == "Radiant Sun Bolt" and pc.s["sun_bolt_bonus"]
+                and self.target_hp(target) > 0):
+            self.bonus_used = True                         # 1 ki: two more Sun Bolts
+            pc.ki -= 1
+            self.log(f"  {pc.name} spends 1 ki for two more Sun Bolts (ki left {pc.ki})")
+            for _ in range(2):
                 if self.target_hp(target) > 0:
-                    self.weapon_attack(pc, pc.d["bonus_attack"], target)
+                    self.weapon_attack(pc, weapon, target)
+            return True
+        if (pc.has("searing_arc_strike") and pc.s["searing_arc_strike"] and pc.ki >= 2
+                and pc.zone is None and pc.near and not pc.covered):
+            self.bonus_used = True                         # 2 ki: Burning Hands at the golem's legs (its body)
+            pc.ki -= 2
+            dmg = roll(self.rng, "3d6")
+            saved = roll(self.rng, "1d20") + self.st["dex_save"] >= pc.d.get("ki_dc", 13)
+            dmg = dmg // 2 if saved else dmg
+            self.log(f"  {pc.name} uses Searing Arc Strike (ki left {pc.ki}): {dmg} fire" + (" (saved)" if saved else ""))
+            self.damage_target(pc, "body", 0, magic=dmg)
+            return True
+        return False
+
+    def try_stun(self, pc, target):
+        # Stunning Strike: after a melee hit on the golem, 1 ki: Con save or stunned until the end of pc's next turn
+        if not (pc.has("stunning_strike") and pc.s["stunning_strike"] and pc.ki and not self.golem_stunned
+                and (target == "body" or target in self.seals or target == "crystal")):
+            return
+        pc.ki -= 1
+        total = roll(self.rng, "1d20") + self.st["con_save"]
+        dc = pc.d.get("ki_dc", 13)
+        self.log(f"  {pc.name} uses Stunning Strike (ki left {pc.ki}): golem's Con save {total} vs DC {dc}")
+        if total < dc:
+            self.golem_stunned, self.stun_fresh = pc, True
+            self.log("  THE GOLEM IS STUNNED until the end of " + pc.name + "'s next turn")
 
     def pick_target(self, pc):
         override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
@@ -196,6 +253,11 @@ class AttackMixin:
         if pc.prone:
             pc.prone = False
             self.log(f"  {pc.name} stands up")
+        if (pc.has("countercharm") and pc.s["countercharm"]
+                and any(p.frightened and p.up and p is not pc for p in self.pcs)):
+            self.countercharm_by = pc                      # bard: the action, until the end of her next turn
+            self.log(f"  {pc.name} performs a Countercharm: allies have advantage against fear")
+            return
         if self.rules["stake"] and self.stake_on_ground and pc.s["stake_backup"]:
             self.stake_on_ground -= 1                      # take up the stake and start climbing
             pc.has_stake, pc.s["role"], pc.near, pc.covered = True, "climb", True, False
@@ -215,7 +277,7 @@ class AttackMixin:
         # bonus-action heals
         if downed and pc.s["heal_downed"]:
             if "healing_word" in spells and pc.slots:
-                pc.slots -= 1
+                pc.spend_slot()
                 self.bonus_used = True
                 self.heal(pc, downed[0], roll(self.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
             elif "lay_on_hands" in spells and pc.loh:
@@ -229,13 +291,13 @@ class AttackMixin:
             needy = [p for p in self.climbers() if not p.inspired] or [p for p in self.pcs if p.up and p is not pc and not p.inspired]
             if needy:
                 pc.bi_uses -= 1
-                needy[0].inspired = True
+                needy[0].inspired = pc.d.get("inspiration_die", "1d6")
                 self.bonus_used = True
                 self.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
         # action
         downed = [p for p in self.pcs if not p.dead and not p.up]
         if downed and pc.s["heal_downed"] and "cure_wounds" in spells and pc.slots:
-            pc.slots -= 1
+            pc.spend_slot()
             self.heal(pc, downed[0], roll(self.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
             return
         if downed and pc.s["heal_downed"] and pc.potions:
@@ -249,7 +311,7 @@ class AttackMixin:
                 return self.cast_on_golem(pc, "Bane", -2)
             climbers = self.climbers()
             if "heroism" in spells and climbers and not any(p.heroism for p in self.pcs):
-                pc.slots -= 1
+                pc.spend_slot()
                 pc.conc = "Heroism"
                 climbers[0].heroism = True
                 self.log(f"  {pc.name} casts Heroism on {climbers[0].name}")
@@ -258,7 +320,7 @@ class AttackMixin:
 
     def cast_on_golem(self, pc, spell, save_bonus):
         # Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2
-        pc.slots -= 1
+        pc.spend_slot()
         pc.casts += 1
         total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
         ok = total < pc.d["spell_dc"]

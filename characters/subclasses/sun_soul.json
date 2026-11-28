@@ -6,7 +6,7 @@
         "radiant_sun_bolt": true
       },
       "set": {
-        "sun_bolt": {
+        "ranged": {
           "name": "Radiant Sun Bolt",
           "hit": 6,
           "dmg": "1d4+4",
@@ -36,7 +36,7 @@
     }
   },
   "about": {
-    "radiant_sun_bolt": "ranged spell attack, 30 ft, martial arts die + Dex radiant; can replace each Attack-action attack. Not modeled yet.",
-    "searing_arc_strike": "after the Attack action, 2 ki: Burning Hands as a bonus action. Not useful against the golem."
+    "radiant_sun_bolt": "ranged spell attack, 30 ft, martial arts die + Dex radiant; it replaces his darts from level 3 and works with Extra Attack. After attacking with it, 1 ki for two more as a bonus action. Modeled (strategy sun_bolt_bonus).",
+    "searing_arc_strike": "after the Attack action, 2 ki: Burning Hands (3d6 fire, golem Dex save for half) as a bonus action. Modeled against the body, off by default (strategy searing_arc_strike)."
   }
 }

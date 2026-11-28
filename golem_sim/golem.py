@@ -26,7 +26,11 @@ class GolemMixin:
 
     def golem_turn(self):
         self.pool = self.st["legendary_pool"]
-        self.hook("golem_turn_start")
+        stunned = self.golem_stunned is not None
+        if stunned:
+            self.pool = 0                                  # no legendary actions until the stun ends
+        else:
+            self.hook("golem_turn_start")
         if self.rules["regen_from_round"] is not None and self.round >= self.rules["regen_from_round"]:
             n = self.rules["regen_per_round"]              # the crystal knits its unbroken parts back together
             for seal in self.seals:
@@ -39,7 +43,9 @@ class GolemMixin:
         self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
         if not self.rules["swat_carry_at_end"]:
             self.carry_to_palm()
-        if self.round % self.rules["shake_off_every"]:
+        if stunned and self.rules["stun_stops_shake_off"]:
+            self.log("  STUNNED: no shake-off, no throw, no action")
+        elif self.round % self.rules["shake_off_every"]:
             self.log("  no shake-off this round")
         elif self.skip_shake:
             self.skip_shake = False
@@ -51,7 +57,7 @@ class GolemMixin:
                 bonus = max(c.d["saves"]["str"], c.d["saves"]["dex"])
                 if self.check(c, bonus, self.st["dc"], "shake-off save" + (" (braced)" if braced else ""), 1 if braced else 0) < 0:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
-        for c in self.climbers():
+        for c in ([] if stunned else self.climbers()):
             if ZONES[c.zone] == "Palm" and not c.on_hand and (self.palm_up() or self.g["crush_after_palm"]):
                 if self.st["palm_crush"]:
                     self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
@@ -61,10 +67,12 @@ class GolemMixin:
                     ok = self.save(c, ["dex"], dc, "Dex save vs the throw") >= 0
                     c.zone, c.near, c.covered, c.prone = None, True, False, not ok
                     self.log(f"  the golem throws {c.name} down" + (", landing on their feet" if ok else ", prone"))
-                    self.hurt(c, dmg // 2 if ok else dmg, "thrown from the palm")
+                    self.hurt(c, self.dex_half(c, dmg, ok), "thrown from the palm")
         if self.end_check():
             return
-        if blocking and self.rules["stagger_loses_action"]:
+        if stunned:
+            self.log("  stunned: it loses its action")
+        elif blocking and self.rules["stagger_loses_action"]:
             self.log("  staggered: it loses its action")
         else:
             self.golem_action()
@@ -128,7 +136,7 @@ class GolemMixin:
 
     def legendary(self):
         # called after each creature's turn; spends the pool per the golem tactics
-        if self.pool == 0 or self.over or self.hook("legendary"):
+        if self.pool == 0 or self.over or self.golem_stunned or self.hook("legendary"):
             return
         climbers = self.climbers()
         ground_up = [p for p in self.ground() if p.up and not p.covered]
@@ -170,8 +178,7 @@ class GolemMixin:
                 continue
             dmg = roll(self.rng, dice)
             saved = self.save(p, ["dex"], self.st["dc"], "Dex save vs Sweep") >= 0
-            if saved:
-                dmg //= 2
+            dmg = self.dex_half(p, dmg, saved)
             self.hurt(p, dmg, "sweep")
             self.hook("sword_hit", p, False, saved)
         self.blade_swing()

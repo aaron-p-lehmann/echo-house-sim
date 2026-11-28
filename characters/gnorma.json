@@ -55,7 +55,8 @@
       "hit": 5,
       "dmg": "1d8",
       "range": 60,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
     "slots": 3,
     "spell_dc": 13,
@@ -71,7 +72,8 @@
       "wis",
       "cha"
     ],
-    "edition": "2014"
+    "edition": "2014",
+    "inspiration_die": "1d6"
   },
   "by_level": {
     "3": {
@@ -196,8 +198,8 @@
   },
   "about": {
     "expertise": "double proficiency in two skills (Acrobatics would help climbing).",
-    "font_of_inspiration": "Bardic Inspiration back on a short rest.",
-    "countercharm": "allies near her have advantage on saves against fear (the poppets). Not modeled yet.",
+    "font_of_inspiration": "Bardic Inspiration back on a short rest. No effect in one fight.",
+    "countercharm": "action: until the end of her next turn, allies have advantage on saves against fear (the poppets). Modeled (strategy countercharm); the sim treats every ally as close enough to hear her.",
     "magical_secrets": "two spells from any class at 10.",
     "asi_4": "choices file.",
     "asi_8": "choices file."

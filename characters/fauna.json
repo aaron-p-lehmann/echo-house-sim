@@ -49,7 +49,8 @@
       "hit": 6,
       "dmg": "1d8",
       "range": 60,
-      "magic": true
+      "magic": true,
+      "cantrip": true
     },
     "slots": 3,
     "spell_dc": 14,

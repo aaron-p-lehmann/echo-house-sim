@@ -70,6 +70,12 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `hold_chain` | `true` | holds one of the mist's chains when there are some |
 | `swat_jump` | `true` | try the swat jump onto the hand |
 | `ki_dash` | `true` | Thun spends ki on Step of the Wind to climb faster |
+| `checkless_climb` | `false` | this character climbs between zones with no checks (for testing; Thun gets it at 9 from the rule `vertical_movement_checkless`) |
+| `stunning_strike` | `true` | monk (5): 1 ki after a melee weapon hit on the golem to try to stun it |
+| `sun_bolt_bonus` | `true` | Sun Soul: 1 ki for two more Sun Bolts after attacking with one |
+| `searing_arc_strike` | `false` | Sun Soul (6): 2 ki for Burning Hands at the body after an attack near the golem |
+| `stillness_of_mind` | `true` | monk (7): spend the turn ending being frightened |
+| `countercharm` | `true` | bard (6): spend the action on Countercharm while an ally is frightened |
 
 ## Golem tactics
 
@@ -108,6 +114,8 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `stagger_vulnerable` | `true` | while staggered (until the end of its next turn), seals and crystal take double damage |
 | `stagger_loses_action` | `true` | a stagger costs it its next action (no sword or bolt) |
 | `stagger_smash_bonus` | `false` | a stagger makes each climber's next smash roll double dice |
+| `vertical_movement_checkless` | `true` | a monk with level-9 Unarmored Movement climbs the golem with no checks (my reading of RAW; turn it off to make him roll) |
+| `stun_stops_shake_off` | `true` | a golem stunned by Stunning Strike doesn't shake off climbers either |
 | `cover_shoots_high` | `true` | characters under cover may shoot the shoulder, palm and crystal at disadvantage |
 | `faerie_fire_one_target` | `true` | Faerie Fire lights one target (the lowest open seal, else the crystal); `false` lights the whole golem |
 | `regen_from_round`, `regen_per_round` | 13, 8 | from that round on, damaged unbroken seals (and the crystal, once exposed) heal this much at the start of each golem turn |

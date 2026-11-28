@@ -19,7 +19,24 @@ class ClimbingMixin:
             return
         pc.zone, pc.near, pc.covered, pc.prone = None, True, False, True
         dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
-        self.hurt(pc, roll(self.rng, dice), f"fall from {z}, {dice}")
+        dmg = roll(self.rng, dice)
+        if pc.has("slow_fall") and pc.up and pc.reaction_round != self.round:   # monk: reaction, 5 x level
+            pc.reaction_round = self.round
+            cut = 5 * pc.d.get("level", 2)
+            self.log(f"  {pc.name} uses Slow Fall (-{cut})")
+            dmg = max(0, dmg - cut)
+        self.hurt(pc, dmg, f"fall from {z}, {dice}")
+
+    def checkless(self, pc):
+        # a monk's level-9 Unarmored Movement (a rule), or a per-character test switch
+        return (pc.has("vertical_movement") and self.rules["vertical_movement_checkless"]) or pc.s["checkless_climb"]
+
+    def climb_check(self, pc, what, adv=0):
+        # -> margin of a climb check; 0 (a pass) for a checkless climber
+        if self.checkless(pc):
+            self.log(f"  {pc.name}: {what} (no check)")
+            return 0
+        return self.skill(pc, self.st["climb_dc"], what + (" (staggered: advantage)" if adv else ""), adv)
 
     def goal(self, pc):
         # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,
@@ -65,7 +82,7 @@ class ClimbingMixin:
             zones -= 1
             dest = route(pc.zone, target_zone)[0]
             adv, pc.adv_next = (1 if pc.adv_next else 0), False
-            margin = self.skill(pc, self.st["climb_dc"], f"climb to {ZONES[dest]}" + (" (staggered: advantage)" if adv else ""), adv)
+            margin = self.climb_check(pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", adv)
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
@@ -88,5 +105,5 @@ class ClimbingMixin:
             # hop: step back off the palm after smashing it, if there's movement left
             if (pc.s["palm"] == "hop" and pc.zone is not None and ZONES[pc.zone] == "Palm" and self.palm_up()
                     and zones and pc.up):
-                if self.skill(pc, self.st["climb_dc"], "climb back to the Shoulders") >= 0:
+                if self.climb_check(pc, "climb back to the Shoulders") >= 0:
                     pc.zone = ZONES.index("Shoulders")
