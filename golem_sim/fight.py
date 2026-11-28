@@ -36,7 +36,10 @@ DEFAULT_RULES = {"max_rounds": 12, "allow_flurry_on_seals": False,
                  "shake_off_every": 1,
                  "climb_full_speed": False,
                  "retreat_when_down": None,          # retreat once this many characters are down or dead
-                 "attempts": 1}                      # fights allowed; between them the party rests to full,
+                 "attempts": 1,
+                 "stagger_gives_both": False,
+                 "stagger_smash_bonus": False,       # stagger: each climber's next smash rolls double dice
+                 "cover_shoots_high": False}         # covered characters may shoot shoulder/palm/crystal at disadvantage        # stagger skips shake-off AND gives climbers advantage                      # fights allowed; between them the party rests to full,
                                                      # damaged seals and the crystal heal, broken seals stay broken          # the armor's handholds: climb at full speed               # 2 = shake-off only on even rounds
 
 
@@ -62,6 +65,8 @@ class PC:
         self.conc = None                      # spell this PC is concentrating on
         self.heroism = False                  # under Blaze's Heroism
         self.to_palm = False                  # swat jump: carried to the Palm next golem turn
+        self.adv_next = False                 # advantage on the next climb check (stagger)
+        self.power_next = False               # next smash rolls double dice (stagger)
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
         self.window_body = self.total_body = 0  # damage to its body, the same way
         self.taken = 0
@@ -279,7 +284,8 @@ class Fight:
         while zones and pc.zone != target_zone:
             zones -= 1
             dest = 0 if pc.zone is None else pc.zone + (1 if pc.zone < target_zone else -1)
-            margin = self.skill(pc, CLIMB_DC, f"climb to {ZONES[dest]}")
+            adv, pc.adv_next = (1 if pc.adv_next else 0), False
+            margin = self.skill(pc, CLIMB_DC, f"climb to {ZONES[dest]}" + (" (staggered: advantage)" if adv else ""), adv)
             if margin >= 0:
                 pc.zone = dest
             elif margin <= -5:
@@ -310,6 +316,9 @@ class Fight:
             self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
             if self.body_dmg >= self.rules["stagger_threshold"] and not self.sweep_block:
                 self.sweep_block = self.skip_shake = True
+                for c in self.climbers():
+                    c.adv_next = self.rules["stagger_gives_both"] or c.adv_next  # next move has advantage
+                    c.power_next = self.rules["stagger_smash_bonus"] or c.power_next  # next smash doubled
                 self.result["staggers"] += 1
                 self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
             return
@@ -375,6 +384,10 @@ class Fight:
             return
         if climber and pc.s["climber_attack"] == "smash":
             dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
+            if pc.power_next:                                  # the golem is reeling: the smash drives deep
+                pc.power_next = False
+                dmg += roll(self.rng, self.rules["smash_dice"])
+                self.log(f"  (staggered golem: {pc.name}'s smash rolls double dice)")
             self.log(f"  {pc.name} smashes the {target} two-handed")
             self.damage_target(pc, target, dmg, smashed=True)
             return
@@ -387,6 +400,8 @@ class Fight:
         else:
             weapon = pc.d.get("fallback_ranged", pc.d["ranged"])
         adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
+        if pc.covered and target in ("shoulder", "palm", "crystal"):   # a partial view from under the ceiling
+            adv = -1
         self.weapon_attack(pc, weapon, target, adv)
         if melee and "bonus_attack" in pc.d and not self.bonus_used and self.target_hp(target) > 0:
             self.bonus_used = True
@@ -402,10 +417,10 @@ class Fight:
         if pc.s["role"] == "body":
             return "body"
         open_seals = [s for s in self.seals if self.seals[s] > 0]
+        if pc.covered and not self.rules["cover_shoots_high"]:
+            return "knee" if "knee" in open_seals else "body"
         if not open_seals:
             return "body" if self.rules["ground_high_damage"] == 0 else "crystal"
-        if pc.covered:
-            return "knee" if "knee" in open_seals else "body"
         if pc.near and "knee" in open_seals:
             return "knee"
         if self.rules["ground_high_damage"] == 0:              # high targets are climbers' work
