@@ -1,6 +1,6 @@
 {
   "name": "barovia",
-  "note": "Preview of the Barovia smash (level 5/6), from The Golem doc: blood mutation, Strahd's charged stake, seals 6 HP each, crystal 12, stagger 25, swat 2d4 + Str and DC 14, full sweep (4d8 / 4d10), palm 2d6. Seals: palm, forehead and lower back (the doc's 'Barovia adds the lower back'; its HP table says 4 seals). Numbers the doc doesn't give (broadsword, bolt, ACs, climb DC) are the first smash's. Blood tuned 2026-11-29 (Joseph): acidic (1d6 at the end of each turn in it), web at the golem's DC 14, deep (no spells while lying under it), the sweep splashes blood, finding a seal is a bonus action and a Perception check; the draw heals the crystal, frees the stuck, uncovers the seals.",
+  "note": "Preview of the Barovia smash (level 5/6), from The Golem doc: blood mutation, Strahd's charged stake, seals 6 HP each, crystal 12, stagger 20 (Joseph, 2026-11-29; was 25), swat 2d4 + Str and DC 14, full sweep (4d8 / 4d10), palm 2d6. Seals: palm, forehead and lower back (the doc's 'Barovia adds the lower back'; its HP table says 4 seals). Numbers the doc doesn't give (broadsword, bolt, ACs, climb DC) are the first smash's. Blood tuned 2026-11-29 (Joseph): acidic (1d6 at the end of each turn in it), web at the golem's DC 14, deep (no spells while lying under it), the sweep splashes blood, finding a seal is a bonus action and a Perception check; the draw heals the crystal, frees the stuck, uncovers the seals.",
   "party_file": "parties/party_l5.json",
   "mutations": [
     "blood_mutation"
@@ -26,7 +26,7 @@
     ],
     "seal_hp": 6,
     "crystal_hp": 12,
-    "stagger_threshold": 25
+    "stagger_threshold": 20
   },
   "mutation_settings": {
     "blood_mutation": {
