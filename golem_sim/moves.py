@@ -47,8 +47,8 @@ def take_stake(f, pc):
 
 
 def wounded(p):
-    # at or below the HP that sends them under the ceiling (cover_at), else heal_at of their max; downed counts
-    line = p.s["cover_at"] if p.s["cover_at"] is not None else p.s["heal_at"] * p.max_hp
+    # at or below the HP that sends them under the ceiling (cover_at), else heal_at HP (Joseph: 9); downed counts
+    line = p.s["cover_at"] if p.s["cover_at"] is not None else p.s["heal_at"]
     return not p.dead and p.hp <= line
 
 

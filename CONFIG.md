@@ -50,7 +50,7 @@ Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low
 | `stand` | free | stand up from prone |
 | `class_action` | action, when needed | a class feature's action (Countercharm while an ally is frightened) |
 | `take_stake` | action | a `stake_backup` character picks up a dropped stake and starts climbing |
-| `heal_low` | action (Healing Word: bonus, then the action may heal the next) | heal the nearest wounded character (at or below their `cover_at`, else `heal_at` of max HP; the downed count) with the first usable source in `heal_with`; `heal_first: "downed"` puts the dying first. Ground characters heal only ground characters, climbers only climbers (Joseph) |
+| `heal_low` | action (Healing Word: bonus, then the action may heal the next) | heal the nearest wounded character (at or below their `cover_at`, else `heal_at` HP (9); the downed count) with the first usable source in `heal_with`; `heal_first: "downed"` puts the dying first. Ground characters heal only ground characters, climbers only climbers (Joseph) |
 | `inspire` | bonus | Bardic Inspiration, to a climber first |
 | `faerie_fire`, `bane`, `heroism` | action, concentration | on the golem (Faerie Fire lights one seal), or Heroism on the first climber |
 | `attack` | action | attack the best ground target (`body` role: the body) |
@@ -90,7 +90,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `heal_with` | `["potion", "healing_word", "cure_wounds", "lay_on_hands"]` | heal_low's sources in order; the first one the character can use wins (Joseph: potions before spells) |
 | `heal_first` | `nearest` | heal_low's pick: the `nearest` wounded character (Joseph), or `downed` (the dying first, then the nearest) |
 | `cover_at` | none | a ground character with this many HP or fewer ducks under the ceiling, and comes back out once healed above it |
-| `heal_at` | 0.4 | heal_low: a character without `cover_at` is wounded at or below this share of max HP |
+| `heal_at` | 9 | HP at or below which a character without `cover_at` counts as wounded (heal_low; a climber's drink) (Joseph) |
 | `climber_attack` | `smash` | `smash` (2d4 + Str, no roll) or `weapon` (normal attack roll) |
 | `seal_order` | `nearest_down` | `highest_first` (Nokka's default), or a list such as `["shoulder", "palm", "knee"]` |
 | `booming_blade` | `false` | `true`: every melee attack is Booming Blade, on the ground or on the golem instead of smashing; `"smart"`: only on the crystal, palm or knee, else smash; `"smash"`: a climber smashes as normal and the smash also carries Booming Blade's thunder. It's a spell, so no Martial Arts strike or Flurry afterwards. The thunder (1d8) goes off when the part moves: the crystal when it swings its sword (attack or sweep), the palm when it swats, the knee and the body when it walks (thunder on the body counts toward a stagger) |

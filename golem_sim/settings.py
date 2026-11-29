@@ -50,7 +50,7 @@ DEFAULT_STRATEGY = {
     "swat_jump": True,
     "ki_dash": True,
     "seal_order": "nearest_down", # nearest_down / highest_first / a list of seal names
-    "heal_at": 0.4,               # heal_low: wounded at or below this share of max HP (when cover_at is unset)
+    "heal_at": 9,                 # HP at or below which they count as wounded when they have no cover_at (Joseph)
     "cover_at": None,             # HP at or below which a ground character ducks under the ceiling
     "booming_blade": False,       # True / "smart" / "smash" (Thun)
     "stake": False,               # starts with the stake (else the first climbers in party order do)

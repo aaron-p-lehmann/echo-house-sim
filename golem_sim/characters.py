@@ -147,7 +147,7 @@ class CharacterMixin:
             self.log(f"  {pc.name} is stable")
 
     def low(self, p):
-        return p.up and p.hp <= p.s["heal_at"] * p.max_hp
+        return p.up and p.hp <= (p.s["cover_at"] if p.s["cover_at"] is not None else p.s["heal_at"])
 
     def drink(self, pc, who=None):
         # pc uses their action to drink a potion of healing, or give it to who
