@@ -178,7 +178,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `rage_from_round` | none | from that round on, the golem sweeps whenever it can |
 | `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
 | `shake_off_every` | 2 | 2 = shake-off only every other round |
-| `retreat_when_down` | 2 | the party retreats (a loss, unless `attempts` allows another try) once this many characters are down or dead and nobody can heal any more (no potions, including the downed's own, no healing spells with slots, no Lay on Hands; Joseph); the downed are carried out alive. `null` = never |
+| `retreat_when_down` | 1 (Joseph: any number down) | the party retreats (a loss, unless `attempts` allows another try) once this many characters are down or dead and nobody can heal any more (no potions, including the downed's own, no healing spells with slots, no Lay on Hands; Joseph); the downed are carried out alive. `null` = never |
 | `retreat_heals_left` | none | with it set, the party retreats at `retreat_when_down` once it has this many heals left or fewer (potions, healers' slots, Lay on Hands), instead of only when none are left |
 | `inspiration` | `"climb"` (Joseph: they always have it) | 2014 Inspiration, one per character: `"death"` spends it on the first death save, `"climb"` on a climber's first shake-off or knock-off save (anyone else: the first death save) |
 | `keep_heal_slot` | `false` | healers don't spend their last spell slot on anything but healing |

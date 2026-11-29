@@ -114,7 +114,8 @@ DEFAULT_RULES = {
     "retreat_heals_left": "fewer_than_down",   # ...and the party has this many heals left or fewer (None: none at all, Joseph;
                                   # "fewer_than_down": fewer heals than characters down). Downed characters' spells
                                   # and Lay on Hands don't count; potions do (an ally can pour them)
-    "retreat_when_down": 2,       # the party retreats (a loss) once this many characters are down or dead (None: never)
+    "retreat_when_down": 1,       # the party retreats (a loss) once this many are down or dead (Joseph: any number,
+                                  # as long as the heals left can't cover them; see retreat_heals_left). None: never
     "attempts": 1,                # fights allowed; between them the party rests to full
     "regen_from_round": 13,       # from this round, damaged unbroken seals (and the crystal) heal
     "regen_per_round": 8,         # ...this much at the start of each golem turn
