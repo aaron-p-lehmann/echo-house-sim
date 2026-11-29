@@ -397,3 +397,21 @@ def test_flyers_hover_over_the_blood():
     f = make_fight(stage="first_smash_blood")
     blood = f.mutations[0]
     assert not blood.in_blood(pc(f, "Nokka")) and blood.in_blood(pc(f, "Blaze"))
+
+
+@pytest.mark.parametrize("still_there", [True, False])
+def test_new_blood_keeps_a_found_seal_only_while_the_climber_is_there(still_there):
+    f = make_fight(stage="first_smash_blood", strategies={"Thun": {"role": "climb"}})
+    thun = pc(f, "Thun"); thun.found = {"palm"}
+    thun.zone = Z("Palm") if still_there else Z("Torso")
+    f.round = 2
+    f.mutations[0].lair_action()
+    assert (thun.found == {"palm"}) == still_there
+
+
+def test_blood_draw_heals_only_the_crystal():
+    f = make_fight(stage="first_smash_blood")
+    blood = f.mutations[0]
+    f.crystal = 10; f.seals["palm"] = 5
+    blood.heal(30)
+    assert f.seals["palm"] == 5 and f.crystal > 10

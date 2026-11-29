@@ -208,6 +208,7 @@ From The Golem, Blood (Barovia). Every point below is a setting (CONFIG.md, Muta
 | Seals heavily obscured: ground attacks on seals and crystal at disadvantage, Faerie Fire no help; a climber spends an action finding each seal | TG ("opening a seal takes a full action in the blood") |
 | The blood works like *web* on characters: Dex save at the start of their turn or restrained; an action and a Strength (Athletics) check to break free; restrained = disadvantage on attacks and Dex saves, attacks against them have advantage | TG + *web*. Default: climbers aren't caught, characters under cover are |
 | Blood draw (legendary, 2): 1d6 to each conscious character in the blood, 2d6 to each climber; the damage heals the crystal (at most half its max per draw), then damaged seals; broken seals stay broken | TG. Default: crystal first, then seals in order |
+| Joseph, 2026-11-28: the draw heals only the crystal. New blood doesn't cover a seal a climber has found while they're still at it; it covers every other found seal (they must feel for it again). A flyer hovers over the blood on the ground | `draw_heals_seals` false, `keeps_found_seal`, `flyers_above` |
 | After a draw the seals are uncovered until the blood spreads again | TG. Default: the draw also clears the web |
 | The golem draws when a seal or the crystal is damaged, at most once a round | my default tactic |
 
@@ -347,8 +348,8 @@ Seals: Joseph (2026-11-28) thinks the doc's "4" dates from when the first smash 
 
 | Level | Wins | Past 12 rounds | Party wiped | Someone dies | Rounds |
 |---|---|---|---|---|---|
-| 5 | 55% | 41% | 4% | 10% | 10.5 |
-| 6 | 66% | 33% | 1% | 3% | 10.0 |
+| 5 | 45% | 51% | 4% | 11% | 10.8 |
+| 6 | 58% | 42% | 1% | 4% | 10.3 |
 
-(Before Nokka could fly over the blood: 47% / 25% deaths at 5, 60% / 13% at 6. Subclass comparisons below were run then.) With 4 seals: 27% wins at 5, 40% at 6. Without subclasses at 5: 38%. Subclasses alone at level 5 (others none): Battle Smith 45%, Vengeance 39%, Artillerist 36%, Valor 35%, Devotion 34%, Lore 33%. Under the ceiling the ground team dies less but wins less (44% at 5, 2% deaths). Nokka carrying the stake never wins: at speed 20 he spends his action dashing, and his climb checks are +1.
+(With the blood's later rules: only the crystal heals, and new blood re-covers found seals the climber has left. Before that fix a found seal stayed found all fight: 55% / 66%.) (Before Nokka could fly over the blood: 47% / 25% deaths at 5, 60% / 13% at 6. Subclass comparisons below were run then.) With 4 seals: 27% wins at 5, 40% at 6. Without subclasses at 5: 38%. Subclasses alone at level 5 (others none): Battle Smith 45%, Vengeance 39%, Artillerist 36%, Valor 35%, Devotion 34%, Lore 33%. Under the ceiling the ground team dies less but wins less (44% at 5, 2% deaths). Nokka carrying the stake never wins: at speed 20 he spends his action dashing, and his climb checks are +1.
 

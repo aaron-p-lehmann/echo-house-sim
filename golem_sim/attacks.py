@@ -133,7 +133,7 @@ class AttackMixin:
             target = "body"                                # without the stake, only the body is worth hitting
         if self.target_hp(target) <= 0:
             return
-        if climber and self.seals_obscured and target != "crystal" and target not in pc.found \
+        if climber and self.seals_obscured and target in self.seals and target not in pc.found \
                 and self.find_seal_cost != "none":
             pc.found.add(target)                           # feeling around in the blood for it
             self.log(f"  {pc.name} feels around in the blood for the {target} seal ({self.find_seal_cost})")

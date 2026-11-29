@@ -1,9 +1,10 @@
 """Barovia's blood mutation (The Golem: Blood (Barovia)). Works on any stage that lists "blood_mutation".
 
-Lair action: blood spreads. The seals are heavily obscured, and for characters the blood works like
+Lair action: blood spreads. The seals are heavily obscured (except one a climber found and is still
+at, Joseph), and for characters the blood works like
 web: a Dex save at the start of their turn or restrained (break free with a Strength check).
 Legendary action (2): the golem draws the blood into itself, hurting everyone in it, healing the crystal
-(up to a cap per draw) and damaged seals; broken seals stay broken. The seals are uncovered until the
+(up to a cap per draw; Joseph: only the crystal). The seals are uncovered until the
 blood spreads again.
 
 Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Override them in a stage or
@@ -11,6 +12,7 @@ scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
 """
 from . import Mutation
 from ..dice import roll
+from ..settings import SEAL_ZONE, ZONES
 
 
 class BloodMutation(Mutation):
@@ -30,7 +32,8 @@ class BloodMutation(Mutation):
         "draw_ground_dice": "1d6",     # to each conscious character in the blood
         "draw_climber_dice": "2d6",    # to each climber
         "draw_heal_cap": 0.5,          # max crystal healing per draw, as a share of its max HP
-        "draw_heals_seals": True,      # leftover healing goes to damaged (not broken) seals
+        "draw_heals_seals": False,     # leftover healing goes to damaged seals too (Joseph: only the crystal)
+        "keeps_found_seal": True,      # new blood doesn't cover a seal a climber found and is still at (Joseph)
         "draw_uncovers": True,         # after a draw the seals are visible until the blood spreads again
         "draw_clears_web": True,       # drawing the blood in frees anyone it restrained
         "draw_when": "damaged",        # "damaged": only if a seal or the crystal is hurt; "always"
@@ -65,6 +68,9 @@ class BloodMutation(Mutation):
                 f.log("Lair: blood pours from the ceiling, the walls and the seals")
             self.blood_up = True
             f.seals_obscured = self.s["obscures_seals"]
+            for p in f.pcs:                                # it covers every found seal but one a climber is still at
+                p.found = {s for s in p.found if self.s["keeps_found_seal"] and p.up
+                           and p.zone == ZONES.index(SEAL_ZONE[s])}
             return True
         return False
 
@@ -78,7 +84,7 @@ class BloodMutation(Mutation):
     def damaged(self):
         f = self.fight
         return (0 < f.crystal < f.rules["crystal_hp"]
-                or any(0 < hp < f.rules["seal_hp"] for hp in f.seals.values()))
+                or (self.s["draw_heals_seals"] and any(0 < hp < f.rules["seal_hp"] for hp in f.seals.values())))
 
     def legendary(self):
         f = self.fight
