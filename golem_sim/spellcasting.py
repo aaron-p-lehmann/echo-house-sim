@@ -34,13 +34,41 @@ class SpellMixin:
         if self.slowed is caster:
             self.slowed = None
 
+    def submerged(self, pc):
+        return any(m.submerges(pc) for m in self.mutations)
+
+    def can_cast(self, pc):
+        # spells need a voice: not under the blood, unless the caster accepts drowning (blood setting)
+        if not self.submerged(pc):
+            return True
+        return any(m.s.get("submerged_casting") == "drown" for m in self.mutations if hasattr(m, "submerges"))
+
+    def breathe(self, pc):
+        # start of pc's turn: back in the air, or one breath closer to drowning
+        if not self.submerged(pc):
+            pc.drowning = None
+        elif pc.drowning is not None:
+            pc.drowning -= 1
+            self.log(f"  {pc.name} is drowning in the blood ({pc.drowning} rounds of breath left)")
+            if pc.drowning <= 0:
+                pc.drowning = None
+                self.hurt(pc, pc.hp, "drowning in the blood")
+
+    def spoke(self, pc):
+        # pc cast a spell: under the blood that costs their breath
+        if self.submerged(pc) and pc.drowning is None:
+            pc.drowning = max(1, pc.d["saves"]["con"])
+            self.log(f"  {pc.name} speaks under the blood and starts to drown")
+
     def has_spell(self, pc, spell, level=None):
         lvl = level or CATALOG[spell]["level"]
-        return spell in pc.d.get("spells", []) and any(v > 0 for k, v in pc.slot_levels.items() if k >= lvl)
+        return (spell in pc.d.get("spells", []) and self.can_cast(pc)
+                and any(v > 0 for k, v in pc.slot_levels.items() if k >= lvl))
 
     def cast(self, pc, spell, level=None):
         # spend a slot for spell (its own level or more) -> the slot's level
         pc.casts += 1
+        self.spoke(pc)
         return pc.spend_slot(level or CATALOG[spell]["level"])
 
     def concentrate(self, pc, spell):

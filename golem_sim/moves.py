@@ -115,9 +115,10 @@ def rescue(f, pc):
 
 
 def by_healing_word(f, pc, who):
-    if "healing_word" not in pc.d.get("spells", []) or not pc.slots or f.bonus_used:
+    if "healing_word" not in pc.d.get("spells", []) or not pc.slots or f.bonus_used or not f.can_cast(pc):
         return None
     pc.spend_slot()
+    f.spoke(pc)
     f.bonus_used = True
     f.heal(pc, who, roll(f.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
     return False
@@ -125,8 +126,9 @@ def by_healing_word(f, pc, who):
 
 def by_cure_wounds(f, pc, who):
     # upcast to the lowest slot whose average heal covers what's missing (else the highest left)
-    if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots or not reach(f, pc, who):
+    if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots or not reach(f, pc, who) or not f.can_cast(pc):
         return None
+    f.spoke(pc)
     missing = who.max_hp - who.hp
     levels = sorted(k for k, v in pc.slot_levels.items() if v > 0)
     lvl = next((L for L in levels if 4.5 * L + pc.d["spell_mod"] >= missing), levels[-1])
@@ -256,7 +258,7 @@ def inspire(f, pc):
 
 def faerie_fire(f, pc):
     # action, concentration: Faerie Fire on the golem (lights one seal; see faerie_fire_one_target)
-    if "faerie_fire" in pc.d.get("spells", []) and not f.faerie_fire and not pc.conc and pc.slots:
+    if "faerie_fire" in pc.d.get("spells", []) and not f.faerie_fire and not pc.conc and pc.slots and f.can_cast(pc):
         f.cast_on_golem(pc, "Faerie Fire", -2)
         return True
     return False
@@ -264,7 +266,7 @@ def faerie_fire(f, pc):
 
 def bane(f, pc):
     # action, concentration: Bane on the golem (-1d4 on its attacks and saves)
-    if "bane" in pc.d.get("spells", []) and not f.bane and not pc.conc and pc.slots:
+    if "bane" in pc.d.get("spells", []) and not f.bane and not pc.conc and pc.slots and f.can_cast(pc):
         f.cast_on_golem(pc, "Bane", -2)
         return True
     return False
@@ -273,7 +275,7 @@ def bane(f, pc):
 def heroism(f, pc):
     # action, concentration: Heroism on the first climber
     climbers = f.climbers()
-    if ("heroism" in pc.d.get("spells", []) and climbers and not pc.conc and pc.slots
+    if ("heroism" in pc.d.get("spells", []) and climbers and not pc.conc and pc.slots and f.can_cast(pc)
             and not any(p.heroism for p in f.pcs)):
         pc.spend_slot()
         pc.conc = "Heroism"
@@ -321,13 +323,13 @@ MOVES = {name: fn for name, fn in globals().items() if callable(fn) and fn.__mod
                                                           "check_moves", "mass_heal", "tactic_moves", "can_heal", "reach", "clump", "single_heal_left",
                                                           "downed_on_ground", "rescue_possible")}
 
-_START = ["heal_low", "duck", "stand", "class_action", "take_stake", "inspire"]
+_START = ["stand", "heal_low", "duck", "class_action", "take_stake", "inspire"]
 ROLES = {
     "attack":  _START + ["attack"],
     "support": _START + ["faerie_fire", "bane", "heroism", "attack"],
     "debuff":  _START + ["faerie_fire", "bane", "attack"],
     "climb":   ["heal_low", "rescue", "climb"],
-    "spot":    ["heal_low", "spot"] + _START[1:] + ["attack"],
+    "spot":    ["stand", "heal_low", "spot"] + _START[2:] + ["attack"],
 }
 ROLES["heal"] = _START + ["buff", "debuff", "attack"]   # heal_low leads every list; then support, debuff
 ROLES["seals"] = ROLES["attack"]          # older name: attack the seals (then the crystal) from the ground

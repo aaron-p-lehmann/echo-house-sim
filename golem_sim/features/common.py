@@ -11,6 +11,7 @@ class Common(Feature):
         # Shield (reaction, a slot): +5 AC; the sim counts it for this attack only
         pc = self.pc
         if (ally is pc and "shield" in pc.d.get("spells_always", []) and pc.s["shield"] and pc.slots
+                and self.f.can_cast(pc)
                 and self.reaction_free() and 0 <= margin < 5):
             pc.spend_slot()
             self.use_reaction()

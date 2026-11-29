@@ -145,6 +145,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             pc.temp = max(pc.temp, 2)
         self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
         self.hook("pc_turn_start", pc)
+        self.breathe(pc)
+        if not pc.up:
+            return
         if self.countercharm_by is pc:
             self.countercharm_by = None                    # ends at the start of her next turn (she may renew it)
         if pc.paralyzed:
@@ -160,6 +163,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             if self.check(pc, bonus, pc.restrain_dc, "Strength check to break free") >= 0:
                 pc.restrained = False
                 self.log(f"  {pc.name} breaks free")
+                if pc.prone:                             # free to move again: stand up (out of deep blood)
+                    pc.prone = False
+                    self.log(f"  {pc.name} stands up")
             return
         if self.first(pc, "turn_start"):                 # e.g. Sacred Weapon, building the cannon: the action
             self.features_turn_end(pc)

@@ -30,6 +30,9 @@ class BloodMutation(Mutation):
         "web_dc": None,                # its save and escape DC (None = the golem's DC)
         "web_hits_climbers": False,    # climbers on the golem are caught too
         "web_reaches_cover": True,     # the blood reaches characters under the ceiling
+        "deep": False,                 # the blood is deep enough to cover a prone character: no spells (Joseph's idea)
+        "submerged_casting": "no",     # a submerged character: "no" spells, or "drown" (cast, but start drowning:
+                                       # still under after Con-mod rounds (at least 1) = 0 HP)
         "flyers_above": True,          # a character who can fly hovers over the blood on the ground (Joseph)
         "draw": True,                  # the blood-draw legendary action
         "draw_cost": 2,
@@ -81,6 +84,10 @@ class BloodMutation(Mutation):
             self.cover_found()
             return True
         return False
+
+    def submerges(self, pc):
+        return (self.s["deep"] and self.blood_up and pc.up and pc.zone is None and pc.prone
+                and self.in_blood(pc))
 
     def cover_found(self):
         # fresh blood covers every found seal but one a climber is still at (keeps_found_seal)

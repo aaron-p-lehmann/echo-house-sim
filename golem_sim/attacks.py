@@ -154,6 +154,11 @@ class AttackMixin:
             pc.ammo -= 1
         else:
             weapon = pc.d.get("fallback_ranged", pc.d["ranged"])
+        if (weapon.get("cantrip") or (weapon.get("magic") and "ki_dc" not in pc.d)) and not self.can_cast(pc):
+            self.log(f"  {pc.name} can't cast under the blood")
+            return
+        if weapon.get("cantrip"):
+            self.spoke(pc)
         adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
         if pc.covered and target in HIGH:   # a partial view from under the ceiling
             adv = -1
@@ -213,6 +218,7 @@ class AttackMixin:
         # Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2
         pc.spend_slot()
         pc.casts += 1
+        self.spoke(pc)
         total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
         ok = total < pc.d["spell_dc"]
         self.log(f"  {pc.name} casts {spell} on the golem: its save {total} vs DC {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}")

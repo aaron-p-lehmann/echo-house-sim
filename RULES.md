@@ -423,3 +423,17 @@ Joseph, same day: retreat only when **no** character can heal any more; a climbe
 
 **Blood draw more often (Joseph asked, 2026-11-29).** Level 5, typical loadout, 1,000 fights (harder golem in brackets): as written 90% win, 1% dies, 0.6 draws a fight, about 4 damage to the ground team (73%, 3%). Drawing whenever it can (`draw_when: "always"`): 97% (92%), 2.4 draws, 17 damage; easier, because a draw uncovers the seals, frees the stuck, and spends the points that would have swatted or swept. The drawn blood covering the seals again (`draw_covers`) alone changes nothing (it rarely fires). Both: 78% (66%), deaths 1% (3%), 3.7 draws, 26 damage to the ground team; harder mostly by slowing the climber.
 
+**Deep blood and a harder draw (Joseph asked, 2026-11-29).** `deep`: a prone character in the blood is under it and can't cast (or, with `submerged_casting: "drown"`, casts and starts drowning: still under after Con-mod rounds, at least 1, = 0 HP). Also fixed: everyone stands up before healing (standing is free), and a character who breaks out of the blood stands up the same turn. Level 5, typical loadout, 1,000 fights (harder golem in brackets):
+
+| Blood | Wins | Someone dies | Draw damage to ground team / Thun per fight |
+|---|---|---|---|
+| As written | 90% (73%) | 1% (4%) | 4 / 4 |
+| Deep blood | 89% (73%) | 1% (6%) | 4 / 4 |
+| Draw 2d6 ground, 4d6 climber | 85% (68%) | 1% (4%) | 10 / 9 |
+| Draw 3d6 / 6d6 | 80% (60%) | 2% (4%) | 15 / 15 |
+| Draws whenever it can and covers the seals, 1d6 / 2d6 | 78% (66%) | 1% (3%) | 26 / 24 |
+| ...with 2d6 / 4d6 | 50% (39%) | 4% (7%) | 63 / 56 |
+| ...with 3d6 / 6d6 | 20% (14%) | 16% (18%) | 108 / 94 |
+
+Deep blood barely matters: characters are rarely prone in the blood for long, since they stand up first thing (only a prone character who's also stuck stays under). Bigger draws slow the fight more than they kill: the damage is spread over everyone and healing keeps up.
+

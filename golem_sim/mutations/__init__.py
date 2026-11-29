@@ -44,6 +44,9 @@ class Mutation:
     def absorb_fire(self, pc):
         return False              # True = this mutation takes fire damage meant for pc (a burning poppet)
 
+    def submerges(self, pc):
+        return False              # True = pc is under something they can't speak in (prone in deep blood)
+
     def actors(self):
         return []                 # extra creatures (e.g. wicker poppets): objects with .name, .init and .turn()
 

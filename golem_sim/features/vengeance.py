@@ -12,7 +12,7 @@ class Vengeance(Feature):
             self.vow = f.bonus_used = True                 # bonus action, 1 minute: longer than any fight here
             self.log(f"  {pc.name} swears a Vow of Enmity against the golem (advantage on attacks)")
         elif ("hunters_mark" in pc.d.get("spells_always", []) and pc.s["hunters_mark"] and not pc.conc
-              and pc.slots and not f.bonus_used):
+              and pc.slots and not f.bonus_used and f.can_cast(pc)):
             pc.spend_slot()
             pc.conc, f.bonus_used = "Hunter's Mark", True
             self.log(f"  {pc.name} casts Hunter's Mark on the golem (+1d6 on weapon hits)")
