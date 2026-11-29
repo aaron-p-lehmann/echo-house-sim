@@ -33,7 +33,6 @@ class PC:
         self.casts = 0                        # spells cast this fight
         self.bb_mark = None                   # part sheathed by this PC's Booming Blade
         self.found = set()                    # seals this climber has found in the blood
-        self.hover = 0                        # a spotter's height beside the golem, in feet
         self.holding_chain = False
         self.has_stake = False
         self.paralyzed = False

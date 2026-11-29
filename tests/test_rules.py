@@ -419,22 +419,23 @@ def test_blood_draw_heals_only_the_crystal():
 
 def test_spotter_flies_up_and_marks_the_climbers_seal():
     f = make_fight(stage="first_smash_blood", strategies={"Thun": {"role": "climb"}, "Nokka": {"role": "spot"}})
-    nokka = pc(f, "Nokka")
-    f.seals_obscured = True
+    nokka, blood = pc(f, "Nokka"), f.mutations[0]
+    blood.obscured = True
     goal = f.goal(pc(f, "Thun"))[1]
     turns = 0
-    while goal not in f.marked:
-        assert f.spotter_turn(nokka)
+    while goal not in blood.marked:
+        assert blood.spot_turn(nokka)
         turns += 1
-    assert turns >= 1 and not f.hidden(pc(f, "Thun"), goal)
+    assert turns >= 1 and not blood.hidden(pc(f, "Thun"), goal)
 
 
 @pytest.mark.parametrize("roll, found_now", [(20, True), (1, False)])
 def test_find_seal_check(roll, found_now):
     f = make_fight(stage="first_smash_blood", strategies={"Thun": {"role": "climb"}},
                    rules={"seals": ["palm"]}, dice=[roll, roll])
-    f.find_seal_cost = "check"
-    f.seals_obscured = True
+    blood = f.mutations[0]
+    blood.s["find_seal_cost"] = "check"
+    blood.obscured = True
     thun = pc(f, "Thun"); thun.zone = Z("Palm")
     f.bonus_used = False
     hits = []
@@ -445,11 +446,12 @@ def test_find_seal_check(roll, found_now):
 
 def test_faerie_fire_reveals_its_seal_when_on():
     f = make_fight(stage="first_smash_blood")
-    f.seals_obscured, f.faerie_fire, f.ff_target = True, "Nokka", "palm"
+    blood = f.mutations[0]
+    blood.obscured, f.faerie_fire, f.ff_target = True, "Nokka", "palm"
     thun = pc(f, "Thun")
-    assert f.hidden(thun, "palm")
-    f.ff_reveals = True
-    assert not f.hidden(thun, "palm") and f.hidden(thun, "forehead")
+    assert blood.hidden(thun, "palm")
+    blood.s["faerie_fire_reveals"] = True
+    assert not blood.hidden(thun, "palm") and blood.hidden(thun, "forehead")
 
 
 # ---------- roles and moves ----------

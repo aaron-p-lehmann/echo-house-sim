@@ -79,7 +79,7 @@ class AttackMixin:
             adv += 1
         if self.golem_stunned and (target == "body" or target == "crystal" or target in self.seals):
             adv += 1                                       # attacks against a stunned creature
-        if self.seals_obscured and self.obscured_disadvantage and target != "body" and pc.zone is None:
+        if any(m.obscures(pc, target) for m in self.mutations):
             adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
         sub_hit = 0
         for ft in pc.feats:                                # e.g. Sacred Weapon, Vow of Enmity
@@ -119,20 +119,8 @@ class AttackMixin:
             target = "body"                                # without the stake, only the body is worth hitting
         if self.target_hp(target) <= 0:
             return
-        if climber and self.hidden(pc, target) and self.find_seal_cost != "none":
-            pc.found.add(target)                           # feeling around in the blood for it
-            cost = self.find_seal_cost
-            if cost == "check" and not self.bonus_used:    # a bonus action and a Perception check
-                self.bonus_used = True
-                bonus = pc.d.get("perception", pc.d["saves"]["wis"])
-                if self.check(pc, bonus, self.find_dc or self.st["dc"], f"Perception to find the {target} seal") < 0:
-                    self.log(f"  {pc.name} keeps feeling for it (action)")
-                    return
-            else:
-                self.log(f"  {pc.name} feels around in the blood for the {target} seal ({cost})")
-                if cost != "bonus" or self.bonus_used:
-                    return
-                self.bonus_used = True
+        if climber and self.hook("before_smash", pc, target):
+            return                                         # e.g. feeling around in the blood for the seal
         bb_smash = pc.s["booming_blade"] == "smash"       # Joseph's option: Booming Blade rides on the smash
         bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
         if climber and pc.s["climber_attack"] == "smash" and not bb:
@@ -179,12 +167,6 @@ class AttackMixin:
                 pc.bb_mark = target
         elif not self.bonus_used:                        # a bonus action after attacking (Sun Bolts, Martial Arts)
             self.first(pc, "after_attack", weapon, target, melee)
-
-    def hidden(self, pc, target):
-        # is this seal hidden in the blood from pc? (not found by them, marked by a spotter, or lit by Faerie Fire)
-        return (self.seals_obscured and target in self.seals and target not in pc.found
-                and target not in self.marked
-                and not (self.ff_reveals and self.faerie_fire and self.ff_target == target))
 
     def pick_target(self, pc):
         override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]

@@ -12,7 +12,7 @@ scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
 """
 from . import Mutation
 from ..dice import roll
-from ..settings import SEAL_ZONE, ZONES
+from ..settings import HEIGHT, SEAL_ZONE, ZONES
 
 
 class BloodMutation(Mutation):
@@ -57,10 +57,9 @@ class BloodMutation(Mutation):
         super().__init__(fight, settings)
         self.blood_up = False
         self.draws = 0
-        fight.obscured_disadvantage = self.s["ground_disadvantage"]
-        fight.find_seal_cost = self.s["find_seal_cost"]
-        fight.find_dc = self.s["find_dc"]
-        fight.ff_reveals = self.s["faerie_fire_reveals"]
+        self.obscured = False           # the seals are hidden in the blood
+        self.marked = set()             # seals a spotter has found and marked for everyone
+        self.hover = {}                 # a spotter's height beside the golem, in feet
 
     def dc(self):
         return self.s["web_dc"] or self.fight.st["dc"]
@@ -82,9 +81,9 @@ class BloodMutation(Mutation):
             if not self.blood_up:
                 f.log("Lair: blood pours from the ceiling, the walls and the seals")
             self.blood_up = True
-            f.seals_obscured = self.s["obscures_seals"]
+            self.obscured = self.s["obscures_seals"]
             if self.s["marks_last"] == "spread":
-                f.marked.clear()
+                self.marked.clear()
             self.cover_found()
             return True
         return False
@@ -106,6 +105,60 @@ class BloodMutation(Mutation):
         if not self.in_blood(actor) or (not actor.up and not self.s["acid_hits_downed"]):
             return
         f.hurt(actor, roll(f.rng, self.s["acid"]), "acidic blood")
+
+    # ---------- the seals hidden in the blood ----------
+    def hidden(self, pc, target):
+        # is this seal hidden from pc? (not found by them, not marked by a spotter, not lit by Faerie Fire)
+        f = self.fight
+        return (self.obscured and target in f.seals and target not in pc.found and target not in self.marked
+                and not (self.s["faerie_fire_reveals"] and f.faerie_fire and f.ff_target == target))
+
+    def obscures(self, pc, target):
+        # ground attacks on a hidden seal or the crystal: disadvantage (Faerie Fire doesn't help)
+        return self.obscured and self.s["ground_disadvantage"] and target != "body" and pc.zone is None
+
+    def before_smash(self, pc, target):
+        # a climber at a hidden seal has to find it first (find_seal_cost) -> True if that took the action
+        f = self.fight
+        cost = self.s["find_seal_cost"]
+        if not self.hidden(pc, target) or cost == "none":
+            return False
+        pc.found.add(target)                           # feeling around in the blood for it
+        if cost == "check" and not f.bonus_used:       # a bonus action and a Perception check
+            f.bonus_used = True
+            bonus = pc.d.get("perception", pc.d["saves"]["wis"])
+            if f.check(pc, bonus, self.s["find_dc"] or f.st["dc"], f"Perception to find the {target} seal") < 0:
+                f.log(f"  {pc.name} keeps feeling for it (action)")
+                return True
+            return False
+        f.log(f"  {pc.name} feels around in the blood for the {target} seal ({cost})")
+        if cost != "bonus" or f.bonus_used:
+            return True
+        f.bonus_used = True
+        return False
+
+    def spot_turn(self, pc):
+        # a flyer hovers by the golem, finds seals hidden in the blood and marks them for the climbers
+        # -> True if they spent the turn on it (else they fight as usual)
+        f = self.fight
+        hidden = [s for s in f.seals if f.seals[s] > 0 and self.obscured and s not in self.marked]
+        if not hidden or not pc.d["fly"] or pc.restrained:
+            self.hover[pc.name] = 0
+            return False
+        up = self.hover.get(pc.name, 0)
+        wanted = [f.goal(c)[1] for c in f.climbers()]
+        target = next((s for s in wanted if s in hidden), None) or \
+            min(hidden, key=lambda s: abs(HEIGHT[SEAL_ZONE[s]] - up))
+        height = HEIGHT[SEAL_ZONE[target]]
+        speed = pc.d["fly"]
+        if abs(height - up) > speed:                   # not there yet: fly up (or down) toward it
+            self.hover[pc.name] = up + (speed if height > up else -speed)
+            f.log(f"  {pc.name} flies toward the {target} seal ({self.hover[pc.name]} ft up)")
+            return True
+        self.hover[pc.name] = height
+        self.marked.add(target)
+        f.log(f"  {pc.name} flies to the {target} seal, finds it in the blood and marks it")
+        return True
 
     def submerges(self, pc):
         return (self.s["deep"] and self.blood_up and pc.up and pc.zone is None and pc.prone
@@ -158,10 +211,10 @@ class BloodMutation(Mutation):
             total += before - p.hp
         self.heal(total)
         if self.s["draw_covers"]:                         # the blood soaks into the seals and covers them
-            f.seals_obscured = True
+            self.obscured = True
             self.cover_found()
         elif self.s["draw_uncovers"]:
-            f.seals_obscured = False
+            self.obscured = False
         if self.s["draw_clears_web"]:
             self.blood_up = False
             for p in f.pcs:

@@ -125,7 +125,7 @@ def climb(f, pc):
 
 def spot(f, pc):
     # a flyer: fly to a seal hidden in the blood, find it and mark it for everyone (climbing.py)
-    return f.spotter_turn(pc)
+    return f.hook("spot_turn", pc)
 
 
 MOVES = {

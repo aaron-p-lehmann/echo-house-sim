@@ -44,6 +44,15 @@ class Mutation:
     def absorb_fire(self, pc):
         return False              # True = this mutation takes fire damage meant for pc (a burning poppet)
 
+    def obscures(self, pc, target):
+        return False              # True = pc can't see target from where they are (ground attacks at disadvantage)
+
+    def before_smash(self, pc, target):
+        return False              # True = a climber spends their action on something first (finding a seal)
+
+    def spot_turn(self, pc):
+        return False              # True = pc spent their turn on this mutation's job (marking seals in the blood)
+
     def submerges(self, pc):
         return False              # True = pc is under something they can't speak in (prone in deep blood)
 

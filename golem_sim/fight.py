@@ -43,12 +43,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.slowed = None                   # the caster whose Slow is on the golem
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
-        self.seals_obscured = False          # set by the blood mutation
-        self.obscured_disadvantage = True    # ground attacks on obscured seals are at disadvantage
-        self.find_seal_cost = "action"       # what finding an obscured seal costs a climber (blood settings)
-        self.find_dc = None
-        self.ff_reveals = False              # Faerie Fire's seal shows through the blood
-        self.marked = set()                  # seals a spotter has found and marked for everyone
         self.stake_on_ground = 0
         if self.rules["stake"]:                         # hand out the stakes
             first = [p for p in self.pcs if p.s["stake"]] + [p for p in self.pcs if p.s["role"] == "climb"]
