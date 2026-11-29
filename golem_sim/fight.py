@@ -1,6 +1,7 @@
 """One fight against the crystal golem. Rules and their sources: RULES.md; settings: CONFIG.md.
 
-Fight is assembled from topic mixins: characters.py, climbing.py, attacks.py, golem.py.
+Fight is assembled from topic mixins: characters.py, climbing.py, attacks.py, golem.py, feature_hooks.py.
+Class and subclass features are plugins in features/; stage mechanics are plugins in mutations/.
 """
 import copy
 import random
@@ -14,10 +15,10 @@ from .characters import CharacterMixin
 from .climbing import ClimbingMixin
 from .attacks import AttackMixin
 from .golem import GolemMixin
-from .subclasses import SubclassMixin
+from .feature_hooks import FeatureMixin
 
 
-class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixin):
+class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin):
     def __init__(self, party_data, scenario, seed, verbose=False, carry=None):
         self.rng = random.Random(seed)
         self.verbose = verbose
@@ -34,7 +35,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
         self.golem_stunned = None            # the monk who stunned it (until the end of their next turn)
         self.stun_fresh = False
         self.countercharm_by = None          # a bard's Countercharm: advantage on saves against fear
-        self.jolted = False                  # an Arcane Jolt used this turn
+        self.turn_id = 0                     # counts characters' turns (once-a-turn features)
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
@@ -72,6 +73,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
         self.bonus_used = False   # current PC has used their bonus action
         self.blocked_logged = False
         self.check_areas()
+        self.add_features()
 
     def log(self, msg):
         if self.verbose:
@@ -126,6 +128,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
                 self.death_save(pc)
             return
         self.bonus_used = False
+        self.turn_id += 1
         pc.bb_mark = None                                # Booming Blade lasts until the caster's next turn
         if pc.heroism:
             pc.temp = max(pc.temp, 2)
@@ -136,9 +139,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
         if pc.paralyzed:
             self.log(f"  {pc.name} is paralyzed")
             return
-        if pc.frightened and pc.has("stillness_of_mind") and pc.s["stillness_of_mind"]:
-            pc.frightened = False                          # monk: the action ends it
-            self.log(f"  {pc.name} uses Stillness of Mind: no longer frightened")
+        if self.first(pc, "clear_condition"):            # e.g. Stillness of Mind: the action ends fear
             return
         if pc.restrained:                                # use the action to break free (Strength check)
             bonus = max(pc.d["athletics"], pc.d["str_mod"])
@@ -146,8 +147,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
                 pc.restrained = False
                 self.log(f"  {pc.name} breaks free")
             return
-        if self.subclass_turn(pc):                       # Sacred Weapon, building the cannon: the action
-            self.subclass_after(pc)
+        if self.first(pc, "turn_start"):                 # e.g. Sacred Weapon, building the cannon: the action
+            self.features_turn_end(pc)
             return
         if pc.s["role"] == "climb":
             self.climber_turn(pc)
@@ -162,7 +163,13 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
                     pc.near = not hide and pc.s["area"] == "sword"
                     self.log(f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}")
             self.ground_turn(pc)
-        self.subclass_after(pc)
+        self.features_turn_end(pc)
+
+    def features_turn_end(self, pc):
+        # the bonus action's last chance: the cannon, the steel defender
+        if pc.up and not self.over:
+            for ft in pc.feats:
+                ft.turn_end()
 
     def hook(self, name, *args):
         # call a mutation hook on every mutation -> True if any returned True

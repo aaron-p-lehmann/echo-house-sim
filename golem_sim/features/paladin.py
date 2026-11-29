@@ -1,0 +1,43 @@
+"""Paladin (2014): Divine Smite, Aura of Protection, Aura of Courage. (Lay on Hands is a heal; see the moves.)"""
+from . import Feature
+from ..dice import damage
+
+
+class Paladin(Feature):
+    def smite_dice(self):
+        # Divine Smite on a melee hit -> number of d8s (0 = none). 2014: a slot, no bonus action, 2d8 + 1d8 per
+        # slot level above 1st (max 5d8); 2024: a bonus action, one free a day
+        f, pc = self.f, self.pc
+        bonus_action = pc.d.get("smite_bonus_action", True)
+        if "divine_smite" not in pc.d.get("spells", []) or (bonus_action and f.bonus_used):
+            return 0
+        if pc.free_smite:
+            pc.free_smite -= 1
+            level = 1
+        else:
+            level = pc.spend_slot()
+            if not level:
+                return 0
+        if bonus_action:
+            f.bonus_used = True
+        return min(5, 1 + level)
+
+    def on_hit(self, weapon, target, crit):
+        if weapon is not self.pc.d.get("melee") or target == "body":
+            return 0, 0
+        n = self.smite_dice()
+        if not n:
+            return 0, 0
+        extra = damage(self.f.rng, f"{n}d8", 0, crit)
+        self.log(f"  {self.pc.name} smites (+{extra})")
+        return 0, extra
+
+    def save_bonus(self, ally):
+        # Aura of Protection: Cha mod to the saves of anyone within 10 ft while he's conscious
+        if self.on("aura_of_protection") and self.pc.up and self.f.close(self.pc, ally):
+            return self.pc.d.get("spell_mod", 0)
+        return 0
+
+    def fear_immune(self, ally):
+        # Aura of Courage: no one within 10 ft can be frightened
+        return self.on("aura_of_courage") and self.pc.up and self.f.close(self.pc, ally)

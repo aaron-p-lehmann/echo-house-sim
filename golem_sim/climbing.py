@@ -20,16 +20,9 @@ class ClimbingMixin:
         pc.zone, pc.near, pc.covered, pc.prone = None, True, False, True
         dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
         dmg = roll(self.rng, dice)
-        if pc.has("slow_fall") and pc.up and pc.reaction_round != self.round:   # monk: reaction, 5 x level
-            pc.reaction_round = self.round
-            cut = 5 * pc.d.get("level", 2)
-            self.log(f"  {pc.name} uses Slow Fall (-{cut})")
-            dmg = max(0, dmg - cut)
+        for ft in pc.feats:                                # e.g. Slow Fall
+            dmg = ft.fall_damage(dmg)
         self.hurt(pc, dmg, f"fall from {z}, {dice}")
-
-    def checkless(self, pc):
-        # a monk's level-9 Unarmored Movement (a rule), or a per-character test switch
-        return (pc.has("vertical_movement") and self.rules["vertical_movement_checkless"]) or pc.s["checkless_climb"]
 
     def climb_check(self, pc, what, adv=0):
         # -> margin of a climb check; 0 (a pass) for a checkless climber
@@ -90,10 +83,9 @@ class ClimbingMixin:
             self.stake_on_ground -= 1                      # pick up the dropped stake (action)
             pc.has_stake = action_used = True
             self.log(f"  {pc.name} picks up the stake")
-        if needed > move // 15 and pc.s["ki_dash"] and pc.ki and not action_used:
-            pc.ki -= 1
-            move += base
-            self.log(f"  {pc.name} uses Step of the Wind to Dash (ki left {pc.ki})")
+        if not action_used:                                # e.g. Step of the Wind
+            for ft in pc.feats:
+                move += ft.extra_move(needed, move, base)
         if needed > move // 15:                 # can't reach the target anyway: Dash with the action
             move += base
             action_used = True

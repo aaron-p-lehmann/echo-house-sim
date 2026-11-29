@@ -39,15 +39,8 @@ class PC:
         self.paralyzed = False
         self.frightened = False               # e.g. its own poppet's touch: disadvantage on attacks and checks
         self.reaction_round = 0               # the round this PC last used their reaction
-        self.flash_uses = data.get("pools", {}).get("flash_of_genius", {}).get("size", 0) \
-            if data.get("features", {}).get("flash_of_genius") else 0
         self.inspired_valor = False           # the held die is a Valor bard's (Combat Inspiration)
-        self.vow = self.sacred = False        # Vow of Enmity, Sacred Weapon (paladin oaths)
-        self.cannon = None                    # artillerist's Eldritch Cannon, once built
-        self.defender_hp = 2 + data.get("spell_mod", 0) + 5 * data.get("level", 2) \
-            if data.get("features", {}).get("steel_defender") else 0
-        self.defender_round = 0               # the round the steel defender last used its reaction
-        self.jolts = data.get("spell_mod", 0) if data.get("features", {}).get("arcane_jolt") else 0
+        self.feats = []                       # feature plugins (golem_sim/features/), set by the fight
         self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC
         self.restrain_dc = 0
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)

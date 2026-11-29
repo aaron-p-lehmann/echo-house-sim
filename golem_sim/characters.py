@@ -14,14 +14,12 @@ class CharacterMixin:
             pc.inspired = None
             margin += die
             note += f" +BI {die}"
-        if margin < 0:                                     # Flash of Genius: an artificer adds Int as a reaction
-            for p in self.pcs:
-                if (p.flash_uses and p.up and p.reaction_round != self.round
-                        and -margin <= p.d.get("spell_mod", 0)):
-                    p.flash_uses -= 1
-                    p.reaction_round = self.round
-                    margin += p.d["spell_mod"]
-                    note += f" +Flash of Genius ({p.name}) {p.d['spell_mod']}"
+        if margin < 0:                                     # an ally's reaction (Flash of Genius)
+            for ft in self.everyone():
+                add = ft.help_check(pc, margin)
+                if add:
+                    margin += add
+                    note += f" +Flash of Genius ({ft.pc.name}) {add}"
                     break
         self.log(f"  {pc.name}: {note} -> {'pass' if margin >= 0 else 'FAIL'} ({margin:+d})")
         return margin
@@ -50,21 +48,6 @@ class CharacterMixin:
             c, g = (a, b) if a.zone is not None else (b, a)
             return ZONES[c.zone] == "Legs" and self.spot(g) == "sword"
         return self.together(a, b)
-
-    def aura_bonus(self, pc):
-        # Aura of Protection: a conscious paladin within 10 ft adds their Cha mod to pc's saves
-        return max([p.d.get("spell_mod", 0) for p in self.pcs
-                    if p.has("aura_of_protection") and p.up and self.close(p, pc)] or [0])
-
-    def fear_immune(self, pc):
-        # Aura of Courage: no one within 10 ft of a conscious paladin can be frightened
-        return any(p.has("aura_of_courage") and p.up and self.close(p, pc) for p in self.pcs)
-
-    def dex_half(self, pc, dmg, saved):
-        # damage from a Dex save for half -> what pc takes (Evasion: none on a save, half on a failure)
-        if pc.has("evasion") and not pc.paralyzed:
-            return 0 if saved else dmg // 2
-        return dmg // 2 if saved else dmg
 
     def skill(self, pc, dc, what, adv=0):
         if pc.frightened:

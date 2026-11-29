@@ -2,6 +2,7 @@
 import pytest
 
 from golem_sim.settings import ZONES
+from golem_sim.features import Artificer, Monk, Paladin
 from tests.helpers import make_fight, pc
 
 Z = ZONES.index
@@ -64,7 +65,7 @@ def test_evasion(saved, lost):
 def test_stunning_strike_stuns_on_a_failed_save():
     f = make_fight(level=5, dice=[1, 1])               # the golem's Con save: natural 1
     thun = pc(f, "Thun"); ki = thun.ki
-    f.try_stun(thun, "body")
+    f.feature(thun, Monk).after_hit(thun.d["melee"], "body")
     assert f.golem_stunned is thun and thun.ki == ki - 1
 
 
@@ -131,7 +132,7 @@ def test_aura_of_courage():
 
 def test_smite_scales_with_slot():
     f = make_fight(level=9)
-    assert f.smite_dice(pc(f, "Blaze")) == 2           # lowest slot first: 1st level = 2d8
+    assert f.feature(pc(f, "Blaze"), Paladin).smite_dice() == 2           # lowest slot first: 1st level = 2d8
 
 
 # ---------- G'Norma (bard) ----------
@@ -148,16 +149,17 @@ def test_countercharm_gives_advantage_on_fear_saves():
     f.ground_turn(gnorma)
     assert f.countercharm_by is gnorma
     pops = next(m for m in f.mutations if hasattr(m, "countercharm"))
-    assert pops.countercharm("frightened") == 1
+    assert pops.countercharm("frightened", thun) == 1
 
 
 # ---------- Nokka (artificer) ----------
 def test_flash_of_genius_turns_a_near_miss():
     f = make_fight(level=7, dice=[10, 10])            # 10 + Thun's bonus vs a DC just above it
     thun, nokka = pc(f, "Thun"), pc(f, "Nokka")
-    uses = nokka.flash_uses
+    flash = f.feature(nokka, Artificer)
+    uses = flash.flash_uses
     assert f.check(thun, 0, 11, "test") >= 0
-    assert nokka.flash_uses == uses - 1 and nokka.reaction_round == f.round
+    assert flash.flash_uses == uses - 1 and nokka.reaction_round == f.round
 
 
 # ---------- where characters stand ----------

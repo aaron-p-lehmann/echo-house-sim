@@ -4,6 +4,7 @@ import json
 import pytest
 
 from build_parties import ROOT, build
+from golem_sim.features import Artillerist, BattleSmith, Devotion, Vengeance
 from golem_sim.fight import Fight
 from golem_sim.settings import ZONES
 from tests.helpers import ScriptedRng, pc
@@ -37,21 +38,23 @@ def fight(level, strategies=None, dice=(), **subclasses):
 def test_vow_of_enmity_then_hunters_mark():
     f = fight(3, blaze="vengeance")
     blaze = pc(f, "Blaze")
+    oath = f.feature(blaze, Vengeance)
     f.bonus_used = False
-    f.subclass_turn(blaze)
-    assert blaze.vow and blaze.conc is None
+    oath.turn_start()
+    assert oath.vow and blaze.conc is None
     f.bonus_used = False
-    f.subclass_turn(blaze)
+    oath.turn_start()
     assert blaze.conc == "Hunter's Mark"
-    assert f.subclass_attack_bonus(blaze, blaze.d["melee"], "body") == (0, 1)
+    assert oath.attack_mod(blaze.d["melee"], "body") == (0, 1)
 
 
 def test_sacred_weapon_takes_the_action():
     f = fight(3, blaze="devotion")
     blaze = pc(f, "Blaze")
-    assert f.subclass_turn(blaze) and blaze.sacred
-    assert f.subclass_attack_bonus(blaze, blaze.d["melee"], "body")[0] == blaze.d["spell_mod"]
-    assert f.subclass_attack_bonus(blaze, blaze.d["fallback_ranged"], "body")[0] == 0   # Fire Bolt is a spell
+    oath = f.feature(blaze, Devotion)
+    assert oath.turn_start() and oath.sacred
+    assert oath.attack_mod(blaze.d["melee"], "body")[0] == blaze.d["spell_mod"]
+    assert oath.attack_mod(blaze.d["fallback_ranged"], "body")[0] == 0   # Fire Bolt is a spell
 
 
 def test_cutting_words_turns_a_near_hit():
@@ -82,11 +85,12 @@ def test_shield():
 def test_eldritch_cannon(kind):
     f = fight(3, strategies={"Nokka": {"cannon": kind}}, nokka="artillerist")
     nokka = pc(f, "Nokka")
-    assert f.subclass_turn(nokka) and nokka.cannon == kind
+    gun = f.feature(nokka, Artillerist)
+    assert gun.turn_start() and gun.cannon == kind
     shots = []
     f.weapon_attack = lambda p, w, t, adv=0: shots.append(w["name"])
     f.bonus_used = False
-    f.subclass_after(nokka)
+    gun.turn_end()
     assert shots == (["Force Ballista"] if kind == "ballista" else []) and f.bonus_used
     if kind == "protector":
         assert nokka.temp > 0
@@ -95,11 +99,12 @@ def test_eldritch_cannon(kind):
 def test_steel_defender_rends_and_deflects():
     f = fight(3, nokka="battle_smith")
     nokka, blaze = pc(f, "Nokka"), pc(f, "Blaze")
-    assert nokka.defender_hp == 2 + 3 + 15
+    smith = f.feature(nokka, BattleSmith)
+    assert smith.defender_hp == 2 + 3 + 15
     hits = []
     f.weapon_attack = lambda p, w, t, adv=0: hits.append(t)
     f.bonus_used = False
-    f.subclass_after(nokka)
+    smith.turn_end()
     assert hits == ["body"]
     blaze.near, blaze.zone, blaze.covered = True, None, False
     assert f.before_golem_attack(blaze) == -1 and f.before_golem_attack(blaze) == 0   # once a round
@@ -107,7 +112,9 @@ def test_steel_defender_rends_and_deflects():
 
 def test_arcane_jolt():
     f = fight(9, nokka="battle_smith")
-    nokka = pc(f, "Nokka"); jolts = nokka.jolts
-    phys, magic = f.subclass_damage(nokka, nokka.d["ranged"], False)
-    assert magic > 0 and nokka.jolts == jolts - 1
-    assert f.subclass_damage(nokka, nokka.d["ranged"], False) == (0, 0)           # once a turn
+    nokka = pc(f, "Nokka")
+    smith = f.feature(nokka, BattleSmith)
+    jolts = smith.jolts
+    phys, magic = smith.on_hit(nokka.d["ranged"], "body", False)
+    assert magic > 0 and smith.jolts == jolts - 1
+    assert smith.on_hit(nokka.d["ranged"], "body", False) == (0, 0)                  # once a turn

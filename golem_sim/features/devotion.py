@@ -1,0 +1,18 @@
+"""Oath of Devotion: Sacred Weapon."""
+from . import Feature, is_spell
+
+
+class Devotion(Feature):
+    sacred = False
+
+    def turn_start(self):
+        # Channel Divinity, the action, 1 minute: +Cha to weapon attack rolls
+        pc = self.pc
+        if self.on("sacred_weapon", "sacred_weapon") and not self.sacred and pc.zone is None:
+            self.sacred = True
+            self.log(f"  {pc.name} channels Sacred Weapon (+{pc.d['spell_mod']} to weapon attacks)")
+            return True
+        return False
+
+    def attack_mod(self, weapon, target):
+        return (self.pc.d["spell_mod"] if self.sacred and not is_spell(weapon) else 0), 0

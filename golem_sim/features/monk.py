@@ -1,0 +1,74 @@
+"""Monk (2014): Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning Strike, Evasion,
+Stillness of Mind, Unarmored Movement up walls."""
+from . import Feature
+from ..dice import roll
+
+
+class Monk(Feature):
+    def clear_condition(self):
+        pc = self.pc
+        if pc.frightened and self.on("stillness_of_mind", "stillness_of_mind"):
+            pc.frightened = False                          # the action ends it
+            self.log(f"  {pc.name} uses Stillness of Mind: no longer frightened")
+            return True
+        return False
+
+    def extra_move(self, needed, move, base):
+        # Step of the Wind: 1 ki to Dash as a bonus action when the climb needs it
+        pc = self.pc
+        if needed > move // 15 and pc.s["ki_dash"] and pc.ki:
+            pc.ki -= 1
+            self.log(f"  {pc.name} uses Step of the Wind to Dash (ki left {pc.ki})")
+            return base
+        return 0
+
+    def after_attack(self, weapon, target, melee):
+        # Martial Arts: an unarmed strike as a bonus action; Flurry of Blows (1 ki) on the body
+        f, pc = self.f, self.pc
+        if not (melee and "bonus_attack" in pc.d and f.target_hp(target) > 0):
+            return False
+        f.bonus_used = True
+        flurry = pc.ki and (target == "body" or f.rules["allow_flurry_on_seals"])
+        if flurry:
+            pc.ki -= 1
+            self.log(f"  {pc.name} uses Flurry of Blows (ki left {pc.ki})")
+        for _ in range(2 if flurry else 1):
+            if f.target_hp(target) > 0:
+                f.weapon_attack(pc, pc.d["bonus_attack"], target)
+        return True
+
+    def after_hit(self, weapon, target):
+        # Stunning Strike: after a melee weapon hit on the golem, 1 ki: Con save or stunned until the end
+        # of the monk's next turn
+        f, pc = self.f, self.pc
+        melee = weapon is pc.d.get("melee") or weapon is pc.d.get("bonus_attack")
+        if not (melee and self.on("stunning_strike", "stunning_strike") and pc.ki and not f.golem_stunned
+                and (target == "body" or target in f.seals or target == "crystal")):
+            return
+        pc.ki -= 1
+        total = roll(f.rng, "1d20") + f.st["con_save"]
+        dc = pc.d.get("ki_dc", 13)
+        self.log(f"  {pc.name} uses Stunning Strike (ki left {pc.ki}): golem's Con save {total} vs DC {dc}")
+        if total < dc:
+            f.golem_stunned, f.stun_fresh = pc, True
+            self.log("  THE GOLEM IS STUNNED until the end of " + pc.name + "'s next turn")
+
+    def fall_damage(self, dmg):
+        # Slow Fall: reaction, 5 x monk level
+        pc = self.pc
+        if self.on("slow_fall") and self.reaction_free():
+            self.use_reaction()
+            cut = 5 * pc.d.get("level", 2)
+            self.log(f"  {pc.name} uses Slow Fall (-{cut})")
+            return max(0, dmg - cut)
+        return dmg
+
+    def dex_half(self, dmg, saved):
+        # Evasion: none on a save, half on a failure
+        if self.on("evasion") and not self.pc.paralyzed:
+            return 0 if saved else dmg // 2
+        return None
+
+    def checkless(self):
+        # Unarmored Movement (9): runs up the golem with no checks (my reading; a rule switch)
+        return self.on("vertical_movement") and self.f.rules["vertical_movement_checkless"]
