@@ -337,3 +337,16 @@ Reactions share one per round with Slow Fall and Flash of Genius. Shield counts 
 
 **First fight at level 3** (2,000 fights, Thun climbing in the open; no subclass 94% wins, 1% deaths, 7.4 rounds): Devotion 94%, Vengeance 98% (6.4 rounds), Lore 93%, Valor 94%, Artillerist 99% (6.2 rounds), Battle Smith 96%. The level-3 first fight is easy anyway; these mostly show the features work.
 
+## 17. Barovia smash preview (2026-11-28)
+
+`golems/barovia.json`, from The Golem doc: blood mutation, the charged stake, seals of 6 HP, crystal 12, stagger 25, swat 2d4 + Str at DC 14, full sweep (4d8, 4d10 two-handed), palm 2d6. **Contradiction in the doc:** the targets paragraph says Barovia adds the lower back (palm, forehead, back = 3 seals), but the size bullet ("four at Barovia") and the hit-point table (4 × 6) say 4. The stage uses 3; a 4th (the knee) is a test. **Not in the doc, so the first smash's:** broadsword +6 / 2d8+4, bolt, ACs, climb DC 12, golem Str +4.
+
+Joseph's loadout (2026-11-28): each character's best subclass for this fight and one +1 item. Thun (Sun Soul) +1 weapon (monks can't use armor; it doesn't change a smash), Blaze Vengeance +1 weapon (beat +1 armor), G'Norma Valor +1 armor, Nokka Battle Smith (his rifle is already +1). Thun climbs with the stake, the rest stay in the open.
+
+| Level | Wins | Past 12 rounds | Party wiped | Someone dies | Rounds |
+|---|---|---|---|---|---|
+| 5 | 47% | 42% | 11% | 25% | 10.6 |
+| 6 | 60% | 38% | 2% | 13% | 10.2 |
+
+With 4 seals: 27% wins at 5, 40% at 6. Without subclasses at 5: 38%. Subclasses alone at level 5 (others none): Battle Smith 45%, Vengeance 39%, Artillerist 36%, Valor 35%, Devotion 34%, Lore 33%. Under the ceiling the ground team dies less but wins less (38% at 5). Nokka carrying the stake never wins: he makes climb checks and the blood restrains him on the ground.
+
