@@ -406,3 +406,14 @@ Guessed loadouts for the Barovia scenario (Blaze Vengeance, G'Norma Valor, Nokka
 
 **Barovia with these loadouts (best subclasses, 2,000 fights): 94% wins and 1% deaths at level 5, 97% / 0% at 6** (old spells: 49% / 11% and 62% / 3%). Most of it is the climbing help (Spider Climb, Enhance Ability, Longstrider: without all three, 72%); without Bless, Aid and Heroism, 86%; without any support spells, 52%. Without casting Aid and Longstrider before the fight: 89% at 5.
 
+## 20. How a fight is lost (Joseph, 2026-11-29)
+
+A fight is lost by a retreat, a wipe (everyone down) or a timeout (past 12 rounds: the GM lost). Joseph wants the tuning to lose through retreats and wipes, not timeouts. New retreat rule: the party retreats once 2 characters are down or dead (my default; `retreat_when_down`). 1,500 fights each:
+
+| Fight | Never retreat | Retreat at 2 down | Retreat at 3 down |
+|---|---|---|---|
+| First fight, others in the open | 81% win; 13% wipe, 5% timeout; 12% dies | 75%; 22% retreat, 3% timeout; 3% dies | 80%; 14% retreat, 4% timeout, 1% wipe; 7% dies |
+| First fight, others duck at 9 | 80%; 19% timeout, 1% wipe; 13% dies | 76%; 17% retreat, 7% timeout; 5% dies | 80%; 15% timeout, 5% retreat; 10% dies |
+| Barovia, typical loadout, level 5 | 88%; 10% timeout, 2% wipe; 2% dies | 88%; 7% retreat, 6% timeout; 0% dies | 88%; 8% timeout, 3% retreat; 1% dies |
+| Barovia, typical, harder golem (sword +8 3d8+4, swat +8 3d4+4, DC 15) | 71%; 21% timeout, 8% wipe; 8% dies | 71%; 21% retreat, 8% timeout; 1% dies | 71%; 15% timeout, 12% retreat, 1% wipe; 4% dies |
+

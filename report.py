@@ -32,6 +32,9 @@ def summarise(name, fights, note):
         "rounds_sd": statistics.pstdev(wins) if wins else None,
         "rounds_p10": statistics.quantiles(wins, n=10)[0] if len(wins) > 1 else None,
         "rounds_p90": statistics.quantiles(wins, n=10)[-1] if len(wins) > 1 else None,
+        "retreat": sum(f.get("outcome") == "retreat" for f in fights) / n,
+        "wipe": sum(f.get("outcome") == "wipe" for f in fights) / n,
+        "timeout": sum(f.get("outcome") == "timeout" for f in fights) / n,
         "any_drop": sum(bool(f["dropped"]) for f in fights) / n,
         "any_death": sum(bool(f["dead"]) for f in fights) / n,
         "stagger_fights": sum(f["staggers"] > 0 for f in fights) / n,
@@ -102,10 +105,11 @@ def main():
     md = ["# Golem fight report", "",
           f"Stage: {'all' if args.all else args.stage}. Newest results of each scenario, best win rate first. Rounds are for won fights only.", "",
           "![win and death rates](chart.svg)", "",
-          "| Scenario | Fights | Win | Rounds to win (mean ± sd) | 10–90% | Someone drops | Someone dies | Fights with a stagger | Sweeps blocked / fight |",
-          "|---|---|---|---|---|---|---|---|---|"]
+          "| Scenario | Fights | Win | Retreat | Wipe | Past 12 rounds | Rounds to win (mean ± sd) | 10–90% | Someone drops | Someone dies | Fights with a stagger | Sweeps blocked / fight |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        md.append(f"| {r['scenario']} | {r['fights']} | {pct(r['win'])} | {fmt(r['rounds_mean'])} ± {fmt(r['rounds_sd'])} | "
+        md.append(f"| {r['scenario']} | {r['fights']} | {pct(r['win'])} | {pct(r['retreat'])} | {pct(r['wipe'])} | {pct(r['timeout'])} | "
+                  f"{fmt(r['rounds_mean'])} ± {fmt(r['rounds_sd'])} | "
                   f"{fmt(r['rounds_p10'], 0)}–{fmt(r['rounds_p90'], 0)} | {pct(r['any_drop'])} | {pct(r['any_death'])} | "
                   f"{pct(r['stagger_fights'])} | {fmt(r['sweeps_blocked_avg'], 2)} |")
     md += ["", "## Damage taken per fight (average) and chance of dying", "",

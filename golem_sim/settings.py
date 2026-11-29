@@ -92,7 +92,7 @@ DEFAULT_GOLEM = {
 
 # ---------- rules switches (stage or scenario "rules") ----------
 DEFAULT_RULES = {
-    "max_rounds": 12,             # past this, a loss (Joseph: longer is boring)
+    "max_rounds": 12,             # past this, a loss: a "timeout" (Joseph: a fight this long means the GM lost)
     "allow_flurry_on_seals": False,
     "potions_each": 1,            # potions of healing, 2d4+2, an action to drink or give
     "ground_high_damage": 0.5,    # multiplier on ground damage to high seals and the crystal
@@ -110,7 +110,7 @@ DEFAULT_RULES = {
     "cover_shoots_high": True,    # covered characters may shoot high targets at disadvantage
     "faerie_fire_one_target": True,  # lights one seal, the crystal or the body (Joseph)
     "swat_carry_at_end": False,   # old swat-jump timing (unused by the current jump rule)
-    "retreat_when_down": None,    # retreat once this many characters are down or dead
+    "retreat_when_down": 2,       # the party retreats (a loss) once this many characters are down or dead (None: never)
     "attempts": 1,                # fights allowed; between them the party rests to full
     "regen_from_round": 13,       # from this round, damaged unbroken seals (and the crystal) heal
     "regen_per_round": 8,         # ...this much at the start of each golem turn

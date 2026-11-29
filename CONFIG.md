@@ -153,7 +153,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 
 | Key | Default | Meaning |
 |---|---|---|
-| `max_rounds` | 12 | a fight still going after this is a loss (Joseph: longer is boring) |
+| `max_rounds` | 12 | a fight still going after this is a loss, a timeout (Joseph: then the GM lost). A fight's outcome is `win`, `retreat`, `wipe` (everyone down) or `timeout`; the report shows each |
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
 | `stake` | `true` (first fight: `false`) | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
 | `stakes` | 1 | how many stakes the party has |
@@ -177,6 +177,6 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `rage_from_round` | none | from that round on, the golem sweeps whenever it can |
 | `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
 | `shake_off_every` | 2 | 2 = shake-off only every other round |
-| `retreat_when_down` | none | the party retreats once this many characters are down or dead (downed ones are carried out alive) |
+| `retreat_when_down` | 2 | the party retreats (a loss, unless `attempts` allows another try) once this many characters are down or dead; the downed are carried out alive. `null` = never |
 | `attempts` | 1 | tries allowed; between tries the party is back to full HP and slots (spent potions stay spent), damaged seals and the crystal heal, broken seals stay broken |
 | `climb_full_speed` | `true` | climbers move at full speed between zones (the armor's handholds) |

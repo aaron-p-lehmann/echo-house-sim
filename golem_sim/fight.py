@@ -71,7 +71,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.bane = None
         self.swats = 0
         self.result = {"seal_broken": {}, "staggers": 0, "sweeps": 0, "sweeps_blocked": 0, "swats": 0}
-        self.over = None          # "win" / "loss"
+        self.over = None          # "win", or a loss: "wipe", "retreat", "timeout"
         ms = lambda src, m: src.get("mutation_settings", {}).get(m, {})
         self.mutations = [MUTATIONS[m](self, {**ms(stage, m), **ms(scenario, m)}) for m in stage.get("mutations", [])]
         self.bonus_used = False   # current PC has used their bonus action
@@ -128,7 +128,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.crystal <= 0:
             self.over = "win"
         elif not any(p.up for p in self.pcs):
-            self.over = "loss"
+            self.over = "wipe"
         return self.over
 
     def pc_turn(self, pc):
@@ -185,8 +185,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         while not self.over:
             self.round += 1
             if self.round > self.rules["max_rounds"]:
-                self.over = "loss"
-                self.log("Round limit reached")
+                self.over = "timeout"
+                self.log("Round limit reached: a loss (timeout)")
                 break
             self.body_dmg = 0
             self.swats = 0
@@ -267,8 +267,9 @@ def campaign(party_data, scenario, seed, verbose=False):
         carry = {"broken": r["broken"], "potions": r["potions"]}
         if r["outcome"] != "retreat":
             break
-    total.update({"win": r["win"], "dead": dead, "dropped": sorted(total["dropped"]), "attempts": attempt})
-    for k in ("outcome", "broken", "potions"):
+    total.update({"win": r["win"], "dead": dead, "dropped": sorted(total["dropped"]), "attempts": attempt,
+                  "outcome": r["outcome"]})
+    for k in ("broken", "potions"):
         total.pop(k, None)
     return total, log
 
