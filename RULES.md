@@ -463,3 +463,14 @@ Rerun with the draw as Joseph means it (heals the crystal, frees the stuck, hurt
 
 Retreats as the main way to lose (Joseph wants retreats > timeouts > wipes): with his rule (retreat only when nobody can heal) retreats are 1%. Option `retreat_heals_left` (level 5 typical, Barovia, 2,000 fights; win / retreat / wipe / timeout, deaths): none left 83/1/6/10, 6%; at most 2 left 83/3/5/9, 6%; at most 3: 83/4/5/8, 5%; **at most 5: 83/8/4/6, 5%** (the order Joseph wants); level 6 at most 2: 90/1/2/8.
 
+**Acidic blood (Joseph's idea, 2026-11-29):** the blood kills through mobility, not damage healing can answer. Option `acid`: each character in the blood takes the dice at the end of their turn (downed ones too: a failed death save). Level 5 typical, Barovia with my pick otherwise, 1,500 fights (win / retreat / wipe / timeout, deaths):
+
+| Acid | Web DC 12 | Web DC 14 (golem's) | Web DC 17 |
+|---|---|---|---|
+| none | 95/0/1/4, 1% | 92/0/2/6, 3% | 83/1/6/10, 7% |
+| 1d4 | 91/1/3/4, 5% | 86/3/6/5, 8% | 77/3/12/7, 16% |
+| 1d6 | 91/2/3/4, 5% | 85/3/7/5, 10% | 76/4/13/6, 17% |
+| 2d6 | 88/4/6/2, 8% | 83/7/8/3, 12% | 75/7/16/2, 20% |
+
+Acid 1d6 with web DC 14, downed safe from acid: 85/3/7/5, 5% dies. With the retreat option at 2 down and 5 or fewer heals left: acid 1d6, web 14: **85 / 11 / 2 / 2, 6% dies** (level 6: 92/5/1/2, 4%); acid 2d6: 83/15/2/1, 5%.
+

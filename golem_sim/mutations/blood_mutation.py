@@ -30,6 +30,8 @@ class BloodMutation(Mutation):
         "web_dc": None,                # its save and escape DC (None = the golem's DC)
         "web_hits_climbers": False,    # climbers on the golem are caught too
         "web_reaches_cover": True,     # the blood reaches characters under the ceiling
+        "acid": None,                  # acidic blood: dice each character in it takes at the end of their turn (Joseph's idea)
+        "acid_hits_downed": True,      # ...the downed too (a hit at 0 HP is a failed death save)
         "prone_stuck": True,           # a character lying in the blood is stuck in it, no save (Joseph: it's a web)
         "deep": False,                 # the blood is deep enough to cover a prone character: no spells (Joseph's idea)
         "submerged_casting": "no",     # a submerged character: "no" spells, or "drown" (cast, but start drowning:
@@ -95,6 +97,15 @@ class BloodMutation(Mutation):
             if f.save(pc, ["dex"], self.dc(), "Dex save vs the splashing blood") < 0:
                 pc.restrained, pc.restrain_dc = True, self.dc()
                 f.log(f"  {pc.name} is splashed and stuck in the blood (restrained)")
+
+    def turn_end(self, actor):
+        # acidic blood burns whoever ends their turn in it
+        f = self.fight
+        if not (self.s["acid"] and self.blood_up) or not hasattr(actor, "d") or actor.dead or actor.zone is not None:
+            return
+        if not self.in_blood(actor) or (not actor.up and not self.s["acid_hits_downed"]):
+            return
+        f.hurt(actor, roll(f.rng, self.s["acid"]), "acidic blood")
 
     def submerges(self, pc):
         return (self.s["deep"] and self.blood_up and pc.up and pc.zone is None and pc.prone
