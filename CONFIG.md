@@ -181,5 +181,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `shake_off_every` | 2 | 2 = shake-off only every other round |
 | `retreat_when_down` | 2 | the party retreats (a loss, unless `attempts` allows another try) once this many characters are down or dead and nobody can heal any more (no potions, including the downed's own, no healing spells with slots, no Lay on Hands; Joseph); the downed are carried out alive. `null` = never |
 | `retreat_heals_left` | none | with it set, the party retreats at `retreat_when_down` once it has this many heals left or fewer (potions, healers' slots, Lay on Hands), instead of only when none are left |
+| `inspiration` | none | 2014 Inspiration, one per character: `"death"` spends it on the first death save, `"climb"` on a climber's first shake-off or knock-off save (anyone else: the first death save) |
+| `keep_heal_slot` | `false` | healers don't spend their last spell slot on anything but healing |
 | `attempts` | 1 | tries allowed; between tries the party is back to full HP and slots (spent potions stay spent), damaged seals and the crystal heal, broken seals stay broken |
 | `climb_full_speed` | `true` | climbers move at full speed between zones (the armor's handholds) |

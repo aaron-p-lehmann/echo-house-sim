@@ -62,7 +62,8 @@ class SpellMixin:
 
     def has_spell(self, pc, spell, level=None):
         lvl = level or CATALOG[spell]["level"]
-        return (spell in pc.d.get("spells", []) and self.can_cast(pc)
+        heal = CATALOG[spell]["tactic"] == "heal"
+        return (spell in pc.d.get("spells", []) and self.can_cast(pc) and (heal or self.spare_slot(pc))
                 and any(v > 0 for k, v in pc.slot_levels.items() if k >= lvl))
 
     def cast(self, pc, spell, level=None):

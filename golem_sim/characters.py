@@ -131,8 +131,25 @@ class CharacterMixin:
             pc.stable = False
         self.log(f"  {healer.name} heals {pc.name} with {how} for {amount}: now {pc.hp} HP")
 
+    def inspired_roll(self, pc, kind):
+        # spend 2014 Inspiration on this roll? (rules.inspiration) -> 1 for advantage
+        use = self.rules["inspiration"]
+        if pc.inspiration and (use == kind or (use == "climb" and kind == "death")):
+            pc.inspiration = False
+            self.log(f"  {pc.name} spends Inspiration (advantage)")
+            return 1
+        return 0
+
+    def spare_slot(self, pc):
+        # may pc spend a slot on something other than healing? (rules.keep_heal_slot)
+        from .moves import HEAL_SPELLS
+        heals = any(s in pc.d.get("spells", []) for s in HEAL_SPELLS)
+        return not (self.rules["keep_heal_slot"] and heals and pc.slots <= 1)
+
     def death_save(self, pc):
         n = self.rng.randint(1, 20)
+        if self.inspired_roll(pc, "death"):
+            n = max(n, self.rng.randint(1, 20))
         if n == 20:
             pc.hp = 1
             self.log(f"{pc.name}: death save natural 20, back up at 1 HP")

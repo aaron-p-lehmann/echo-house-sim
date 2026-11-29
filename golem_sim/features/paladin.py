@@ -15,6 +15,8 @@ class Paladin(Feature):
             pc.free_smite -= 1
             level = 1
         else:
+            if not f.spare_slot(pc):
+                return 0
             level = pc.spend_slot()
             if not level:
                 return 0

@@ -125,6 +125,9 @@ DEFAULT_RULES = {
     "stun_stops_shake_off": True, # a stunned golem doesn't shake off climbers either
     "auto_loadout": True,         # from level 3, casters' spells come from their tactics (spellbook.py)
     "prebuff": True,              # Aid and Longstrider are cast before the fight (from level 3)
+    "inspiration": None,          # 2014 Inspiration, one each: spent on the first "death" save, or by a climber on
+                                  # the first "climb" save (shake-off, knock-off; else a death save). None: no one has it
+    "keep_heal_slot": False,      # healers keep their last spell slot for healing
     "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
 }

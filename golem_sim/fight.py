@@ -56,6 +56,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         carry = carry or {}
         for p in self.pcs:
             p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
+            p.inspiration = bool(self.rules["inspiration"])
         self.cone = []
         self.seals = {s: self.rules["seal_hp"] for s in self.rules["seals"]}
         self.crystal = self.rules["crystal_hp"]

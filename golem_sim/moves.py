@@ -285,7 +285,7 @@ def inspire(f, pc):
 
 def faerie_fire(f, pc):
     # action, concentration: Faerie Fire on the golem (lights one seal; see faerie_fire_one_target)
-    if "faerie_fire" in pc.d.get("spells", []) and not f.faerie_fire and not pc.conc and pc.slots and f.can_cast(pc):
+    if "faerie_fire" in pc.d.get("spells", []) and not f.faerie_fire and not pc.conc and pc.slots and f.can_cast(pc) and f.spare_slot(pc):
         f.cast_on_golem(pc, "Faerie Fire", -2)
         return True
     return False
@@ -293,7 +293,7 @@ def faerie_fire(f, pc):
 
 def bane(f, pc):
     # action, concentration: Bane on the golem (-1d4 on its attacks and saves)
-    if "bane" in pc.d.get("spells", []) and not f.bane and not pc.conc and pc.slots and f.can_cast(pc):
+    if "bane" in pc.d.get("spells", []) and not f.bane and not pc.conc and pc.slots and f.can_cast(pc) and f.spare_slot(pc):
         f.cast_on_golem(pc, "Bane", -2)
         return True
     return False
@@ -303,6 +303,7 @@ def heroism(f, pc):
     # action, concentration: Heroism on the first climber
     climbers = f.climbers()
     if ("heroism" in pc.d.get("spells", []) and climbers and not pc.conc and pc.slots and f.can_cast(pc)
+            and f.spare_slot(pc)
             and not any(p.heroism for p in f.pcs)):
         pc.spend_slot()
         pc.conc = "Heroism"
