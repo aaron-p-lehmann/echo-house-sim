@@ -87,7 +87,8 @@ DEFAULT_GOLEM = {
     "spread_cone_chance": 0.5,    # chance each spread-out ground character is in the cone
     "no_sweep_while_climbing": False,
     "swat_damage": True,          # False: a swat only risks knocking the climber off
-    "target": "damage",           # "casters": concentrating casters first, then anyone casting
+    "target": "damage",           # "casters": concentrating casters first, then anyone casting;
+                                  # "helpless": a stuck or prone character in reach first (advantage)
 }
 
 # ---------- rules switches (stage or scenario "rules") ----------

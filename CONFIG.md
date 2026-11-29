@@ -36,7 +36,7 @@ On their turn a character goes down a list of **moves** (`golem_sim/moves.py`). 
 
 | Role | Moves |
 |---|---|
-| `attack` (also `seals`, `body`) | heal_low, duck, stand, class_action, take_stake, inspire, attack |
+| `attack` (also `seals`, `body`) | stand, heal_low, pull_up, duck, class_action, take_stake, inspire, attack |
 | `support` | the same, with faerie_fire, bane, heroism before attack |
 | `debuff` | the same, with faerie_fire, bane before attack |
 | `climb` | heal_low, rescue, climb |
@@ -48,6 +48,7 @@ Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low
 
 | Move | Kind | What it does |
 |---|---|---|
+| `pull_up` | action | haul a stuck ally out from under deep blood (Strength (Athletics) check vs the blood's DC) |
 | `duck` | free | under the ceiling at `cover_at` HP or below; back out once healed above it |
 | `stand` | free | stand up from prone |
 | `class_action` | action, when needed | a class feature's action (Countercharm while an ally is frightened) |

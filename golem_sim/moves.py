@@ -240,6 +240,22 @@ def heal_low(f, pc):
     return False
 
 
+def pull_up(f, pc):
+    # action: haul a stuck ally up out of the blood (Strength check vs the blood's DC); someone lying under deep
+    # blood can't cast and is easy prey (Joseph)
+    if pc.restrained or pc.zone is not None:
+        return False
+    under = [p for p in f.pcs if p is not pc and p.up and p.zone is None and p.restrained and f.submerged(p)]
+    if not under:
+        return False
+    who = under[0]
+    dc = who.restrain_dc or f.st["dc"]
+    if f.check(pc, max(pc.d["athletics"], pc.d["str_mod"]), dc, f"Strength to pull {who.name} out of the blood") >= 0:
+        who.restrained = who.prone = False
+        f.log(f"  {pc.name} hauls {who.name} up out of the blood")
+    return True
+
+
 def inspire(f, pc):
     # bonus action: Bardic Inspiration, to a climber first
     if "bardic_inspiration" in pc.d.get("spells", []) and pc.bi_uses and not f.bonus_used:
@@ -323,7 +339,7 @@ MOVES = {name: fn for name, fn in globals().items() if callable(fn) and fn.__mod
                                                           "check_moves", "mass_heal", "tactic_moves", "can_heal", "reach", "clump", "single_heal_left",
                                                           "downed_on_ground", "rescue_possible")}
 
-_START = ["stand", "heal_low", "duck", "class_action", "take_stake", "inspire"]
+_START = ["stand", "heal_low", "pull_up", "duck", "class_action", "take_stake", "inspire"]
 ROLES = {
     "attack":  _START + ["attack"],
     "support": _START + ["faerie_fire", "bane", "heroism", "attack"],

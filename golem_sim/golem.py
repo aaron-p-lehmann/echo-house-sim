@@ -93,7 +93,10 @@ class GolemMixin:
             return
         # K: most seal/crystal damage (this turn, then whole fight), else most body damage, else the best hitter
         caster_first = self.g["target"] == "casters"   # concentrating casters, then anyone who has cast a spell
-        top = max(up, key=lambda p: ((bool(p.conc), p.casts > 0) if caster_first else (0, 0),
+        helpless_first = self.g["target"] == "helpless"  # stuck or prone: its sword has advantage on them
+        reachable_now = lambda p: p.zone is None and (p.near or self.g["moves"])
+        top = max(up, key=lambda p: ((bool(p.conc), p.casts > 0) if caster_first else
+                                     ((p.restrained or p.prone) and reachable_now(p), 0) if helpless_first else (0, 0),
                                      p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
                                      self.rng.random()))
         reach = lambda p: p.zone is None and (p.near or self.g["moves"])

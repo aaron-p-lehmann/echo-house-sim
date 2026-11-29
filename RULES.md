@@ -439,3 +439,5 @@ Deep blood barely matters: characters are rarely prone in the blood for long, si
 
 Joseph: a character lying in the blood is stuck in it (it's a web), no save (`prone_stuck`, on). Level 5 typical (harder golem): as written now 85% wins, 1% dies (68%, 5%); before 90% (73%). Deep blood on top: 84%, 3% dies (68%, 10% dies); with "drown to cast": 85%, 2% (68%, 5%).
 
+Joseph: someone stuck under deep blood is out of circulation (no spells) and easy prey. Added the `pull_up` move (an ally's action and a Strength check frees them) and a golem tactic `target: "helpless"` (its sword goes for a stuck or prone character in reach first). Level 5 typical, deep blood (harder golem): 84% / 2% dies (68% / 9%); golem picks the helpless 84% / 2% (66% / 9%); without pulling up 84% / 3% (68% / 10%). Both barely matter: few characters end up stuck under, and the golem's sword is usually busy with the climber.
+
