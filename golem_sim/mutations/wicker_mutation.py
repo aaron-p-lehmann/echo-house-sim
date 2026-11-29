@@ -141,7 +141,7 @@ class WickerMutation(Mutation):
         f.pool -= self.s["cage_cost"]
         self.cages += 1
         bonus = self.s["cage_hit"] if self.s["cage_hit"] is not None else f.st["broadsword"]["hit"]
-        hit, crit, nat = attack(f.rng, bonus, target.d["ac"])
+        hit, crit, nat = attack(f.rng, bonus, f.ac(target))
         f.log(f"  LEGENDARY: the golem grabs for {target.name}: {nat}+{bonus} vs AC {target.d['ac']} -> {'hit' if hit else 'miss'}")
         if hit:
             self.caged[target] = 0

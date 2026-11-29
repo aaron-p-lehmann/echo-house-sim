@@ -18,6 +18,9 @@ class ClimbingMixin:
             self.log(f"  {pc.name} catches hold at {pc.where}")
             return
         pc.zone, pc.near, pc.covered, pc.prone = None, True, False, True
+        if pc.up and self.feather_fall(pc):
+            pc.prone = False
+            return
         dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
         dmg = roll(self.rng, dice)
         for ft in pc.feats:                                # e.g. Slow Fall
@@ -69,7 +72,7 @@ class ClimbingMixin:
         return min(seals, key=lambda t: (len(route(pc.zone, t[0])), HEIGHT[ZONES[t[0]]] > here))
 
     def climber_turn(self, pc):
-        climb = pc.d["speed"] if self.rules["climb_full_speed"] else pc.d["speed"] // 2
+        climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
         climb, fly = int(climb * self.climb_factor), int(pc.d["fly"] * self.fly_factor)
         move = fly or climb                                 # fly speed, or climbing speed
         if pc.prone:

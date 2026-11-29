@@ -117,7 +117,7 @@ class MistMutation(Mutation):
                     break
                 target = f.rng.choice(loose)
                 w = self.s["chain_attack"]
-                hit, crit, nat = attack(f.rng, w["hit"], target.d["ac"])
+                hit, crit, nat = attack(f.rng, w["hit"], f.ac(target))
                 f.log(f"  a loose chain swings at {target.name}: {nat}+{w['hit']} -> {'hit' if hit else 'miss'}")
                 if hit:
                     f.hurt(target, damage(f.rng, w["dice"], w["bonus"], crit), "a loose chain")

@@ -74,6 +74,7 @@ class AttackMixin:
     def weapon_attack(self, pc, weapon, target, adv=0):
         # one attack roll with weapon (dict) at target -> True if it hit
         ac = self.st.get(f"{target}_ac", self.st["seal_ac"])   # body_ac, crystal_ac, a mutation's (cage_ac), else seal_ac
+        ac -= self.golem_slowed(target)                    # Slow: -2 AC
         if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
         if self.golem_stunned and (target == "body" or target == "crystal" or target in self.seals):
@@ -86,7 +87,7 @@ class AttackMixin:
             sub_hit, adv = sub_hit + h, adv + a
         if pc.restrained or pc.frightened:
             adv = min(adv, 0) - 1
-        to_hit = weapon["hit"] + sub_hit
+        to_hit = weapon["hit"] + sub_hit + self.bless_die(pc)
         hit, crit, nat = attack(self.rng, to_hit, ac, max(-1, min(1, adv)))
         self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{to_hit} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
@@ -98,6 +99,8 @@ class AttackMixin:
         for ft in pc.feats:                                # e.g. Hunter's Mark, Arcane Jolt, Divine Smite
             p, m = ft.on_hit(weapon, target, crit)
             dmg, magic = dmg + p, magic + m
+        if pc.conc == "Divine Favor" and not (weapon.get("magic") or weapon.get("cantrip")):
+            magic += damage(self.rng, "1d4", 0, crit)
         self.damage_target(pc, target, dmg, magic=magic)
         for ft in pc.feats:                                # e.g. Stunning Strike
             ft.after_hit(weapon, target)

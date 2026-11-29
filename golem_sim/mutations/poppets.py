@@ -147,7 +147,7 @@ class Poppets(Mutation):
         f = self.fight
         w = self.s[self.s["attack"]]
         adv = 1 if (target.paralyzed or target.restrained or target.prone) else 0
-        hit, crit, nat = attack(f.rng, w["hit"], target.d["ac"], adv)
+        hit, crit, nat = attack(f.rng, w["hit"], f.ac(target), adv)
         crit = crit or (hit and target.paralyzed)           # within 5 ft of a paralyzed target
         f.log(f"  {pop.name} attacks {target.name}: {nat}+{w['hit']} vs AC {target.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:

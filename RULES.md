@@ -382,3 +382,27 @@ Barovia as written (level 5 / 6, best loadout): 49% / 19% dies and 62% / 6% (bef
 Joseph, 2026-11-29: a character without a duck line counts as wounded at 9 HP (`heal_at`), not 40%. First fight: in the open 80% win / 16% dies (as asked), 81% / 11% dying first; ducking at 9: 79% / 17%, 81% / 13% dying first, 81% / 10% dying first and Thun not stopping to drink. Barovia as written: 54% / 12% at 5, 66% / 5% at 6.
 
 Joseph, 2026-11-29: heal_low heals the lowest HP first (the dying are at 0), the nearest among equals; no separate setting.
+
+## 19. Tactics and guessed spell loadouts (2026-11-29)
+
+Joseph asked me to guess the best loadouts for attack, support, debuff and heal, and to fill a character's spells from a tactics list (CONFIG.md, Tactics and spell loadouts; `golem_sim/spellbook.py`, `spellcasting.py`). Spells modeled (2014 PHB, Tasha's artificer), ranked within each tactic:
+
+| Tactic | Spells, best first | What they do in the sim |
+|---|---|---|
+| heal | Healing Word, Cure Wounds, Aura of Vitality, Mass Cure Wounds | see heal_low (CONFIG) |
+| support | Haste, Spider Climb, Aid, Bless, Enhance Ability, Heroism, Longstrider, Shield of Faith, Feather Fall | Haste: speed x2, +2 AC, advantage on Dex saves. Spider Climb: **my ruling, no climb checks** (like Thun's vertical movement). Aid: +5 max HP to three, cast before the fight. Bless: +1d4 on attacks and saves for three. Enhance Ability: advantage on climb checks. Longstrider: +10 speed, cast before the fight. Shield of Faith: +2 AC. Feather Fall: a reaction, no fall damage |
+| debuff | Faerie Fire, Slow, Bane | Slow: golem Wis save (-2), its parts -2 AC; it repeats the save after each of its turns |
+| attack | Shatter, Divine Favor, Thunderwave | Shatter 3d8 thunder (Con save half) at their target; Thunderwave 2d8 at the body from sword reach; Divine Favor +1d4 radiant on weapon hits |
+
+Left out as useless against the golem (it's immune to charm, psychic and paralysis; Hold Person needs a humanoid) or as rulings still to make (Heat Metal on its armor, Tasha's Hideous Laughter on a creature immune to prone, Web on a Gargantuan golem).
+
+Guessed loadouts for the Barovia scenario (Blaze Vengeance, G'Norma Valor, Nokka Battle Smith; their roles' tactics):
+
+| Character | Level 5 | Level 6 adds |
+|---|---|---|
+| Blaze (attack) | Heroism (his sheet), Divine Favor, Aid, Bless; oath: Bane, Hunter's Mark, Hold Person, Misty Step | Shield of Faith |
+| G'Norma (support) | Cure Wounds and Bane (her sheet), Enhance Ability, Heroism, Longstrider, Feather Fall, Healing Word, Faerie Fire | Slow |
+| Nokka (attack, no artificer attack spells) | Cure Wounds and Faerie Fire (his sheet), Spider Climb, Aid, Enhance Ability; Battle Smith: Heroism, Shield, Branding Smite, Warding Bond | Longstrider |
+
+**Barovia with these loadouts (best subclasses, 2,000 fights): 94% wins and 1% deaths at level 5, 97% / 0% at 6** (old spells: 49% / 11% and 62% / 3%). Most of it is the climbing help (Spider Climb, Enhance Ability, Longstrider: without all three, 72%); without Bless, Aid and Heroism, 86%; without any support spells, 52%. Without casting Aid and Longstrider before the fight: 89% at 5.
+

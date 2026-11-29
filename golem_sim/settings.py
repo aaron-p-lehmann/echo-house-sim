@@ -35,6 +35,7 @@ DEFAULT_STATS = {
     "swat_cant_reach": ["shoulder", "back"],   # seal spots the free hand can't reach (Joseph)
     "con_save": 5,                # vs Stunning Strike (CON 20)
     "dex_save": -2,               # vs Searing Arc Strike (DEX 6)
+    "wis_save": -2,               # vs Slow (WIS 7)
 }
 
 # ---------- per-character strategy (scenario "strategies") ----------
@@ -43,6 +44,7 @@ DEFAULT_STRATEGY = {
     "area": "open",               # where they are: "golem" (climbing it; same as role "climb"), "sword" (on the ground
                                   # in its reach), "open" (on the ground out of reach), "ceiling" (under cover)
     "shares_area": [],            # up to four other characters standing with them (in the same area)
+    "tactics": None,              # e.g. ["heal", "support", "debuff", "attack"]: spell loadout and turn order
     "heal_with": ["potion", "healing_word", "cure_wounds", "lay_on_hands"],   # heal_low's sources, first usable wins
     "climber_attack": "smash",    # smash / weapon
     "palm": "hop",                # hop: climb back off the palm after smashing it; stay
@@ -117,6 +119,8 @@ DEFAULT_RULES = {
     "stake": True,
     "vertical_movement_checkless": True,   # a monk's level-9 Unarmored Movement climbs the golem with no checks
     "stun_stops_shake_off": True, # a stunned golem doesn't shake off climbers either
+    "auto_loadout": True,         # from level 3, casters' spells come from their tactics (spellbook.py)
+    "prebuff": True,              # Aid and Longstrider are cast before the fight (from level 3)
     "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
 }

@@ -16,10 +16,12 @@ from .climbing import ClimbingMixin
 from .attacks import AttackMixin
 from .golem import GolemMixin
 from .feature_hooks import FeatureMixin
+from .spellcasting import SpellMixin
+from .spellbook import loadout, ROLE_TACTICS
 from .moves import run_moves, check_moves
 
 
-class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin):
+class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
     def __init__(self, party_data, scenario, seed, verbose=False, carry=None):
         self.rng = random.Random(seed)
         self.verbose = verbose
@@ -37,6 +39,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.stun_fresh = False
         self.countercharm_by = None          # a bard's Countercharm: advantage on saves against fear
         self.turn_id = 0                     # counts characters' turns (once-a-turn features)
+        self.slowed = None                   # the caster whose Slow is on the golem
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
@@ -74,9 +77,14 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.bonus_used = False   # current PC has used their bonus action
         self.blocked_logged = False
         self.check_areas()
+        if self.rules["auto_loadout"]:                  # from level 3: spells from each caster's tactics
+            for p in self.pcs:
+                if p.d.get("level", 2) > 2 and p.d.get("spell_mod") is not None:
+                    p.d = {**p.d, "spells": loadout(p.d, p.s["tactics"] or ROLE_TACTICS.get(p.s["role"], []))}
         for p in self.pcs:
             check_moves(p)
         self.add_features()
+        self.prebuff()
 
     def log(self, msg):
         if self.verbose:
@@ -190,6 +198,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                         self.quake()
                 elif actor == "golem":
                     self.golem_turn()
+                    self.slow_save()
                 elif not isinstance(actor, PC):                # a mutation's creature
                     actor.turn()
                     if not self.end_check():

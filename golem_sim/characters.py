@@ -26,11 +26,12 @@ class CharacterMixin:
 
     def save(self, pc, kinds, dc, what, adv=0):
         # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex saves
-        bonus = max(pc.d["saves"][k] for k in kinds) + self.aura_bonus(pc)
+        bonus = max(pc.d["saves"][k] for k in kinds) + self.aura_bonus(pc) + self.bless_die(pc)
         if pc.paralyzed and set(kinds) <= {"str", "dex"}:
             self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
             return -99
         adv += -1 if pc.restrained and kinds == ["dex"] else 0
+        adv += 1 if "haste" in pc.fx and kinds == ["dex"] else 0
         if len(kinds) == 1 and kinds[0] in pc.d.get("save_adv", []):
             adv += 1                                       # e.g. Gnomish Cunning on Wis saves
         return self.check(pc, bonus, dc, what + (" (restrained)" if pc.restrained and kinds == ["dex"] else ""),
@@ -50,6 +51,8 @@ class CharacterMixin:
         return self.together(a, b)
 
     def skill(self, pc, dc, what, adv=0):
+        if "enhance_ability" in pc.fx:
+            adv += 1                                       # Bull's Strength / Cat's Grace on the climb
         if pc.frightened:
             adv = min(adv, 0) - 1                          # frightened: disadvantage on ability checks
         return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, max(-1, adv))
@@ -106,6 +109,7 @@ class CharacterMixin:
 
     def drop_conc(self, pc):
         self.log(f"  {pc.name} loses concentration on {pc.conc}")
+        self.end_buffs(pc)
         if pc.conc == "Faerie Fire":
             self.faerie_fire = self.ff_target = None
         elif pc.conc == "Bane":

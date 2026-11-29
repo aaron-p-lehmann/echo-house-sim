@@ -41,6 +41,7 @@ class PC:
         self.reaction_round = 0               # the round this PC last used their reaction
         self.inspired_valor = False           # the held die is a Valor bard's (Combat Inspiration)
         self.feats = []                       # feature plugins (golem_sim/features/), set by the fight
+        self.fx = {}                          # spells on this character: {spell: caster} (spellcasting.py)
         self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC
         self.restrain_dc = 0
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)

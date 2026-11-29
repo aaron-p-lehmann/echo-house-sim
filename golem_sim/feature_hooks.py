@@ -24,7 +24,7 @@ class FeatureMixin:
         return any(getattr(ft, hook)(*args) for ft in pc.feats)
 
     def checkless(self, pc):
-        return pc.s["checkless_climb"] or self.first(pc, "checkless")
+        return pc.s["checkless_climb"] or "spider_climb" in pc.fx or self.first(pc, "checkless")
 
     def dex_half(self, pc, dmg, saved):
         # damage from a Dex save for half -> what pc takes (Evasion changes it)
@@ -63,9 +63,10 @@ class FeatureMixin:
         # the golem's attack roll at target, with everyone's reactions -> (hit, crit)
         b = self.bane_d4()
         adv = max(-1, min(1, adv + self.before_golem_attack(target)))
-        hit, crit, nat = attack(self.rng, w["hit"] - b, target.d["ac"], adv)
+        ac = self.ac(target)
+        hit, crit, nat = attack(self.rng, w["hit"] - b, ac, adv)
         total = nat + w["hit"] - b
-        self.log(f"  {label} at {target.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {target.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        self.log(f"  {label} at {target.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if hit and not crit:
-            hit = self.turn_aside(target, total - target.d["ac"])
+            hit = self.turn_aside(target, total - ac)
         return hit, crit

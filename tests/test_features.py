@@ -10,7 +10,7 @@ Z = ZONES.index
 
 # ---------- Thun (monk, Sun Soul) ----------
 def test_slow_fall_cuts_fall_damage():
-    f = make_fight(level=4, dice=[1, 1] + [6] * 3)     # fails the catch, 3d6 = 18 from the shoulders
+    f = make_fight(level=4, rules={"auto_loadout": False}, dice=[1, 1] + [6] * 3)     # fails the catch, 3d6 = 18 from the shoulders
     thun = pc(f, "Thun"); thun.zone = Z("Shoulders")
     f.fall(thun, "test")
     assert thun.hp == thun.max_hp                     # Slow Fall at level 4 takes off 20
@@ -18,7 +18,7 @@ def test_slow_fall_cuts_fall_damage():
 
 
 def test_slow_fall_once_per_round():
-    f = make_fight(level=4, dice=[1, 1] + [6] * 3 + [1, 1] + [6] * 3)
+    f = make_fight(level=4, rules={"auto_loadout": False}, dice=[1, 1] + [6] * 3 + [1, 1] + [6] * 3)
     thun = pc(f, "Thun")
     for _ in range(2):
         thun.zone = Z("Shoulders")

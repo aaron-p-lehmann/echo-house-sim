@@ -42,6 +42,8 @@ On their turn a character goes down a list of **moves** (`golem_sim/moves.py`). 
 | `climb` | heal_low, climb |
 | `spot` | heal_low, spot, then the rest of the attack list |
 
+From level 3, a caster's role uses their **tactics** instead (next section), and anyone can set `"tactics"` themselves.
+
 Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low", "stand", "faerie_fire", "inspire", "attack"]}`. An unknown move stops the run with the list of moves.
 
 | Move | Kind | What it does |
@@ -53,9 +55,23 @@ Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low
 | `heal_low` | action (Healing Word: bonus, then the action may heal the next) | heal the wounded character with the lowest HP, the nearest among equals (wounded = at or below their `cover_at`, else `heal_at` HP, 9; the dying are at 0), with the first usable source in `heal_with`. Ground characters heal only ground characters, climbers only climbers (Joseph) |
 | `inspire` | bonus | Bardic Inspiration, to a climber first |
 | `faerie_fire`, `bane`, `heroism` | action, concentration | on the golem (Faerie Fire lights one seal), or Heroism on the first climber |
+| `buff` | action (Shield of Faith: bonus) | support tactic: the best support spell not up yet (Bless on three, Spider Climb, Enhance Ability or Haste on the climber, Heroism, Shield of Faith) |
+| `debuff` | action | debuff tactic: Faerie Fire, Slow, Bane on the golem |
+| `attack_spell` | action (Divine Favor: bonus) | attack tactic: Divine Favor, then Shatter (at their target) or Thunderwave (the body, in sword reach), keeping a slot for healing |
 | `attack` | action | attack the best ground target (`body` role: the body) |
 | `climb` | move + action | climb toward the next seal, find it, smash it |
 | `spot` | move + action | a flyer marks a seal hidden in the blood (does nothing when nothing is hidden) |
+
+## Tactics and spell loadouts
+
+`"tactics": ["heal", "support", "debuff", "attack"]` (any order, any subset) does two things (`golem_sim/spellbook.py`):
+
+- **Loadout** (from level 3; level 2 is the real sheets): the caster's known or prepared spells are the useful ones in their choices file, then the best spells of their first tactic that they can cast, then the next tactic's, until the class's limit is full (bard: spells known; paladin and artificer: Cha or Int mod + half level; druid: Wis mod + level). Subclass spells come on top. Spells with no use against the golem (charm, psychic) are dropped.
+- **Turn order:** heal_low and the usual start, then each tactic's move (support → `buff`, debuff → `debuff`, attack → `attack_spell`), then `attack`.
+
+Without `tactics`, a caster from level 3 uses their role's: attack/seals/body/spot → attack, support, heal, debuff; support → support, heal, debuff, attack; heal → heal, support, debuff, attack; debuff → debuff, support, heal, attack; climb → support, heal, attack, debuff. Rules `auto_loadout` (on) and `prebuff` (on: Aid and Longstrider are cast before the fight) switch it off.
+
+Healing (heal_low) also plays it smart from these loadouts: Mass Cure Wounds or Aura of Vitality when two or more on the ground are wounded, Aura of Vitality's free bonus-action heal once it's up, Healing Word first for someone dying (it leaves the action free), and Cure Wounds upcast to the lowest slot whose average covers the missing HP.
 
 Class and subclass features are plugins in `golem_sim/features/` (one file per class or subclass); the moves and the fight call their hooks, so a feature works whatever the role.
 
@@ -85,6 +101,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 |---|---|---|
 | `role` | `seals` | a ready-made move list (Roles and moves above): `attack` / `seals` (attack seals, then the crystal), `body` (hit the body to stagger it), `climb`, `support` (heals, then Faerie Fire / Bane / Heroism, then attack), `debuff` (Faerie Fire / Bane, then attack), `spot` (a flyer in the blood marks hidden seals) |
 | `moves` | none | the character's own move list instead of the role's |
+| `tactics` | none | e.g. `["heal", "support", "debuff", "attack"]`: spell loadout and turn order (Tactics and spell loadouts) |
 | `area` | `open` | where they are on the battlefield: `golem` (climbing it; the same as `role: "climb"`), `sword` (on the ground in its 20-ft reach; melee on the knee and body), `open` (on the ground outside its reach), `ceiling` (under a ceiling: can't be hit, can only shoot the knee and body) |
 | `shares_area` | `[]` | up to four other characters standing with them, e.g. `["Blaze", "Nokka"]`. Either one listing the other is enough. The sword's reach and the open count as one stretch of floor, so those two mix; the ceiling only goes with the ceiling (the sim stops with an error otherwise). They count as together only while both are on the ground, so ducking under the ceiling splits them from those outside it. Together = within 10 ft for Blaze's auras. A conscious character not under the ceiling with two or more conscious others standing with them always draws a Sweep, aimed at the biggest group (unconscious characters don't count toward it but are still in the cone) |
 | `heal_with` | `["potion", "healing_word", "cure_wounds", "lay_on_hands"]` | heal_low's sources in order; the first one the character can use wins (Joseph: potions before spells) |

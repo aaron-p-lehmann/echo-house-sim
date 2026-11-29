@@ -10,6 +10,7 @@ Each move's own numbers are strategy settings (cover_at, heal_at, heal_with, ...
 Every move is a function (fight, pc) -> True if it took the action.
 """
 from .dice import roll
+from .spellbook import ROLE_TACTICS
 
 
 def duck(f, pc):
@@ -83,10 +84,14 @@ def by_healing_word(f, pc, who):
 
 
 def by_cure_wounds(f, pc, who):
+    # upcast to the lowest slot whose average heal covers what's missing (else the highest left)
     if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots:
         return None
-    pc.spend_slot()
-    f.heal(pc, who, roll(f.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
+    missing = who.max_hp - who.hp
+    levels = sorted(k for k, v in pc.slot_levels.items() if v > 0)
+    lvl = next((L for L in levels if 4.5 * L + pc.d["spell_mod"] >= missing), levels[-1])
+    pc.spend_slot(lvl)
+    f.heal(pc, who, roll(f.rng, f"{lvl}d8") + pc.d["spell_mod"], "Cure Wounds" + (f" (level {lvl})" if lvl > 1 else ""))
     return True
 
 
@@ -106,17 +111,50 @@ HEALS = {"potion": by_potion, "healing_word": by_healing_word, "cure_wounds": by
          "lay_on_hands": by_lay_on_hands}
 
 
+def mass_heal(f, pc, hurt):
+    # two or more wounded on the ground: Mass Cure Wounds (action), or Aura of Vitality (concentration)
+    ground = [p for p in hurt if p.zone is None]
+    if pc.zone is not None or len(ground) < 2:
+        return None
+    if f.has_spell(pc, "mass_cure_wounds"):
+        f.cast(pc, "mass_cure_wounds")
+        for p in sorted(ground, key=lambda p: p.hp)[:6]:
+            f.heal(pc, p, roll(f.rng, "3d8") + pc.d["spell_mod"], "Mass Cure Wounds")
+        return True
+    if f.has_spell(pc, "aura_of_vitality") and pc.conc != "Aura Of Vitality":
+        f.cast(pc, "aura_of_vitality")
+        f.concentrate(pc, "aura_of_vitality")
+        f.log(f"  {pc.name} casts Aura of Vitality")
+        return by_aura(f, pc, min(ground, key=lambda p: p.hp)) or True
+    return None
+
+
+def by_aura(f, pc, who):
+    # Aura of Vitality, once it's up: 2d6 as a bonus action
+    if pc.conc != "Aura Of Vitality" or f.bonus_used or who.zone is not None:
+        return None
+    f.bonus_used = True
+    f.heal(pc, who, roll(f.rng, "2d6"), "Aura of Vitality")
+    return False
+
+
 def heal_low(f, pc):
-    # heal the wounded character (see wounded) with the lowest HP, the nearest among equals (Joseph), with the
-    # first source in heal_with
-    # (Joseph: potions before spells). Climbers are reached only by other climbers, and the other way round.
-    # After a bonus-action heal (Healing Word) the action can still heal the next one.
+    # heal the wounded character (see wounded) with the lowest HP, the nearest among equals (Joseph). Cleverer
+    # sources first: a mass heal when two or more are wounded, the Aura of Vitality's free bonus-action heal,
+    # Healing Word for someone dying (a bonus action: the action is still free); then heal_with in order
+    # (Joseph: potions before spells). Climbers reach only climbers, and the ground only the ground.
     for _ in range(2):
         hurt = [p for p in f.pcs if wounded(p) and (p.zone is None) == (pc.zone is None)]
         if not hurt:
             return False
         who = min(hurt, key=lambda p: (p.hp, distance(f, pc, p)))   # lowest HP (the dying at 0) first, then nearest
-        took = next((t for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"]) if t is not None), None)
+        took = mass_heal(f, pc, hurt)
+        if took is None:
+            took = by_aura(f, pc, who)
+        if took is None and not who.up:
+            took = by_healing_word(f, pc, who)
+        if took is None:
+            took = next((t for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"]) if t is not None), None)
         if took is not False:                          # the action (True), or nothing could heal (None)
             return bool(took)
     return False
@@ -167,6 +205,21 @@ def heroism(f, pc):
     return False
 
 
+def buff(f, pc):
+    # support tactic: the best support spell not up yet (Bless, Haste, Spider Climb, Enhance Ability, ...)
+    return bool(f.cast_buff(pc))
+
+
+def debuff(f, pc):
+    # debuff tactic: Faerie Fire, Slow, Bane on the golem
+    return bool(f.cast_debuff(pc))
+
+
+def attack_spell(f, pc):
+    # attack tactic: Divine Favor (bonus action), then Shatter or Thunderwave while slots last
+    return bool(f.cast_attack_spell(pc))
+
+
 def attack(f, pc):
     # action: attack the best target from the ground (pick_target)
     f.hit_target(pc, f.pick_target(pc))
@@ -187,7 +240,7 @@ def spot(f, pc):
 
 MOVES = {name: fn for name, fn in globals().items() if callable(fn) and fn.__module__ == __name__
          and not name.startswith("by_") and name not in ("roll", "wounded", "distance", "moves_for", "run_moves",
-                                                          "check_moves")}
+                                                          "check_moves", "mass_heal", "tactic_moves")}
 
 _START = ["heal_low", "duck", "stand", "class_action", "take_stake", "inspire"]
 ROLES = {
@@ -197,15 +250,30 @@ ROLES = {
     "climb":   ["heal_low", "climb"],
     "spot":    ["heal_low", "spot"] + _START[1:] + ["attack"],
 }
+ROLES["heal"] = _START + ["buff", "debuff", "attack"]   # heal_low leads every list; then support, debuff
 ROLES["seals"] = ROLES["attack"]          # older name: attack the seals (then the crystal) from the ground
 ROLES["body"] = ROLES["attack"]           # attack, aiming at the body (pick_target)
 
 
+TACTIC_MOVES = {"heal": [], "support": ["buff"], "debuff": ["debuff"], "attack": ["attack_spell"]}
+
+
+def tactic_moves(tactics):
+    # a tactics list -> moves: heal_low and the usual start, then each tactic's spells in order, then attack
+    return _START + [m for t in tactics for m in TACTIC_MOVES[t]] + ["attack"]
+
+
 def moves_for(pc):
-    # pc's move list this turn: their own, else their role's (a climber always climbs)
+    # pc's move list this turn: their own moves, else their tactics, else their role's (a climber always climbs)
     if pc.s["role"] == "climb" and not pc.s.get("moves"):
         return ROLES["climb"]
-    return pc.s.get("moves") or ROLES[pc.s["role"]]
+    if pc.s.get("moves"):
+        return pc.s["moves"]
+    if pc.s.get("tactics"):
+        return tactic_moves(pc.s["tactics"])
+    if pc.d.get("level", 2) > 2 and pc.s["role"] in ROLE_TACTICS and pc.d.get("spell_mod") is not None:
+        return tactic_moves(ROLE_TACTICS[pc.s["role"]])   # from level 3: the role's tactics (spellbook.py)
+    return ROLES[pc.s["role"]]
 
 
 def run_moves(f, pc, moves=None):
@@ -217,6 +285,7 @@ def run_moves(f, pc, moves=None):
 
 def check_moves(pc):
     names = pc.s.get("moves") or []
-    bad = [m for m in names if m not in MOVES] + [h for h in pc.s["heal_with"] if h not in HEALS]
+    bad = [m for m in names if m not in MOVES] + [h for h in pc.s["heal_with"] if h not in HEALS] + \
+        [t for t in (pc.s.get("tactics") or []) if t not in TACTIC_MOVES]
     if bad or (pc.s["role"] not in ROLES):
         raise ValueError(f"{pc.name}: unknown move(s) {bad} or role '{pc.s['role']}'. Moves: {sorted(MOVES)}")
