@@ -483,3 +483,6 @@ Joseph, 2026-11-29: "no one should die while Nokka has a heal, unless two go dow
 Joseph, 2026-11-29: every character always has 2014 Inspiration (default `inspiration: "climb"`, every fight). First fight now (with the retreat rule too): Thun climbs, others in the open 80% win, 3% dies; others duck at 9 81%, 4%. Barovia level 5 typical, Nokka under the ceiling: 88 / 9 / 0 / 3, 7.5% dies.
 
 Joseph, 2026-11-29: Barovia stagger threshold 20 (was 25), so the ground team staggers it about every other round (2.8 a fight at level 5; 89% wins, 7% die). In The Golem doc.
+
+**One turn system (2026-11-29).** Every role now plays its tactics list at every level (before, level 2 used fixed role lists). At level 2 that means Nokka (attack role) casts Faerie Fire and Blaze casts Heroism on the climber when nothing better is up. First fight, 3,000 fights (win / retreat / wipe / timeout, deaths): Thun climbs, others in the open 81/18/0/1, 2% (was 81/16/0/3, 3%); others duck at 9 81/13/0/6, 4% (was 82/12/0/6, 4%); nobody climbs 12/37/0/50, 18% (was 8/39/0/53). Found on the way: from level 3 a `spot` role had been playing the attack list and never spotted; fixed.
+

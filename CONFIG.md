@@ -32,17 +32,16 @@ A stage file can have `stats` (the golem's numbers; see `DEFAULT_STATS`), `golem
 
 ## Roles and moves
 
-On their turn a character goes down a list of **moves** (`golem_sim/moves.py`). A move that doesn't apply right now is skipped; a free or bonus-action move happens and the list goes on; the first move that takes the action ends the turn. A **role** is a ready-made list:
+On their turn a character goes down a list of **moves** (`golem_sim/moves.py`). A move that doesn't apply right now is skipped; a free or bonus-action move happens and the list goes on; the first move that takes the action ends the turn. Every role but two is a **tactics** list (next section), the same at every level: the usual start (stand, heal_low, pull_up, duck, class_action, take_stake, inspire), then each tactic's move (support → `buff`, debuff → `debuff`, attack → `attack_spell`), then `attack`.
 
-| Role | Moves |
+| Role | Tactics, in order |
 |---|---|
-| `attack` (also `seals`, `body`) | stand, heal_low, pull_up, duck, class_action, take_stake, inspire, attack |
-| `support` | the same, with faerie_fire, bane, heroism before attack |
-| `debuff` | the same, with faerie_fire, bane before attack |
-| `climb` | heal_low, rescue, climb |
-| `spot` | heal_low, spot, then the rest of the attack list |
-
-From level 3, a caster's role uses their **tactics** instead (next section), and anyone can set `"tactics"` themselves.
+| `attack` (also `seals`, `body`, `spot` after spotting) | attack, support, heal, debuff |
+| `support` | support, heal, debuff, attack |
+| `heal` | heal, support, debuff, attack |
+| `debuff` | debuff, support, heal, attack |
+| `climb` | its own list: heal_low, rescue, climb |
+| `spot` | its own list: stand, heal_low, spot, then the attack list |
 
 Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low", "stand", "faerie_fire", "inspire", "attack"]}`. An unknown move stops the run with the list of moves.
 

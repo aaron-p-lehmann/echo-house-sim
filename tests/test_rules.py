@@ -483,9 +483,9 @@ def test_unknown_move_is_an_error():
         make_fight(strategies={"Nokka": {"moves": ["fireball"]}})
 
 
-@pytest.mark.parametrize("role, spells", [("debuff", ["faerie_fire"]), ("attack", [])])
-def test_debuff_role_casts_attack_role_does_not(role, spells):
-    f = make_fight(strategies={"Nokka": {"role": role}})
+@pytest.mark.parametrize("strategy, spells", [({"role": "debuff"}, ["faerie_fire"]), ({"tactics": ["attack"]}, [])])
+def test_debuff_tactic_casts_attack_only_does_not(strategy, spells):
+    f = make_fight(strategies={"Nokka": strategy})
     casts = []
     f.cast_on_golem = lambda p, spell, b: casts.append(spell)
     f.hit_target = lambda *a, **k: None

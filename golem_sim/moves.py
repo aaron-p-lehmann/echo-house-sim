@@ -2,7 +2,7 @@
 
 Each turn the character goes down their list. A move that doesn't apply right now is skipped; a bonus-action or
 free move (ducking, Healing Word, Bardic Inspiration) happens and the list goes on; the first move that takes
-the action ends the turn. A role is a ready-made list (ROLES); a scenario or stage can give anyone their own:
+the action ends the turn. A role is a tactics list (spellbook.ROLE_TACTICS), except climb and spot (ROLES); anyone can have their own:
 
     "strategies": {"G'Norma": {"moves": ["stand", "heal_low", "faerie_fire", "inspire", "attack"]}}
 
@@ -136,19 +136,13 @@ MOVES = {
 }
 
 _START = ["stand", "heal_low", "pull_up", "duck", "class_action", "take_stake", "inspire"]
-ROLES = {
-    "attack":  _START + ["attack"],
-    "support": _START + ["faerie_fire", "bane", "heroism", "attack"],
-    "debuff":  _START + ["faerie_fire", "bane", "attack"],
-    "climb":   ["heal_low", "rescue", "climb"],
-    "spot":    ["stand", "heal_low", "spot"] + _START[2:] + ["attack"],
-}
-ROLES["heal"] = _START + ["buff", "debuff", "attack"]   # heal_low leads every list; then support, debuff
-ROLES["seals"] = ROLES["attack"]          # older name: attack the seals (then the crystal) from the ground
-ROLES["body"] = ROLES["attack"]           # attack, aiming at the body (pick_target)
-
-
 TACTIC_MOVES = {"heal": [], "support": ["buff"], "debuff": ["debuff"], "attack": ["attack_spell"]}
+
+# roles with their own list; every other role is a tactics list (spellbook.ROLE_TACTICS)
+ROLES = {
+    "climb": ["heal_low", "rescue", "climb"],
+    "spot":  ["stand", "heal_low", "spot"] + _START[2:] + ["attack"],
+}
 
 
 def tactic_moves(tactics):
@@ -157,16 +151,13 @@ def tactic_moves(tactics):
 
 
 def moves_for(pc):
-    # pc's move list this turn: their own moves, else their tactics, else their role's (a climber always climbs)
-    if pc.s["role"] == "climb" and not pc.s.get("moves"):
-        return ROLES["climb"]
+    # pc's move list this turn: their own moves; a climber climbs; a spotter spots; everyone else plays their
+    # tactics (their own, else their role's)
     if pc.s.get("moves"):
         return pc.s["moves"]
-    if pc.s.get("tactics"):
-        return tactic_moves(pc.s["tactics"])
-    if pc.d.get("level", 2) > 2 and pc.s["role"] in ROLE_TACTICS and pc.d.get("spell_mod") is not None:
-        return tactic_moves(ROLE_TACTICS[pc.s["role"]])   # from level 3: the role's tactics (spellbook.py)
-    return ROLES[pc.s["role"]]
+    if pc.s["role"] in ROLES:
+        return ROLES[pc.s["role"]]
+    return tactic_moves(pc.s.get("tactics") or ROLE_TACTICS[pc.s["role"]])
 
 
 def run_moves(f, pc, moves=None):
@@ -180,5 +171,5 @@ def check_moves(pc):
     names = pc.s.get("moves") or []
     bad = [m for m in names if m not in MOVES] + [h for h in pc.s["heal_with"] if h not in HEALS] + \
         [t for t in (pc.s.get("tactics") or []) if t not in TACTIC_MOVES]
-    if bad or (pc.s["role"] not in ROLES):
+    if bad or (pc.s["role"] not in ROLES and pc.s["role"] not in ROLE_TACTICS):
         raise ValueError(f"{pc.name}: unknown move(s) {bad} or role '{pc.s['role']}'. Moves: {sorted(MOVES)}")

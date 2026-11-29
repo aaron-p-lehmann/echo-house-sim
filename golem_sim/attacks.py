@@ -193,8 +193,9 @@ class AttackMixin:
 
     def ground_turn(self, pc):
         # a ground character's whole turn by their role's moves (tests and older callers)
-        from .moves import ROLES, run_moves
-        run_moves(self, pc, ROLES["attack"] if pc.s["role"] == "climb" else None)
+        from .moves import run_moves, tactic_moves
+        from .spellbook import ROLE_TACTICS
+        run_moves(self, pc, tactic_moves(ROLE_TACTICS["attack"]) if pc.s["role"] == "climb" else None)
 
     def threat(self, pc):
         # pc -> average damage of their best attack (used only to break ties in K)
