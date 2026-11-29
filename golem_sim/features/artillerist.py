@@ -28,6 +28,6 @@ class Artillerist(Feature):
         target = f.pick_target(pc)
         if f.target_hp(target) <= 0:
             return
-        boom = "+1d8" if self.on("explosive_cannon") else ""
-        weapon = {"name": "Force Ballista", "hit": pc.d["spell_dc"] - 8, "dmg": "2d8" + boom, "magic": True}
+        dice = "3d8" if self.on("explosive_cannon") else "2d8"   # Explosive Cannon: +1d8
+        weapon = {"name": "Force Ballista", "hit": pc.d["spell_dc"] - 8, "dmg": dice, "magic": True}
         f.weapon_attack(pc, weapon, target)
