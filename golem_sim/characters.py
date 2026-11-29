@@ -2,6 +2,8 @@
 from .dice import roll, test, attack, damage
 from .settings import *  # noqa: F401,F403
 from .settings import route
+from .healing import HEAL_SPELLS
+from .spellcasting import name
 
 
 class CharacterMixin:
@@ -75,7 +77,7 @@ class CharacterMixin:
         pc.hp = max(0, pc.hp - amount)
         self.log(f"  {pc.name} takes {amount + absorbed} ({source}){f', {absorbed} to temp HP' if absorbed else ''}: {before} -> {pc.hp} HP")
         if pc.conc and amount > 0:
-            if pc.hp == 0 or self.save(pc, ["con"], max(10, amount // 2), f"concentration on {pc.conc}") < 0:
+            if pc.hp == 0 or self.save(pc, ["con"], max(10, amount // 2), f"concentration on {name(pc.conc)}") < 0:
                 self.drop_conc(pc)
         if pc.hp == 0:
             pc.dropped = True
@@ -108,22 +110,18 @@ class CharacterMixin:
         self.log(f"  {pc.name} DIES ({why})")
 
     def drop_conc(self, pc):
-        self.log(f"  {pc.name} loses concentration on {pc.conc}")
+        self.log(f"  {pc.name} loses concentration on {name(pc.conc)}")
         self.end_buffs(pc)
-        if pc.conc == "Faerie Fire":
+        if pc.conc == "faerie_fire":
             self.faerie_fire = self.ff_target = None
-        elif pc.conc == "Bane":
+        elif pc.conc == "bane":
             self.bane = None
-        elif pc.conc == "Hunter's Mark":
-            pass                                           # nothing else to undo
-        elif pc.conc == "Heroism":
+        elif pc.conc == "heroism":
             for p in self.pcs:
                 p.heroism = False
         pc.conc = None
 
     def heal(self, healer, pc, amount, how):
-        if how in ("Healing Word", "Cure Wounds"):
-            healer.casts += 1
         was_down = not pc.up
         pc.hp = min(pc.max_hp, pc.hp + amount)
         if was_down:
@@ -142,7 +140,6 @@ class CharacterMixin:
 
     def spare_slot(self, pc):
         # may pc spend a slot on something other than healing? (rules.keep_heal_slot)
-        from .moves import HEAL_SPELLS
         heals = any(s in pc.d.get("spells", []) for s in HEAL_SPELLS)
         return not (self.rules["keep_heal_slot"] and heals and pc.slots <= 1)
 

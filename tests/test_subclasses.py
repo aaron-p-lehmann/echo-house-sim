@@ -44,7 +44,7 @@ def test_vow_of_enmity_then_hunters_mark():
     assert oath.vow and blaze.conc is None
     f.bonus_used = False
     oath.turn_start()
-    assert blaze.conc == "Hunter's Mark"
+    assert blaze.conc == "hunters_mark"
     assert oath.attack_mod(blaze.d["melee"], "body") == (0, 1)
 
 

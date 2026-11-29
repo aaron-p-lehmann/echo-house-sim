@@ -473,7 +473,7 @@ def test_own_move_list():
     f.cast_on_golem = lambda p, spell, b: casts.append(spell)
     from golem_sim.moves import run_moves
     run_moves(f, nokka)
-    assert casts == ["Faerie Fire"]
+    assert casts == ["faerie_fire"]
 
 
 def test_unknown_move_is_an_error():
@@ -481,7 +481,7 @@ def test_unknown_move_is_an_error():
         make_fight(strategies={"Nokka": {"moves": ["fireball"]}})
 
 
-@pytest.mark.parametrize("role, spells", [("debuff", ["Faerie Fire"]), ("attack", [])])
+@pytest.mark.parametrize("role, spells", [("debuff", ["faerie_fire"]), ("attack", [])])
 def test_debuff_role_casts_attack_role_does_not(role, spells):
     f = make_fight(strategies={"Nokka": {"role": role}})
     casts = []
@@ -498,7 +498,7 @@ def test_heal_low_lowest_first_then_nearest_with_a_potion():
     blaze, gnorma, nokka = pc(f, "Blaze"), pc(f, "G'Norma"), pc(f, "Nokka")
     gnorma.hp, nokka.hp = 8, 8                         # equally wounded; Nokka stands with Blaze
     potions = blaze.potions
-    from golem_sim.moves import heal_low
+    from golem_sim.healing import heal_low
     assert heal_low(f, blaze) and blaze.potions == potions - 1 and nokka.hp > 8 and gnorma.hp == 8
     gnorma.hp = 0                                      # the dying come first, however far
     assert heal_low(f, blaze) and gnorma.hp > 0
@@ -507,7 +507,7 @@ def test_heal_low_lowest_first_then_nearest_with_a_potion():
 def test_heal_low_ground_does_not_reach_climbers():
     f = make_fight(strategies={"Thun": {"role": "climb"}})
     thun = pc(f, "Thun"); thun.zone = Z("Torso"); thun.hp = 1
-    from golem_sim.moves import heal_low
+    from golem_sim.healing import heal_low
     assert not heal_low(f, pc(f, "Blaze")) and thun.hp == 1
 
 
@@ -518,7 +518,7 @@ def test_heal_low_uses_healing_word_as_a_bonus_action_when_out_of_potions():
         gnorma.d = {**gnorma.d, "spells": gnorma.d.get("spells", []) + ["healing_word"]}
     blaze = pc(f, "Blaze"); blaze.hp = 0
     f.bonus_used = False
-    from golem_sim.moves import heal_low
+    from golem_sim.healing import heal_low
     assert heal_low(f, gnorma) is False and blaze.hp > 0 and f.bonus_used
 
 
@@ -537,7 +537,7 @@ def test_an_ally_uses_the_downed_characters_own_potion():
     f = make_fight()
     blaze, gnorma = pc(f, "Blaze"), pc(f, "G'Norma")
     blaze.hp = 0
-    from golem_sim.moves import by_potion
+    from golem_sim.healing import by_potion
     assert by_potion(f, gnorma, blaze) and blaze.potions == 0 and gnorma.potions == 1 and blaze.hp > 0
 
 
@@ -548,5 +548,5 @@ def test_climber_comes_down_when_nobody_on_the_ground_can_heal():
         if p is not thun:
             p.potions, p.slots, p.loh = 0, 0, 0
     blaze = pc(f, "Blaze"); blaze.hp = 0
-    from golem_sim.moves import rescue
+    from golem_sim.healing import rescue
     assert rescue(f, thun) and thun.zone is None and blaze.hp > 0

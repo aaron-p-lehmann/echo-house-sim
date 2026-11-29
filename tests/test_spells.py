@@ -55,7 +55,7 @@ def test_cure_wounds_upcasts_for_a_big_wound():
     f = make_fight(level=5, rules={"prebuff": False})
     nokka, blaze = pc(f, "Nokka"), pc(f, "Blaze")
     blaze.hp = 1
-    from golem_sim.moves import by_cure_wounds
+    from golem_sim.healing import by_cure_wounds
     by_cure_wounds(f, nokka, blaze)
     assert nokka.slot_levels[2] < 2                      # spent a 2nd-level slot
 
@@ -77,7 +77,7 @@ def test_lore_bard_takes_mass_healing_word_with_magical_secrets():
 def test_mass_cure_wounds_waits_for_a_clump():
     f = make_fight(level=9, strategies={"Blaze": {"shares_area": ["Nokka"]}, "Nokka": {}})
     g = pc(f, "G'Norma")
-    from golem_sim.moves import mass_heal
+    from golem_sim.healing import mass_heal
     blaze, nokka, thun = pc(f, "Blaze"), pc(f, "Nokka"), pc(f, "Thun")
     thun.hp, nokka.hp = 3, 3                             # wounded, but not standing together
     assert mass_heal(f, g, [thun, nokka]) is None
@@ -88,7 +88,7 @@ def test_mass_cure_wounds_waits_for_a_clump():
 
 def test_a_restrained_healer_reaches_only_who_stands_with_them():
     f = make_fight(strategies={"Blaze": {"shares_area": ["G'Norma"]}})
-    from golem_sim.moves import reach
+    from golem_sim.healing import reach
     g, blaze, nokka = pc(f, "G'Norma"), pc(f, "Blaze"), pc(f, "Nokka")
     g.restrained = True
     assert reach(f, g, blaze) and reach(f, g, g) and not reach(f, g, nokka)

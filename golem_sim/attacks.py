@@ -99,7 +99,7 @@ class AttackMixin:
         for ft in pc.feats:                                # e.g. Hunter's Mark, Arcane Jolt, Divine Smite
             p, m = ft.on_hit(weapon, target, crit)
             dmg, magic = dmg + p, magic + m
-        if pc.conc == "Divine Favor" and not (weapon.get("magic") or weapon.get("cantrip")):
+        if pc.conc == "divine_favor" and not (weapon.get("magic") or weapon.get("cantrip")):
             magic += damage(self.rng, "1d4", 0, crit)
         self.damage_target(pc, target, dmg, magic=magic)
         for ft in pc.feats:                                # e.g. Stunning Strike
@@ -213,25 +213,6 @@ class AttackMixin:
         # a ground character's whole turn by their role's moves (tests and older callers)
         from .moves import ROLES, run_moves
         run_moves(self, pc, ROLES["attack"] if pc.s["role"] == "climb" else None)
-
-    def cast_on_golem(self, pc, spell, save_bonus):
-        # Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2
-        pc.spend_slot()
-        pc.casts += 1
-        self.spoke(pc)
-        total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
-        ok = total < pc.d["spell_dc"]
-        self.log(f"  {pc.name} casts {spell} on the golem: its save {total} vs DC {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}")
-        if ok:
-            pc.conc = spell
-            if spell == "Faerie Fire":
-                self.faerie_fire = pc.name
-                if self.rules["faerie_fire_one_target"]:      # lights the lowest open seal, else the crystal
-                    open_seals = [s for s in self.seals if self.seals[s] > 0]
-                    self.ff_target = min(open_seals, key=lambda s: self.seals[s]) if open_seals else "crystal"
-                    self.log(f"  Faerie Fire outlines the {self.ff_target}")
-            else:
-                self.bane = pc.name
 
     def threat(self, pc):
         # pc -> average damage of their best attack (used only to break ties in K)

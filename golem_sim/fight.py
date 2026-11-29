@@ -19,6 +19,7 @@ from .feature_hooks import FeatureMixin
 from .spellcasting import SpellMixin
 from .spellbook import loadout, ROLE_TACTICS
 from .moves import run_moves, check_moves
+from .healing import heal_low, rescue_possible, heals_left
 
 
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
@@ -157,7 +158,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.first(pc, "clear_condition"):            # e.g. Stillness of Mind: the action ends fear
             return
         if pc.restrained:                                # heal someone in reach, else the action to break free
-            from .moves import heal_low
             if heal_low(self, pc):
                 return
             bonus = max(pc.d["athletics"], pc.d["str_mod"])
@@ -237,7 +237,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
     def should_retreat(self):
         n = self.rules["retreat_when_down"]
         # Joseph: only once nobody can bring the downed back (no potions, healing spells or Lay on Hands left)
-        from .moves import rescue_possible, heals_left
         down = sum(not p.up for p in self.pcs)
         if n is None or down < n or not any(p.up for p in self.pcs):
             return False

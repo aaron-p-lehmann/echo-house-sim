@@ -1,14 +1,23 @@
-"""Spells from the loadouts (spellbook.py) and what they do in the fight. Part of Fight (fight.py).
+"""Every spell the sim plays, defined once: who it's for, what it costs, what it does (RULES.md section 19).
+Part of Fight (fight.py). The moves (moves.py, healing.py) only decide which to cast.
 
-Buffs are kept in pc.fx as {spell: caster}; losing concentration ends the caster's. RULES.md section 19.
+Spells are named by their catalog key (spellbook.py), concentration too (pc.conc = "bless"). Buffs are kept
+in pc.fx as {spell: caster}; losing concentration ends the caster's.
 """
 from .dice import roll
 from .spellbook import CATALOG, TACTICS
 
 CONC = {"bless", "haste", "spider_climb", "enhance_ability", "shield_of_faith", "slow", "divine_favor",
-        "aura_of_vitality"}
-SINGLE_TARGET_BUFFS = ("haste", "spider_climb", "enhance_ability", "shield_of_faith")
-NAMES = {s: s.replace("_", " ").title() for s in CATALOG}
+        "aura_of_vitality", "faerie_fire", "bane", "heroism", "hunters_mark"}
+
+
+def name(spell):
+    # "aura_of_vitality" -> "Aura of Vitality" (for the log)
+    special = {"hunters_mark": "Hunter's Mark"}
+    if spell in special:
+        return special[spell]
+    words = spell.split("_")
+    return " ".join(w if i and w in ("of", "the") else w.title() for i, w in enumerate(words))
 
 
 class SpellMixin:
@@ -34,6 +43,7 @@ class SpellMixin:
         if self.slowed is caster:
             self.slowed = None
 
+    # ---------- casting at all ----------
     def submerged(self, pc):
         return any(m.submerges(pc) for m in self.mutations)
 
@@ -60,7 +70,12 @@ class SpellMixin:
             pc.drowning = max(1, pc.d["saves"]["con"])
             self.log(f"  {pc.name} speaks under the blood and starts to drown")
 
+    def knows(self, pc, spell):
+        return spell in pc.d.get("spells", []) or spell in pc.d.get("spells_always", [])
+
     def has_spell(self, pc, spell, level=None):
+        # can pc cast spell now: known, a voice, a slot of its level or more (and, unless it heals, not their
+        # last slot if keep_heal_slot)?
         lvl = level or CATALOG[spell]["level"]
         heal = CATALOG[spell]["tactic"] == "heal"
         return (spell in pc.d.get("spells", []) and self.can_cast(pc) and (heal or self.spare_slot(pc))
@@ -70,14 +85,143 @@ class SpellMixin:
         # spend a slot for spell (its own level or more) -> the slot's level
         pc.casts += 1
         self.spoke(pc)
-        return pc.spend_slot(level or CATALOG[spell]["level"])
+        return pc.spend_slot(level or CATALOG.get(spell, {"level": 1})["level"])
 
     def concentrate(self, pc, spell):
         if pc.conc:
             self.drop_conc(pc)
-        pc.conc = NAMES[spell]
+        pc.conc = spell
 
-    # ---------- before the fight ----------
+    # ---------- healing spells (healing.py picks who and when) ----------
+    # each -> None if pc can't, True if it took the action, False if the bonus action
+    def healing_word(self, pc, who):
+        if "healing_word" not in pc.d.get("spells", []) or not pc.slots or self.bonus_used or not self.can_cast(pc):
+            return None
+        self.cast(pc, "healing_word")
+        self.bonus_used = True
+        self.heal(pc, who, roll(self.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
+        return False
+
+    def cure_wounds(self, pc, who):
+        # upcast to the lowest slot whose average heal covers what's missing (else the highest left)
+        if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots or not self.can_cast(pc):
+            return None
+        missing = who.max_hp - who.hp
+        levels = sorted(k for k, v in pc.slot_levels.items() if v > 0)
+        lvl = next((L for L in levels if 4.5 * L + pc.d["spell_mod"] >= missing), levels[-1])
+        self.cast(pc, "cure_wounds", lvl)
+        self.heal(pc, who, roll(self.rng, f"{lvl}d8") + pc.d["spell_mod"], "Cure Wounds" + (f" (level {lvl})" if lvl > 1 else ""))
+        return True
+
+    def mass_healing_word(self, pc, targets):
+        # bonus action, 60 ft: up to six
+        self.cast(pc, "mass_healing_word")
+        self.bonus_used = True
+        for p in sorted(targets, key=lambda p: p.hp)[:6]:
+            self.heal(pc, p, roll(self.rng, "1d4") + pc.d["spell_mod"], "Mass Healing Word")
+        return False
+
+    def mass_cure_wounds(self, pc, targets):
+        # the action, a 30-ft sphere: up to six
+        self.cast(pc, "mass_cure_wounds")
+        for p in sorted(targets, key=lambda p: p.hp)[:6]:
+            self.heal(pc, p, roll(self.rng, "3d8") + pc.d["spell_mod"], "Mass Cure Wounds")
+        return True
+
+    def aura_of_vitality(self, pc, first):
+        # the action, concentration; then 2d6 as a bonus action each turn (vitality_pulse)
+        self.cast(pc, "aura_of_vitality")
+        self.concentrate(pc, "aura_of_vitality")
+        self.log(f"  {pc.name} casts Aura of Vitality")
+        self.vitality_pulse(pc, first)
+        return True
+
+    def vitality_pulse(self, pc, who):
+        # Aura of Vitality, once it's up: 2d6 as a bonus action to someone within its 30 feet
+        if (pc.conc != "aura_of_vitality" or self.bonus_used or who.zone is not None
+                or not (who is pc or self.together(pc, who) or self.spot(pc) == self.spot(who))):
+            return None
+        self.bonus_used = True
+        self.heal(pc, who, roll(self.rng, "2d6"), "Aura of Vitality")
+        return False
+
+    def feather_fall(self, pc):
+        # a caster's reaction: no fall damage
+        for c in self.pcs:
+            if c.up and c.reaction_round != self.round and self.has_spell(c, "feather_fall"):
+                c.reaction_round = self.round
+                self.cast(c, "feather_fall")
+                self.log(f"  {c.name} casts Feather Fall on {pc.name}: no damage")
+                return True
+        return False
+
+    # ---------- spells on the golem ----------
+    def cast_on_golem(self, pc, spell, save_bonus):
+        # Faerie Fire (Dex) or Bane (Cha); both golem saves are -2
+        self.cast(pc, spell)
+        total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
+        ok = total < pc.d["spell_dc"]
+        self.log(f"  {pc.name} casts {name(spell)} on the golem: its save {total} vs DC {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}")
+        if ok:
+            pc.conc = spell
+            if spell == "faerie_fire":
+                self.faerie_fire = pc.name
+                if self.rules["faerie_fire_one_target"]:      # lights the lowest open seal, else the crystal
+                    open_seals = [s for s in self.seals if self.seals[s] > 0]
+                    self.ff_target = min(open_seals, key=lambda s: self.seals[s]) if open_seals else "crystal"
+                    self.log(f"  Faerie Fire outlines the {self.ff_target}")
+            else:
+                self.bane = pc.name
+
+    def slow(self, pc):
+        self.cast(pc, "slow")
+        total = roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
+        ok = total < pc.d["spell_dc"]
+        self.log(f"  {pc.name} casts Slow on the golem: its Wis save {total} vs DC {pc.d['spell_dc']} -> {'slowed' if ok else 'resisted'}")
+        if ok:
+            self.concentrate(pc, "slow")
+            self.slowed = pc
+        return True
+
+    def slow_save(self):
+        # at the end of each of its turns the golem repeats the Wis save against Slow
+        if self.slowed:
+            c = self.slowed
+            total = roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
+            if total >= c.d["spell_dc"]:
+                self.log(f"  the golem shakes off Slow (Wis {total})")
+                self.drop_conc(c)
+
+    def golem_spell(self, pc, spell):
+        # Faerie Fire, Bane or Slow on the golem if pc can and it isn't up yet -> True if cast
+        if not self.has_spell(pc, spell) or pc.conc:
+            return False
+        if spell == "faerie_fire" and not self.faerie_fire:
+            self.cast_on_golem(pc, "faerie_fire", -2)
+            return True
+        if spell == "bane" and not self.bane:
+            self.cast_on_golem(pc, "bane", -2)
+            return True
+        if spell == "slow" and not self.slowed:
+            return self.slow(pc)
+        return False
+
+    def cast_debuff(self, pc):
+        # debuff tactic: the first of Faerie Fire, Slow, Bane that pc can cast
+        return any(self.golem_spell(pc, s) for s in TACTICS["debuff"]) or None
+
+    # ---------- buffs ----------
+    def heroism(self, pc):
+        # concentration: Heroism on the first climber who doesn't have it
+        climbers = [p for p in self.climbers() if not p.heroism]
+        if pc.conc or not climbers or any(p.heroism for p in self.pcs) or not self.has_spell(pc, "heroism"):
+            return False
+        self.cast(pc, "heroism")
+        pc.conc = "heroism"
+        climbers[0].heroism = True
+        self.log(f"  {pc.name} casts Heroism on {climbers[0].name}")
+        return True
+
     def prebuff(self):
         # long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1 hour)
         if not self.rules["prebuff"]:
@@ -100,29 +244,22 @@ class SpellMixin:
                     p.fx["longstrider"] = caster
                     self.log(f"(before the fight) {caster.name} casts Longstrider on {p.name}")
 
-    # ---------- support: buff move ----------
     def buff_target(self, spell):
         climbers = [p for p in self.pcs if p.up and p.s["role"] == "climb" and spell not in p.fx]
-        if spell in ("haste", "spider_climb", "enhance_ability"):
-            return climbers[0] if climbers else None
-        if spell == "shield_of_faith":
+        if spell in ("haste", "spider_climb", "enhance_ability", "shield_of_faith"):
             return climbers[0] if climbers else None
         return None
 
     def cast_buff(self, pc):
-        # the best support spell pc has that isn't up yet -> True if it took the action, False if a bonus action
+        # support tactic: the best support spell pc has that isn't up yet -> True if it took the action,
+        # False if a bonus action, None if nothing
         for spell in TACTICS["support"]:
             if not self.has_spell(pc, spell) or spell in ("aid", "longstrider", "feather_fall"):
                 continue
             if spell == "heroism":
-                climbers = [p for p in self.climbers() if not p.heroism]
-                if pc.conc or not climbers or any(p.heroism for p in self.pcs):
-                    continue
-                self.cast(pc, spell)
-                pc.conc = "Heroism"
-                climbers[0].heroism = True
-                self.log(f"  {pc.name} casts Heroism on {climbers[0].name}")
-                return True
+                if self.heroism(pc):
+                    return True
+                continue
             if spell in CONC and pc.conc:
                 continue
             if spell == "bless":
@@ -142,43 +279,12 @@ class SpellMixin:
             self.cast(pc, spell)
             self.concentrate(pc, spell)
             who.fx[spell] = pc
-            self.log(f"  {pc.name} casts {NAMES[spell]} on {who.name}")
+            self.log(f"  {pc.name} casts {name(spell)} on {who.name}")
             if spell == "shield_of_faith":
                 self.bonus_used = True
                 return False                               # a bonus action
             return True
         return None
-
-    # ---------- debuff move ----------
-    def cast_debuff(self, pc):
-        for spell in TACTICS["debuff"]:
-            if not self.has_spell(pc, spell) or pc.conc:
-                continue
-            if spell == "faerie_fire" and not self.faerie_fire:
-                self.cast_on_golem(pc, "Faerie Fire", -2)
-                return True
-            if spell == "bane" and not self.bane:
-                self.cast_on_golem(pc, "Bane", -2)
-                return True
-            if spell == "slow" and not self.slowed:
-                self.cast(pc, spell)
-                total = roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
-                ok = total < pc.d["spell_dc"]
-                self.log(f"  {pc.name} casts Slow on the golem: its Wis save {total} vs DC {pc.d['spell_dc']} -> {'slowed' if ok else 'resisted'}")
-                if ok:
-                    self.concentrate(pc, spell)
-                    self.slowed = pc
-                return True
-        return None
-
-    def slow_save(self):
-        # at the end of each of its turns the golem repeats the Wis save against Slow
-        if self.slowed:
-            c = self.slowed
-            total = roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
-            if total >= c.d["spell_dc"]:
-                self.log(f"  the golem shakes off Slow (Wis {total})")
-                self.drop_conc(c)
 
     # ---------- attack spells ----------
     def cast_attack_spell(self, pc):
@@ -198,18 +304,17 @@ class SpellMixin:
                 dmg = roll(self.rng, f"{dice + lvl - CATALOG[spell]['level']}d8")
                 saved = roll(self.rng, "1d20") + self.st["con_save"] - self.bane_d4() >= pc.d["spell_dc"]
                 dmg = dmg // 2 if saved else dmg
-                self.log(f"  {pc.name} casts {NAMES[spell]} at the {target}: {dmg} thunder" + (" (saved)" if saved else ""))
+                self.log(f"  {pc.name} casts {name(spell)} at the {target}: {dmg} thunder" + (" (saved)" if saved else ""))
                 self.damage_target(pc, target, 0, magic=dmg)
                 return True
         return None
 
-    # ---------- healing ----------
-    def feather_fall(self, pc):
-        # a caster's reaction: no fall damage
-        for c in self.pcs:
-            if c.up and c.reaction_round != self.round and self.has_spell(c, "feather_fall"):
-                c.reaction_round = self.round
-                self.cast(c, "feather_fall")
-                self.log(f"  {c.name} casts Feather Fall on {pc.name}: no damage")
-                return True
+    def hunters_mark(self, pc):
+        # Vengeance: Hunter's Mark as a bonus action -> True if cast
+        if ("hunters_mark" in pc.d.get("spells_always", []) and pc.s["hunters_mark"] and not pc.conc
+                and pc.slots and not self.bonus_used and self.can_cast(pc) and self.spare_slot(pc)):
+            pc.spend_slot()
+            pc.conc, self.bonus_used = "hunters_mark", True
+            self.log(f"  {pc.name} casts Hunter's Mark on the golem (+1d6 on weapon hits)")
+            return True
         return False

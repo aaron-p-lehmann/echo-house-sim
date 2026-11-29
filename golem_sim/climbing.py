@@ -2,6 +2,7 @@
 from .dice import roll, test, attack, damage
 from .settings import *  # noqa: F401,F403
 from .settings import route
+from .healing import heal_low
 
 
 class ClimbingMixin:
@@ -104,7 +105,6 @@ class ClimbingMixin:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
                 if descend and not action_used:
-                    from .moves import heal_low
                     heal_low(self, pc)
                 return
             if margin >= 0:
