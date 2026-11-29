@@ -36,6 +36,7 @@
     "elf": true,
     "edition": "2014",
     "ki_dc": 15,
+    "perception": 7,
     "level": 10,
     "class": "monk",
     "features": {

@@ -12,7 +12,8 @@
       "dex"
     ],
     "skills": [
-      "acrobatics"
+      "acrobatics",
+      "perception"
     ],
     "attacks": true
   },
@@ -50,7 +51,8 @@
     "ki": 2,
     "elf": true,
     "edition": "2014",
-    "ki_dc": 13
+    "ki_dc": 13,
+    "perception": 5
   },
   "by_level": {
     "3": {

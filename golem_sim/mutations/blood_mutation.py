@@ -21,7 +21,11 @@ class BloodMutation(Mutation):
                                        # (the Quake keeps the other rounds; a lair action can't repeat)
         "obscures_seals": True,        # spread blood hides the seals
         "ground_disadvantage": True,   # ground attacks on hidden seals and the crystal at disadvantage
-        "find_seal_cost": "action",    # a climber finding a hidden seal: "action", "bonus" or "none"
+        "find_seal_cost": "action",    # a climber finding a hidden seal: "action", "bonus", "check" (a bonus action
+                                       # and a Perception check; on a failure the action finds it), or "none"
+        "find_dc": None,               # that check's DC (None = the golem's DC)
+        "marks_last": "broken",        # a seal a spotter marked stays visible until "broken", or until the blood "spread"s
+        "faerie_fire_reveals": False,  # the seal Faerie Fire outlines is visible through the blood (option, Joseph to decide)
         "web": True,                   # the blood works like web on characters
         "web_dc": None,                # its save and escape DC (None = the golem's DC)
         "web_hits_climbers": False,    # climbers on the golem are caught too
@@ -47,6 +51,8 @@ class BloodMutation(Mutation):
         self.draws = 0
         fight.obscured_disadvantage = self.s["ground_disadvantage"]
         fight.find_seal_cost = self.s["find_seal_cost"]
+        fight.find_dc = self.s["find_dc"]
+        fight.ff_reveals = self.s["faerie_fire_reveals"]
 
     def dc(self):
         return self.s["web_dc"] or self.fight.st["dc"]
@@ -69,6 +75,8 @@ class BloodMutation(Mutation):
                 f.log("Lair: blood pours from the ceiling, the walls and the seals")
             self.blood_up = True
             f.seals_obscured = self.s["obscures_seals"]
+            if self.s["marks_last"] == "spread":
+                f.marked.clear()
             for p in f.pcs:                                # it covers every found seal but one a climber is still at
                 p.found = {s for s in p.found if self.s["keeps_found_seal"] == "always" or (
                            self.s["keeps_found_seal"] and p.up and p.zone == ZONES.index(SEAL_ZONE[s]))}

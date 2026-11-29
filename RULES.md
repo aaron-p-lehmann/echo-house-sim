@@ -353,3 +353,16 @@ Seals: Joseph (2026-11-28) thinks the doc's "4" dates from when the first smash 
 
 (With the blood's later rules: only the crystal heals, and new blood re-covers found seals the climber has left. Before that fix a found seal stayed found all fight: 55% / 66%.) (Before Nokka could fly over the blood: 47% / 25% deaths at 5, 60% / 13% at 6. Subclass comparisons below were run then.) With 4 seals: 27% wins at 5, 40% at 6. Without subclasses at 5: 38%. Subclasses alone at level 5 (others none): Battle Smith 45%, Vengeance 39%, Artillerist 36%, Valor 35%, Devotion 34%, Lore 33%. Under the ceiling the ground team dies less but wins less (44% at 5, 2% deaths). Nokka carrying the stake never wins: at speed 20 he spends his action dashing, and his climb checks are +1.
 
+**Ways to ease the blood (Joseph asked for options 1 and 3, 2026-11-28).** Level 5 / 6, best loadout, 2,000 fights each:
+
+| Option | L5 wins | L5 dies | L6 wins | L6 dies | Setting |
+|---|---|---|---|---|---|
+| As written (finding a seal takes the action) | 45% | 11% | 58% | 4% | |
+| 1: a bonus action and a Perception check (DC 14, the golem's); on a failure the action finds it | 73% | 7% | 83% | 2% | blood `find_seal_cost: "check"`, `find_dc` |
+| 3: Nokka spots: flies beside the golem (no checks, his fly speed up or down a turn), spends his action finding a hidden seal and marks it for everyone until it breaks; he picks the climber's next seal | 62% | 11% | 76% | 4% | strategy `role: "spot"`, blood `marks_last: "broken"` |
+| 3, but new blood wipes the marks | 52% | 28% | 67% | 14% | `marks_last: "spread"` |
+| 3: Nokka casts Faerie Fire on the lowest seal, and the outlined seal shows through the blood | 75% | 7% | 85% | 3% | strategy `role: "support"`, blood `faerie_fire_reveals` |
+| 1 and Nokka spots | 76% | 8% | 84% | 3% | |
+
+Thun's Perception is +5 (sheet); other characters without a Perception number use their Wisdom save (approximate). Nokka casting Faerie Fire without the reveal: 41%. With marks wiped by new blood, Nokka keeps hovering in sword reach, so deaths rise.
+

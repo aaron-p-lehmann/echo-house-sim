@@ -38,6 +38,27 @@ class ClimbingMixin:
             return 0
         return self.skill(pc, self.st["climb_dc"], what + (" (staggered: advantage)" if adv else ""), adv)
 
+    def spotter_turn(self, pc):
+        # a flyer hovers by the golem, finds seals hidden in the blood and marks them for the climbers
+        # -> True if they spent the turn on it (else they fight as usual)
+        hidden = [s for s in self.seals if self.seals[s] > 0 and self.seals_obscured and s not in self.marked]
+        if not hidden or not pc.d["fly"] or pc.restrained:
+            pc.hover = 0
+            return False
+        wanted = [self.goal(c)[1] for c in self.climbers()]
+        target = next((s for s in wanted if s in hidden), None) or \
+            min(hidden, key=lambda s: abs(HEIGHT[SEAL_ZONE[s]] - pc.hover))
+        height = HEIGHT[SEAL_ZONE[target]]
+        speed = pc.d["fly"]
+        if abs(height - pc.hover) > speed:                 # not there yet: fly up (or down) toward it
+            pc.hover += speed if height > pc.hover else -speed
+            self.log(f"  {pc.name} flies toward the {target} seal ({pc.hover} ft up)")
+            return True
+        pc.hover = height
+        self.marked.add(target)
+        self.log(f"  {pc.name} flies to the {target} seal, finds it in the blood and marks it")
+        return True
+
     def goal(self, pc):
         # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,
         # else the nearest above; "highest_first" goes for the highest seal; then the crystal

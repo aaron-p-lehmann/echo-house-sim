@@ -44,3 +44,4 @@ Design notes:
 - 2026-11-28 Areas are now golem (climbing) / sword (in reach) / open / ceiling. Unconscious characters don't count toward drawing the Sweep. Aura reaches climbers one zone away. Golden refreshed (only original_thun_climbs_bunched changed).
 - 2026-11-28 Subclass features (RULES.md §16, golem_sim/subclasses.py, tests/test_subclasses.py): Sacred Weapon, Vow of Enmity, Hunter's Mark, Cutting Words, Combat Inspiration, Eldritch Cannon, Steel Defender, Arcane Jolt, Shield. The golem's attacks go through golem_attack() for reactions. shares_area: sword and open mix. Level 2 unchanged.
 - 2026-11-28 Barovia preview stage golems/barovia.json and study (RULES.md §17). Doc contradiction: 3 vs 4 Barovia seals.
+- 2026-11-28 Blood easing options: find check (find_seal_cost check), spotter role (Nokka marks seals), Faerie Fire reveal. Results RULES.md §17.

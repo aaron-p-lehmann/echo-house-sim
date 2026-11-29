@@ -39,7 +39,10 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.seals_obscured = False          # set by the blood mutation
         self.obscured_disadvantage = True    # ground attacks on obscured seals are at disadvantage
-        self.find_seal_cost = "action"       # what finding an obscured seal costs a climber: action / bonus / none
+        self.find_seal_cost = "action"       # what finding an obscured seal costs a climber (blood settings)
+        self.find_dc = None
+        self.ff_reveals = False              # Faerie Fire's seal shows through the blood
+        self.marked = set()                  # seals a spotter has found and marked for everyone
         self.stake_on_ground = 0
         if self.rules["stake"]:                         # hand out the stakes
             first = [p for p in self.pcs if p.s["stake"]] + [p for p in self.pcs if p.s["role"] == "climb"]
@@ -149,6 +152,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, SubclassMixi
         if pc.s["role"] == "climb":
             self.climber_turn(pc)
             pc.on_hand = False
+        elif pc.s["role"] == "spot" and self.spotter_turn(pc):
+            pass
         else:
             if pc.s["cover_at"] is not None and pc.zone is None:   # duck under cover when hurt, come out when healed
                 hide = pc.hp <= pc.s["cover_at"]
