@@ -38,7 +38,9 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 | `golem_sim/attacks.py` | Hitting seals, the crystal and the body; choosing a ground target; Booming Blade; spells on the golem. |
 | `golem_sim/moves.py` | What a character does on their turn: the moves and the roles (ready-made move lists). See CONFIG.md, Roles and moves. |
 | `golem_sim/features/` | Class and subclass features as plugins, one file each (monk, sun_soul, paladin, vengeance, ...). Add a subclass by adding a file and one line in `features/__init__.py`. |
-| `golem_sim/spellbook.py`, `spellcasting.py` | The spell catalog, loadouts from tactics, and what each spell does in the fight (RULES.md section 19). |
+| `golem_sim/spellbook.py`, `spellcasting.py` | The spell catalog and loadouts from tactics; every spell defined once with what it does in the fight (RULES.md section 19). |
+| `golem_sim/healing.py` | heal_low and everything about who needs healing, who can reach them, area heals, rescues, and the heals the retreat rule counts. |
+| `compare.py` | Compare variants of a scenario in one table (see Comparing variants). |
 | `golem_sim/feature_hooks.py` | Where the fight asks the feature plugins for help (saves, falls, the golem's attacks). |
 | `golem_sim/golem.py` | The golem's turn, targeting, swat, sweep, Quake, palm throw. |
 | `golem_sim/pc.py` | A character's state in a fight. |
@@ -74,6 +76,16 @@ Rule tests check what we decided (falls and catches for every zone, the palm thr
 ```bash
 .venv/bin/python -m tests.update_golden
 ```
+
+## Comparing variants
+
+```bash
+python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance gnorma=valor nokka=battle_smith \
+    --item Blaze=weapon Thun=weapon "G'Norma=armor" \
+    --vary "web DC 17" '{"mutation_settings": {"blood_mutation": {"web_dc": 17}}}' \
+    --vary "Nokka under the ceiling" '{"strategies": {"Nokka": {"area": "ceiling"}}}'
+```
+Prints a table: wins, retreats, wipes, timeouts, deaths, rounds and staggers for the scenario as it is and each variant, on the same seeds. A variant is JSON merged into the scenario (rules, stats, golem, mutation settings and strategies a key at a time).
 
 ## Common tasks
 

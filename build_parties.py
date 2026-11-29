@@ -88,6 +88,18 @@ def build(char, level, subclass=None):
     return d
 
 
+def party(level, **subclasses):
+    # the party at `level`, built fresh; subclasses by file name try one not chosen yet, e.g. blaze="vengeance"
+    out = {}
+    for f in sorted((ROOT / "characters").glob("*.json")):
+        if f.name.endswith(".choices.json"):
+            continue
+        c = json.loads(f.read_text())
+        c["file"] = f.stem
+        out[c["name"]] = build(c, level, subclass=subclasses.get(f.stem))
+    return out
+
+
 def main():
     chars = []
     for f in sorted((ROOT / "characters").glob("*.json")):

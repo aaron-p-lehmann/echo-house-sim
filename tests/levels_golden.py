@@ -5,7 +5,7 @@ import json
 
 from golem_sim.fight import campaign
 from tests.helpers import ROOT
-from tests.test_subclasses import party
+from build_parties import party
 
 GOLDEN = ROOT / "tests" / "golden_levels.json"
 SUBS = {"blaze": "vengeance", "gnorma": "valor", "nokka": "battle_smith"}

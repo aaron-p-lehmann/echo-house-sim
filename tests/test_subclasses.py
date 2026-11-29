@@ -3,27 +3,13 @@ import json
 
 import pytest
 
-from build_parties import ROOT, build
+from build_parties import ROOT, build, party  # noqa: F401  (party is used by other tests too)
 from golem_sim.features import Artillerist, BattleSmith, Devotion, Vengeance
 from golem_sim.fight import Fight
 from golem_sim.settings import ZONES
 from tests.helpers import ScriptedRng, pc
 
 Z = ZONES.index
-
-
-def party(level, **subclasses):
-    # the party at `level`, with subclasses given by file name, e.g. blaze="vengeance"
-    out = {}
-    for f in sorted((ROOT / "characters").glob("*.json")):
-        if f.name.endswith(".choices.json"):
-            continue
-        c = json.loads(f.read_text())
-        c["file"] = f.stem
-        if f.stem in subclasses:
-            c["subclass"] = subclasses[f.stem]
-        out[c["name"]] = build(c, level, subclass=subclasses.get(f.stem))
-    return out
 
 
 def fight(level, strategies=None, dice=(), **subclasses):
