@@ -47,3 +47,4 @@ Design notes:
 - 2026-11-28 Blood easing options: find check (find_seal_cost check), spotter role (Nokka marks seals), Faerie Fire reveal. Results RULES.md §17.
 - 2026-11-29 Refactor: features as plugins (golem_sim/features/), turns as move lists (golem_sim/moves.py, roles = presets, `moves` per character, stage `strategies` defaults). Results unchanged (golden). RULES.md §18.
 - 2026-11-29 heal_low (lowest HP first, then nearest; potions first; heal_at 9). Tactics + guessed spell loadouts from level 3 (spellbook.py, spellcasting.py): new spells, smarter healing. Barovia L5 94% with loadouts (RULES §19). Level 2 unchanged.
+- 2026-11-29 Blood tuning with Joseph: acidic blood, deep blood, splashing sweep, Perception find, pull_up, retreat when heals can't cover the downed. Barovia stage set (RULES §17, §20). The Golem doc updated.
