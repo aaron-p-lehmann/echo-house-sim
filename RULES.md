@@ -441,3 +441,19 @@ Joseph: a character lying in the blood is stuck in it (it's a web), no save (`pr
 
 Joseph: someone stuck under deep blood is out of circulation (no spells) and easy prey. Added the `pull_up` move (an ally's action and a Strength check frees them) and a golem tactic `target: "helpless"` (its sword goes for a stuck or prone character in reach first). Level 5 typical, deep blood (harder golem): 84% / 2% dies (68% / 9%); golem picks the helpless 84% / 2% (66% / 9%); without pulling up 84% / 3% (68% / 10%). Both barely matter: few characters end up stuck under, and the golem's sword is usually busy with the climber.
 
+Joseph, 2026-11-29: the blood never catches climbers (as before); the draw only heals the crystal: it no longer uncovers the seals or frees the stuck (`draw_uncovers`, `draw_clears_web` now off). New option `sweep_splash`. Level 5, typical loadout, deep blood, retreat at 2 down, 1,500 fights (win / retreat / wipe / timeout, deaths):
+
+| Golem | Web DC | Splash | Finding a seal | Result |
+|---|---|---|---|---|
+| current | 14 | no | action | 74 / 1 / 2 / 23, 4% die |
+| current | 16 | yes | action | 65 / 1 / 6 / 27, 8% |
+| current | 17 | yes | action | 61 / 2 / 7 / 30, 11% |
+| harder | 15 | yes | action | 53 / 3 / 10 / 34, 13% |
+| current | 14 | yes | bonus + Perception | 85 / 1 / 3 / 11, 3% |
+| current | 16 | yes | bonus + Perception | 78 / 1 / 6 / 16, 6% |
+| current | 17 | yes | bonus + Perception | 73 / 1 / 7 / 18, 8% |
+| current | 18 | yes | bonus + Perception | 69 / 1 / 10 / 20, 11% |
+| harder | 16 | yes | bonus + Perception | 65 / 3 / 12 / 20, 11% |
+
+Losses are still mostly timeouts: the blood slows the climb more than it kills. Retreats stay rare because the party only retreats when nobody can heal.
+

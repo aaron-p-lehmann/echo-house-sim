@@ -43,9 +43,11 @@ class BloodMutation(Mutation):
         "draw_heals_seals": False,     # leftover healing goes to damaged seals too (Joseph: only the crystal)
         "keeps_found_seal": True,      # new blood doesn't cover a seal a climber found and is still at (Joseph);
                                        # "always": found seals stay found; False: new blood covers them all
-        "draw_uncovers": True,         # after a draw the seals are visible until the blood spreads again
+        "draw_uncovers": False,        # after a draw the seals are visible until the blood spreads again (Joseph: no,
+                                       # the draw only heals the crystal)
         "draw_covers": False,          # ...or the drawn blood covers the seals again (found ones too, as fresh blood)
-        "draw_clears_web": True,       # drawing the blood in frees anyone it restrained
+        "draw_clears_web": False,      # drawing the blood in frees anyone it restrained (Joseph: no)
+        "sweep_splash": False,         # the sweep throws blood: everyone it hits on the ground saves vs the web
         "draw_when": "damaged",        # "damaged": only if the crystal (or a seal, if draws heal them) is hurt; "always"
         "draws_per_round": 1,
     }
@@ -85,6 +87,15 @@ class BloodMutation(Mutation):
             self.cover_found()
             return True
         return False
+
+    def sword_hit(self, pc, crit, saved):
+        # the sweep (and the sword) sprays blood over whoever it hits on the ground
+        f = self.fight
+        if (self.s["sweep_splash"] and self.blood_up and self.s["web"] and pc.up and pc.zone is None
+                and not pc.restrained and self.in_blood(pc)):
+            if f.save(pc, ["dex"], self.dc(), "Dex save vs the splashing blood") < 0:
+                pc.restrained, pc.restrain_dc = True, self.dc()
+                f.log(f"  {pc.name} is splashed and stuck in the blood (restrained)")
 
     def submerges(self, pc):
         return (self.s["deep"] and self.blood_up and pc.up and pc.zone is None and pc.prone
