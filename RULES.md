@@ -338,7 +338,7 @@ Reactions share one per round with Slow Fall and Flash of Genius. Shield counts 
 
 **First fight at level 3** (2,000 fights, Thun climbing in the open; no subclass 94% wins, 1% deaths, 7.4 rounds): Devotion 94%, Vengeance 98% (6.4 rounds), Lore 93%, Valor 94%, Artillerist 99% (6.2 rounds), Battle Smith 96%. The level-3 first fight is easy anyway; these mostly show the features work.
 
-## 17. Barovia smash preview (2026-11-28)
+## 17. Barovia smash preview (2026-11-28; blood tuned 2026-11-29)
 
 `golems/barovia.json`, from The Golem doc: blood mutation, the charged stake, seals of 6 HP, crystal 12, stagger 25, swat 2d4 + Str at DC 14, full sweep (4d8, 4d10 two-handed), palm 2d6. **Contradiction in the doc:** the targets paragraph says Barovia adds the lower back (palm, forehead, back = 3 seals), but the size bullet ("four at Barovia") and the hit-point table (4 × 6) say 4. The stage uses 3; a 4th (the knee) is a test. **Not in the doc, so the first smash's:** broadsword +6 / 2d8+4, bolt, ACs, climb DC 12, golem Str +4.
 
@@ -458,4 +458,6 @@ Joseph, 2026-11-29: the blood never catches climbers (as before); the draw heals
 Losses are still mostly timeouts: the blood slows the climb more than it kills. Retreats stay rare because the party only retreats when nobody can heal.
 
 Rerun with the draw as Joseph means it (heals the crystal, frees the stuck, hurts those in the blood, uncovers the seals): level 5, typical loadout, deep blood, retreat at 2 down, current golem, 1,500 fights (win / retreat / wipe / timeout, deaths). Finding a seal takes the action: web 14 84/1/1/14, 3%; web 16 + splash 75/1/6/18, 8%; web 17 + splash 71/2/7/21, 10%; web 18 + splash 68/1/10/21, 11%. Finding is a bonus action + Perception: web 14 92/1/1/6, 1%; web 16 + splash 85/1/4/10, 5%; web 17 + splash 83/1/6/10, 7%; web 18 + splash 79/1/8/12, 9%.
+
+**Barovia stage now uses my pick (Joseph: "try your pick", 2026-11-29):** finding a seal is a bonus action and a Perception check, web DC 17, deep blood, the sweep splashes blood; the draw heals the crystal, frees the stuck, uncovers the seals. Scenario `barovia_thun_climbs`. 2,000 fights, best subclasses, retreat at 2 down (win / retreat / wipe / timeout, deaths): typical loadout level 5: 83 / 1 / 6 / 10, 6%; level 6: 90 / 0 / 2 / 8, 2%. Guessed loadout level 5: 90 / 2 / 3 / 5, 3%; level 6: 94 / 0 / 1 / 5, 2%.
 
