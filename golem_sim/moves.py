@@ -68,9 +68,47 @@ def distance(f, a, b):
 
 # heal sources -> None if pc can't use it; True if it took the action; False if it took the bonus action
 def by_potion(f, pc, who):
+    # a downed ally's own potion first (Joseph), else the healer's
+    if who is not pc and not who.up and who.potions:
+        who.potions -= 1
+        f.heal(pc, who, roll(f.rng, "2d4+2"), f"{who.name}'s own potion of healing")
+        return True
     if not pc.potions:
         return None
     f.drink(pc, None if who is pc else who)
+    return True
+
+
+HEAL_SPELLS = ("healing_word", "cure_wounds", "mass_cure_wounds", "aura_of_vitality")
+
+
+def can_heal(pc):
+    # does pc carry a way to heal: a potion, a healing spell and a slot for it, Lay on Hands?
+    spells = pc.d.get("spells", [])
+    return pc.up and (pc.potions > 0 or ("lay_on_hands" in spells and pc.loh > 0)
+                      or (pc.slots > 0 and any(s in spells for s in HEAL_SPELLS)))
+
+
+def downed_on_ground(f):
+    return [p for p in f.pcs if not p.dead and not p.up and p.zone is None]
+
+
+def rescue_possible(f):
+    # can anyone still bring a downed ally back? (their own heals, or a downed ally's potion)
+    return any(can_heal(p) for p in f.pcs) or (any(p.up for p in f.pcs)
+                                              and any(p.potions for p in downed_on_ground(f)))
+
+
+def rescue(f, pc):
+    # a climber climbs down to save a downed friend when nobody on the ground can (Joseph)
+    down = downed_on_ground(f)
+    ground_healers = [p for p in f.ground() if can_heal(p)]
+    if pc.zone is None or not down or ground_healers:
+        return False
+    if not (can_heal(pc) or any(p.potions for p in down)):
+        return False
+    f.log(f"  {pc.name} climbs down to help {down[0].name}")
+    f.climber_turn(pc, descend=True)
     return True
 
 
@@ -240,14 +278,15 @@ def spot(f, pc):
 
 MOVES = {name: fn for name, fn in globals().items() if callable(fn) and fn.__module__ == __name__
          and not name.startswith("by_") and name not in ("roll", "wounded", "distance", "moves_for", "run_moves",
-                                                          "check_moves", "mass_heal", "tactic_moves")}
+                                                          "check_moves", "mass_heal", "tactic_moves", "can_heal",
+                                                          "downed_on_ground", "rescue_possible")}
 
 _START = ["heal_low", "duck", "stand", "class_action", "take_stake", "inspire"]
 ROLES = {
     "attack":  _START + ["attack"],
     "support": _START + ["faerie_fire", "bane", "heroism", "attack"],
     "debuff":  _START + ["faerie_fire", "bane", "attack"],
-    "climb":   ["heal_low", "climb"],
+    "climb":   ["heal_low", "rescue", "climb"],
     "spot":    ["heal_low", "spot"] + _START[1:] + ["attack"],
 }
 ROLES["heal"] = _START + ["buff", "debuff", "attack"]   # heal_low leads every list; then support, debuff

@@ -520,3 +520,33 @@ def test_heal_low_uses_healing_word_as_a_bonus_action_when_out_of_potions():
     f.bonus_used = False
     from golem_sim.moves import heal_low
     assert heal_low(f, gnorma) is False and blaze.hp > 0 and f.bonus_used
+
+
+# ---------- retreat and rescue ----------
+def test_no_retreat_while_someone_can_heal():
+    f = make_fight(rules={"retreat_when_down": 2})
+    for n in ("Blaze", "Nokka"):
+        pc(f, n).hp = 0
+    assert not f.should_retreat()                     # potions are still around
+    for p in f.pcs:
+        p.potions, p.slots, p.loh = 0, 0, 0
+    assert f.should_retreat()
+
+
+def test_an_ally_uses_the_downed_characters_own_potion():
+    f = make_fight()
+    blaze, gnorma = pc(f, "Blaze"), pc(f, "G'Norma")
+    blaze.hp = 0
+    from golem_sim.moves import by_potion
+    assert by_potion(f, gnorma, blaze) and blaze.potions == 0 and gnorma.potions == 1 and blaze.hp > 0
+
+
+def test_climber_comes_down_when_nobody_on_the_ground_can_heal():
+    f = make_fight(strategies={"Thun": {"role": "climb"}}, dice=[20, 20] * 4)
+    thun = pc(f, "Thun"); thun.zone = Z("Legs")
+    for p in f.pcs:
+        if p is not thun:
+            p.potions, p.slots, p.loh = 0, 0, 0
+    blaze = pc(f, "Blaze"); blaze.hp = 0
+    from golem_sim.moves import rescue
+    assert rescue(f, thun) and thun.zone is None and blaze.hp > 0

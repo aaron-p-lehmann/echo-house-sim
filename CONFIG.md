@@ -39,7 +39,7 @@ On their turn a character goes down a list of **moves** (`golem_sim/moves.py`). 
 | `attack` (also `seals`, `body`) | heal_low, duck, stand, class_action, take_stake, inspire, attack |
 | `support` | the same, with faerie_fire, bane, heroism before attack |
 | `debuff` | the same, with faerie_fire, bane before attack |
-| `climb` | heal_low, climb |
+| `climb` | heal_low, rescue, climb |
 | `spot` | heal_low, spot, then the rest of the attack list |
 
 From level 3, a caster's role uses their **tactics** instead (next section), and anyone can set `"tactics"` themselves.
@@ -52,6 +52,7 @@ Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low
 | `stand` | free | stand up from prone |
 | `class_action` | action, when needed | a class feature's action (Countercharm while an ally is frightened) |
 | `take_stake` | action | a `stake_backup` character picks up a dropped stake and starts climbing |
+| `rescue` | move + action | a climber climbs down when someone is down on the ground and nobody on the ground can heal, then heals if the action is still free (Joseph) |
 | `heal_low` | action (Healing Word: bonus, then the action may heal the next) | heal the wounded character with the lowest HP, the nearest among equals (wounded = at or below their `cover_at`, else `heal_at` HP, 9; the dying are at 0), with the first usable source in `heal_with`. Ground characters heal only ground characters, climbers only climbers (Joseph) |
 | `inspire` | bonus | Bardic Inspiration, to a climber first |
 | `faerie_fire`, `bane`, `heroism` | action, concentration | on the golem (Faerie Fire lights one seal), or Heroism on the first climber |
@@ -177,6 +178,6 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `rage_from_round` | none | from that round on, the golem sweeps whenever it can |
 | `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
 | `shake_off_every` | 2 | 2 = shake-off only every other round |
-| `retreat_when_down` | 2 | the party retreats (a loss, unless `attempts` allows another try) once this many characters are down or dead; the downed are carried out alive. `null` = never |
+| `retreat_when_down` | 2 | the party retreats (a loss, unless `attempts` allows another try) once this many characters are down or dead and nobody can heal any more (no potions, including the downed's own, no healing spells with slots, no Lay on Hands; Joseph); the downed are carried out alive. `null` = never |
 | `attempts` | 1 | tries allowed; between tries the party is back to full HP and slots (spent potions stay spent), damaged seals and the crystal heal, broken seals stay broken |
 | `climb_full_speed` | `true` | climbers move at full speed between zones (the armor's handholds) |

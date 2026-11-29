@@ -417,3 +417,5 @@ A fight is lost by a retreat, a wipe (everyone down) or a timeout (past 12 round
 | Barovia, typical loadout, level 5 | 88%; 10% timeout, 2% wipe; 2% dies | 88%; 7% retreat, 6% timeout; 0% dies | 88%; 8% timeout, 3% retreat; 1% dies |
 | Barovia, typical, harder golem (sword +8 3d8+4, swat +8 3d4+4, DC 15) | 71%; 21% timeout, 8% wipe; 8% dies | 71%; 21% retreat, 8% timeout; 1% dies | 71%; 15% timeout, 12% retreat, 1% wipe; 4% dies |
 
+Joseph, same day: retreat only when **no** character can heal any more; a climber climbs down to save a downed friend when nobody on the ground can heal (`rescue`); a healer uses a downed character's own potion before their own. With that, retreats are rare: first fight (open) at 2 down 79% win, 18% retreat, 3% timeout, 1% wipe, 4% dies; Barovia typical 88% win, 10% timeout, 2% wipe, 0% retreat; Barovia harder golem 72% win, 19% timeout, 6% wipe, 3% retreat, 8% dies.
+

@@ -71,7 +71,8 @@ class ClimbingMixin:
         # nearest first (fewest zones to climb), going down before up (N)
         return min(seals, key=lambda t: (len(route(pc.zone, t[0])), HEIGHT[ZONES[t[0]]] > here))
 
-    def climber_turn(self, pc):
+    def climber_turn(self, pc, descend=False):
+        # descend: climb down to the ground (to save a downed friend) and heal if the action is still free
         climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
         climb, fly = int(climb * self.climb_factor), int(pc.d["fly"] * self.fly_factor)
         move = fly or climb                                 # fly speed, or climbing speed
@@ -79,7 +80,7 @@ class ClimbingMixin:
             pc.prone = False
             move //= 2
             self.log(f"  {pc.name} stands up")
-        target_zone, target = self.goal(pc)
+        target_zone, target = (None, None) if descend else self.goal(pc)
         needed = len(route(pc.zone, target_zone))
         base, action_used = move, False
         if self.rules["stake"] and not pc.has_stake and pc.zone is None and self.stake_on_ground:
@@ -102,6 +103,9 @@ class ClimbingMixin:
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
+                if descend and not action_used:
+                    from .moves import heal_low
+                    heal_low(self, pc)
                 return
             if margin >= 0:
                 pc.zone = dest
