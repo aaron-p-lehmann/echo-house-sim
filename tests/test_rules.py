@@ -492,14 +492,16 @@ def test_debuff_role_casts_attack_role_does_not(role, spells):
 
 
 # ---------- heal_low ----------
-def test_heal_low_prefers_a_potion_and_the_nearest():
+def test_heal_low_lowest_first_then_nearest_with_a_potion():
     f = make_fight(strategies={n: {"area": "sword", "cover_at": 9} for n in ("Blaze", "G'Norma", "Nokka")}
                    | {"Blaze": {"area": "sword", "cover_at": 9, "shares_area": ["Nokka"]}})
     blaze, gnorma, nokka = pc(f, "Blaze"), pc(f, "G'Norma"), pc(f, "Nokka")
-    gnorma.hp, nokka.hp = 5, 8                         # both wounded; Nokka stands with Blaze
+    gnorma.hp, nokka.hp = 8, 8                         # equally wounded; Nokka stands with Blaze
     potions = blaze.potions
     from golem_sim.moves import heal_low
-    assert heal_low(f, blaze) and blaze.potions == potions - 1 and nokka.hp > 8 and gnorma.hp == 5
+    assert heal_low(f, blaze) and blaze.potions == potions - 1 and nokka.hp > 8 and gnorma.hp == 8
+    gnorma.hp = 0                                      # the dying come first, however far
+    assert heal_low(f, blaze) and gnorma.hp > 0
 
 
 def test_heal_low_ground_does_not_reach_climbers():

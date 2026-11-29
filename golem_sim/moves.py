@@ -107,17 +107,15 @@ HEALS = {"potion": by_potion, "healing_word": by_healing_word, "cure_wounds": by
 
 
 def heal_low(f, pc):
-    # heal the nearest character who's wounded (see wounded), with the first source in heal_with
+    # heal the wounded character (see wounded) with the lowest HP, the nearest among equals (Joseph), with the
+    # first source in heal_with
     # (Joseph: potions before spells). Climbers are reached only by other climbers, and the other way round.
     # After a bonus-action heal (Healing Word) the action can still heal the next one.
     for _ in range(2):
         hurt = [p for p in f.pcs if wounded(p) and (p.zone is None) == (pc.zone is None)]
         if not hurt:
             return False
-        if pc.s["heal_first"] == "downed":             # the dying before the nearest
-            who = min(hurt, key=lambda p: (p.up, distance(f, pc, p), p.hp))
-        else:
-            who = min(hurt, key=lambda p: (distance(f, pc, p), p.up, p.hp))
+        who = min(hurt, key=lambda p: (p.hp, distance(f, pc, p)))   # lowest HP (the dying at 0) first, then nearest
         took = next((t for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"]) if t is not None), None)
         if took is not False:                          # the action (True), or nothing could heal (None)
             return bool(took)

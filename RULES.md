@@ -381,3 +381,4 @@ Barovia as written (level 5 / 6, best loadout): 49% / 19% dies and 62% / 6% (bef
 
 Joseph, 2026-11-29: a character without a duck line counts as wounded at 9 HP (`heal_at`), not 40%. First fight: in the open 80% win / 16% dies (as asked), 81% / 11% dying first; ducking at 9: 79% / 17%, 81% / 13% dying first, 81% / 10% dying first and Thun not stopping to drink. Barovia as written: 54% / 12% at 5, 66% / 5% at 6.
 
+Joseph, 2026-11-29: heal_low heals the lowest HP first (the dying are at 0), the nearest among equals; no separate setting.

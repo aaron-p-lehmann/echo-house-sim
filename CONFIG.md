@@ -50,7 +50,7 @@ Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low
 | `stand` | free | stand up from prone |
 | `class_action` | action, when needed | a class feature's action (Countercharm while an ally is frightened) |
 | `take_stake` | action | a `stake_backup` character picks up a dropped stake and starts climbing |
-| `heal_low` | action (Healing Word: bonus, then the action may heal the next) | heal the nearest wounded character (at or below their `cover_at`, else `heal_at` HP (9); the downed count) with the first usable source in `heal_with`; `heal_first: "downed"` puts the dying first. Ground characters heal only ground characters, climbers only climbers (Joseph) |
+| `heal_low` | action (Healing Word: bonus, then the action may heal the next) | heal the wounded character with the lowest HP, the nearest among equals (wounded = at or below their `cover_at`, else `heal_at` HP, 9; the dying are at 0), with the first usable source in `heal_with`. Ground characters heal only ground characters, climbers only climbers (Joseph) |
 | `inspire` | bonus | Bardic Inspiration, to a climber first |
 | `faerie_fire`, `bane`, `heroism` | action, concentration | on the golem (Faerie Fire lights one seal), or Heroism on the first climber |
 | `attack` | action | attack the best ground target (`body` role: the body) |
@@ -88,7 +88,6 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `area` | `open` | where they are on the battlefield: `golem` (climbing it; the same as `role: "climb"`), `sword` (on the ground in its 20-ft reach; melee on the knee and body), `open` (on the ground outside its reach), `ceiling` (under a ceiling: can't be hit, can only shoot the knee and body) |
 | `shares_area` | `[]` | up to four other characters standing with them, e.g. `["Blaze", "Nokka"]`. Either one listing the other is enough. The sword's reach and the open count as one stretch of floor, so those two mix; the ceiling only goes with the ceiling (the sim stops with an error otherwise). They count as together only while both are on the ground, so ducking under the ceiling splits them from those outside it. Together = within 10 ft for Blaze's auras. A conscious character not under the ceiling with two or more conscious others standing with them always draws a Sweep, aimed at the biggest group (unconscious characters don't count toward it but are still in the cone) |
 | `heal_with` | `["potion", "healing_word", "cure_wounds", "lay_on_hands"]` | heal_low's sources in order; the first one the character can use wins (Joseph: potions before spells) |
-| `heal_first` | `nearest` | heal_low's pick: the `nearest` wounded character (Joseph), or `downed` (the dying first, then the nearest) |
 | `cover_at` | none | a ground character with this many HP or fewer ducks under the ceiling, and comes back out once healed above it |
 | `heal_at` | 9 | HP at or below which a character without `cover_at` counts as wounded (heal_low; a climber's drink) (Joseph) |
 | `climber_attack` | `smash` | `smash` (2d4 + Str, no roll) or `weapon` (normal attack roll) |

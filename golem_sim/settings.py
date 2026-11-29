@@ -43,7 +43,6 @@ DEFAULT_STRATEGY = {
     "area": "open",               # where they are: "golem" (climbing it; same as role "climb"), "sword" (on the ground
                                   # in its reach), "open" (on the ground out of reach), "ceiling" (under cover)
     "shares_area": [],            # up to four other characters standing with them (in the same area)
-    "heal_first": "nearest",      # heal_low's pick: the "nearest" wounded (Joseph), or anyone "downed" first
     "heal_with": ["potion", "healing_word", "cure_wounds", "lay_on_hands"],   # heal_low's sources, first usable wins
     "climber_attack": "smash",    # smash / weapon
     "palm": "hop",                # hop: climb back off the palm after smashing it; stay
