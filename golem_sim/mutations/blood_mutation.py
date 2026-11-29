@@ -33,7 +33,8 @@ class BloodMutation(Mutation):
         "draw_climber_dice": "2d6",    # to each climber
         "draw_heal_cap": 0.5,          # max crystal healing per draw, as a share of its max HP
         "draw_heals_seals": False,     # leftover healing goes to damaged seals too (Joseph: only the crystal)
-        "keeps_found_seal": True,      # new blood doesn't cover a seal a climber found and is still at (Joseph)
+        "keeps_found_seal": True,      # new blood doesn't cover a seal a climber found and is still at (Joseph);
+                                       # "always": found seals stay found; False: new blood covers them all
         "draw_uncovers": True,         # after a draw the seals are visible until the blood spreads again
         "draw_clears_web": True,       # drawing the blood in frees anyone it restrained
         "draw_when": "damaged",        # "damaged": only if a seal or the crystal is hurt; "always"
@@ -69,8 +70,8 @@ class BloodMutation(Mutation):
             self.blood_up = True
             f.seals_obscured = self.s["obscures_seals"]
             for p in f.pcs:                                # it covers every found seal but one a climber is still at
-                p.found = {s for s in p.found if self.s["keeps_found_seal"] and p.up
-                           and p.zone == ZONES.index(SEAL_ZONE[s])}
+                p.found = {s for s in p.found if self.s["keeps_found_seal"] == "always" or (
+                           self.s["keeps_found_seal"] and p.up and p.zone == ZONES.index(SEAL_ZONE[s]))}
             return True
         return False
 
