@@ -16,6 +16,7 @@ from .climbing import ClimbingMixin
 from .attacks import AttackMixin
 from .golem import GolemMixin
 from .feature_hooks import FeatureMixin
+from .moves import run_moves, check_moves
 
 
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin):
@@ -23,9 +24,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.rng = random.Random(seed)
         self.verbose = verbose
         self.log_lines = []
-        strategies = scenario.get("strategies", {})
-        self.pcs = [PC(n, party_data[n], strategies.get(n, {})) for n in scenario["party"]]
         stage = load_stage(scenario.get("stage"))     # golems/<stage>.json; the scenario overrides it
+        own = lambda src, n: src.get("strategies", {}).get(n, {})   # a stage's default plan, then the scenario's
+        self.pcs = [PC(n, party_data[n], {**own(stage, n), **own(scenario, n)}) for n in scenario["party"]]
         self.stage = stage.get("name", "built-in defaults")
         self.st = copy.deepcopy({**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})})
         self.seal_steps = False              # heart: seals are coverings worked in fixed steps, not HP
@@ -73,6 +74,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.bonus_used = False   # current PC has used their bonus action
         self.blocked_logged = False
         self.check_areas()
+        for p in self.pcs:
+            check_moves(p)
         self.add_features()
 
     def log(self, msg):
@@ -150,19 +153,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.first(pc, "turn_start"):                 # e.g. Sacred Weapon, building the cannon: the action
             self.features_turn_end(pc)
             return
-        if pc.s["role"] == "climb":
-            self.climber_turn(pc)
-            pc.on_hand = False
-        elif pc.s["role"] == "spot" and self.spotter_turn(pc):
-            pass
-        else:
-            if pc.s["cover_at"] is not None and pc.zone is None:   # duck under cover when hurt, come out when healed
-                hide = pc.hp <= pc.s["cover_at"]
-                if hide != pc.covered:
-                    pc.covered = hide
-                    pc.near = not hide and pc.s["area"] == "sword"
-                    self.log(f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}")
-            self.ground_turn(pc)
+        run_moves(self, pc)                              # the role's moves (moves.py)
         self.features_turn_end(pc)
 
     def features_turn_end(self, pc):

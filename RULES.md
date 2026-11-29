@@ -366,3 +366,7 @@ Seals: Joseph (2026-11-28) thinks the doc's "4" dates from when the first smash 
 
 Thun's Perception is +5 (sheet); other characters without a Perception number use their Wisdom save (approximate). Nokka casting Faerie Fire without the reveal: 41%. With marks wiped by new blood, Nokka keeps hovering in sword reach, so deaths rise.
 
+## 18. Roles as move lists; features as plugins (2026-11-29)
+
+Joseph asked for configurable strategies (attack, climb, support, debuff) and for class features as plugins. A character's turn is now a list of moves (CONFIG.md, Roles and moves); roles are ready-made lists, a scenario or stage can give anyone their own list, and a stage file's `strategies` are that fight's defaults. Class and subclass features live in `golem_sim/features/`. Same results as before on every scenario (the regression test passes unchanged). New: the `debuff` role (Faerie Fire and Bane, no Heroism).
+

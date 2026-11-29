@@ -35,11 +35,14 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 | `golem_sim/fight.py` | The fight loop (setup, turn order, rounds, results) and `campaign()`. |
 | `golem_sim/characters.py` | Checks, saves, damage, healing, death saves, potions. |
 | `golem_sim/climbing.py` | Falls, choosing the next seal, a climber's turn. |
-| `golem_sim/attacks.py` | Hitting seals, the crystal and the body; the ground team's turns and spells; Booming Blade. |
+| `golem_sim/attacks.py` | Hitting seals, the crystal and the body; choosing a ground target; Booming Blade; spells on the golem. |
+| `golem_sim/moves.py` | What a character does on their turn: the moves and the roles (ready-made move lists). See CONFIG.md, Roles and moves. |
+| `golem_sim/features/` | Class and subclass features as plugins, one file each (monk, sun_soul, paladin, vengeance, ...). Add a subclass by adding a file and one line in `features/__init__.py`. |
+| `golem_sim/feature_hooks.py` | Where the fight asks the feature plugins for help (saves, falls, the golem's attacks). |
 | `golem_sim/golem.py` | The golem's turn, targeting, swat, sweep, Quake, palm throw. |
 | `golem_sim/pc.py` | A character's state in a fight. |
 | `tests/` | Unit tests for key rules, and a regression test that pins every scenario's results. |
-| `golem_sim/mutations/` | Stage mechanics (blood, wicker, mist, heart) as add-ons that hook into the fight. None are written yet. |
+| `golem_sim/mutations/` | Stage mechanics (blood, mist, heart, wicker, poppets) as plugins that hook into the fight. |
 | `golem_sim/dice.py` | Dice, checks and attack rolls. |
 | `CONFIG.md` | Every setting a scenario or stage can use, and how stages and mutations work. |
 | `RULES.md` | Every rule the engine encodes, where it came from, and Joseph's rulings. |

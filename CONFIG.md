@@ -28,7 +28,40 @@ The defaults in `golem_sim/settings.py` are the golem's **shared rules**, the sa
 - `first_smash_original.json`: the first fight as originally written, for comparison. It `extends` first_smash and switches the package back off.
 - `first_smash_blood.json`, `_mist.json`, `_heart.json`: test stages, the first fight plus one mutation.
 
-A stage file can have `stats` (the golem's numbers; see `DEFAULT_STATS`), `golem` (tactics), `rules` (the Rules switches below), `party_file`, `mutations` (stage mechanics in `golem_sim/mutations/`), `mutation_settings`, and `extends` (start from another stage and change only what's listed). A scenario can override any of `stats`, `golem`, `rules` and `mutation_settings`; the scenario wins.
+A stage file can have `stats` (the golem's numbers; see `DEFAULT_STATS`), `golem` (tactics), `rules` (the Rules switches below), `party_file`, `mutations` (stage mechanics in `golem_sim/mutations/`), `mutation_settings`, `strategies` (default plans for this fight, per character, e.g. `{"Nokka": {"role": "debuff"}}`), and `extends` (start from another stage and change only what's listed). A scenario can override any of `stats`, `golem`, `rules`, `mutation_settings` and `strategies`; the scenario wins, setting by setting.
+
+## Roles and moves
+
+On their turn a character goes down a list of **moves** (`golem_sim/moves.py`). A move that doesn't apply right now is skipped; a free or bonus-action move happens and the list goes on; the first move that takes the action ends the turn. A **role** is a ready-made list:
+
+| Role | Moves |
+|---|---|
+| `attack` (also `seals`, `body`) | duck, stand, class_action, take_stake, lay_on_hands, quick_heal, inspire, cure, give_potion, drink, attack |
+| `support` | the same, with faerie_fire, bane, heroism before attack |
+| `debuff` | the same, with faerie_fire, bane before attack |
+| `climb` | climb |
+| `spot` | spot, then the attack list |
+
+Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["stand", "quick_heal", "faerie_fire", "inspire", "attack"]}`. An unknown move stops the run with the list of moves.
+
+| Move | Kind | What it does |
+|---|---|---|
+| `duck` | free | under the ceiling at `cover_at` HP or below; back out once healed above it |
+| `stand` | free | stand up from prone |
+| `class_action` | action, when needed | a class feature's action (Countercharm while an ally is frightened) |
+| `take_stake` | action | a `stake_backup` character picks up a dropped stake and starts climbing |
+| `lay_on_hands` | action (2014) | the lowest ally on the ground at `heal_at` or below, while nobody is down |
+| `quick_heal` | bonus (Lay on Hands: action) | Healing Word or Lay on Hands on a downed ally (`heal_downed`) |
+| `inspire` | bonus | Bardic Inspiration, to a climber first |
+| `cure` | action | Cure Wounds on a downed ally |
+| `give_potion` | action | a potion into a downed ally |
+| `drink` | action | drink a potion at `heal_at` or below |
+| `faerie_fire`, `bane`, `heroism` | action, concentration | on the golem (Faerie Fire lights one seal), or Heroism on the first climber |
+| `attack` | action | attack the best ground target (`body` role: the body) |
+| `climb` | move + action | climb toward the next seal, find it, smash it |
+| `spot` | move + action | a flyer marks a seal hidden in the blood (does nothing when nothing is hidden) |
+
+Class and subclass features are plugins in `golem_sim/features/` (one file per class or subclass); the moves and the fight call their hooks, so a feature works whatever the role.
 
 ### Mutation settings
 
@@ -54,7 +87,8 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 
 | Key | Default | Options |
 |---|---|---|
-| `role` | `seals` | `spot` (a flyer in the blood: flies to hidden seals and marks them for everyone), `climb`, `seals` (attack seals, then the crystal), `body` (hit the body to stagger it), `support` (Faerie Fire / Bane / Heroism once, then attack seals) |
+| `role` | `seals` | a ready-made move list (Roles and moves above): `attack` / `seals` (attack seals, then the crystal), `body` (hit the body to stagger it), `climb`, `support` (heals, then Faerie Fire / Bane / Heroism, then attack), `debuff` (Faerie Fire / Bane, then attack), `spot` (a flyer in the blood marks hidden seals) |
+| `moves` | none | the character's own move list instead of the role's |
 | `area` | `open` | where they are on the battlefield: `golem` (climbing it; the same as `role: "climb"`), `sword` (on the ground in its 20-ft reach; melee on the knee and body), `open` (on the ground outside its reach), `ceiling` (under a ceiling: can't be hit, can only shoot the knee and body) |
 | `shares_area` | `[]` | up to four other characters standing with them, e.g. `["Blaze", "Nokka"]`. Either one listing the other is enough. The sword's reach and the open count as one stretch of floor, so those two mix; the ceiling only goes with the ceiling (the sim stops with an error otherwise). They count as together only while both are on the ground, so ducking under the ceiling splits them from those outside it. Together = within 10 ft for Blaze's auras. A conscious character not under the ceiling with two or more conscious others standing with them always draws a Sweep, aimed at the biggest group (unconscious characters don't count toward it but are still in the cone) |
 | `heal_downed` | `true` | spend heals (and potions) on allies at 0 HP |

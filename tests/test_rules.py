@@ -450,3 +450,42 @@ def test_faerie_fire_reveals_its_seal_when_on():
     assert f.hidden(thun, "palm")
     f.ff_reveals = True
     assert not f.hidden(thun, "palm") and f.hidden(thun, "forehead")
+
+
+# ---------- roles and moves ----------
+def test_stage_strategies_are_defaults_the_scenario_overrides():
+    import json
+    from golem_sim import settings
+    stage = {"name": "t", "extends": "first_smash", "strategies": {"Nokka": {"role": "debuff", "cover_at": 5}}}
+    (settings.Path(settings.__file__).parent.parent / "golems" / "_test_stage.json").write_text(json.dumps(stage))
+    try:
+        f = make_fight(stage="_test_stage", strategies={"Nokka": {"cover_at": 9}})
+        nokka = pc(f, "Nokka")
+        assert nokka.s["role"] == "debuff" and nokka.s["cover_at"] == 9
+    finally:
+        (settings.Path(settings.__file__).parent.parent / "golems" / "_test_stage.json").unlink()
+
+
+def test_own_move_list():
+    f = make_fight(strategies={"Nokka": {"moves": ["faerie_fire", "attack"]}})
+    nokka = pc(f, "Nokka")
+    casts = []
+    f.cast_on_golem = lambda p, spell, b: casts.append(spell)
+    from golem_sim.moves import run_moves
+    run_moves(f, nokka)
+    assert casts == ["Faerie Fire"]
+
+
+def test_unknown_move_is_an_error():
+    with pytest.raises(ValueError):
+        make_fight(strategies={"Nokka": {"moves": ["fireball"]}})
+
+
+@pytest.mark.parametrize("role, spells", [("debuff", ["Faerie Fire"]), ("attack", [])])
+def test_debuff_role_casts_attack_role_does_not(role, spells):
+    f = make_fight(strategies={"Nokka": {"role": role}})
+    casts = []
+    f.cast_on_golem = lambda p, spell, b: casts.append(spell)
+    f.hit_target = lambda *a, **k: None
+    f.pc_turn(pc(f, "Nokka"))
+    assert casts == spells

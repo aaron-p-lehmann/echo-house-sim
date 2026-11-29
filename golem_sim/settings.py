@@ -147,7 +147,10 @@ def load_stage(name):
     if "extends" not in stage:
         return stage
     parent = load_stage(stage["extends"])
-    merged = {**parent, **{k: v for k, v in stage.items() if k not in ("stats", "golem", "rules", "mutation_settings")}}
+    merged = {**parent, **{k: v for k, v in stage.items()
+                           if k not in ("stats", "golem", "rules", "mutation_settings", "strategies")}}
     for k in ("stats", "golem", "rules", "mutation_settings"):
         merged[k] = {**parent.get(k, {}), **stage.get(k, {})}
+    ps, cs = parent.get("strategies", {}), stage.get("strategies", {})   # per character
+    merged["strategies"] = {n: {**ps.get(n, {}), **cs.get(n, {})} for n in {*ps, *cs}}
     return merged

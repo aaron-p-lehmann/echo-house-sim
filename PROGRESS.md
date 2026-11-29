@@ -45,3 +45,4 @@ Design notes:
 - 2026-11-28 Subclass features (RULES.md §16, golem_sim/subclasses.py, tests/test_subclasses.py): Sacred Weapon, Vow of Enmity, Hunter's Mark, Cutting Words, Combat Inspiration, Eldritch Cannon, Steel Defender, Arcane Jolt, Shield. The golem's attacks go through golem_attack() for reactions. shares_area: sword and open mix. Level 2 unchanged.
 - 2026-11-28 Barovia preview stage golems/barovia.json and study (RULES.md §17). Doc contradiction: 3 vs 4 Barovia seals.
 - 2026-11-28 Blood easing options: find check (find_seal_cost check), spotter role (Nokka marks seals), Faerie Fire reveal. Results RULES.md §17.
+- 2026-11-29 Refactor: features as plugins (golem_sim/features/), turns as move lists (golem_sim/moves.py, roles = presets, `moves` per character, stage `strategies` defaults). Results unchanged (golden). RULES.md §18.

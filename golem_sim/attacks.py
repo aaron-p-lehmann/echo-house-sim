@@ -202,73 +202,9 @@ class AttackMixin:
         return min(open_seals, key=lambda s: self.seals[s])
 
     def ground_turn(self, pc):
-        if pc.prone:
-            pc.prone = False
-            self.log(f"  {pc.name} stands up")
-        if self.first(pc, "ground_action"):              # e.g. Countercharm
-            return
-        if self.rules["stake"] and self.stake_on_ground and pc.s["stake_backup"]:
-            self.stake_on_ground -= 1                      # take up the stake and start climbing
-            pc.has_stake, pc.s["role"], pc.near, pc.covered = True, "climb", True, False
-            self.log(f"  {pc.name} picks up the stake and heads for the golem")
-            return
-        downed = [p for p in self.pcs if not p.dead and not p.up]
-        spells = pc.d.get("spells", [])
-        hurt_allies = [p for p in self.ground() if self.low(p)]
-        if not downed and hurt_allies and "lay_on_hands" in spells and pc.loh:
-            target = min(hurt_allies, key=lambda p: p.hp)
-            amt = min(pc.loh, target.max_hp - target.hp)
-            pc.loh -= amt
-            self.heal(pc, target, amt, "Lay on Hands")
-            if pc.d.get("lay_on_hands_action"):
-                return                                     # 2014: Lay on Hands takes the action
-            self.bonus_used = True
-        # bonus-action heals
-        if downed and pc.s["heal_downed"]:
-            if "healing_word" in spells and pc.slots:
-                pc.spend_slot()
-                self.bonus_used = True
-                self.heal(pc, downed[0], roll(self.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
-            elif "lay_on_hands" in spells and pc.loh:
-                amt = min(pc.loh, downed[0].max_hp)
-                pc.loh -= amt
-                self.heal(pc, downed[0], amt, "Lay on Hands")
-                if pc.d.get("lay_on_hands_action"):
-                    return                                 # 2014: Lay on Hands takes the action
-                self.bonus_used = True
-        if "bardic_inspiration" in spells and pc.bi_uses and not self.bonus_used:
-            needy = [p for p in self.climbers() if not p.inspired] or [p for p in self.pcs if p.up and p is not pc and not p.inspired]
-            if needy:
-                pc.bi_uses -= 1
-                needy[0].inspired = pc.d.get("inspiration_die", "1d6")
-                needy[0].inspired_valor = False
-                for ft in pc.feats:                        # e.g. Combat Inspiration
-                    ft.on_inspire(needy[0])
-                self.bonus_used = True
-                self.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
-        # action
-        downed = [p for p in self.pcs if not p.dead and not p.up]
-        if downed and pc.s["heal_downed"] and "cure_wounds" in spells and pc.slots:
-            pc.spend_slot()
-            self.heal(pc, downed[0], roll(self.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
-            return
-        if downed and pc.s["heal_downed"] and pc.potions:
-            return self.drink(pc, downed[0])
-        if self.low(pc) and pc.potions:
-            return self.drink(pc)
-        if pc.s["role"] == "support" and not pc.conc and pc.slots:
-            if "faerie_fire" in spells and not self.faerie_fire:
-                return self.cast_on_golem(pc, "Faerie Fire", -2)
-            if "bane" in spells and not self.bane:
-                return self.cast_on_golem(pc, "Bane", -2)
-            climbers = self.climbers()
-            if "heroism" in spells and climbers and not any(p.heroism for p in self.pcs):
-                pc.spend_slot()
-                pc.conc = "Heroism"
-                climbers[0].heroism = True
-                self.log(f"  {pc.name} casts Heroism on {climbers[0].name}")
-                return
-        self.hit_target(pc, self.pick_target(pc))
+        # a ground character's whole turn by their role's moves (tests and older callers)
+        from .moves import ROLES, run_moves
+        run_moves(self, pc, ROLES["attack"] if pc.s["role"] == "climb" else None)
 
     def cast_on_golem(self, pc, spell, save_bonus):
         # Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2
