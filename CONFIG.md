@@ -72,7 +72,7 @@ Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low
 
 Without `tactics`, a caster from level 3 uses their role's: attack/seals/body/spot → attack, support, heal, debuff; support → support, heal, debuff, attack; heal → heal, support, debuff, attack; debuff → debuff, support, heal, attack; climb → support, heal, attack, debuff. Rules `auto_loadout` (on) and `prebuff` (on: Aid and Longstrider are cast before the fight) switch it off.
 
-Healing (heal_low) also plays it smart from these loadouts: Mass Cure Wounds or Aura of Vitality when two or more on the ground are wounded, Aura of Vitality's free bonus-action heal once it's up, Healing Word first for someone dying (it leaves the action free), and Cure Wounds upcast to the lowest slot whose average covers the missing HP.
+Healing (heal_low) also plays it smart from these loadouts: Mass Healing Word (bonus action) whenever two or more are wounded; Mass Cure Wounds and Aura of Vitality only when two or more of the wounded stand together (`shares_area`), or as a last resort when no single-target heal is left; Aura of Vitality's free bonus-action heal once it's up, Healing Word first for someone dying (it leaves the action free), touch heals (potions, Cure Wounds, Lay on Hands) only on someone a restrained healer is standing with (stuck in the blood, a healer heals in reach first and only then tries to break free), Magical Secrets picks for bards (Lore at 6, everyone at 10), and Cure Wounds upcast to the lowest slot whose average covers the missing HP.
 
 Class and subclass features are plugins in `golem_sim/features/` (one file per class or subclass); the moves and the fight call their hooks, so a feature works whatever the role.
 

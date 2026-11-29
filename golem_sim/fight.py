@@ -152,7 +152,10 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             return
         if self.first(pc, "clear_condition"):            # e.g. Stillness of Mind: the action ends fear
             return
-        if pc.restrained:                                # use the action to break free (Strength check)
+        if pc.restrained:                                # heal someone in reach, else the action to break free
+            from .moves import heal_low
+            if heal_low(self, pc):
+                return
             bonus = max(pc.d["athletics"], pc.d["str_mod"])
             if self.check(pc, bonus, pc.restrain_dc, "Strength check to break free") >= 0:
                 pc.restrained = False

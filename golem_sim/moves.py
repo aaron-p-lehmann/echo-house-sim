@@ -69,6 +69,8 @@ def distance(f, a, b):
 # heal sources -> None if pc can't use it; True if it took the action; False if it took the bonus action
 def by_potion(f, pc, who):
     # a downed ally's own potion first (Joseph), else the healer's
+    if not reach(f, pc, who):
+        return None
     if who is not pc and not who.up and who.potions:
         who.potions -= 1
         f.heal(pc, who, roll(f.rng, "2d4+2"), f"{who.name}'s own potion of healing")
@@ -79,7 +81,7 @@ def by_potion(f, pc, who):
     return True
 
 
-HEAL_SPELLS = ("healing_word", "cure_wounds", "mass_cure_wounds", "aura_of_vitality")
+HEAL_SPELLS = ("healing_word", "cure_wounds", "mass_cure_wounds", "mass_healing_word", "aura_of_vitality")
 
 
 def can_heal(pc):
@@ -123,7 +125,7 @@ def by_healing_word(f, pc, who):
 
 def by_cure_wounds(f, pc, who):
     # upcast to the lowest slot whose average heal covers what's missing (else the highest left)
-    if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots:
+    if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots or not reach(f, pc, who):
         return None
     missing = who.max_hp - who.hp
     levels = sorted(k for k, v in pc.slot_levels.items() if v > 0)
@@ -134,7 +136,7 @@ def by_cure_wounds(f, pc, who):
 
 
 def by_lay_on_hands(f, pc, who):
-    if "lay_on_hands" not in pc.d.get("spells", []) or not pc.loh:
+    if "lay_on_hands" not in pc.d.get("spells", []) or not pc.loh or not reach(f, pc, who):
         return None
     amt = min(pc.loh, who.max_hp - who.hp)
     pc.loh -= amt
@@ -149,27 +151,60 @@ HEALS = {"potion": by_potion, "healing_word": by_healing_word, "cure_wounds": by
          "lay_on_hands": by_lay_on_hands}
 
 
-def mass_heal(f, pc, hurt):
-    # two or more wounded on the ground: Mass Cure Wounds (action), or Aura of Vitality (concentration)
+def reach(f, pc, who):
+    # can pc touch who this turn? Stuck in the blood (restrained), only someone standing with them (Joseph)
+    return who is pc or not pc.restrained or f.together(pc, who)
+
+
+def clump(f, ground):
+    # the biggest set of wounded standing together (shares_area): what a 30-ft sphere can catch
+    groups = [[p] + [q for q in ground if q is not p and f.together(p, q)] for p in ground]
+    return max(groups, key=lambda g: (len(g), -sum(p.hp for p in g)), default=[])
+
+
+def single_heal_left(f, pc, who):
+    # could pc heal who without an area spell?
+    spells = pc.d.get("spells", [])
+    return ((pc.potions or (not who.up and who.potions)) and reach(f, pc, who)) or \
+        (pc.slots and ("healing_word" in spells or ("cure_wounds" in spells and reach(f, pc, who)))) or \
+        ("lay_on_hands" in spells and pc.loh and reach(f, pc, who))
+
+
+def mass_heal(f, pc, hurt, last_resort=False):
+    # area heals, used cleverly (Joseph): Mass Healing Word (bonus action, 60 ft) whenever two or more are
+    # wounded; Mass Cure Wounds (30-ft sphere) and Aura of Vitality only when two or more of the wounded
+    # stand together, or when nothing else can heal (last_resort)
     ground = [p for p in hurt if p.zone is None]
-    if pc.zone is not None or len(ground) < 2:
+    if pc.zone is not None or not ground:
         return None
+    if len(ground) >= 2 and f.has_spell(pc, "mass_healing_word") and not f.bonus_used:
+        f.cast(pc, "mass_healing_word")
+        f.bonus_used = True
+        for p in sorted(ground, key=lambda p: p.hp)[:6]:
+            f.heal(pc, p, roll(f.rng, "1d4") + pc.d["spell_mod"], "Mass Healing Word")
+        return False
+    group = clump(f, ground)
+    if len(group) < 2 and not last_resort:
+        return None
+    targets = group if len(group) >= 2 else ground[:1]
     if f.has_spell(pc, "mass_cure_wounds"):
         f.cast(pc, "mass_cure_wounds")
-        for p in sorted(ground, key=lambda p: p.hp)[:6]:
+        for p in sorted(targets, key=lambda p: p.hp)[:6]:
             f.heal(pc, p, roll(f.rng, "3d8") + pc.d["spell_mod"], "Mass Cure Wounds")
         return True
-    if f.has_spell(pc, "aura_of_vitality") and pc.conc != "Aura Of Vitality":
+    if f.has_spell(pc, "aura_of_vitality") and pc.conc != "Aura Of Vitality" and reach(f, pc, targets[0]):
         f.cast(pc, "aura_of_vitality")
         f.concentrate(pc, "aura_of_vitality")
         f.log(f"  {pc.name} casts Aura of Vitality")
-        return by_aura(f, pc, min(ground, key=lambda p: p.hp)) or True
+        by_aura(f, pc, min(targets, key=lambda p: p.hp))
+        return True
     return None
 
 
 def by_aura(f, pc, who):
-    # Aura of Vitality, once it's up: 2d6 as a bonus action
-    if pc.conc != "Aura Of Vitality" or f.bonus_used or who.zone is not None:
+    # Aura of Vitality, once it's up: 2d6 as a bonus action to someone within its 30 feet
+    if (pc.conc != "Aura Of Vitality" or f.bonus_used or who.zone is not None
+            or not (who is pc or f.together(pc, who) or f.spot(pc) == f.spot(who))):
         return None
     f.bonus_used = True
     f.heal(pc, who, roll(f.rng, "2d6"), "Aura of Vitality")
@@ -177,22 +212,27 @@ def by_aura(f, pc, who):
 
 
 def heal_low(f, pc):
-    # heal the wounded character (see wounded) with the lowest HP, the nearest among equals (Joseph). Cleverer
-    # sources first: a mass heal when two or more are wounded, the Aura of Vitality's free bonus-action heal,
-    # Healing Word for someone dying (a bonus action: the action is still free); then heal_with in order
-    # (Joseph: potions before spells). Climbers reach only climbers, and the ground only the ground.
+    # heal the wounded character (see wounded) with the lowest HP, the nearest among equals (Joseph). Area
+    # heals first when they fit (mass_heal), the Aura of Vitality's free bonus-action heal, Healing Word for
+    # someone dying (a bonus action: the action is still free), then heal_with in order (Joseph: potions
+    # before spells), and an area heal as a last resort. Touch heals need reach (a restrained healer only
+    # reaches those standing with them). Climbers reach only climbers, and the ground only the ground.
     for _ in range(2):
         hurt = [p for p in f.pcs if wounded(p) and (p.zone is None) == (pc.zone is None)]
         if not hurt:
             return False
-        who = min(hurt, key=lambda p: (p.hp, distance(f, pc, p)))   # lowest HP (the dying at 0) first, then nearest
         took = mass_heal(f, pc, hurt)
         if took is None:
-            took = by_aura(f, pc, who)
-        if took is None and not who.up:
-            took = by_healing_word(f, pc, who)
-        if took is None:
-            took = next((t for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"]) if t is not None), None)
+            for who in sorted(hurt, key=lambda p: (p.hp, distance(f, pc, p))):   # lowest HP first, then nearest
+                took = by_aura(f, pc, who)
+                if took is None and not who.up:
+                    took = by_healing_word(f, pc, who)
+                if took is None:
+                    took = next((t for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"]) if t is not None), None)
+                if took is not None:
+                    break
+        if took is None and not any(single_heal_left(f, pc, p) for p in hurt):
+            took = mass_heal(f, pc, hurt, last_resort=True)
         if took is not False:                          # the action (True), or nothing could heal (None)
             return bool(took)
     return False
@@ -278,7 +318,7 @@ def spot(f, pc):
 
 MOVES = {name: fn for name, fn in globals().items() if callable(fn) and fn.__module__ == __name__
          and not name.startswith("by_") and name not in ("roll", "wounded", "distance", "moves_for", "run_moves",
-                                                          "check_moves", "mass_heal", "tactic_moves", "can_heal",
+                                                          "check_moves", "mass_heal", "tactic_moves", "can_heal", "reach", "clump", "single_heal_left",
                                                           "downed_on_ground", "rescue_possible")}
 
 _START = ["heal_low", "duck", "stand", "class_action", "take_stake", "inspire"]
