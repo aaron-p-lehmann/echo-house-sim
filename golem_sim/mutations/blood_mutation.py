@@ -40,8 +40,9 @@ class BloodMutation(Mutation):
         "keeps_found_seal": True,      # new blood doesn't cover a seal a climber found and is still at (Joseph);
                                        # "always": found seals stay found; False: new blood covers them all
         "draw_uncovers": True,         # after a draw the seals are visible until the blood spreads again
+        "draw_covers": False,          # ...or the drawn blood covers the seals again (found ones too, as fresh blood)
         "draw_clears_web": True,       # drawing the blood in frees anyone it restrained
-        "draw_when": "damaged",        # "damaged": only if a seal or the crystal is hurt; "always"
+        "draw_when": "damaged",        # "damaged": only if the crystal (or a seal, if draws heal them) is hurt; "always"
         "draws_per_round": 1,
     }
 
@@ -77,11 +78,15 @@ class BloodMutation(Mutation):
             f.seals_obscured = self.s["obscures_seals"]
             if self.s["marks_last"] == "spread":
                 f.marked.clear()
-            for p in f.pcs:                                # it covers every found seal but one a climber is still at
-                p.found = {s for s in p.found if self.s["keeps_found_seal"] == "always" or (
-                           self.s["keeps_found_seal"] and p.up and p.zone == ZONES.index(SEAL_ZONE[s]))}
+            self.cover_found()
             return True
         return False
+
+    def cover_found(self):
+        # fresh blood covers every found seal but one a climber is still at (keeps_found_seal)
+        for p in self.fight.pcs:
+            p.found = {s for s in p.found if self.s["keeps_found_seal"] == "always" or (
+                       self.s["keeps_found_seal"] and p.up and p.zone == ZONES.index(SEAL_ZONE[s]))}
 
     def pc_turn_start(self, pc):
         f = self.fight
@@ -120,7 +125,10 @@ class BloodMutation(Mutation):
             f.hurt(p, dmg, "blood draw")
             total += before - p.hp
         self.heal(total)
-        if self.s["draw_uncovers"]:
+        if self.s["draw_covers"]:                         # the blood soaks into the seals and covers them
+            f.seals_obscured = True
+            self.cover_found()
+        elif self.s["draw_uncovers"]:
             f.seals_obscured = False
         if self.s["draw_clears_web"]:
             self.blood_up = False
