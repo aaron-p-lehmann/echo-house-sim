@@ -437,3 +437,5 @@ Joseph, same day: retreat only when **no** character can heal any more; a climbe
 
 Deep blood barely matters: characters are rarely prone in the blood for long, since they stand up first thing (only a prone character who's also stuck stays under). Bigger draws slow the fight more than they kill: the damage is spread over everyone and healing keeps up.
 
+Joseph: a character lying in the blood is stuck in it (it's a web), no save (`prone_stuck`, on). Level 5 typical (harder golem): as written now 85% wins, 1% dies (68%, 5%); before 90% (73%). Deep blood on top: 84%, 3% dies (68%, 10% dies); with "drown to cast": 85%, 2% (68%, 5%).
+

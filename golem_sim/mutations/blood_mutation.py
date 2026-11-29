@@ -30,6 +30,7 @@ class BloodMutation(Mutation):
         "web_dc": None,                # its save and escape DC (None = the golem's DC)
         "web_hits_climbers": False,    # climbers on the golem are caught too
         "web_reaches_cover": True,     # the blood reaches characters under the ceiling
+        "prone_stuck": True,           # a character lying in the blood is stuck in it, no save (Joseph: it's a web)
         "deep": False,                 # the blood is deep enough to cover a prone character: no spells (Joseph's idea)
         "submerged_casting": "no",     # a submerged character: "no" spells, or "drown" (cast, but start drowning:
                                        # still under after Con-mod rounds (at least 1) = 0 HP)
@@ -98,7 +99,10 @@ class BloodMutation(Mutation):
     def pc_turn_start(self, pc):
         f = self.fight
         if self.blood_up and self.s["web"] and not pc.restrained and self.in_blood(pc):
-            if f.save(pc, ["dex"], self.dc(), "Dex save vs the blood") < 0:
+            if pc.prone and self.s["prone_stuck"]:         # lying in the web: stuck, no save (Joseph)
+                pc.restrained, pc.restrain_dc = True, self.dc()
+                f.log(f"  {pc.name} is lying in the blood: stuck (restrained)")
+            elif f.save(pc, ["dex"], self.dc(), "Dex save vs the blood") < 0:
                 pc.restrained, pc.restrain_dc = True, self.dc()
                 f.log(f"  {pc.name} is stuck in the blood (restrained)")
 
