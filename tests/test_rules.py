@@ -206,7 +206,7 @@ def test_only_the_stake_hurts_seals():
 
 
 def test_dropped_stake_is_picked_up():
-    f = make_fight(rules={"stake": True}, strategies={"Thun": {"role": "climb"}, "Blaze": {"stake_backup": True}})
+    f = make_fight(rules={"stake": True}, strategies={"Thun": {"role": "climb"}, "Blaze": {"stake_backup": True, "heal_with": []}})
     thun, blaze = pc(f, "Thun"), pc(f, "Blaze")
     f.hurt(thun, 100 - 80, "test")                  # 20 damage: Thun drops (not massive)
     assert not thun.has_stake and f.stake_on_ground == 1
@@ -489,3 +489,32 @@ def test_debuff_role_casts_attack_role_does_not(role, spells):
     f.hit_target = lambda *a, **k: None
     f.pc_turn(pc(f, "Nokka"))
     assert casts == spells
+
+
+# ---------- heal_low ----------
+def test_heal_low_prefers_a_potion_and_the_nearest():
+    f = make_fight(strategies={n: {"area": "sword", "cover_at": 9} for n in ("Blaze", "G'Norma", "Nokka")}
+                   | {"Blaze": {"area": "sword", "cover_at": 9, "shares_area": ["Nokka"]}})
+    blaze, gnorma, nokka = pc(f, "Blaze"), pc(f, "G'Norma"), pc(f, "Nokka")
+    gnorma.hp, nokka.hp = 5, 8                         # both wounded; Nokka stands with Blaze
+    potions = blaze.potions
+    from golem_sim.moves import heal_low
+    assert heal_low(f, blaze) and blaze.potions == potions - 1 and nokka.hp > 8 and gnorma.hp == 5
+
+
+def test_heal_low_ground_does_not_reach_climbers():
+    f = make_fight(strategies={"Thun": {"role": "climb"}})
+    thun = pc(f, "Thun"); thun.zone = Z("Torso"); thun.hp = 1
+    from golem_sim.moves import heal_low
+    assert not heal_low(f, pc(f, "Blaze")) and thun.hp == 1
+
+
+def test_heal_low_uses_healing_word_as_a_bonus_action_when_out_of_potions():
+    f = make_fight(level=5, strategies={"G'Norma": {"heal_with": ["potion", "healing_word"]}})
+    gnorma = pc(f, "G'Norma"); gnorma.potions = 0
+    if "healing_word" not in gnorma.d.get("spells", []):
+        gnorma.d = {**gnorma.d, "spells": gnorma.d.get("spells", []) + ["healing_word"]}
+    blaze = pc(f, "Blaze"); blaze.hp = 0
+    f.bonus_used = False
+    from golem_sim.moves import heal_low
+    assert heal_low(f, gnorma) is False and blaze.hp > 0 and f.bonus_used

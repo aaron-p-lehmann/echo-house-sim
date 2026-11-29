@@ -370,3 +370,12 @@ Thun's Perception is +5 (sheet); other characters without a Perception number us
 
 Joseph asked for configurable strategies (attack, climb, support, debuff) and for class features as plugins. A character's turn is now a list of moves (CONFIG.md, Roles and moves); roles are ready-made lists, a scenario or stage can give anyone their own list, and a stage file's `strategies` are that fight's defaults. Class and subclass features live in `golem_sim/features/`. Same results as before on every scenario (the regression test passes unchanged). New: the `debuff` role (Faerie Fire and Bane, no Heroism).
 
+**heal_low (Joseph, 2026-11-29)** replaces the separate heal, potion and drink moves and starts every role: heal the nearest wounded character (at or below their `cover_at`, else 40% of max; downed characters count), potions before spells (`heal_with`). Ground characters heal only ground characters, climbers only climbers (my reading of "doesn't affect people in the golem area unless the character is in the golem area"). After Healing Word (a bonus action) the action can heal the next one. First fight, 2,000 fights each:
+
+| Scenario | Before | heal_low as asked | Downed first (`heal_first: "downed"`) | Downed first, climber doesn't stop to drink |
+|---|---|---|---|---|
+| Thun climbs, others in the open | 83% win / 9% dies | 80% / 15% | 82% / 11% | 83% / 11% |
+| Thun climbs, others duck at 9 HP | 82% / 7% | 79% / 18% | 80% / 14% | 81% / 10% |
+
+Barovia as written (level 5 / 6, best loadout): 49% / 19% dies and 62% / 6% (before: 45% / 11%, 58% / 4%).
+

@@ -6,7 +6,7 @@ the action ends the turn. A role is a ready-made list (ROLES); a scenario or sta
 
     "strategies": {"G'Norma": {"moves": ["stand", "quick_heal", "faerie_fire", "inspire", "attack"]}}
 
-Each move's own numbers are strategy settings (heal_at, cover_at, heal_downed, ...; CONFIG.md).
+Each move's own numbers are strategy settings (cover_at, heal_at, heal_with, ...; CONFIG.md).
 Every move is a function (fight, pc) -> True if it took the action.
 """
 from .dice import roll
@@ -46,40 +46,81 @@ def take_stake(f, pc):
     return False
 
 
-def downed(f):
-    return [p for p in f.pcs if not p.dead and not p.up]
+def wounded(p):
+    # at or below the HP that sends them under the ceiling (cover_at), else heal_at of their max; downed counts
+    line = p.s["cover_at"] if p.s["cover_at"] is not None else p.s["heal_at"] * p.max_hp
+    return not p.dead and p.hp <= line
 
 
-def lay_on_hands(f, pc):
-    # Lay on Hands on the lowest hurt ally on the ground while nobody is down (2014: the action)
-    hurt = [p for p in f.ground() if f.low(p)]
-    if not downed(f) and hurt and "lay_on_hands" in pc.d.get("spells", []) and pc.loh:
-        target = min(hurt, key=lambda p: p.hp)
-        amt = min(pc.loh, target.max_hp - target.hp)
-        pc.loh -= amt
-        f.heal(pc, target, amt, "Lay on Hands")
-        if pc.d.get("lay_on_hands_action"):
-            return True
-        f.bonus_used = True
+def distance(f, a, b):
+    # how far b is from a, roughly: themselves, standing together, the same spot, elsewhere on the floor;
+    # on the golem, by zones of climbing
+    if a is b:
+        return 0
+    if a.zone is not None and b.zone is not None:
+        from .settings import route
+        return len(route(a.zone, b.zone))
+    if f.together(a, b):
+        return 1
+    return 2 if f.spot(a) == f.spot(b) else 3
+
+
+# heal sources -> None if pc can't use it; True if it took the action; False if it took the bonus action
+def by_potion(f, pc, who):
+    if not pc.potions:
+        return None
+    f.drink(pc, None if who is pc else who)
+    return True
+
+
+def by_healing_word(f, pc, who):
+    if "healing_word" not in pc.d.get("spells", []) or not pc.slots or f.bonus_used:
+        return None
+    pc.spend_slot()
+    f.bonus_used = True
+    f.heal(pc, who, roll(f.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
     return False
 
 
-def quick_heal(f, pc):
-    # bonus action (Healing Word) or Lay on Hands on a downed ally
-    down, spells = downed(f), pc.d.get("spells", [])
-    if not (down and pc.s["heal_downed"]):
-        return False
-    if "healing_word" in spells and pc.slots:
-        pc.spend_slot()
-        f.bonus_used = True
-        f.heal(pc, down[0], roll(f.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
-    elif "lay_on_hands" in spells and pc.loh:
-        amt = min(pc.loh, down[0].max_hp)
-        pc.loh -= amt
-        f.heal(pc, down[0], amt, "Lay on Hands")
-        if pc.d.get("lay_on_hands_action"):
-            return True
-        f.bonus_used = True
+def by_cure_wounds(f, pc, who):
+    if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots:
+        return None
+    pc.spend_slot()
+    f.heal(pc, who, roll(f.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
+    return True
+
+
+def by_lay_on_hands(f, pc, who):
+    if "lay_on_hands" not in pc.d.get("spells", []) or not pc.loh:
+        return None
+    amt = min(pc.loh, who.max_hp - who.hp)
+    pc.loh -= amt
+    f.heal(pc, who, amt, "Lay on Hands")
+    if pc.d.get("lay_on_hands_action"):
+        return True                                        # 2014: the action
+    f.bonus_used = True
+    return False
+
+
+HEALS = {"potion": by_potion, "healing_word": by_healing_word, "cure_wounds": by_cure_wounds,
+         "lay_on_hands": by_lay_on_hands}
+
+
+def heal_low(f, pc):
+    # heal the nearest character who's wounded (see wounded), with the first source in heal_with
+    # (Joseph: potions before spells). Climbers are reached only by other climbers, and the other way round.
+    # After a bonus-action heal (Healing Word) the action can still heal the next one.
+    for _ in range(2):
+        hurt = [p for p in f.pcs if wounded(p) and (p.zone is None) == (pc.zone is None)]
+        if not hurt:
+            return False
+        if pc.s["heal_first"] == "downed":             # the dying before the nearest
+            who = min(hurt, key=lambda p: (p.up, distance(f, pc, p), p.hp))
+        else:
+            who = min(hurt, key=lambda p: (distance(f, pc, p), p.up, p.hp))
+        took = next((t for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"]) if t is not None), None)
+        if took is not False:                          # the action (True), or nothing could heal (None)
+            return bool(took)
     return False
 
 
@@ -96,33 +137,6 @@ def inspire(f, pc):
                 ft.on_inspire(needy[0])
             f.bonus_used = True
             f.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
-    return False
-
-
-def cure(f, pc):
-    # action: Cure Wounds on a downed ally
-    down = downed(f)
-    if down and pc.s["heal_downed"] and "cure_wounds" in pc.d.get("spells", []) and pc.slots:
-        pc.spend_slot()
-        f.heal(pc, down[0], roll(f.rng, "1d8") + pc.d["spell_mod"], "Cure Wounds")
-        return True
-    return False
-
-
-def give_potion(f, pc):
-    # action: pour a potion of healing into a downed ally
-    down = downed(f)
-    if down and pc.s["heal_downed"] and pc.potions:
-        f.drink(pc, down[0])
-        return True
-    return False
-
-
-def drink(f, pc):
-    # action: drink a potion at heal_at or below
-    if f.low(pc) and pc.potions:
-        f.drink(pc)
-        return True
     return False
 
 
@@ -174,16 +188,16 @@ def spot(f, pc):
 
 
 MOVES = {name: fn for name, fn in globals().items() if callable(fn) and fn.__module__ == __name__
-         and name not in ("roll", "downed", "moves_for", "run_moves", "check_moves")}
+         and not name.startswith("by_") and name not in ("roll", "wounded", "distance", "moves_for", "run_moves",
+                                                          "check_moves")}
 
-_START = ["duck", "stand", "class_action", "take_stake"]
-_HEALS = ["lay_on_hands", "quick_heal", "inspire", "cure", "give_potion", "drink"]
+_START = ["heal_low", "duck", "stand", "class_action", "take_stake", "inspire"]
 ROLES = {
-    "attack":  _START + _HEALS + ["attack"],
-    "support": _START + _HEALS + ["faerie_fire", "bane", "heroism", "attack"],
-    "debuff":  _START + _HEALS + ["faerie_fire", "bane", "attack"],
-    "climb":   ["climb"],
-    "spot":    ["spot"] + _START + _HEALS + ["attack"],
+    "attack":  _START + ["attack"],
+    "support": _START + ["faerie_fire", "bane", "heroism", "attack"],
+    "debuff":  _START + ["faerie_fire", "bane", "attack"],
+    "climb":   ["heal_low", "climb"],
+    "spot":    ["heal_low", "spot"] + _START[1:] + ["attack"],
 }
 ROLES["seals"] = ROLES["attack"]          # older name: attack the seals (then the crystal) from the ground
 ROLES["body"] = ROLES["attack"]           # attack, aiming at the body (pick_target)
@@ -191,7 +205,7 @@ ROLES["body"] = ROLES["attack"]           # attack, aiming at the body (pick_tar
 
 def moves_for(pc):
     # pc's move list this turn: their own, else their role's (a climber always climbs)
-    if pc.s["role"] == "climb":
+    if pc.s["role"] == "climb" and not pc.s.get("moves"):
         return ROLES["climb"]
     return pc.s.get("moves") or ROLES[pc.s["role"]]
 
@@ -205,6 +219,6 @@ def run_moves(f, pc, moves=None):
 
 def check_moves(pc):
     names = pc.s.get("moves") or []
-    bad = [m for m in names if m not in MOVES]
+    bad = [m for m in names if m not in MOVES] + [h for h in pc.s["heal_with"] if h not in HEALS]
     if bad or (pc.s["role"] not in ROLES):
         raise ValueError(f"{pc.name}: unknown move(s) {bad} or role '{pc.s['role']}'. Moves: {sorted(MOVES)}")

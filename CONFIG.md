@@ -36,13 +36,13 @@ On their turn a character goes down a list of **moves** (`golem_sim/moves.py`). 
 
 | Role | Moves |
 |---|---|
-| `attack` (also `seals`, `body`) | duck, stand, class_action, take_stake, lay_on_hands, quick_heal, inspire, cure, give_potion, drink, attack |
+| `attack` (also `seals`, `body`) | heal_low, duck, stand, class_action, take_stake, inspire, attack |
 | `support` | the same, with faerie_fire, bane, heroism before attack |
 | `debuff` | the same, with faerie_fire, bane before attack |
-| `climb` | climb |
-| `spot` | spot, then the attack list |
+| `climb` | heal_low, climb |
+| `spot` | heal_low, spot, then the rest of the attack list |
 
-Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["stand", "quick_heal", "faerie_fire", "inspire", "attack"]}`. An unknown move stops the run with the list of moves.
+Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["heal_low", "stand", "faerie_fire", "inspire", "attack"]}`. An unknown move stops the run with the list of moves.
 
 | Move | Kind | What it does |
 |---|---|---|
@@ -50,12 +50,8 @@ Give anyone their own list with `"moves"`, e.g. `"G'Norma": {"moves": ["stand", 
 | `stand` | free | stand up from prone |
 | `class_action` | action, when needed | a class feature's action (Countercharm while an ally is frightened) |
 | `take_stake` | action | a `stake_backup` character picks up a dropped stake and starts climbing |
-| `lay_on_hands` | action (2014) | the lowest ally on the ground at `heal_at` or below, while nobody is down |
-| `quick_heal` | bonus (Lay on Hands: action) | Healing Word or Lay on Hands on a downed ally (`heal_downed`) |
+| `heal_low` | action (Healing Word: bonus, then the action may heal the next) | heal the nearest wounded character (at or below their `cover_at`, else `heal_at` of max HP; the downed count) with the first usable source in `heal_with`; `heal_first: "downed"` puts the dying first. Ground characters heal only ground characters, climbers only climbers (Joseph) |
 | `inspire` | bonus | Bardic Inspiration, to a climber first |
-| `cure` | action | Cure Wounds on a downed ally |
-| `give_potion` | action | a potion into a downed ally |
-| `drink` | action | drink a potion at `heal_at` or below |
 | `faerie_fire`, `bane`, `heroism` | action, concentration | on the golem (Faerie Fire lights one seal), or Heroism on the first climber |
 | `attack` | action | attack the best ground target (`body` role: the body) |
 | `climb` | move + action | climb toward the next seal, find it, smash it |
@@ -91,9 +87,10 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `moves` | none | the character's own move list instead of the role's |
 | `area` | `open` | where they are on the battlefield: `golem` (climbing it; the same as `role: "climb"`), `sword` (on the ground in its 20-ft reach; melee on the knee and body), `open` (on the ground outside its reach), `ceiling` (under a ceiling: can't be hit, can only shoot the knee and body) |
 | `shares_area` | `[]` | up to four other characters standing with them, e.g. `["Blaze", "Nokka"]`. Either one listing the other is enough. The sword's reach and the open count as one stretch of floor, so those two mix; the ceiling only goes with the ceiling (the sim stops with an error otherwise). They count as together only while both are on the ground, so ducking under the ceiling splits them from those outside it. Together = within 10 ft for Blaze's auras. A conscious character not under the ceiling with two or more conscious others standing with them always draws a Sweep, aimed at the biggest group (unconscious characters don't count toward it but are still in the cone) |
-| `heal_downed` | `true` | spend heals (and potions) on allies at 0 HP |
+| `heal_with` | `["potion", "healing_word", "cure_wounds", "lay_on_hands"]` | heal_low's sources in order; the first one the character can use wins (Joseph: potions before spells) |
+| `heal_first` | `nearest` | heal_low's pick: the `nearest` wounded character (Joseph), or `downed` (the dying first, then the nearest) |
 | `cover_at` | none | a ground character with this many HP or fewer ducks under the ceiling, and comes back out once healed above it |
-| `heal_at` | 0.4 | drink a potion, or get Lay on Hands from Blaze, at or below this share of max HP |
+| `heal_at` | 0.4 | heal_low: a character without `cover_at` is wounded at or below this share of max HP |
 | `climber_attack` | `smash` | `smash` (2d4 + Str, no roll) or `weapon` (normal attack roll) |
 | `seal_order` | `nearest_down` | `highest_first` (Nokka's default), or a list such as `["shoulder", "palm", "knee"]` |
 | `booming_blade` | `false` | `true`: every melee attack is Booming Blade, on the ground or on the golem instead of smashing; `"smart"`: only on the crystal, palm or knee, else smash; `"smash"`: a climber smashes as normal and the smash also carries Booming Blade's thunder. It's a spell, so no Martial Arts strike or Flurry afterwards. The thunder (1d8) goes off when the part moves: the crystal when it swings its sword (attack or sweep), the palm when it swats, the knee and the body when it walks (thunder on the body counts toward a stagger) |

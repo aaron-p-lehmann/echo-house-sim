@@ -43,13 +43,14 @@ DEFAULT_STRATEGY = {
     "area": "open",               # where they are: "golem" (climbing it; same as role "climb"), "sword" (on the ground
                                   # in its reach), "open" (on the ground out of reach), "ceiling" (under cover)
     "shares_area": [],            # up to four other characters standing with them (in the same area)
-    "heal_downed": True,
+    "heal_first": "nearest",      # heal_low's pick: the "nearest" wounded (Joseph), or anyone "downed" first
+    "heal_with": ["potion", "healing_word", "cure_wounds", "lay_on_hands"],   # heal_low's sources, first usable wins
     "climber_attack": "smash",    # smash / weapon
     "palm": "hop",                # hop: climb back off the palm after smashing it; stay
     "swat_jump": True,
     "ki_dash": True,
     "seal_order": "nearest_down", # nearest_down / highest_first / a list of seal names
-    "heal_at": 0.4,               # drink a potion / get Lay on Hands at or below this share of max HP
+    "heal_at": 0.4,               # heal_low: wounded at or below this share of max HP (when cover_at is unset)
     "cover_at": None,             # HP at or below which a ground character ducks under the ceiling
     "booming_blade": False,       # True / "smart" / "smash" (Thun)
     "stake": False,               # starts with the stake (else the first climbers in party order do)
