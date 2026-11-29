@@ -461,3 +461,5 @@ Rerun with the draw as Joseph means it (heals the crystal, frees the stuck, hurt
 
 **Barovia stage now uses my pick (Joseph: "try your pick", 2026-11-29):** finding a seal is a bonus action and a Perception check, web DC 17, deep blood, the sweep splashes blood; the draw heals the crystal, frees the stuck, uncovers the seals. Scenario `barovia_thun_climbs`. 2,000 fights, best subclasses, retreat at 2 down (win / retreat / wipe / timeout, deaths): typical loadout level 5: 83 / 1 / 6 / 10, 6%; level 6: 90 / 0 / 2 / 8, 2%. Guessed loadout level 5: 90 / 2 / 3 / 5, 3%; level 6: 94 / 0 / 1 / 5, 2%.
 
+Retreats as the main way to lose (Joseph wants retreats > timeouts > wipes): with his rule (retreat only when nobody can heal) retreats are 1%. Option `retreat_heals_left` (level 5 typical, Barovia, 2,000 fights; win / retreat / wipe / timeout, deaths): none left 83/1/6/10, 6%; at most 2 left 83/3/5/9, 6%; at most 3: 83/4/5/8, 5%; **at most 5: 83/8/4/6, 5%** (the order Joseph wants); level 6 at most 2: 90/1/2/8.
+

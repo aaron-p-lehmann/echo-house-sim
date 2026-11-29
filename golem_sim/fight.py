@@ -236,9 +236,12 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
     def should_retreat(self):
         n = self.rules["retreat_when_down"]
         # Joseph: only once nobody can bring the downed back (no potions, healing spells or Lay on Hands left)
-        from .moves import rescue_possible
+        from .moves import rescue_possible, heals_left
         down = sum(not p.up for p in self.pcs)
-        return n is not None and down >= n and any(p.up for p in self.pcs) and not rescue_possible(self)
+        if n is None or down < n or not any(p.up for p in self.pcs):
+            return False
+        low = self.rules["retreat_heals_left"]
+        return not rescue_possible(self) if low is None else heals_left(self) <= low
 
     def summary(self):
         r = self.result

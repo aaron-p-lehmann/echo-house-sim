@@ -95,6 +95,17 @@ def downed_on_ground(f):
     return [p for p in f.pcs if not p.dead and not p.up and p.zone is None]
 
 
+def heals_left(f):
+    # rough count of heals the party still has: potions (the downed's too), healers' slots, Lay on Hands
+    n = sum(p.potions for p in f.pcs if not p.dead)
+    for p in f.pcs:
+        if p.up and p.slots and any(s in p.d.get("spells", []) for s in HEAL_SPELLS):
+            n += p.slots
+        if p.up and "lay_on_hands" in p.d.get("spells", []) and p.loh > 0:
+            n += 1
+    return n
+
+
 def rescue_possible(f):
     # can anyone still bring a downed ally back? (their own heals, or a downed ally's potion)
     return any(can_heal(p) for p in f.pcs) or (any(p.up for p in f.pcs)
