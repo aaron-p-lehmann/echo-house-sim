@@ -241,6 +241,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if n is None or down < n or not any(p.up for p in self.pcs):
             return False
         low = self.rules["retreat_heals_left"]
+        if low == "fewer_than_down":                     # not enough heals left to bring every downed character back
+            return heals_left(self) < down
         return not rescue_possible(self) if low is None else heals_left(self) <= low
 
     def summary(self):

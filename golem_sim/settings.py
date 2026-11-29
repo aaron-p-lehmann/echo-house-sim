@@ -111,7 +111,9 @@ DEFAULT_RULES = {
     "cover_shoots_high": True,    # covered characters may shoot high targets at disadvantage
     "faerie_fire_one_target": True,  # lights one seal, the crystal or the body (Joseph)
     "swat_carry_at_end": False,   # old swat-jump timing (unused by the current jump rule)
-    "retreat_heals_left": None,   # ...and the party has this many heals left or fewer (None: none at all, Joseph)
+    "retreat_heals_left": None,   # ...and the party has this many heals left or fewer (None: none at all, Joseph;
+                                  # "fewer_than_down": fewer heals than characters down). Downed characters' spells
+                                  # and Lay on Hands don't count; potions do (an ally can pour them)
     "retreat_when_down": 2,       # the party retreats (a loss) once this many characters are down or dead (None: never)
     "attempts": 1,                # fights allowed; between them the party rests to full
     "regen_from_round": 13,       # from this round, damaged unbroken seals (and the crystal) heal

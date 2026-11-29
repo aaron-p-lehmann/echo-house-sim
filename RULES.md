@@ -474,3 +474,5 @@ Retreats as the main way to lose (Joseph wants retreats > timeouts > wipes): wit
 
 Acid 1d6 with web DC 14, downed safe from acid: 85/3/7/5, 5% dies. With the retreat option at 2 down and 5 or fewer heals left: acid 1d6, web 14: **85 / 11 / 2 / 2, 6% dies** (level 6: 92/5/1/2, 4%); acid 2d6: 83/15/2/1, 5%.
 
+Joseph: retreat when the heals left can't bring back everyone who's down (`retreat_heals_left: "fewer_than_down"`; downed characters' spells and Lay on Hands don't count, their potions do). Level 5 typical, acid 1d6, web 14 (win / retreat / wipe / timeout, deaths): no heals left 85/3/7/5, 10%; **fewer heals than downed 85/6/5/4, 8%**; 5 or fewer 85/11/2/2, 6%. Level 6, fewer than downed: 92/3/2/3, 4%. At a retreat under the "5 or fewer" rule the party still holds about three heals, mostly Nokka's, Blaze's and G'Norma's spell slots.
+
