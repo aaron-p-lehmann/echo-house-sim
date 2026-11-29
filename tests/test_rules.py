@@ -391,3 +391,9 @@ def test_burning_poppet_keeps_burning_under_the_ceiling():
     f.mutations[0].burning_until = f.round           # the golem is alight
     pops.ignite()
     assert not other.burning                          # can't catch fire under the ceiling
+
+
+def test_flyers_hover_over_the_blood():
+    f = make_fight(stage="first_smash_blood")
+    blood = f.mutations[0]
+    assert not blood.in_blood(pc(f, "Nokka")) and blood.in_blood(pc(f, "Blaze"))

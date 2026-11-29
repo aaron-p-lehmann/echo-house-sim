@@ -343,10 +343,12 @@ Reactions share one per round with Slow Fall and Flash of Genius. Shield counts 
 
 Joseph's loadout (2026-11-28): each character's best subclass for this fight and one +1 item. Thun (Sun Soul) +1 weapon (monks can't use armor; it doesn't change a smash), Blaze Vengeance +1 weapon (beat +1 armor), G'Norma Valor +1 armor, Nokka Battle Smith (his rifle is already +1). Thun climbs with the stake, the rest stay in the open.
 
+Seals: Joseph (2026-11-28) thinks the doc's "4" dates from when the first smash had a leg seal; the stage keeps 3. A flyer hovers over the blood on the ground (Joseph; blood setting `flyers_above`).
+
 | Level | Wins | Past 12 rounds | Party wiped | Someone dies | Rounds |
 |---|---|---|---|---|---|
-| 5 | 47% | 42% | 11% | 25% | 10.6 |
-| 6 | 60% | 38% | 2% | 13% | 10.2 |
+| 5 | 55% | 41% | 4% | 10% | 10.5 |
+| 6 | 66% | 33% | 1% | 3% | 10.0 |
 
-With 4 seals: 27% wins at 5, 40% at 6. Without subclasses at 5: 38%. Subclasses alone at level 5 (others none): Battle Smith 45%, Vengeance 39%, Artillerist 36%, Valor 35%, Devotion 34%, Lore 33%. Under the ceiling the ground team dies less but wins less (38% at 5). Nokka carrying the stake never wins: he makes climb checks and the blood restrains him on the ground.
+(Before Nokka could fly over the blood: 47% / 25% deaths at 5, 60% / 13% at 6. Subclass comparisons below were run then.) With 4 seals: 27% wins at 5, 40% at 6. Without subclasses at 5: 38%. Subclasses alone at level 5 (others none): Battle Smith 45%, Vengeance 39%, Artillerist 36%, Valor 35%, Devotion 34%, Lore 33%. Under the ceiling the ground team dies less but wins less (44% at 5, 2% deaths). Nokka carrying the stake never wins: at speed 20 he spends his action dashing, and his climb checks are +1.
 

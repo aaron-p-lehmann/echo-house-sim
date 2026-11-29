@@ -24,6 +24,7 @@ class BloodMutation(Mutation):
         "web_dc": None,                # its save and escape DC (None = the golem's DC)
         "web_hits_climbers": False,    # climbers on the golem are caught too
         "web_reaches_cover": True,     # the blood reaches characters under the ceiling
+        "flyers_above": True,          # a character who can fly hovers over the blood on the ground (Joseph)
         "draw": True,                  # the blood-draw legendary action
         "draw_cost": 2,
         "draw_ground_dice": "1d6",     # to each conscious character in the blood
@@ -49,6 +50,8 @@ class BloodMutation(Mutation):
     def in_blood(self, pc):
         if pc.zone is not None:
             return self.s["web_hits_climbers"]
+        if pc.d["fly"] and self.s["flyers_above"]:
+            return False
         return not pc.covered or self.s["web_reaches_cover"]
 
     def round_start(self):
