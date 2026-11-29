@@ -441,7 +441,7 @@ Joseph: a character lying in the blood is stuck in it (it's a web), no save (`pr
 
 Joseph: someone stuck under deep blood is out of circulation (no spells) and easy prey. Added the `pull_up` move (an ally's action and a Strength check frees them) and a golem tactic `target: "helpless"` (its sword goes for a stuck or prone character in reach first). Level 5 typical, deep blood (harder golem): 84% / 2% dies (68% / 9%); golem picks the helpless 84% / 2% (66% / 9%); without pulling up 84% / 3% (68% / 10%). Both barely matter: few characters end up stuck under, and the golem's sword is usually busy with the climber.
 
-Joseph, 2026-11-29: the blood never catches climbers (as before); the draw only heals the crystal: it no longer uncovers the seals or frees the stuck (`draw_uncovers`, `draw_clears_web` now off). New option `sweep_splash`. Level 5, typical loadout, deep blood, retreat at 2 down, 1,500 fights (win / retreat / wipe / timeout, deaths):
+Joseph, 2026-11-29: the blood never catches climbers (as before); the draw heals the crystal (only), frees the stuck, hurts those in the blood, and doesn't cover the seals (it uncovers them until the blood spreads again, per the doc); I briefly misread this and the table below was run with the draw not freeing or uncovering. New option `sweep_splash`. Level 5, typical loadout, deep blood, retreat at 2 down, 1,500 fights (win / retreat / wipe / timeout, deaths):
 
 | Golem | Web DC | Splash | Finding a seal | Result |
 |---|---|---|---|---|
@@ -456,4 +456,6 @@ Joseph, 2026-11-29: the blood never catches climbers (as before); the draw only 
 | harder | 16 | yes | bonus + Perception | 65 / 3 / 12 / 20, 11% |
 
 Losses are still mostly timeouts: the blood slows the climb more than it kills. Retreats stay rare because the party only retreats when nobody can heal.
+
+Rerun with the draw as Joseph means it (heals the crystal, frees the stuck, hurts those in the blood, uncovers the seals): level 5, typical loadout, deep blood, retreat at 2 down, current golem, 1,500 fights (win / retreat / wipe / timeout, deaths). Finding a seal takes the action: web 14 84/1/1/14, 3%; web 16 + splash 75/1/6/18, 8%; web 17 + splash 71/2/7/21, 10%; web 18 + splash 68/1/10/21, 11%. Finding is a bonus action + Perception: web 14 92/1/1/6, 1%; web 16 + splash 85/1/4/10, 5%; web 17 + splash 83/1/6/10, 7%; web 18 + splash 79/1/8/12, 9%.
 

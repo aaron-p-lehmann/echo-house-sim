@@ -43,10 +43,9 @@ class BloodMutation(Mutation):
         "draw_heals_seals": False,     # leftover healing goes to damaged seals too (Joseph: only the crystal)
         "keeps_found_seal": True,      # new blood doesn't cover a seal a climber found and is still at (Joseph);
                                        # "always": found seals stay found; False: new blood covers them all
-        "draw_uncovers": False,        # after a draw the seals are visible until the blood spreads again (Joseph: no,
-                                       # the draw only heals the crystal)
-        "draw_covers": False,          # ...or the drawn blood covers the seals again (found ones too, as fresh blood)
-        "draw_clears_web": False,      # drawing the blood in frees anyone it restrained (Joseph: no)
+        "draw_uncovers": True,         # after a draw the seals are visible until the blood spreads again (the doc)
+        "draw_covers": False,          # ...or the drawn blood covers the seals again (Joseph: it doesn't)
+        "draw_clears_web": True,       # drawing the blood in frees anyone it restrained (Joseph)
         "sweep_splash": False,         # the sweep throws blood: everyone it hits on the ground saves vs the web
         "draw_when": "damaged",        # "damaged": only if the crystal (or a seal, if draws heal them) is hurt; "always"
         "draws_per_round": 1,
