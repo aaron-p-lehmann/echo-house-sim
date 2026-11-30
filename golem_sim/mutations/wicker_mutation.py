@@ -19,7 +19,9 @@ from ..settings import ZONES
 class WickerMutation(Mutation):
     DEFAULTS = {
         # difficult terrain
-        "difficult_terrain": True,      # climbers move at half speed
+        "difficult_terrain": True,      # the wicker is hard to climb...
+        "terrain_effect": "dc",         # ..."dc": climb checks are harder (Joseph); "half_speed": climbers move at half
+        "terrain_dc": 2,                # what "dc" adds to climb checks
         "terrain_slows_flyers": False,  # ...and flyers too (flying over the body)
         # burning
         "burn": True,
@@ -55,7 +57,9 @@ class WickerMutation(Mutation):
     def __init__(self, fight, settings=None):
         super().__init__(fight, settings)
         f = fight
-        if self.s["difficult_terrain"]:
+        if self.s["difficult_terrain"] and self.s["terrain_effect"] == "dc":
+            f.climb_dc_bonus = self.s["terrain_dc"]
+        elif self.s["difficult_terrain"]:
             f.climb_factor = 0.5
             if self.s["terrain_slows_flyers"]:
                 f.fly_factor = 0.5

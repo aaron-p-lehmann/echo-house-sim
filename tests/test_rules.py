@@ -283,9 +283,15 @@ def test_bolt_after_seals(seals_left, uses_bolt):
 
 
 # ---------- the wicker ----------
-def test_wicker_halves_climbing():
+def test_wicker_makes_climbing_harder():
     f = make_fight(stage="first_smash_wicker")
-    assert f.climb_factor == 0.5 and f.fly_factor == 1.0
+    assert f.climb_dc_bonus == 2 and f.climb_factor == 1.0              # Joseph: harder checks, not half speed
+    g = make_fight(stage="first_smash_wicker", **{})
+    g.mutations[0].s["terrain_effect"] = "half_speed"
+    from golem_sim.mutations.wicker_mutation import WickerMutation
+    h = make_fight(stage="first_smash")
+    WickerMutation(h, {"terrain_effect": "half_speed"})
+    assert h.climb_factor == 0.5 and h.fly_factor == 1.0
 
 
 def test_wicker_burning_sword_and_climber_fire():

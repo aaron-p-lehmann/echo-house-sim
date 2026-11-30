@@ -35,7 +35,7 @@ class ClimbingMixin:
         if self.checkless(pc):
             self.log(f"  {pc.name}: {what} (no check)")
             return 0
-        return self.skill(pc, self.st["climb_dc"], what + (" (staggered: advantage)" if adv else ""), adv)
+        return self.skill(pc, self.st["climb_dc"] + self.climb_dc_bonus, what + (" (staggered: advantage)" if adv else ""), adv)
 
     def goal(self, pc):
         # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,

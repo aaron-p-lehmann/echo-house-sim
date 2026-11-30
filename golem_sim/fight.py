@@ -35,6 +35,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.seal_steps = False              # heart: seals are coverings worked in fixed steps, not HP
         self.climb_factor = 1.0              # wicker: difficult terrain halves climbing (and maybe flying)
         self.fly_factor = 1.0
+        self.climb_dc_bonus = 0              # wicker: difficult terrain makes climb checks harder
         self.melee_targets = set()           # mutation targets a ground character can hit in melee (poppets)
         self.golem_stunned = None            # the monk who stunned it (until the end of their next turn)
         self.stun_fresh = False
