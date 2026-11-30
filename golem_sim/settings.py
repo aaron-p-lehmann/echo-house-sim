@@ -21,6 +21,8 @@ STAGGER = 15
 # ---------- the golem's numbers (stage "stats") ----------
 DEFAULT_STATS = {
     "dc": 13,                     # shake-off, swat, sweep, quake
+    "shake_dc": None,             # the shake-off's own DC (None = dc)
+    "swat_dc": None,              # the swat's knock-off DC (None = dc)
     "climb_dc": 12,               # getting on, moving zones, catching a lower zone
     "body_ac": 14, "seal_ac": 16, "crystal_ac": 14,
     "initiative": -2, "legendary_pool": 3,

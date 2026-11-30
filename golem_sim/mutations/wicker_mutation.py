@@ -48,7 +48,8 @@ class WickerMutation(Mutation):
         "cage_break_dc": 17,            # Strength check from inside (their action)
         "cage_fire": True,              # a caged character burns while the golem does
         "free_caged": True,             # ground allies attack the cage to free a friend
-        "freed_drop": True,             # a freed character drops from the chest (a 20-ft fall, catch allowed)
+        "freed_to": "chest",            # a freed character is on the golem at the chest (Torso), climbing-wise (Joseph);
+                                        # "drop": they fall from it (20 ft, no catch)
     }
 
     def __init__(self, fight, settings=None):
@@ -63,6 +64,7 @@ class WickerMutation(Mutation):
         self.base_bolt = f.st["bolt"]["dice"] if f.st["bolt"] else None
         self.burning_until = 0          # last round it's alight
         self.caged = {}                 # PC -> damage the cage has taken
+        self.pickup = None              # a climber it just swatted to the floor, to cage next
         self.cages = 0
         f.st["cage_ac"] = self.s["cage_ac"]
 
@@ -139,15 +141,20 @@ class WickerMutation(Mutation):
                 and len(self.caged) < self.s["cage_capacity"])
 
     def after_swat(self, pc):
-        # swat the climber down, then pick them up and stick them in the cage
-        if self.s["swat_then_cage"] and self.can_cage() and pc.up and pc not in self.caged:
-            self.grab(pc)
+        # swat the climber down (1 point); at its next chance (2 points) it picks them up for the cage (Joseph)
+        if self.s["swat_then_cage"]:
+            self.pickup = pc
         return False
 
     def legendary(self):
         f = self.fight
         if not self.can_cage():
             return False
+        p = self.pickup
+        self.pickup = None
+        if p is not None and p.up and p.zone is None and p not in self.caged and not p.covered:
+            self.grab(p)                                # the climber it just swatted to the floor
+            return True
         targets = [p for p in f.pcs if self.grabbable(p)]
         if not targets:
             return False
@@ -210,6 +217,10 @@ class WickerMutation(Mutation):
         near, covered = getattr(pc, "cage_home", (True, False))
         pc.covered, pc.near = covered, near
         f.log(f"  {pc.name} is free: {why}")
-        if self.s["freed_drop"] and pc.up:
+        if pc.up:
             pc.zone = ZONES.index("Torso")
-            f.fall(pc, "dropping out of the cage", catch=False)
+            pc.near, pc.covered = True, False
+            if self.s["freed_to"] == "drop":
+                f.fall(pc, "dropping out of the cage", catch=False)
+            else:
+                f.log(f"  {pc.name} is out on the golem's chest")

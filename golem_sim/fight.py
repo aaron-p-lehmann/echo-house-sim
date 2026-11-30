@@ -75,7 +75,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.check_areas()
         if self.rules["auto_loadout"]:                  # from level 3: spells from each caster's tactics
             for p in self.pcs:
-                if p.d.get("level", 2) > 2 and p.d.get("spell_mod") is not None:
+                if p.d.get("level", 2) > 2 and p.d.get("spell_mod") is not None and not p.d.get("fixed_spells"):
                     p.d = {**p.d, "spells": loadout(p.d, p.s["tactics"] or ROLE_TACTICS.get(p.s["role"], []))}
         for p in self.pcs:
             check_moves(p)
@@ -173,6 +173,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                     pc.palm_held = False
                     if self.climb_check(pc, "climb off the palm to the Shoulders") >= 0:
                         pc.zone = ZONES.index("Shoulders")
+            return
+        if pc.zone is not None and pc.s["role"] != "climb":   # a groundling left on the golem (out of the cage)
+            self.climber_turn(pc, descend=True)
             return
         if self.first(pc, "turn_start"):                 # e.g. Sacred Weapon, building the cannon: the action
             self.features_turn_end(pc)

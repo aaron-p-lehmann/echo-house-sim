@@ -56,7 +56,7 @@ class GolemMixin:
                     ZONES[c.zone] == z and self.seals[s] > 0 for s, z in SEAL_ZONE.items())
                 bonus = max(c.d["saves"]["str"], c.d["saves"]["dex"])
                 adv = 1 if braced else self.inspired_roll(c, "climb")
-                if self.check(c, bonus, self.st["dc"], "shake-off save" + (" (braced)" if braced else ""), adv) < 0:
+                if self.check(c, bonus, self.st["shake_dc"] or self.st["dc"], "shake-off save" + (" (braced)" if braced else ""), adv) < 0:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in ([] if stunned else self.climbers()):
             if ZONES[c.zone] == "Palm" and not c.on_hand and (self.palm_up() or self.g["crush_after_palm"]):
@@ -212,7 +212,7 @@ class GolemMixin:
             self.hurt(c, damage(self.rng, w["dice"], w["bonus"], crit), "swat")
         if not c.up:
             return
-        margin = self.save(c, ["str", "dex"], self.st["dc"], "save vs knock-off", self.inspired_roll(c, "climb"))
+        margin = self.save(c, ["str", "dex"], self.st["swat_dc"] or self.st["dc"], "save vs knock-off", self.inspired_roll(c, "climb"))
         if margin < 0:
             self.fall(c, "swatted off")
             if c.zone is None:

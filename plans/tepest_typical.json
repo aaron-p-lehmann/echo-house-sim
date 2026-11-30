@@ -1,0 +1,59 @@
+{
+  "_note": "Like tepest.json, but with typical players' spells (the most-picked spells, my approximation; RULES section 19) instead of the golem-tuned loadout.",
+  "thun": {
+    "asi": {
+      "4": {
+        "dex": 2
+      }
+    },
+    "item": "weapon"
+  },
+  "blaze": {
+    "subclass": "vengeance",
+    "asi": {
+      "4": {
+        "cha": 2
+      }
+    },
+    "spells": [
+      "divine_smite",
+      "lay_on_hands",
+      "bless",
+      "cure_wounds",
+      "shield_of_faith",
+      "aid"
+    ]
+  },
+  "gnorma": {
+    "subclass": "valor",
+    "asi": {
+      "4": {
+        "cha": 2
+      }
+    },
+    "item": "armor",
+    "spells": [
+      "bardic_inspiration",
+      "healing_word",
+      "cure_wounds",
+      "faerie_fire",
+      "heroism",
+      "shatter",
+      "bane"
+    ]
+  },
+  "nokka": {
+    "subclass": "battle_smith",
+    "asi": {
+      "4": {
+        "int": 2
+      }
+    },
+    "spells": [
+      "cure_wounds",
+      "faerie_fire",
+      "enhance_ability",
+      "aid"
+    ]
+  }
+}

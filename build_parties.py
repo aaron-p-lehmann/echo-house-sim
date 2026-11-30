@@ -143,6 +143,9 @@ def party(level, plan=None, **subclasses):
         c["file"] = f.stem
         p = plan.get(f.stem, {})
         d = build(c, level, subclass=p.get("subclass") or subclasses.get(f.stem), asi=p.get("asi"))
+        if p.get("spells") is not None:                # a fixed spell list (e.g. typical players'), not the loadout
+            d["spells"] = list(p["spells"]) + [s for s in d.get("spells_always", []) if s not in p["spells"]]
+            d["fixed_spells"] = True
         if p.get("item") == "armor":
             d["ac"] += 1
         elif p.get("item") == "weapon":
