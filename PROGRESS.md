@@ -50,3 +50,5 @@ Design notes:
 - 2026-11-29 Blood tuning with Joseph: acidic blood, deep blood, splashing sweep, Perception find, pull_up, retreat when heals can't cover the downed. Barovia stage set (RULES §17, §20). The Golem doc updated.
 - 2026-11-29 Refactor (results identical; new tests/golden_levels.json pins higher levels): spells in one module, healing.py, blood rules inside the blood mutation, compare.py. Fixed an Explosive Cannon crash found on the way.
 - 2026-11-29 Tepest prep: ability score increases in the builder, plans/tepest.json, palm_grabs rule, golems/tepest.json + scenario. Tepest at level 6 is a timeout fight because of the cage (RULES §21).
+
+- 2026-11-30: Tepest drops the off-hand shoulder seal (Joseph: hard numbers beat the old one-more-seal-per-fight plan). Three seals: L6 typical 73%, L7 92%. The Golem doc updated (Mordent now adds the shoulder and the chest).
