@@ -5,7 +5,7 @@ from .settings import DEFAULT_STRATEGY, ZONES
 class PC:
     def __init__(self, name, data, strategy):
         self.name, self.d = name, data
-        self.s = {**DEFAULT_STRATEGY, **({"seal_order": "highest_first"} if data["fly"] else {}), **strategy}
+        self.s = {**DEFAULT_STRATEGY, **strategy}       # (flyers went highest first; Joseph: nearest, like anyone)
         self.max_hp = self.hp = data["hp"]
         self.temp = 0
         self.zone = None                      # None = on the ground, else an index into ZONES
