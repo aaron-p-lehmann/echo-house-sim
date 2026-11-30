@@ -172,6 +172,42 @@
     "tool_expertise": "No effect.",
     "magic_item_adept": "No effect.",
     "asi_4": "choices file.",
-    "asi_8": "choices file."
+    "asi_8": "choices file.",
+    "abilities": "Scores from the 2026 sheets. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them."
+  },
+  "abilities": {
+    "str": 12,
+    "dex": 16,
+    "con": 16,
+    "int": 16,
+    "wis": 14,
+    "cha": 13
+  },
+  "ability_uses": {
+    "int": [
+      "spell_mod",
+      "spell_dc",
+      "pools.flash_of_genius.size"
+    ],
+    "dex": [
+      "ranged",
+      "ac",
+      "init",
+      "saves.dex",
+      "acrobatics"
+    ],
+    "con": [
+      "hp",
+      "saves.con"
+    ],
+    "wis": [
+      "saves.wis"
+    ],
+    "str": [
+      "melee",
+      "str_mod",
+      "athletics",
+      "saves.str"
+    ]
   }
 }

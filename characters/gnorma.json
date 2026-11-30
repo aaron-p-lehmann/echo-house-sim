@@ -202,6 +202,42 @@
     "countercharm": "action: until the end of her next turn, allies have advantage on saves against fear (the poppets). Modeled (strategy countercharm); the sim treats every ally as close enough to hear her.",
     "magical_secrets": "two spells from any class at 10.",
     "asi_4": "choices file.",
-    "asi_8": "choices file."
+    "asi_8": "choices file.",
+    "abilities": "Scores from the 2026 sheets. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them."
+  },
+  "abilities": {
+    "str": 8,
+    "dex": 16,
+    "con": 18,
+    "int": 14,
+    "wis": 11,
+    "cha": 16
+  },
+  "ability_uses": {
+    "cha": [
+      "spell_mod",
+      "spell_dc",
+      "ranged.hit",
+      "bardic_inspiration",
+      "pools.bardic_inspiration.size"
+    ],
+    "dex": [
+      "melee",
+      "ac",
+      "init",
+      "saves.dex",
+      "acrobatics"
+    ],
+    "con": [
+      "hp",
+      "saves.con"
+    ],
+    "wis": [
+      "saves.wis"
+    ],
+    "str": [
+      "str_mod",
+      "saves.str"
+    ]
   }
 }

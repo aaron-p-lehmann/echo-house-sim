@@ -133,6 +133,10 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `arcane_jolt` | `true` | Battle Smith (9): +2d6 force on a hit with the rifle or the defender, once a turn, Int-mod times a fight |
 | `shield` | `true` | Artillerist or Battle Smith: cast Shield (reaction, a slot) on a golem hit that +5 AC would turn |
 
+## Build plans
+
+`plans/<name>.json` tries builds the players haven't chosen yet: per character file name, `subclass`, `asi` (e.g. `{"4": {"cha": 2}}`) and `item` (`weapon`: +1 to the melee weapon; `armor`: +1 AC). `compare.py --plan tepest` uses one; a variant can change it with `"_plan"`. The choices files stay the players' real decisions (their `asi` works the same way).
+
 ## Golem tactics
 
 | Key | Default | Meaning |

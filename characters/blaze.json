@@ -75,7 +75,8 @@
     ],
     "smite_bonus_action": false,
     "lay_on_hands_action": true,
-    "edition": "2014"
+    "edition": "2014",
+    "spell_dc": 12
   },
   "by_level": {
     "3": {
@@ -218,6 +219,40 @@
     "aura_of_courage": "allies within 10 ft can't be frightened (the poppets' fear). Modeled, same 10 ft as the Aura of Protection.",
     "asi_4": "choices file.",
     "asi_8": "choices file.",
-    "smite_max": "Divine Smite: 2d8 + 1d8 per slot level above 1st (max 5d8); +1d8 against undead and fiends. Modeled; he spends his lowest slot."
+    "smite_max": "Divine Smite: 2d8 + 1d8 per slot level above 1st (max 5d8); +1d8 against undead and fiends. Modeled; he spends his lowest slot.",
+    "abilities": "Scores from the 2026 sheets. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them."
+  },
+  "abilities": {
+    "str": 16,
+    "dex": 15,
+    "con": 16,
+    "int": 10,
+    "wis": 10,
+    "cha": 14
+  },
+  "ability_uses": {
+    "str": [
+      "melee",
+      "str_mod",
+      "athletics",
+      "saves.str"
+    ],
+    "dex": [
+      "init",
+      "saves.dex",
+      "acrobatics"
+    ],
+    "cha": [
+      "spell_mod",
+      "spell_dc",
+      "fallback_ranged.hit"
+    ],
+    "con": [
+      "hp",
+      "saves.con"
+    ],
+    "wis": [
+      "saves.wis"
+    ]
   }
 }

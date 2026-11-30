@@ -6,7 +6,7 @@
 
 The scenario as it is always runs first. A variant is JSON merged into the scenario: "rules", "stats",
 "golem", "mutation_settings" and "strategies" (per character) are merged a key at a time; anything else
-replaces. --item Blaze=weapon / Nokka=armor gives a +1 weapon (melee) or +1 armor. Same seeds for every
+replaces; "_plan" changes the build plan (--plan) for that variant. --item Blaze=weapon / Nokka=armor gives a +1 weapon (melee) or +1 armor. Same seeds for every
 variant, so differences are the variant's.
 """
 import argparse
@@ -32,6 +32,8 @@ def merge(base, extra):
             out[k] = {**base.get(k, {})}
             for name, sub in v.items():
                 out[k][name] = {**base.get(k, {}).get(name, {}), **sub}
+        elif k == "_plan":                 # change the build plan: {"blaze": {"asi": {"4": {"str": 2}}}}
+            out[k] = {n: {**base.get("_plan", {}).get(n, {}), **sub} for n, sub in v.items()}
         else:
             out[k] = v
     return out
@@ -49,8 +51,8 @@ def plus_one(d, item):
 
 
 def run(job):
-    label, scenario, level, subs, items, fights = job
-    P = party(level, **subs)
+    label, scenario, level, subs, items, fights, plan = job
+    P = party(level, {**plan, **scenario.get("_plan", {})}, **subs)
     for n, item in items.items():
         P[n] = plus_one(P[n], item)
     rs = [campaign(P, scenario, i)[0] for i in range(fights)]
@@ -69,6 +71,7 @@ def main():
     ap.add_argument("--item", nargs="*", default=[], help="+1 items, e.g. Blaze=weapon Thun=weapon")
     ap.add_argument("--vary", nargs=2, action="append", default=[], metavar=("NAME", "JSON"))
     ap.add_argument("--fights", type=int, default=2000)
+    ap.add_argument("--plan", help="a build plan in plans/ (subclass, asi, item per character), e.g. tepest")
     a = ap.parse_args()
     base = json.loads((ROOT / "scenarios" / f"{a.scenario}.json").read_text())
     level = a.level
@@ -78,8 +81,10 @@ def main():
         level = int(re.search(r"l(\d+)", pf).group(1))
     subs = dict(s.split("=") for s in a.sub)
     items = dict(s.split("=") for s in a.item)
-    jobs = [("as it is", base, level, subs, items, a.fights)] + \
-        [(name, merge(base, json.loads(js)), level, subs, items, a.fights) for name, js in a.vary]
+    plan = {k: v for k, v in json.loads((ROOT / "plans" / f"{a.plan}.json").read_text()).items()
+            if not k.startswith("_")} if a.plan else {}
+    jobs = [("as it is", base, level, subs, items, a.fights, plan)] + \
+        [(name, merge(base, json.loads(js)), level, subs, items, a.fights, plan) for name, js in a.vary]
     with Pool() as p:
         rows = p.map(run, jobs)
     print(f"{a.scenario}, level {level}, {a.fights} fights each" + (f", subclasses {subs}" if subs else "") + "\n")

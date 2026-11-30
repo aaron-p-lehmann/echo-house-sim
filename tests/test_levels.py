@@ -45,3 +45,18 @@ def test_paladin_by_level():
 def test_bard_jack_of_all_trades(level, athletics):
     # Str -1 plus half her proficiency bonus, rounded down
     assert build(char("gnorma"), level)["athletics"] == athletics
+
+
+def test_ability_score_increase_moves_what_it_feeds():
+    from build_parties import party
+    base = party(6)["Thun"]
+    up = party(6, {"thun": {"asi": {"4": {"dex": 2}}}})["Thun"]
+    assert up["ac"] == base["ac"] + 1 and up["melee"]["hit"] == base["melee"]["hit"] + 1
+    assert up["saves"]["dex"] == base["saves"]["dex"] + 1
+    assert party(3, {"thun": {"asi": {"4": {"dex": 2}}}})["Thun"]["ac"] == party(3)["Thun"]["ac"]   # not yet
+
+
+def test_battle_smith_uses_int_for_weapons():
+    from build_parties import party
+    d = party(6, {"nokka": {"subclass": "battle_smith", "asi": {"4": {"int": 2}}}})["Nokka"]
+    assert d["ranged"]["hit"] == party(6)["Nokka"]["ranged"]["hit"] + 1

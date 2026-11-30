@@ -1,0 +1,36 @@
+{
+  "name": "tepest",
+  "note": "Tepest smash (level 6/7), from The Golem doc: the wicker mutation and the poppets, the charged stake, four seals (palm, forehead, lower back, off-hand shoulder) of 6 HP, crystal 18, stagger 35, swat 3d4 + Str at DC 15, the palm crushes (2d6) and holds a climber, throwing them next turn (2d6, DC 15 Dex for half and to land on their feet), full sweep (4d8, 4d10 two-handed). Climb DC 14: the doc says it rises 1-2 a stage from 12 (my pick; Barovia still uses 12). Numbers the doc doesn't give (broadsword, bolt, ACs) are the first smash's.",
+  "party_file": "parties/party_l6.json",
+  "mutations": [
+    "wicker_mutation",
+    "poppets"
+  ],
+  "stats": {
+    "dc": 15,
+    "climb_dc": 14,
+    "swat": {
+      "hit": 6,
+      "dice": "3d4",
+      "bonus": 4
+    },
+    "sweep_dice": "4d8",
+    "sweep_dice_two_handed": "4d10",
+    "palm_crush": "2d6",
+    "palm_grabs": true,
+    "palm_throw": "2d6",
+    "palm_throw_dc": 15
+  },
+  "rules": {
+    "stake": true,
+    "seals": [
+      "palm",
+      "forehead",
+      "back",
+      "shoulder"
+    ],
+    "seal_hp": 6,
+    "crystal_hp": 18,
+    "stagger_threshold": 35
+  }
+}

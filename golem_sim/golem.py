@@ -60,8 +60,16 @@ class GolemMixin:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in ([] if stunned else self.climbers()):
             if ZONES[c.zone] == "Palm" and not c.on_hand and (self.palm_up() or self.g["crush_after_palm"]):
-                if self.st["palm_crush"]:
+                if self.st["palm_grabs"] and not c.palm_held:   # Tepest on: crushed and held, thrown next turn
+                    if self.st["palm_crush"]:
+                        self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
+                    if c.up and c.zone is not None:
+                        c.restrained, c.restrain_dc, c.palm_held = True, self.st["dc"], True
+                        self.log(f"  the hand closes on {c.name}: restrained, to be thrown next turn")
+                    continue
+                if self.st["palm_crush"] and not self.st["palm_grabs"]:
                     self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
+                c.palm_held = c.restrained = False
                 if c.up and c.zone is not None and self.st["palm_throw"]:   # then it throws them down
                     dmg = roll(self.rng, self.st["palm_throw"])
                     dc = self.st["palm_throw_dc"] or self.st["dc"]

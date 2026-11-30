@@ -1,0 +1,30 @@
+{
+  "name": "tepest_thun_climbs",
+  "note": "Tepest smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open.",
+  "stage": "tepest",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "strategies": {
+    "Thun": {
+      "role": "climb",
+      "booming_blade": "smash"
+    },
+    "Blaze": {
+      "role": "seals",
+      "area": "sword",
+      "stake_backup": true
+    },
+    "Nokka": {
+      "role": "seals",
+      "area": "open"
+    },
+    "G'Norma": {
+      "role": "support",
+      "area": "open"
+    }
+  }
+}

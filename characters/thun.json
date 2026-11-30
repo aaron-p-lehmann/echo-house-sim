@@ -167,6 +167,41 @@
     "vertical_movement": "moves along vertical surfaces: climbs the golem with no checks. Modeled as rule vertical_movement_checkless (default on; turn it off to make him roll).",
     "purity_of_body": "immune to disease and poison. No effect.",
     "asi_4": "ability score increase or feat at 4 (choices file).",
-    "asi_8": "ability score increase or feat at 8 (choices file)."
+    "asi_8": "ability score increase or feat at 8 (choices file).",
+    "abilities": "Scores from the 2026 sheets. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them."
+  },
+  "abilities": {
+    "str": 10,
+    "dex": 18,
+    "con": 14,
+    "int": 9,
+    "wis": 16,
+    "cha": 11
+  },
+  "ability_uses": {
+    "dex": [
+      "melee",
+      "ranged",
+      "bonus_attack",
+      "ac",
+      "init",
+      "saves.dex",
+      "acrobatics"
+    ],
+    "wis": [
+      "ac",
+      "saves.wis",
+      "ki_dc",
+      "perception"
+    ],
+    "str": [
+      "str_mod",
+      "athletics",
+      "saves.str"
+    ],
+    "con": [
+      "hp",
+      "saves.con"
+    ]
   }
 }

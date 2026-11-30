@@ -43,6 +43,7 @@ class PC:
         self.inspiration = False              # 2014 Inspiration (rules.inspiration)
         self.drowning = None                  # rounds of breath left while casting under deep blood
         self.fx = {}                          # spells on this character: {spell: caster} (spellcasting.py)
+        self.palm_held = False                # held in the golem's closed hand (palm_grabs)
         self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC
         self.restrain_dc = 0
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)

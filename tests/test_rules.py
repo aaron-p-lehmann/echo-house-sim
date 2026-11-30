@@ -552,3 +552,13 @@ def test_climber_comes_down_when_nobody_on_the_ground_can_heal():
     blaze = pc(f, "Blaze"); blaze.hp = 0
     from golem_sim.healing import rescue
     assert rescue(f, thun) and thun.zone is None and blaze.hp > 0
+
+
+def test_palm_grabs_then_throws_next_turn():
+    f = make_fight(strategies={"Thun": {"role": "climb"}}, stats={"palm_grabs": True, "palm_crush": "1d4", "palm_throw": "2d6"})
+    thun = pc(f, "Thun"); thun.zone = Z("Palm")
+    f.golem_turn()
+    assert thun.restrained and thun.palm_held and ZONES[thun.zone] == "Palm"
+    f.round = 2
+    f.golem_turn()
+    assert thun.zone is None and not thun.palm_held and not thun.restrained

@@ -152,6 +152,12 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.first(pc, "clear_condition"):            # e.g. Stillness of Mind: the action ends fear
             return
         if pc.restrained:                                # heal someone in reach, else the action to break free
+            if pc.palm_held and self.seals.get("palm", 0) > 0 and pc.has_stake:
+                self.hit_target(pc, "palm", climber=True)    # held in the hand: smash the palm seal from inside it
+                if self.seals.get("palm", 0) <= 0:
+                    pc.restrained = pc.palm_held = False
+                    self.log(f"  the hand opens as the palm seal breaks: {pc.name} is free")
+                return
             if heal_low(self, pc):
                 return
             bonus = max(pc.d["athletics"], pc.d["str_mod"])
@@ -161,6 +167,10 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                 if pc.prone:                             # free to move again: stand up (out of deep blood)
                     pc.prone = False
                     self.log(f"  {pc.name} stands up")
+                if pc.palm_held:                         # out of the hand: climb off the palm with the movement
+                    pc.palm_held = False
+                    if self.climb_check(pc, "climb off the palm to the Shoulders") >= 0:
+                        pc.zone = ZONES.index("Shoulders")
             return
         if self.first(pc, "turn_start"):                 # e.g. Sacred Weapon, building the cannon: the action
             self.features_turn_end(pc)

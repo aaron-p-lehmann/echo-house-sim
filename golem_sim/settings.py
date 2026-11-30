@@ -31,6 +31,8 @@ DEFAULT_STATS = {
     "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
     "palm_crush": "1d6",
     "palm_throw": None,           # dice when it throws a climber off the palm (Dex save for half, lands on feet)
+    "palm_grabs": False,          # Tepest on: the palm crushes and holds a climber (restrained), and throws them
+                                  # on its next turn unless they break free (The Golem doc)
     "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
     "swat_cant_reach": ["shoulder", "back"],   # seal spots the free hand can't reach (Joseph)
     "con_save": 5,                # vs Stunning Strike (CON 20)

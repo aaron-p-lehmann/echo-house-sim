@@ -1,0 +1,36 @@
+{
+  "_note": "My guessed level-6/7 builds for the Tepest smash (Joseph asked me to figure out leveling). Subclasses as tested for Barovia; level-4 ability score increases; items: Blaze's quarterstaff and Nokka's rifle are already +1, Thun gets a +1 weapon, G'Norma +1 armor. Spells come from each role's tactics (spellbook.py).",
+  "thun": {
+    "asi": {
+      "4": {
+        "dex": 2
+      }
+    },
+    "item": "weapon"
+  },
+  "blaze": {
+    "subclass": "vengeance",
+    "asi": {
+      "4": {
+        "cha": 2
+      }
+    }
+  },
+  "gnorma": {
+    "subclass": "valor",
+    "asi": {
+      "4": {
+        "cha": 2
+      }
+    },
+    "item": "armor"
+  },
+  "nokka": {
+    "subclass": "battle_smith",
+    "asi": {
+      "4": {
+        "int": 2
+      }
+    }
+  }
+}

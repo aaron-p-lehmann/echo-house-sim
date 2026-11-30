@@ -77,6 +77,14 @@
         "8": null
       },
       "subclass": "sun_soul"
+    },
+    "abilities": {
+      "str": 10,
+      "dex": 18,
+      "con": 14,
+      "int": 9,
+      "wis": 16,
+      "cha": 11
     }
   },
   "Blaze": {
@@ -129,6 +137,7 @@
     "smite_bonus_action": false,
     "lay_on_hands_action": true,
     "edition": "2014",
+    "spell_dc": 14,
     "level": 9,
     "class": "paladin",
     "features": {
@@ -175,6 +184,14 @@
       "spells": {
         "heroism": true
       }
+    },
+    "abilities": {
+      "str": 16,
+      "dex": 15,
+      "con": 16,
+      "int": 10,
+      "wis": 10,
+      "cha": 14
     }
   },
   "Fauna": {
@@ -255,7 +272,8 @@
         "cure_wounds": true,
         "faerie_fire": true
       }
-    }
+    },
+    "abilities": {}
   },
   "G'Norma": {
     "hp": 108,
@@ -349,6 +367,14 @@
         "dissonant_whispers": true,
         "tashas_hideous_laughter": true
       }
+    },
+    "abilities": {
+      "str": 8,
+      "dex": 16,
+      "con": 18,
+      "int": 14,
+      "wis": 11,
+      "cha": 16
     }
   },
   "Nokka": {
@@ -430,6 +456,14 @@
         "cure_wounds": true,
         "faerie_fire": true
       }
+    },
+    "abilities": {
+      "str": 12,
+      "dex": 16,
+      "con": 16,
+      "int": 16,
+      "wis": 14,
+      "cha": 13
     }
   }
 }

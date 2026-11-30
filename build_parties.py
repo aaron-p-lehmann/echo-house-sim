@@ -30,8 +30,50 @@ def apply(d, step):
     d.setdefault("spells_always", []).extend(step.get("spells_always", []))
 
 
-def build(char, level, subclass=None):
-    # a character file + level -> that character's numbers at that level (subclass: try one not chosen yet)
+def bump(d, path, n):
+    # add n to the number at path ("ac", "saves.dex", "pools.flash_of_genius.size"); a weapon name ("melee")
+    # means its attack and damage bonus
+    if path in WEAPONS:
+        if path in d:
+            w = d[path]
+            w["hit"] += n
+            dice, bonus = (w["dmg"].split("+") + ["0"])[:2]
+            w["dmg"] = f"{dice}+{int(bonus) + n}" if int(bonus) + n else dice
+        return
+    keys = path.split(".")
+    node = d
+    for k in keys[:-1]:
+        if k not in node:
+            return
+        node = node[k]
+    if keys[-1] in node and node[keys[-1]] is not None:
+        node[keys[-1]] += n
+
+
+def apply_asi(d, char, asi, level):
+    # ability score increases taken by `level`, e.g. {"4": {"cha": 2}} -> modifiers rise and move what they feed
+    scores = dict(char.get("abilities", {}))
+    for lvl, inc in sorted((asi or {}).items(), key=lambda t: int(t[0])):
+        if not inc or int(lvl) > level:
+            continue
+        for ab, n in inc.items():
+            old = scores[ab]
+            scores[ab] = min(20, old + n)
+            delta = (scores[ab] - 10) // 2 - (old - 10) // 2
+            for path in char.get("ability_uses", {}).get(ab, []):
+                if path == "hp":
+                    d["hp"] += delta * level
+                else:
+                    bump(d, path, delta)
+    d["abilities"] = scores
+    mod = lambda ab: (scores.get(ab, 10) - 10) // 2
+    if d.get("features", {}).get("battle_ready") and mod("int") > mod("dex"):   # Battle Smith: Int for weapons
+        for w in ("ranged", "melee"):
+            bump(d, w, mod("int") - (mod("dex") if w == "ranged" else mod("str")))
+
+
+def build(char, level, subclass=None, asi=None):
+    # a character file + level -> that character's numbers at that level (subclass, asi: try ones not chosen yet)
     d = copy.deepcopy(char["base"])
     d.update(copy.deepcopy(char.get("base_extra", {})))
     d["level"], d["class"] = level, char["class"]
@@ -85,18 +127,27 @@ def build(char, level, subclass=None):
         d["lay_on_hands"] = pools["lay_on_hands"]["size"]
     d["proficiency_bonus"] = pb
     d["choices"] = choices
+    apply_asi(d, char, asi if asi is not None else choices.get("asi"), level)
     return d
 
 
-def party(level, **subclasses):
-    # the party at `level`, built fresh; subclasses by file name try one not chosen yet, e.g. blaze="vengeance"
+def party(level, plan=None, **subclasses):
+    # the party at `level`, built fresh. subclasses by file name try one not chosen yet (blaze="vengeance");
+    # plan = {"blaze": {"subclass": ..., "asi": {"4": {"cha": 2}}, "item": "weapon" or "armor"}} tries a whole build
     out = {}
+    plan = plan or {}
     for f in sorted((ROOT / "characters").glob("*.json")):
         if f.name.endswith(".choices.json"):
             continue
         c = json.loads(f.read_text())
         c["file"] = f.stem
-        out[c["name"]] = build(c, level, subclass=subclasses.get(f.stem))
+        p = plan.get(f.stem, {})
+        d = build(c, level, subclass=p.get("subclass") or subclasses.get(f.stem), asi=p.get("asi"))
+        if p.get("item") == "armor":
+            d["ac"] += 1
+        elif p.get("item") == "weapon":
+            bump(d, "melee", 1)
+        out[c["name"]] = d
     return out
 
 
