@@ -68,6 +68,8 @@ class Poppets(Mutation):
                                         # (Joseph): its own fire gets through the protection it gives
         "waits_at_feet": True,          # a climber's poppet waits at the golem's feet (and so catches its fire);
                                         # False: it goes after someone else on the ground
+        "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
+                                        # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
         "climb_zones": 1,               # zones a poppet climbs a turn after its double
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
         "climb_checks": True,           # False: wicker poppets scramble up the wicker golem with no checks
@@ -200,6 +202,8 @@ class Poppets(Mutation):
         f.log(f"  {pop.name} drags {d.name} off the golem")
         pop.zone = None
         f.fall(d, f"dragged off by {pop.name}", catch=False)
+        if self.s["drag_spikes"] and not d.dead:
+            f.hurt(d, roll(f.rng, self.s["drag_spikes"]), f"landing on {pop.name}'s wicker spikes")
         if d.up and not d.dead:
             d.restrained, d.restrain_dc, d.prone, d.poppet_hold = True, 10 + self.s["grapple_bonus"], True, True
             pop.holding = True
