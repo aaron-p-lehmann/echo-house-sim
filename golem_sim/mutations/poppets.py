@@ -58,6 +58,8 @@ class Poppets(Mutation):
         "grapple": False,               # (Joseph) a poppet that reaches its double on the golem grapples and drags them
                                         # off (contest: its Athletics vs theirs or Acrobatics), then holds them down
                                         # (restrained) and claws; they escape with Athletics or Acrobatics
+        "claw_grapples": False,         # (Joseph) a claw hit on its double also grapples them, no contest: "climber" (on
+                                        # the golem: dragged off and held down), "all" (on the ground too: held), False
         "grapple_bonus": 3,             # its grapple: Str +1, proficient (ghoul)
         "grapple_adv_climbing": True,   # advantage grappling a climber: they're climbing, it only has to hang on (Joseph)
         "cling_swat_disadvantage": False,   # a poppet clinging to its climbing double gives them disadvantage on swat
@@ -138,7 +140,11 @@ class Poppets(Mutation):
             elif pop.zone is not None and (d.zone is None or not d.up):
                 pop.zone = None                             # climbs down after them
             if self.s["grapple"] and not pop.holding and d.up and d.zone is not None and pop.zone == d.zone:
-                self.grapple(pop, d)                        # drag them off the golem
+                if self.s["claw_grapples"]:
+                    if self.claw(pop, d) and d.up and d.zone is not None:
+                        self.drag(pop, d)                   # the claws hook in and pull them off
+                else:
+                    self.grapple(pop, d)                    # drag them off the golem
                 continue
             target = d if self.reachable(pop, d) else None
             if target is None and self.s["unreachable_double"] == "other":
@@ -183,6 +189,10 @@ class Poppets(Mutation):
         margin = f.check(d, theirs, mine, f"resist {pop.name}'s grapple")
         if margin >= 0:
             return
+        self.drag(pop, d)
+
+    def drag(self, pop, d):
+        f = self.fight
         f.log(f"  {pop.name} drags {d.name} off the golem")
         pop.zone = None
         f.fall(d, f"dragged off by {pop.name}", catch=False)
@@ -219,7 +229,7 @@ class Poppets(Mutation):
         crit = crit or (hit and target.paralyzed)           # within 5 ft of a paralyzed target
         f.log(f"  {pop.name} attacks {target.name}: {nat}+{w['hit']} vs AC {target.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
         if not hit:
-            return
+            return False
         f.hurt(target, damage(f.rng, w["dice"], w["bonus"], crit), pop.name)
         if target is pop.double:
             self.own_burn(pop)
@@ -235,6 +245,12 @@ class Poppets(Mutation):
                 f.log(f"  {target.name} is {effect} by their own poppet")
                 if effect == "paralyzed" and target.zone is not None:
                     f.fall(target, "paralyzed", catch=False)
+        if (self.s["claw_grapples"] == "all" and target is pop.double and target.up and target.zone is None
+                and not pop.holding):
+            target.restrained, target.restrain_dc, target.poppet_hold = True, 10 + self.s["grapple_bonus"], True
+            pop.holding = True
+            f.log(f"  {pop.name} grabs hold of {target.name}")
+        return True
 
     def turn_end(self, actor):
         # an affected double repeats the save at the end of each of their turns
