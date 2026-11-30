@@ -71,6 +71,8 @@ class Poppets(Mutation):
                                         # False: it goes after someone else on the ground
         "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
                                         # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
+        "respawn": False,               # (Joseph) on later odd lair rounds (the fire takes the even ones) a new poppet
+                                        # steps off the golem for each living character whose poppet is destroyed
         "lesson": False,                # (Joseph) the party fights its poppets until someone whose burning poppet is gone
                                         # gets burned; then the climber's "poppet" strategy becomes after_lesson and the
                                         # ground stops attacking their own poppets
@@ -98,6 +100,10 @@ class Poppets(Mutation):
     def actors(self):
         return [self.group]
 
+    def wicker_caged(self):
+        w = self.wicker()
+        return getattr(w, "caged", {}) if w else {}
+
     def wicker(self):
         return next((m for m in self.fight.mutations if hasattr(m, "burning")), None)
 
@@ -108,6 +114,14 @@ class Poppets(Mutation):
     # ---------- coming out ----------
     def lair_action(self):
         f = self.fight
+        if self.out and self.s["respawn"] and f.round > self.s["spawn_round"] and f.round % 2 == 1:
+            gone = [p for p in f.pcs if not p.dead and p not in self.wicker_caged()
+                    and not (p.name in self.poppets and self.poppets[p.name].alive)]
+            for p in gone:
+                self.poppets[p.name] = Poppet(p, self.s)
+            if gone:
+                f.log(f"Lair: new wicker poppets step off the golem ({', '.join(p.name for p in gone)})")
+            return bool(gone)
         if self.out or f.round != self.s["spawn_round"]:
             return False
         self.out = True
