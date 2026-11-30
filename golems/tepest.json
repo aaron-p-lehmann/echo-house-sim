@@ -1,6 +1,6 @@
 {
   "name": "tepest",
-  "note": "Tepest smash (level 6/7), from The Golem doc: the wicker mutation and the poppets, the charged stake, seals palm, forehead, lower back, plus the off-hand shoulder at level 7 (Joseph 2026-11-30: 3 seals at level 6, 4 at 7) of 6 HP, crystal 18, stagger 35, swat 3d4 + Str at DC 15, the palm crushes (2d6) and holds a climber, throwing them next turn (2d6, DC 15 Dex for half and to land on their feet), full sweep (4d8, 4d10 two-handed). Climb DC 14: the doc says it rises 1-2 a stage from 12 (my pick; Barovia still uses 12). Numbers the doc doesn't give (broadsword, bolt, ACs) are the first smash's. Tuned 2026-11-29 (Joseph: hotter fire, stronger swats and shake-offs; my pick, not yet in the doc): climbers burn 1d6 (doc 1d4), swat +8 for 4d4 + 4 (doc 3d4 + Str), swat and shake-off DC 17 (doc 15). Poppets (Joseph, 2026-11-30): they scramble up the wicker after their doubles, grapple them off (advantage) and hold them down, clinging poppets give disadvantage on swat saves, a burning poppet burns its own double, claws 3d4 + 2, 22 HP (doc: ghoul, 40 HP, can't climb).",
+  "note": "Tepest smash (level 6/7), from The Golem doc: the wicker mutation and the poppets, the charged stake, seals palm, forehead, lower back, plus the off-hand shoulder at level 7 (Joseph 2026-11-30: 3 seals at level 6, 4 at 7) of 6 HP, crystal 18, stagger 35, swat 3d4 + Str at DC 15, the palm crushes (2d6) and holds a climber, throwing them next turn (2d6, DC 15 Dex for half and to land on their feet), full sweep (4d8, 4d10 two-handed). Climb DC 14: the doc says it rises 1-2 a stage from 12 (my pick; Barovia still uses 12). Numbers the doc doesn't give (broadsword, bolt, ACs) are the first smash's. Tuned 2026-11-29 (Joseph: hotter fire, stronger swats and shake-offs; my pick, not yet in the doc): climbers burn 1d6 (doc 1d4), swat +8 for 4d4 + 4 (doc 3d4 + Str), swat and shake-off DC 17 (doc 15). Poppets (Joseph, 2026-11-30): they scramble up the wicker after their doubles, claw and burn them (Joseph 2026-11-30: no pulling the climber off), clinging poppets give disadvantage on swat saves, a burning poppet burns its own double, claws 3d4 + 2, 22 HP (doc: ghoul, 40 HP, can't climb).",
   "party_file": "parties/party_l6.json",
   "mutations": [
     "wicker_mutation",
@@ -49,7 +49,7 @@
     "poppets": {
       "climb": true,
       "climb_checks": false,
-      "grapple": true,
+      "grapple": false,
       "cling_swat_disadvantage": true,
       "claws": {
         "hit": 4,
