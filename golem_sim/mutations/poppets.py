@@ -71,6 +71,10 @@ class Poppets(Mutation):
                                         # False: it goes after someone else on the ground
         "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
                                         # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
+        "lesson": False,                # (Joseph) the party fights its poppets until someone whose burning poppet is gone
+                                        # gets burned; then the climber's "poppet" strategy becomes after_lesson and the
+                                        # ground stops attacking their own poppets
+        "after_lesson": "ignore",       # the climber's poppet strategy once they've learned (ignore / shove / ...)
         "opportunity_attacks": False,   # a poppet beside its climbing double claws them as they climb away (its reaction)
         "climb_zones": 1,               # zones a poppet climbs a turn after its double
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
@@ -88,6 +92,7 @@ class Poppets(Mutation):
         self.poppets = {}               # double's name -> Poppet
         self.out = False
         self.lit_by_dm = False
+        self.learned = False            # the party has seen what killing a poppet does (lesson)
         self.group = PoppetGroup(self, roll(fight.rng, "1d20") + self.s["initiative"])
 
     def actors(self):
@@ -191,7 +196,7 @@ class Poppets(Mutation):
 
     def climber_action(self, pc):
         # the climber turns on their own poppet beside them (strategy "poppet")
-        how = pc.s.get("poppet", "ignore")
+        how = self.s["after_lesson"] if self.learned else pc.s.get("poppet", "ignore")
         pop = self.poppets.get(pc.name)
         if how == "ignore" or not (pop and pop.alive and pc.zone is not None and pop.zone == pc.zone):
             return False
@@ -338,6 +343,9 @@ class Poppets(Mutation):
 
     def absorb_fire(self, pc, amount=0):
         pop = self.poppets.get(pc.name)
+        if self.s["lesson"] and not self.learned and pop and not pop.alive and pop.burning:
+            self.learned = True
+            self.fight.log(f"  {pc.name} burns now that their poppet is gone: the party stops trying to kill theirs")
         if pop and pop.alive and pop.burning:
             dmg = amount if self.s["proxy_fire"] == "full" else roll(self.fight.rng, self.s["proxy_fire"])
             pop.hp -= dmg
@@ -350,7 +358,7 @@ class Poppets(Mutation):
 
     # ---------- the party fighting back ----------
     def ground_target(self, pc):
-        if not self.s["fight_poppets"] or pc.zone is not None:
+        if not self.s["fight_poppets"] or pc.zone is not None or self.learned:
             return None
         mine = self.poppets.get(pc.name)
         if mine and mine.alive and mine.zone is None and not mine.at_feet:
