@@ -54,7 +54,11 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
             p.inspiration = bool(self.rules["inspiration"])
         self.cone = []
-        self.seals = {s: self.rules["seal_hp"] for s in self.rules["seals"]}
+        seals = self.rules["seals"]
+        if isinstance(seals, dict):                 # by party level: {"6": [...], "7": [...]}, the highest at or below it
+            lvl = max(p.d.get("level", 0) for p in self.pcs)
+            seals = seals[max((k for k in seals if int(k) <= lvl), key=int, default=min(seals, key=int))]
+        self.seals = {s: self.rules["seal_hp"] for s in seals}
         self.crystal = self.rules["crystal_hp"]
         for seal in carry.get("broken", []):        # broken seals stay broken between attempts
             self.seals[seal] = 0

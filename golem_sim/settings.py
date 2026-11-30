@@ -103,7 +103,7 @@ DEFAULT_RULES = {
     "ground_high_damage": 0.5,    # multiplier on ground damage to high seals and the crystal
     "smash_dice": "4d4",
     "seal_hp": 18, "crystal_hp": 25,
-    "seals": ["knee", "shoulder", "palm"],   # any of SEAL_ZONE's keys
+    "seals": ["knee", "shoulder", "palm"],   # any of SEAL_ZONE's keys; or by party level {"6": [...], "7": [...]}
     "stagger_threshold": STAGGER,
     "stagger_gives_both": False,  # stagger also gives climbers advantage on their next move
     "stagger_vulnerable": True,   # while staggered, seals and crystal take double damage
