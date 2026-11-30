@@ -126,6 +126,7 @@ DEFAULT_RULES = {
     "rage_from_round": None,      # from this round, it sweeps whenever it can
     # the charged stake (every fight after the first): only a climber's smash with it hurts seals and crystal
     "stake": True,
+    "flyers_fly_to_seals": True,  # a flyer reaches the seals with no climb checks (still shaken or swatted off; Joseph)
     "vertical_movement_checkless": True,   # a monk's level-9 Unarmored Movement climbs the golem with no checks
     "stun_stops_shake_off": True, # a stunned golem doesn't shake off climbers either
     "auto_loadout": True,         # from level 3, casters' spells come from their tactics (spellbook.py)

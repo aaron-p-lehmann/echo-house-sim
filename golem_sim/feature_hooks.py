@@ -24,7 +24,8 @@ class FeatureMixin:
         return any(getattr(ft, hook)(*args) for ft in pc.feats)
 
     def checkless(self, pc):
-        return pc.s["checkless_climb"] or "spider_climb" in pc.fx or self.first(pc, "checkless")
+        return (pc.s["checkless_climb"] or "spider_climb" in pc.fx or self.first(pc, "checkless")
+                or (pc.d["fly"] and self.rules["flyers_fly_to_seals"]))   # Joseph: flyers just fly there
 
     def dex_half(self, pc, dmg, saved):
         # damage from a Dex save for half -> what pc takes (Evasion changes it)
