@@ -59,6 +59,11 @@ class Poppets(Mutation):
                                         # off (contest: its Athletics vs theirs or Acrobatics), then holds them down
                                         # (restrained) and claws; they escape with Athletics or Acrobatics
         "grapple_bonus": 3,             # its grapple: Str +1, proficient (ghoul)
+        "grapple_adv_climbing": True,   # advantage grappling a climber: they're climbing, it only has to hang on (Joseph)
+        "cling_swat_disadvantage": False,   # a poppet clinging to its climbing double gives them disadvantage on swat
+                                            # knock-off saves (Joseph's option)
+        "own_fire": True,               # a burning poppet burns its own double on a hit, or each turn it holds them
+                                        # (Joseph): its own fire gets through the protection it gives
         "waits_at_feet": True,          # a climber's poppet waits at the golem's feet (and so catches its fire);
                                         # False: it goes after someone else on the ground
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
@@ -123,6 +128,8 @@ class Poppets(Mutation):
             if pop.holding and (not d.restrained or not d.up or d.dead):
                 pop.holding = False                         # they broke free (or dropped)
                 d.poppet_hold = False
+            if pop.holding:
+                self.own_burn(pop)                          # held down against a burning poppet
             if d.up and d.zone is not None:                 # double is climbing
                 if self.s["climb"]:
                     self.climb_toward(pop, d)
@@ -142,6 +149,23 @@ class Poppets(Mutation):
                 self.claw(pop, target)
         self.ignite()
 
+    def own_burn(self, pop):
+        # its own fire gets through: the poppet's shield doesn't cover the poppet itself
+        if not (self.s["own_fire"] and pop.burning and pop.alive):
+            return
+        f, d = self.fight, pop.double
+        w = self.wicker()
+        dmg = roll(f.rng, w.s["climber_fire"] if w else "1d4")
+        if "fire" in d.d.get("resist", []):
+            dmg //= 2
+        f.hurt(d, dmg, f"its own burning poppet")
+
+    def knockoff_adv(self, pc):
+        # a poppet clinging to its climbing double: disadvantage on their swat save
+        pop = self.poppets.get(pc.name)
+        return -1 if (self.s["cling_swat_disadvantage"] and pop and pop.alive and pc.zone is not None
+                      and pop.zone == pc.zone) else 0
+
     def let_go(self, pop):
         # a destroyed poppet releases the double it was holding down
         if pop.holding:
@@ -150,7 +174,11 @@ class Poppets(Mutation):
 
     def grapple(self, pop, d):
         f = self.fight
-        mine = roll(f.rng, "1d20") + self.s["grapple_bonus"]
+        rolls = [roll(f.rng, "1d20") for _ in range(2 if self.s["grapple_adv_climbing"] else 1)]
+        mine = max(rolls) + self.s["grapple_bonus"]
+        self.own_burn(pop)
+        if d.zone is None or not d.up:                     # the burn dropped them off the golem already
+            return
         theirs = max(d.d["athletics"], d.d["acrobatics"])
         margin = f.check(d, theirs, mine, f"resist {pop.name}'s grapple")
         if margin >= 0:
@@ -193,6 +221,8 @@ class Poppets(Mutation):
         if not hit:
             return
         f.hurt(target, damage(f.rng, w["dice"], w["bonus"], crit), pop.name)
+        if target is pop.double:
+            self.own_burn(pop)
         effect = self.s["touch_effect"]
         if (effect and self.s["attack"] == "claws" and target is pop.double and target.up
                 and not getattr(target, effect)

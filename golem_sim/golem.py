@@ -214,7 +214,8 @@ class GolemMixin:
             return
         if c.vine_held:
             return                                         # held fast by the vines: hurt, but not knocked off
-        margin = self.save(c, ["str", "dex"], self.st["swat_dc"] or self.st["dc"], "save vs knock-off", self.inspired_roll(c, "climb"))
+        adv = self.inspired_roll(c, "climb") + sum(m.knockoff_adv(c) for m in self.mutations)
+        margin = self.save(c, ["str", "dex"], self.st["swat_dc"] or self.st["dc"], "save vs knock-off", adv)
         if margin < 0:
             self.fall(c, "swatted off")
             if c.zone is None:

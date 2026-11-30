@@ -53,6 +53,9 @@ class Mutation:
     def post_break_fall(self, pc):
         return False              # True = this mutation catches pc instead of letting the broken seal shake them off
 
+    def knockoff_adv(self, pc):
+        return 0                  # -1: pc has disadvantage on the swat's knock-off save
+
     def after_swat(self, pc):
         return False              # pc was just swatted off the golem onto the ground
 
