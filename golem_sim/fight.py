@@ -152,6 +152,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.first(pc, "clear_condition"):            # e.g. Stillness of Mind: the action ends fear
             return
         if pc.restrained:                                # heal someone in reach, else the action to break free
+            if self.hook("prisoner_turn", pc):              # e.g. smashing out of the wicker cage
+                return
             if pc.palm_held and self.seals.get("palm", 0) > 0 and pc.has_stake:
                 self.hit_target(pc, "palm", climber=True)    # held in the hand: smash the palm seal from inside it
                 if self.seals.get("palm", 0) <= 0:

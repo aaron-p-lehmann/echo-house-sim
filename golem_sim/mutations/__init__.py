@@ -50,6 +50,12 @@ class Mutation:
     def before_smash(self, pc, target):
         return False              # True = a climber spends their action on something first (finding a seal)
 
+    def after_swat(self, pc):
+        return False              # pc was just swatted off the golem onto the ground
+
+    def prisoner_turn(self, pc):
+        return False              # True = pc, held by this mutation, spent their turn on it (smashing out of a cage)
+
     def spot_turn(self, pc):
         return False              # True = pc spent their turn on this mutation's job (marking seals in the blood)
 

@@ -215,6 +215,8 @@ class GolemMixin:
         margin = self.save(c, ["str", "dex"], self.st["dc"], "save vs knock-off", self.inspired_roll(c, "climb"))
         if margin < 0:
             self.fall(c, "swatted off")
+            if c.zone is None:
+                self.hook("after_swat", c)                 # e.g. the wicker golem picks them up for its cage
         elif margin >= 5 and c.s["swat_jump"] and ZONES[c.zone] in ("Legs", "Torso", "Shoulders") and self.palm_up():
             # beat the save by 5: jump onto the back of the hand, no check (Joseph). It puts them at the
             # palm seal, and the golem won't throw them before their next turn.

@@ -38,7 +38,11 @@ class WickerMutation(Mutation):
         "cages_per_round": 1,
         "cage_capacity": 1,             # characters it can hold at once
         "cage_hit": None,               # grab attack bonus (None = the broadsword's)
-        "cage_targets": "near_or_climber",   # who it can grab: "near_or_climber", "climber", "near"
+        "cage_targets": "near",         # who it can grab: "near" (on the ground in its reach; Joseph), "climber",
+                                        # or "near_or_climber"
+        "swat_then_cage": True,         # a climber swatted off onto the floor is picked up for the cage at once if it
+                                        # has the points (Joseph: a strategy it likes)
+        "prisoner_smashes": True,       # a prisoner smashes their way out as if the cage were a seal (Joseph)
         "cage_hp": 20,                  # damage to the cage that frees its prisoner (not toward stagger)
         "cage_ac": 15,
         "cage_break_dc": 17,            # Strength check from inside (their action)
@@ -129,19 +133,34 @@ class WickerMutation(Mutation):
         climber, near = p.zone is not None, p.zone is None and (p.near or self.fight.g["moves"])
         return (t == "climber" and climber) or (t == "near" and near) or (t == "near_or_climber" and (climber or near))
 
+    def can_cage(self):
+        f = self.fight
+        return (self.s["cage"] and f.pool >= self.s["cage_cost"] and self.cages < self.s["cages_per_round"]
+                and len(self.caged) < self.s["cage_capacity"])
+
+    def after_swat(self, pc):
+        # swat the climber down, then pick them up and stick them in the cage
+        if self.s["swat_then_cage"] and self.can_cage() and pc.up and pc not in self.caged:
+            self.grab(pc)
+        return False
+
     def legendary(self):
         f = self.fight
-        if not (self.s["cage"] and f.pool >= self.s["cage_cost"] and self.cages < self.s["cages_per_round"]
-                and len(self.caged) < self.s["cage_capacity"]):
+        if not self.can_cage():
             return False
         targets = [p for p in f.pcs if self.grabbable(p)]
         if not targets:
             return False
         target = max(targets, key=lambda p: (p.has_stake, p.window_dmg, p.total_dmg, f.rng.random()))
+        self.grab(target)
+        return True
+
+    def grab(self, target):
+        f = self.fight
         f.pool -= self.s["cage_cost"]
         self.cages += 1
         bonus = self.s["cage_hit"] if self.s["cage_hit"] is not None else f.st["broadsword"]["hit"]
-        hit, crit, nat = attack(f.rng, bonus, f.ac(target))
+        hit, crit, nat = attack(f.rng, bonus, f.ac(target), 1 if (target.prone or target.restrained) else 0)
         f.log(f"  LEGENDARY: the golem grabs for {target.name}: {nat}+{bonus} vs AC {target.d['ac']} -> {'hit' if hit else 'miss'}")
         if hit:
             self.caged[target] = 0
@@ -149,7 +168,6 @@ class WickerMutation(Mutation):
             target.covered = True                       # inside the chest: out of reach of sword and sweep
             target.cage_home = (target.near, target.s["area"] == "ceiling")
             f.log(f"  {target.name} is shut in the wicker cage in its chest")
-        return True
 
     def ground_target(self, pc):
         if self.caged and self.s["free_caged"] and pc not in self.caged:
@@ -165,6 +183,21 @@ class WickerMutation(Mutation):
                 prisoner.restrained = False
                 self.release(prisoner, "the cage breaks open")
         return physical, magic
+
+    def prisoner_turn(self, pc):
+        # a prisoner smashes at the cage as if it were a seal (Joseph), unless a Strength check is the better bet
+        f = self.fight
+        if pc not in self.caged or not self.s["prisoner_smashes"]:
+            return False
+        if max(pc.d["athletics"], pc.d["str_mod"]) + 10.5 >= self.s["cage_break_dc"]:
+            return False                                # strong enough: the engine's Strength check
+        dmg = max(0, roll(f.rng, f.rules["smash_dice"]) + pc.d["str_mod"])
+        self.caged[pc] += dmg
+        f.log(f"  {pc.name} smashes the cage from inside: {dmg} ({self.caged[pc]}/{self.s['cage_hp']})")
+        if self.caged[pc] >= self.s["cage_hp"]:
+            pc.restrained = False
+            self.release(pc, "they smash the cage open")
+        return True
 
     def pc_turn_start(self, pc):
         # a prisoner who broke free last turn (restrained cleared by the engine's Strength check) gets out
