@@ -68,6 +68,7 @@ class Poppets(Mutation):
                                         # (Joseph): its own fire gets through the protection it gives
         "waits_at_feet": True,          # a climber's poppet waits at the golem's feet (and so catches its fire);
                                         # False: it goes after someone else on the ground
+        "climb_zones": 1,               # zones a poppet climbs a turn after its double
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
         "climb_checks": True,           # False: wicker poppets scramble up the wicker golem with no checks
         "catch_fire": "at_golem",       # who catches the golem's fire: "at_golem" (climbing it, or waiting at its
@@ -134,7 +135,10 @@ class Poppets(Mutation):
                 self.own_burn(pop)                          # held down against a burning poppet
             if d.up and d.zone is not None:                 # double is climbing
                 if self.s["climb"]:
-                    self.climb_toward(pop, d)
+                    for _ in range(self.s["climb_zones"]):
+                        if pop.zone == d.zone:
+                            break
+                        self.climb_toward(pop, d)
                 elif pop.zone is None and self.s["waits_at_feet"]:
                     pop.at_feet = True                      # waits at the golem's feet
             elif pop.zone is not None and (d.zone is None or not d.up):
