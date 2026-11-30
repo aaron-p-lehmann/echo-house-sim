@@ -50,6 +50,9 @@ class Mutation:
     def before_smash(self, pc, target):
         return False              # True = a climber spends their action on something first (finding a seal)
 
+    def post_break_fall(self, pc):
+        return False              # True = this mutation catches pc instead of letting the broken seal shake them off
+
     def after_swat(self, pc):
         return False              # pc was just swatted off the golem onto the ground
 

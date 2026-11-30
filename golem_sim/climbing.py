@@ -10,8 +10,8 @@ class ClimbingMixin:
         # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft and prone
         z = ZONES[pc.zone]
         self.log(f"  {pc.name} falls from {z} ({why})")
-        if pc.palm_held:                                   # out of the closed hand
-            pc.palm_held = pc.restrained = False
+        if pc.palm_held or pc.vine_held:                   # out of the closed hand, or the vines
+            pc.palm_held = pc.vine_held = pc.restrained = False
         if pc.d["fly"]:
             pc.zone, pc.near, pc.covered = None, True, False      # Nokka flutters down: no damage (Q16)
             self.log(f"  {pc.name} flies down to the ground, no damage")

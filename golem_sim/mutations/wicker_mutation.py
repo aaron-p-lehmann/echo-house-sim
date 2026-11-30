@@ -23,6 +23,10 @@ class WickerMutation(Mutation):
         "terrain_effect": "dc",         # ..."dc": climb checks are harder (Joseph); "half_speed": climbers move at half
         "terrain_dc": 2,                # what "dc" adds to climb checks
         "terrain_slows_flyers": False,  # ...and flyers too (flying over the body)
+        # vines (Joseph): when a seal breaks, wicker vines grab the climber instead of shaking them off
+        "vines_catch": False,           # (tested 2026-11-29: no help; see RULES section 21)
+        "vine_dc": 12,                  # Athletics or Acrobatics to slip free; held fast till then
+        "vine_escape": "bonus",         # slipping free takes the "bonus" action (the turn goes on) or the "action"
         # burning
         "burn": True,
         "burn_rounds": "even",          # lair rounds it lights itself: "even", "odd" or "every" (Quake keeps the rest)
@@ -138,6 +142,14 @@ class WickerMutation(Mutation):
         t = self.s["cage_targets"]
         climber, near = p.zone is not None, p.zone is None and (p.near or self.fight.g["moves"])
         return (t == "climber" and climber) or (t == "near" and near) or (t == "near_or_climber" and (climber or near))
+
+    def post_break_fall(self, pc):
+        # vines reach out of the broken seal and hold the climber where they are
+        if not self.s["vines_catch"]:
+            return False
+        pc.restrained, pc.restrain_dc, pc.vine_held = True, self.s["vine_dc"], True
+        self.fight.log(f"  wicker vines lash out of the broken seal and hold {pc.name} fast")
+        return True
 
     def can_cage(self):
         f = self.fight

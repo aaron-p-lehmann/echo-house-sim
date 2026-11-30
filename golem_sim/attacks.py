@@ -68,7 +68,7 @@ class AttackMixin:
                 if ZONES[c.zone] == SEAL_ZONE[target]:
                     penalty = 2 if smashed and c is pc else 0
                     if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, self.st["dc"],
-                                  "post-break shake-off save") < 0:
+                                  "post-break shake-off save") < 0 and not self.hook("post_break_fall", c):
                         self.fall(c, "shaken off after the seal broke")
 
     def weapon_attack(self, pc, weapon, target, adv=0):

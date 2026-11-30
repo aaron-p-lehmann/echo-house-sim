@@ -51,7 +51,7 @@ class GolemMixin:
             self.skip_shake = False
             self.log("  staggered: no shake-off this turn")
         else:
-            for c in self.climbers():
+            for c in [c for c in self.climbers() if not c.vine_held]:   # vines hold their catch fast
                 braced = self.rules["braced_at_seal"] and any(
                     ZONES[c.zone] == z and self.seals[s] > 0 for s, z in SEAL_ZONE.items())
                 bonus = max(c.d["saves"]["str"], c.d["saves"]["dex"])
@@ -212,6 +212,8 @@ class GolemMixin:
             self.hurt(c, damage(self.rng, w["dice"], w["bonus"], crit), "swat")
         if not c.up:
             return
+        if c.vine_held:
+            return                                         # held fast by the vines: hurt, but not knocked off
         margin = self.save(c, ["str", "dex"], self.st["swat_dc"] or self.st["dc"], "save vs knock-off", self.inspired_roll(c, "climb"))
         if margin < 0:
             self.fall(c, "swatted off")

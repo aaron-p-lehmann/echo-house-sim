@@ -152,6 +152,13 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             return
         if self.first(pc, "clear_condition"):            # e.g. Stillness of Mind: the action ends fear
             return
+        if pc.restrained and pc.vine_held and any(m.s.get("vine_escape") == "bonus" for m in self.mutations
+                                                   if hasattr(m, "post_break_fall")):
+            bonus = max(pc.d["athletics"], pc.d["str_mod"], pc.d["acrobatics"])
+            self.bonus_used = True                       # slipping out of the vines: a bonus action
+            if self.check(pc, bonus, pc.restrain_dc, "slip free of the vines (bonus action)") >= 0:
+                pc.restrained = pc.vine_held = False
+                self.log(f"  {pc.name} slips free of the vines")
         if pc.restrained:                                # heal someone in reach, else the action to break free
             if self.hook("prisoner_turn", pc):              # e.g. smashing out of the wicker cage
                 return
@@ -163,9 +170,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                 return
             if heal_low(self, pc):
                 return
-            bonus = max(pc.d["athletics"], pc.d["str_mod"])
-            if self.check(pc, bonus, pc.restrain_dc, "Strength check to break free") >= 0:
-                pc.restrained = False
+            bonus = max(pc.d["athletics"], pc.d["str_mod"], pc.d["acrobatics"] if pc.vine_held else -99)
+            if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
+                pc.restrained = pc.vine_held = False
                 self.log(f"  {pc.name} breaks free")
                 if pc.prone:                             # free to move again: stand up (out of deep blood)
                     pc.prone = False
