@@ -512,3 +512,5 @@ No shake-offs (Joseph asked, 2026-11-29; rule `post_break_shake` added; the regu
 
 **No-Thun night at Tepest** (Joseph, 2026-11-29): drop the forehead seal and all shake-offs, party of Blaze, G'Norma, Nokka. 1,500 fights (win %, deaths); full party with Thun as written in brackets. Typical spells: level 6 G'Norma climbs 58 (11% die), Blaze 41 [Thun 71]; level 7 G'Norma 84, Blaze 61 [91]; level 8 G'Norma 91, Blaze 65 [94]. My golem-tuned spells (Spider Climb on the climber): level 6 G'Norma 77, Blaze 86 [89]; level 7 93 / 97 [96]; level 8 96 / 99 [98].
 
+**No-Thun night on the other golems** (G'Norma climbs; drop the forehead seal and all shake-offs). First fight (level 2, 2,000 fights; palm seal only): with Thun 76%; no Thun 17%; no-Thun night 48% (48% retreat). Barovia (1,500; plans with level-4 increases): typical spells level 5: with Thun 95%, no Thun 48% (24% die), no-Thun night 73% (12% die); level 6: 99 / 62 / 80. Golem-tuned spells level 5: 98 / 49 / 75; level 6: 99 / 68 / 80. (Barovia with Thun is now 95% at level 5 with typical spells, up from 85%, because of the level-4 ability score increases and the later rule changes.)
+
