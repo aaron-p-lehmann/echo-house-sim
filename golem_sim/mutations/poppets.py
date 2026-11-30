@@ -54,11 +54,14 @@ class Poppets(Mutation):
         "elves_immune": True,           # elves are immune to ghoul paralysis (not to fear)
         "unreachable_double": "other",  # double out of reach: attack the nearest "other" character, or "wait"
         "climb": False,                 # poppets climb after a double on the golem (the doc: they can't)
+        "waits_at_feet": True,          # a climber's poppet waits at the golem's feet (and so catches its fire);
+                                        # False: it goes after someone else on the ground
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
         "catch_fire": "at_golem",       # who catches the golem's fire: "at_golem" (climbing it, or waiting at its
                                         # feet for a climbing double), "all" (any poppet), or "none"
         "dm_lights_first": True,        # the first time the golem burns, the DM lights a poppet if none caught
-        "proxy_fire": "1d4",            # what a burning poppet takes instead of its double's fire
+        "proxy_fire": "1d4",            # what a burning poppet takes instead of its double's fire ("full": the same)
+        "dm_lights": "climber",         # whose poppet the DM lights first: a "climber"'s, or a "ground" character's
         "fight_poppets": True,          # ground characters attack the poppet attacking them
     }
 
@@ -114,7 +117,7 @@ class Poppets(Mutation):
             if d.up and d.zone is not None:                 # double is climbing
                 if self.s["climb"]:
                     self.climb_toward(pop, d)
-                elif pop.zone is None:
+                elif pop.zone is None and self.s["waits_at_feet"]:
                     pop.at_feet = True                      # waits at the golem's feet
             elif pop.zone is not None and (d.zone is None or not d.up):
                 pop.zone = None                             # climbs down after them
@@ -196,17 +199,19 @@ class Poppets(Mutation):
             if not any(p.burning for p in self.poppets.values()):
                 live = [p for p in self.poppets.values() if p.alive]
                 if live:
-                    pop = next((p for p in live if p.double.zone is not None), live[0])   # a climber's, if any
+                    want = (lambda p: p.double.zone is not None) if self.s["dm_lights"] == "climber" else \
+                        (lambda p: p.double.zone is None)
+                    pop = next((p for p in live if want(p)), live[0])
                     pop.burning = True
                     f.log(f"  (the DM sets {pop.name} alight so the party sees it)")
 
     def round_start(self):
         self.ignite()
 
-    def absorb_fire(self, pc):
+    def absorb_fire(self, pc, amount=0):
         pop = self.poppets.get(pc.name)
         if pop and pop.alive and pop.burning:
-            dmg = roll(self.fight.rng, self.s["proxy_fire"])
+            dmg = amount if self.s["proxy_fire"] == "full" else roll(self.fight.rng, self.s["proxy_fire"])
             pop.hp -= dmg
             self.fight.log(f"  {pop.name} burns instead of {pc.name} ({dmg}; {max(0, pop.hp)} left)")
             if not pop.alive:

@@ -98,7 +98,7 @@ class CharacterMixin:
         # fire damage to pc: a mutation may absorb it (a burning poppet); fire resistance halves it
         if isinstance(amount, str):
             amount = roll(self.rng, amount)
-        if any([m.absorb_fire(pc) for m in self.mutations]):
+        if any([m.absorb_fire(pc, amount) for m in self.mutations]):
             return
         if "fire" in pc.d.get("resist", []):
             amount //= 2

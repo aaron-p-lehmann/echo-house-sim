@@ -41,7 +41,7 @@ class Mutation:
     def sword_hit(self, pc, crit, saved):
         pass                      # after the sword hits pc (an attack, or a sweep; saved = they made the save)
 
-    def absorb_fire(self, pc):
+    def absorb_fire(self, pc, amount=0):
         return False              # True = this mutation takes fire damage meant for pc (a burning poppet)
 
     def obscures(self, pc, target):
