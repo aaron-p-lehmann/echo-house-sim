@@ -170,9 +170,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                 return
             if heal_low(self, pc):
                 return
-            bonus = max(pc.d["athletics"], pc.d["str_mod"], pc.d["acrobatics"] if pc.vine_held else -99)
+            bonus = max(pc.d["athletics"], pc.d["str_mod"], pc.d["acrobatics"] if (pc.vine_held or pc.poppet_hold) else -99)
             if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
-                pc.restrained = pc.vine_held = False
+                pc.restrained = pc.vine_held = pc.poppet_hold = False
                 self.log(f"  {pc.name} breaks free")
                 if pc.prone:                             # free to move again: stand up (out of deep blood)
                     pc.prone = False

@@ -43,6 +43,7 @@ class PC:
         self.inspiration = False              # 2014 Inspiration (rules.inspiration)
         self.drowning = None                  # rounds of breath left while casting under deep blood
         self.fx = {}                          # spells on this character: {spell: caster} (spellcasting.py)
+        self.poppet_hold = False              # held down by their poppet (escape with Athletics or Acrobatics)
         self.vine_held = False                # held by wicker vines (Tepest): can't be shaken off, must slip free
         self.palm_held = False                # held in the golem's closed hand (palm_grabs)
         self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC

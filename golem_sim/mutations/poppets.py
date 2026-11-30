@@ -24,6 +24,7 @@ class Poppet:
         self.zone = None            # None = on the ground
         self.burning = False
         self.at_feet = False        # right at the golem (close enough to catch its fire)
+        self.holding = False        # has its double grappled and held down
 
     @property
     def alive(self):
@@ -54,9 +55,14 @@ class Poppets(Mutation):
         "elves_immune": True,           # elves are immune to ghoul paralysis (not to fear)
         "unreachable_double": "other",  # double out of reach: attack the nearest "other" character, or "wait"
         "climb": False,                 # poppets climb after a double on the golem (the doc: they can't)
+        "grapple": False,               # (Joseph) a poppet that reaches its double on the golem grapples and drags them
+                                        # off (contest: its Athletics vs theirs or Acrobatics), then holds them down
+                                        # (restrained) and claws; they escape with Athletics or Acrobatics
+        "grapple_bonus": 3,             # its grapple: Str +1, proficient (ghoul)
         "waits_at_feet": True,          # a climber's poppet waits at the golem's feet (and so catches its fire);
                                         # False: it goes after someone else on the ground
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
+        "climb_checks": True,           # False: wicker poppets scramble up the wicker golem with no checks
         "catch_fire": "at_golem",       # who catches the golem's fire: "at_golem" (climbing it, or waiting at its
                                         # feet for a climbing double), "all" (any poppet), or "none"
         "dm_lights_first": True,        # the first time the golem burns, the DM lights a poppet if none caught
@@ -114,6 +120,9 @@ class Poppets(Mutation):
                 continue
             d = pop.double
             pop.at_feet = False
+            if pop.holding and (not d.restrained or not d.up or d.dead):
+                pop.holding = False                         # they broke free (or dropped)
+                d.poppet_hold = False
             if d.up and d.zone is not None:                 # double is climbing
                 if self.s["climb"]:
                     self.climb_toward(pop, d)
@@ -121,6 +130,9 @@ class Poppets(Mutation):
                     pop.at_feet = True                      # waits at the golem's feet
             elif pop.zone is not None and (d.zone is None or not d.up):
                 pop.zone = None                             # climbs down after them
+            if self.s["grapple"] and not pop.holding and d.up and d.zone is not None and pop.zone == d.zone:
+                self.grapple(pop, d)                        # drag them off the golem
+                continue
             target = d if self.reachable(pop, d) else None
             if target is None and self.s["unreachable_double"] == "other":
                 others = [p for p in f.pcs if p is not d and self.reachable(pop, p)]
@@ -130,11 +142,36 @@ class Poppets(Mutation):
                 self.claw(pop, target)
         self.ignite()
 
+    def let_go(self, pop):
+        # a destroyed poppet releases the double it was holding down
+        if pop.holding:
+            pop.holding = False
+            pop.double.poppet_hold = pop.double.restrained = False
+
+    def grapple(self, pop, d):
+        f = self.fight
+        mine = roll(f.rng, "1d20") + self.s["grapple_bonus"]
+        theirs = max(d.d["athletics"], d.d["acrobatics"])
+        margin = f.check(d, theirs, mine, f"resist {pop.name}'s grapple")
+        if margin >= 0:
+            return
+        f.log(f"  {pop.name} drags {d.name} off the golem")
+        pop.zone = None
+        f.fall(d, f"dragged off by {pop.name}", catch=False)
+        if d.up and not d.dead:
+            d.restrained, d.restrain_dc, d.prone, d.poppet_hold = True, 10 + self.s["grapple_bonus"], True, True
+            pop.holding = True
+            f.log(f"  {pop.name} holds {d.name} down")
+
     def climb_toward(self, pop, d):
         f = self.fight
         if pop.zone == d.zone:
             return
         dest = route(pop.zone, d.zone)[0]
+        if not self.s["climb_checks"]:                     # wicker on wicker: it just climbs
+            pop.zone = dest
+            f.log(f"  {pop.name} scrambles up the wicker after {d.name} to {ZONES[dest] if dest is not None else 'the ground'}")
+            return
         total, margin = test(f.rng, self.s["climb_bonus"], f.st["climb_dc"])
         if margin >= 0:
             pop.zone = dest
@@ -216,6 +253,7 @@ class Poppets(Mutation):
             self.fight.log(f"  {pop.name} burns instead of {pc.name} ({dmg}; {max(0, pop.hp)} left)")
             if not pop.alive:
                 self.fight.log(f"  {pop.name} burns away")
+                self.let_go(pop)
             return True
         return False
 
@@ -236,4 +274,5 @@ class Poppets(Mutation):
                 self.fight.log(f"  {physical + magic} to {pop.name} ({max(0, pop.hp)} left)")
                 if not pop.alive:
                     self.fight.log(f"  {pop.name} is torn apart")
+                    self.let_go(pop)
         return physical, magic
