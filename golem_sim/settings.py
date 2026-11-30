@@ -110,6 +110,7 @@ DEFAULT_RULES = {
     "stagger_loses_action": True, # a stagger costs it its next action
     "stagger_smash_bonus": False, # stagger: each climber's next smash rolls double dice
     "braced_at_seal": False,      # climbers at an unbroken seal have advantage on shake-off
+    "post_break_shake": True,     # a broken seal tries to shake the climber off
     "shake_off_every": 2,         # 2 = shake-off only on even rounds
     "climb_full_speed": True,     # the armor's handholds: climb at full speed
     "cover_shoots_high": True,    # covered characters may shoot high targets at disadvantage

@@ -64,7 +64,7 @@ class AttackMixin:
             self.log(f"  THE {target.upper()} SEAL BREAKS")
             if self.faerie_fire and self.ff_target == target:  # the lit target is gone: the caster can recast
                 self.drop_conc(next(p for p in self.pcs if p.name == self.faerie_fire))
-            for c in self.climbers():                          # post-break shake-off (Q12)
+            for c in (self.climbers() if self.rules["post_break_shake"] else []):   # post-break shake-off (Q12)
                 if ZONES[c.zone] == SEAL_ZONE[target]:
                     penalty = 2 if smashed and c is pc else 0
                     if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, self.st["dc"],
