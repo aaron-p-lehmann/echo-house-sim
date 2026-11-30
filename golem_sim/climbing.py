@@ -30,9 +30,9 @@ class ClimbingMixin:
             dmg = ft.fall_damage(dmg)
         self.hurt(pc, dmg, f"fall from {z}, {dice}")
 
-    def climb_check(self, pc, what, adv=0):
+    def climb_check(self, pc, what, adv=0, landing=False):
         # -> margin of a climb check; 0 (a pass) for a checkless climber
-        if self.checkless(pc):
+        if self.checkless(pc, landing):
             self.log(f"  {pc.name}: {what} (no check)")
             return 0
         return self.skill(pc, self.st["climb_dc"] + self.climb_dc_bonus, what + (" (staggered: advantage)" if adv else ""), adv)
@@ -81,7 +81,8 @@ class ClimbingMixin:
             zones -= 1
             dest = route(pc.zone, target_zone)[0]
             adv, pc.adv_next = (1 if pc.adv_next else 0), False
-            margin = self.climb_check(pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", adv)
+            landing = dest == target_zone and target is not None           # onto the seal (or the crystal)
+            margin = self.climb_check(pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", adv, landing)
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
@@ -90,7 +91,7 @@ class ClimbingMixin:
                 return
             if margin >= 0:
                 pc.zone = dest
-            elif margin <= -5:
+            elif margin <= -5 and not (pc.d["fly"] and not self.rules["flyer_miss_falls"]):
                 if pc.zone is None:
                     pc.prone = True
                     self.log(f"  {pc.name} falls off while getting on, prone")
