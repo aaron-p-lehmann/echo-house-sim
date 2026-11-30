@@ -117,7 +117,10 @@ def attack(f, pc):
 
 
 def climb(f, pc):
-    # movement and action: climb toward the next seal, find it, smash it (climbing.py)
+    # movement and action: climb toward the next seal, find it, smash it (climbing.py); a mutation may take
+    # the action first (fighting off their poppet)
+    if f.hook("climber_action", pc):
+        return True
     f.climber_turn(pc)
     pc.on_hand = False
     return True

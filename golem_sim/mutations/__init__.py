@@ -62,6 +62,12 @@ class Mutation:
     def prisoner_turn(self, pc):
         return False              # True = pc, held by this mutation, spent their turn on it (smashing out of a cage)
 
+    def climber_action(self, pc):
+        return False              # True = a climber spent their action on this mutation first (fighting their poppet)
+
+    def leaves_zone(self, pc, zone):
+        pass                      # pc just climbed out of zone (opportunity attacks)
+
     def spot_turn(self, pc):
         return False              # True = pc spent their turn on this mutation's job (marking seals in the blood)
 

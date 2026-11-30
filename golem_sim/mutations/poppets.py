@@ -25,6 +25,7 @@ class Poppet:
         self.burning = False
         self.at_feet = False        # right at the golem (close enough to catch its fire)
         self.holding = False        # has its double grappled and held down
+        self.reaction = None        # the round it last used its reaction
 
     @property
     def alive(self):
@@ -70,6 +71,7 @@ class Poppets(Mutation):
                                         # False: it goes after someone else on the ground
         "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
                                         # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
+        "opportunity_attacks": False,   # a poppet beside its climbing double claws them as they climb away (its reaction)
         "climb_zones": 1,               # zones a poppet climbs a turn after its double
         "climb_bonus": 1,               # their climb checks (ghoul Str +1)
         "climb_checks": True,           # False: wicker poppets scramble up the wicker golem with no checks
@@ -177,6 +179,41 @@ class Poppets(Mutation):
         pop = self.poppets.get(pc.name)
         return -1 if (self.s["cling_swat_disadvantage"] and pop and pop.alive and pc.zone is not None
                       and pop.zone == pc.zone) else 0
+
+    def leaves_zone(self, pc, zone):
+        pop = self.poppets.get(pc.name)
+        f = self.fight
+        if (self.s["opportunity_attacks"] and pop and pop.alive and zone is not None and pop.zone == zone
+                and pop.reaction != f.round):
+            pop.reaction = f.round
+            f.log(f"  {pop.name} claws at {pc.name} as they climb away (opportunity attack)")
+            self.claw(pop, pc)
+
+    def climber_action(self, pc):
+        # the climber turns on their own poppet beside them (strategy "poppet")
+        how = pc.s.get("poppet", "ignore")
+        pop = self.poppets.get(pc.name)
+        if how == "ignore" or not (pop and pop.alive and pc.zone is not None and pop.zone == pc.zone):
+            return False
+        if how.endswith("_first"):
+            if getattr(pc, "poppet_fought", False):
+                return False
+            pc.poppet_fought = True
+        f = self.fight
+        if how.startswith("strike"):
+            f.log(f"  {pc.name} turns on their own poppet")
+            f.hit_target(pc, f"poppet:{pc.name}")
+            return True
+        theirs = max(pc.d["athletics"], pc.d["str_mod"])
+        if f.check(pc, theirs, roll(f.rng, "1d20") + self.s["grapple_bonus"], f"shove {pop.name} off the golem") >= 0:
+            h = HEIGHT[ZONES[pop.zone]]
+            dmg = roll(f.rng, f"{h // 10}d6")
+            pop.hp -= dmg
+            pop.zone = None
+            f.log(f"  {pc.name} throws {pop.name} off the golem ({dmg}; {max(0, pop.hp)} left)")
+            if not pop.alive:
+                f.log(f"  {pop.name} is smashed on the cavern floor")
+        return True
 
     def let_go(self, pop):
         # a destroyed poppet releases the double it was holding down

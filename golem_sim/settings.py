@@ -51,6 +51,8 @@ DEFAULT_STRATEGY = {
     "tactics": None,              # e.g. ["heal", "support", "debuff", "attack"]: spell loadout and turn order
     "heal_with": ["potion", "healing_word", "cure_wounds", "lay_on_hands"],   # heal_low's sources, first usable wins
     "climber_attack": "smash",    # smash / weapon
+    "poppet": "ignore",           # a climber's own poppet beside them: ignore / strike / strike_first (only the first
+                                  # time it reaches them) / shove / shove_first (throw it off the golem: Athletics contest)
     "palm": "hop",                # hop: climb back off the palm after smashing it; stay
     "swat_jump": True,
     "ki_dash": True,

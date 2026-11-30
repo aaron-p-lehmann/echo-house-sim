@@ -91,7 +91,11 @@ class ClimbingMixin:
                     heal_low(self, pc)
                 return
             if margin >= 0:
-                pc.zone = dest
+                left, pc.zone = pc.zone, dest
+                for m in self.mutations:
+                    m.leaves_zone(pc, left)
+                if not pc.up or pc.zone is None:
+                    return
             elif margin <= -5 and not (pc.d["fly"] and not self.rules["flyer_miss_falls"]):
                 if pc.zone is None:
                     pc.prone = True
