@@ -26,6 +26,7 @@ class Poppet:
         self.at_feet = False        # right at the golem (close enough to catch its fire)
         self.holding = False        # has its double grappled and held down
         self.reaction = None        # the round it last used its reaction
+        self.hindering = False      # grappling its climbing double, in the way of their smashes
 
     @property
     def alive(self):
@@ -71,6 +72,14 @@ class Poppets(Mutation):
                                         # False: it goes after someone else on the ground
         "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
                                         # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
+        "cling_burn": False,            # (Joseph) a burning poppet beside its climbing double burns them at the end of
+                                        # every turn, like the burning wicker (its own fire gets through)
+        "hinder_smash": False,          # (Joseph) a poppet beside its climbing double grapples them (contest, not pulling
+                                        # them off); while it holds on, each smash needs an attack roll against the
+                                        # seal's (or crystal's) AC
+        "hinder_contest": True,         # False: it latches on as soon as it reaches them, no contest
+        "guard_seal": False,            # (2026-12-05) a climbing poppet heads for the seal its double is going for and
+                                        # clings to it: their smash there needs an attack roll while it's there         # False: it latches on as soon as it reaches them, no contest
         "seal_temp_hp": None,           # (Joseph) each seal has this many temporary HP against a character whose own
                                         # poppet is alive; used up, they're gone (a seal's own pool, never refilled)
         "respawn": False,               # (Joseph) on later odd lair rounds (the fire takes the even ones) a new poppet
@@ -161,14 +170,20 @@ class Poppets(Mutation):
                 self.own_burn(pop)                          # held down against a burning poppet
             if d.up and d.zone is not None:                 # double is climbing
                 if self.s["climb"]:
+                    to = self.fight.goal(d)[0] if self.s["guard_seal"] else d.zone
                     for _ in range(self.s["climb_zones"]):
-                        if pop.zone == d.zone:
+                        if pop.zone == to:
                             break
-                        self.climb_toward(pop, d)
+                        self.climb_toward(pop, d, to)
                 elif pop.zone is None and self.s["waits_at_feet"]:
                     pop.at_feet = True                      # waits at the golem's feet
             elif pop.zone is not None and (d.zone is None or not d.up):
                 pop.zone = None                             # climbs down after them
+            if pop.hindering and (pop.zone != d.zone or not d.up or d.zone is None):
+                pop.hindering = False                       # they got away from it
+            if self.s["hinder_smash"] and not pop.hindering and d.up and d.zone is not None and pop.zone == d.zone:
+                self.hinder(pop, d)
+                continue
             if self.s["grapple"] and not pop.holding and d.up and d.zone is not None and pop.zone == d.zone:
                 if self.s["claw_grapples"]:
                     if self.claw(pop, d) and d.up and d.zone is not None:
@@ -212,14 +227,17 @@ class Poppets(Mutation):
             self.claw(pop, pc)
 
     def climber_action(self, pc):
-        # the climber turns on their own poppet beside them (strategy "poppet")
+        # the climber turns on their own poppet beside them (strategy "poppet"); held by a hindering poppet
+        # (grappled: speed 0), they spend the action breaking free if they need to climb on
         how = self.s["after_lesson"] if self.learned else pc.s.get("poppet", "ignore")
         pop = self.poppets.get(pc.name)
-        if how == "ignore" or not (pop and pop.alive and pc.zone is not None and pop.zone == pc.zone):
+        if not (pop and pop.alive and pc.zone is not None and pop.zone == pc.zone):
             return False
+        if how.endswith("_first") and getattr(pc, "poppet_fought", False):
+            how = "ignore"
+        if how == "ignore":
+            return self.break_free(pc, pop)
         if how.endswith("_first"):
-            if getattr(pc, "poppet_fought", False):
-                return False
             pc.poppet_fought = True
         f = self.fight
         if how.startswith("strike"):
@@ -256,6 +274,38 @@ class Poppets(Mutation):
             return
         self.drag(pop, d)
 
+    def hinder(self, pop, d):
+        # grapple its climbing double where they are, to get in the way of their smashes
+        f = self.fight
+        rolls = [roll(f.rng, "1d20") for _ in range(2 if self.s["grapple_adv_climbing"] else 1)]
+        mine = max(rolls) + self.s["grapple_bonus"]
+        if not self.s["hinder_contest"] or \
+                f.check(d, max(d.d["athletics"], d.d["acrobatics"]), mine, f"resist {pop.name}'s grapple") < 0:
+            pop.hindering = True
+            f.log(f"  {pop.name} wraps itself around {d.name}, in the way of the stake")
+
+    def break_free(self, pc, pop):
+        # a hindered climber whose next target is elsewhere: Athletics or Acrobatics against its grapple (action)
+        f = self.fight
+        if not pop.hindering or f.goal(pc)[0] == pc.zone:
+            return False
+        mine = roll(f.rng, "1d20") + self.s["grapple_bonus"]
+        if f.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), mine, f"break free of {pop.name}") >= 0:
+            pop.hindering = False
+            f.log(f"  {pc.name} tears free of {pop.name}")
+        return True
+
+    def before_smash(self, pc, target):
+        # a hindering poppet: the smash needs an attack roll -> True if it missed (the action is spent)
+        f, pop = self.fight, self.poppets.get(pc.name)
+        guarding = self.s["guard_seal"] and target != "crystal"
+        if not (pop and pop.alive and (pop.hindering or guarding) and pop.zone == pc.zone):
+            return False
+        ac = f.st.get(f"{target}_ac", f.st["seal_ac"])
+        hit, crit, nat = attack(f.rng, pc.d["melee"]["hit"], ac, 0)
+        f.log(f"  {pc.name} tries to get the stake past {pop.name}: {nat}+{pc.d['melee']['hit']} vs AC {ac} -> {'hit' if hit else 'miss'}")
+        return not hit
+
     def drag(self, pop, d):
         f = self.fight
         f.log(f"  {pop.name} drags {d.name} off the golem")
@@ -268,11 +318,12 @@ class Poppets(Mutation):
             pop.holding = True
             f.log(f"  {pop.name} holds {d.name} down")
 
-    def climb_toward(self, pop, d):
+    def climb_toward(self, pop, d, to=None):
         f = self.fight
-        if pop.zone == d.zone:
+        to = d.zone if to is None else to
+        if pop.zone == to:
             return
-        dest = route(pop.zone, d.zone)[0]
+        dest = route(pop.zone, to)[0]
         if not self.s["climb_checks"]:                     # wicker on wicker: it just climbs
             pop.zone = dest
             f.log(f"  {pop.name} scrambles up the wicker after {d.name} to {ZONES[dest] if dest is not None else 'the ground'}")
@@ -320,6 +371,11 @@ class Poppets(Mutation):
         return True
 
     def turn_end(self, actor):
+        if self.s["cling_burn"]:                            # burning poppets beside their climbing doubles
+            for pop in self.poppets.values():
+                d = pop.double
+                if pop.alive and pop.burning and d.up and d.zone is not None and pop.zone == d.zone:
+                    self.own_burn(pop)
         # an affected double repeats the save at the end of each of their turns
         effect = self.s["touch_effect"]
         if effect and getattr(actor, effect, False) and actor.up:
