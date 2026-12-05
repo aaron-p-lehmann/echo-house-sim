@@ -71,6 +71,8 @@ class Poppets(Mutation):
                                         # False: it goes after someone else on the ground
         "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
                                         # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
+        "seal_temp_hp": None,           # (Joseph) each seal has this many temporary HP against a character whose own
+                                        # poppet is alive; used up, they're gone (a seal's own pool, never refilled)
         "respawn": False,               # (Joseph) on later odd lair rounds (the fire takes the even ones) a new poppet
                                         # steps off the golem for each living character whose poppet is destroyed
         "lesson": False,                # (Joseph) the party fights its poppets until someone whose burning poppet is gone
@@ -94,6 +96,7 @@ class Poppets(Mutation):
         self.poppets = {}               # double's name -> Poppet
         self.out = False
         self.lit_by_dm = False
+        self.seal_temp = {}             # seal -> temporary HP left (seal_temp_hp)
         self.learned = False            # the party has seen what killing a poppet does (lesson)
         self.group = PoppetGroup(self, roll(fight.rng, "1d20") + self.s["initiative"])
 
@@ -380,6 +383,16 @@ class Poppets(Mutation):
         return None
 
     def target_damage(self, pc, target, physical, magic):
+        f = self.fight
+        pop = self.poppets.get(pc.name)
+        if self.s["seal_temp_hp"] and target in f.seals and pop and pop.alive:
+            left = self.seal_temp.setdefault(target, self.s["seal_temp_hp"])
+            soak = min(left, physical + magic)
+            if soak:
+                self.seal_temp[target] = left - soak
+                cut = min(physical, soak)
+                physical, magic = physical - cut, magic - (soak - cut)
+                f.log(f"  {pc.name}'s poppet shields the {target} seal: {soak} to its temporary HP ({left - soak} left)")
         if target.startswith("poppet:"):
             pop = self.poppets.get(target[len("poppet:"):])
             if pop and pop.alive:
