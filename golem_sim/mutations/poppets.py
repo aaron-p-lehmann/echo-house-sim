@@ -77,6 +77,7 @@ class Poppets(Mutation):
         "hinder_smash": False,          # (Joseph) a poppet beside its climbing double grapples them (contest, not pulling
                                         # them off); while it holds on, each smash needs an attack roll against the
                                         # seal's (or crystal's) AC
+        "hinder_disadvantage": False,   # (Joseph) ...and that attack roll is at disadvantage
         "hinder_contest": True,         # False: it latches on as soon as it reaches them, no contest
         "guard_seal": False,            # (2026-12-05) a climbing poppet heads for the seal its double is going for and
                                         # clings to it: their smash there needs an attack roll while it's there         # False: it latches on as soon as it reaches them, no contest
@@ -302,7 +303,8 @@ class Poppets(Mutation):
         if not (pop and pop.alive and (pop.hindering or guarding) and pop.zone == pc.zone):
             return False
         ac = f.st.get(f"{target}_ac", f.st["seal_ac"])
-        hit, crit, nat = attack(f.rng, pc.d["melee"]["hit"], ac, 0)
+        adv = -1 if self.s["hinder_disadvantage"] else 0
+        hit, crit, nat = attack(f.rng, pc.d["melee"]["hit"], ac, adv)
         f.log(f"  {pc.name} tries to get the stake past {pop.name}: {nat}+{pc.d['melee']['hit']} vs AC {ac} -> {'hit' if hit else 'miss'}")
         return not hit
 
