@@ -36,6 +36,10 @@ class WickerMutation(Mutation):
         "sword_fire": "2d6",            # added to the sword (and sweep) while burning
         "fire_on_sweep": True,
         "fire_on_bolt": False,
+        "spread_round": None,           # escalation (2026-12-05): from this round the fire never goes out and spreads
+                                        # to the wicker on the floor...
+        "floor_fire": "1d6",            # ...burning each character on the ground (not under the ceiling) at the end of
+                                        # their own turn, so a long fight gets deadly instead of just long
         "self_burn": None,              # dice the golem takes on its own turn while burning (None = flavor only)
         "self_burn_staggers": False,    # ...and whether that counts toward a stagger
         # the cage
@@ -77,7 +81,12 @@ class WickerMutation(Mutation):
         f.st["cage_ac"] = self.s["cage_ac"]
 
     def burning(self):
-        return self.fight.round <= self.burning_until
+        r = self.fight.round
+        return r <= self.burning_until or (self.s["spread_round"] is not None and r >= self.s["spread_round"]
+                                           and self.burning_until > 0)
+
+    def spread(self):
+        return self.s["spread_round"] is not None and self.fight.round >= self.s["spread_round"] and self.burning()
 
     def set_fire(self, on):
         # the bolt carries the fire in its dice; the sword's fire is dealt separately (sword_hit), so a
@@ -108,6 +117,8 @@ class WickerMutation(Mutation):
     def lair_action(self):
         f = self.fight
         r = self.s["burn_rounds"]
+        if self.spread():
+            return False                                   # already burning for good: the lair does something else
         if not self.s["burn"] or not (r == "every" or (r == "even") == (f.round % 2 == 0)):
             return False
         self.burning_until = f.round + self.s["burn_duration"] - 1
@@ -121,6 +132,9 @@ class WickerMutation(Mutation):
             self.release(actor, "they break out of the cage")
         if not self.burning():
             return
+        if self.spread() and actor != "golem" and getattr(actor, "zone", 0) is None and actor.up \
+                and not actor.covered and actor not in self.caged:
+            f.burn(actor, self.s["floor_fire"], "the burning floor")
         if self.s["fire_tick"] == "golem_turn" and actor != "golem":
             return
         for c in f.climbers():

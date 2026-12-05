@@ -540,3 +540,7 @@ Modeled in `golem_sim/features/sorcerer.py`:
 - Careful, Distant, Extended, Seeking and Transmuted do nothing against the golem.
 
 Options come from the choices file's `metamagic` (the sheet's Empowered and Subtle) or a plan's. Sorcerer spells in the catalog: Haste, Spider Climb, Enhance Ability, Feather Fall, Slow, Shatter, Thunderwave. Origins aren't built yet.
+
+## 23. Escalation: long fights get deadly, not just long (2026-12-05)
+
+Joseph wants harder settings to show up as danger (retreats, deaths) rather than 12-round timeouts. The wicker's `spread_round` setting: from that round, once lit, the fire never goes out and spreads to the floor; every character on the ground and not under the ceiling takes `floor_fire` (1d6) at the end of their own turn. The lair action then goes to the poppets or the Quake. With no +2 and fire 1d4, spreading at round 6 moves Tepest from 82% win / 13% timeout to 74% / 8% at level 6 (retreats 4% to 13%, wipes 1% to 5%), and from 89% / 10% to 81% / 12% at level 7. Not on in tepest.json yet.
