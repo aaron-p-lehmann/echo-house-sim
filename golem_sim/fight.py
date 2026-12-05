@@ -45,6 +45,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.stake_on_ground = 0
+        self.passed_round = None
         if self.rules["stake"]:                         # hand out the stakes
             first = [p for p in self.pcs if p.s["stake"]] + [p for p in self.pcs if p.s["role"] == "climb"]
             for p in list(dict.fromkeys(first))[:self.rules["stakes"]]:
@@ -240,6 +241,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                         self.log("The party RETREATS, carrying the fallen")
                         break
                     self.pc_turn(actor)
+                    self.pass_stake(actor, order)
                     if self.golem_stunned is actor:        # Stunning Strike lasts until the end of the monk's next turn
                         if self.stun_fresh:
                             self.stun_fresh = False
@@ -254,6 +256,22 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                     break
         self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
         return self.summary()
+
+    def pass_stake(self, pc, order):
+        # rule stake_pass (Joseph): a holder on the ground hands the stake on to the next ground ally to act
+        if not (self.rules["stake_pass"] and self.rules["stake_ground_dice"] and pc.has_stake and pc.zone is None
+                and pc.s["role"] != "climb"):
+            return                                       # (a climber keeps it to climb back up)
+        if self.rules["stake_pass"] == "once_a_round" and self.passed_round == self.round:
+            return
+        self.passed_round = self.round
+        pcs = [a for _, _, a in order if isinstance(a, PC)]
+        i = pcs.index(pc)
+        for p in pcs[i + 1:] + pcs[:i]:
+            if p.up and p.zone is None and not p.restrained and p.s["role"] != "climb":
+                pc.has_stake, p.has_stake = False, True
+                self.log(f"  {pc.name} passes the stake to {p.name}")
+                return
 
     def should_retreat(self):
         n = self.rules["retreat_when_down"]

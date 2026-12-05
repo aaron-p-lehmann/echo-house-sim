@@ -28,6 +28,10 @@ class AttackMixin:
         if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):
             if not (pc.has_stake and self.rules["stake_ground_dice"]):
                 return                                     # only the stake hurts seals and the crystal
+            if self.rules["stake_ground_once"]:
+                if pc.totem_turn == self.turn_id:
+                    return                                 # one stake hit a turn
+                pc.totem_turn = self.turn_id
             totem, dmg, magic = True, roll(self.rng, self.rules["stake_ground_dice"]), 0   # the stake as a totem
         for m in self.mutations:
             dmg, magic = m.target_damage(pc, target, dmg, magic)
@@ -175,7 +179,7 @@ class AttackMixin:
     def pick_target(self, pc):
         totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
         override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
-        if override and not (totem and pc.s["stake_focus"]):
+        if override and not (totem and (pc.s["stake_focus"] or self.rules["stake_pass"])):
             return override[0]                             # e.g. break a friend out of the wicker cage
         if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"

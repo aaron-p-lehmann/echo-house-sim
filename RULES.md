@@ -551,3 +551,16 @@ Poppet options added 2026-12-05 (all in `poppets.py` DEFAULTS): `cling_burn` (on
 **Faster poppets and the stake as a totem (Joseph, 2026-12-05).** Tepest now uses the escalation setup (no +2, climber fire 1d4, fire spreads from round 6) and faster poppets (`climb_zones` 2, `guard_seal`). Thun climbs, typical spells, 1,500 fights (win / retreat / wipe / timeout): level 6 59 / 20 / 8 / 14, level 7 58 / 7 / 5 / 30. Faster poppets on the old Tepest (+2, fire 1d6, no spread) were 33% at both levels with 45-61% timeouts.
 
 The stake totem barely matters with Thun climbing (the stake drops in about two-thirds of fights, usually round 6 or later, and Thun mostly picks it back up). Without Thun (Blaze, G'Norma, Nokka; 1,000 fights; win %, level 6 / level 7): G'Norma climbs 8 / 12; a stake holder below who goes after poppets and the cage as usual 0-2 / 0; one who only shoots seals and the crystal (strategy `stake_focus`): Nokka 1d6 12 / 9, Nokka 2d6 41 / 36, Blaze 1d6 1 / 0, Blaze 2d6 15 / 10 (Blaze stands in sword reach and keeps getting caged). Strategy `stake_pickup: "ground"` makes a stake backup keep the dropped stake below instead of climbing.
+
+**Passing the stake round robin (Joseph, 2026-12-05: the fight should be possible with no one climbing if the characters are smarter).** Rule `stake_pass`: after a ground holder's turn they hand the stake to the next ground ally in initiative (a free toss for now; Joseph to confirm); holders shoot seals and the crystal, not poppets or the cage. `"once_a_round"`: one pass a round. Rule `stake_ground_once`: only the first stake hit of a turn counts. Tepest, typical spells, 800 fights (win %, level 6 / level 7): 
+
+| Rules | Thun climbs | Full party, nobody climbs | No Thun |
+|---|---|---|---|
+| 1d6, every hit, pass every turn (1,000 fights) | — | 94 / 96 | 54 / 53 |
+| 1d6, one hit a turn, pass every turn | 58 / 60 | 68 / 75 | 27 / 25 |
+| 1d6, every hit, one pass a round | 58 / 60 | 72 / 75 | 28 / 24 |
+| 1d6, one hit a turn, one pass a round | 58 / 60 | 27 / 28 | 6 / 6 |
+| 1d4, one hit a turn, pass every turn | 59 / 60 | 41 / 42 | 9 / 6 |
+
+Any setting strong enough to make a no-Thun night winnable lets the full party skip climbing and do better than Thun climbing. Off in tepest.json until Joseph picks.
+

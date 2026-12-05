@@ -164,6 +164,8 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
 | `stake` | `true` (first fight: `false`) | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
 | `stakes` | 1 | how many stakes the party has |
+| `stake_pass` | `false` | `true`: a ground holder hands the stake to the next ground ally in initiative after their turn; `once_a_round`: one pass a round. Holders shoot seals and the crystal |
+| `stake_ground_once` | `false` | only the first stake hit of a holder's turn counts |
 | `stake_ground_dice` | `null` (Tepest: `1d6`) | the stake as a totem (Joseph): its carrier on the ground hits seals and the crystal at range for this roll instead of their damage, not halved |
 | `stake_drops_when_down` | `true` | a carrier at 0 HP drops it to the floor, where a climber (or a `stake_backup` character) can pick it up with an action |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |

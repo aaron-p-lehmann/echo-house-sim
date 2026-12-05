@@ -38,6 +38,7 @@ class PC:
         self.found = set()                    # seals this climber has found in the blood
         self.holding_chain = False
         self.has_stake = False
+        self.totem_turn = None
         self.paralyzed = False
         self.frightened = False               # e.g. its own poppet's touch: disadvantage on attacks and checks
         self.reaction_round = 0               # the round this PC last used their reaction

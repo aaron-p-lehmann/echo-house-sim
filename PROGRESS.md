@@ -55,3 +55,4 @@ Design notes:
 - 2026-11-30: Tepest poppets no longer grapple the climber off (Joseph): they climb after their double, claw and burn. Options built but off: claw_grapples, climb_zones, drag_spikes. L6 77% / L7 82%.
 - 2026-11-30: Tepest poppets respawn on later odd lair rounds; party fights its poppets until the lesson (Thun strikes). Baseline L6 64% / L7 75%, mostly timeouts. Speed-ups tested: no +2 & fire 1d4 → 82/89; + crystal 12 → 85/92.
 - 2026-12-05: Tepest adopts the escalation setup (no +2, fire 1d4, spread from round 6) and faster seal-guarding poppets (Joseph): L6 59% / L7 58%. Stake as a totem: rule `stake_ground_dice` (1d6 in Tepest), strategies `stake_pickup`, `stake_focus` (RULES §23).
+- 2026-12-05: stake round robin (rules `stake_pass`, `stake_ground_once`), off; numbers in RULES §23, awaiting Joseph.
