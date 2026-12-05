@@ -20,6 +20,9 @@ class PC:
         self.free_smite = data.get("free_smite", 0)
         self.loh = data.get("lay_on_hands", 0)
         self.ki = data.get("ki", 0)
+        self.sp = data.get("sorcery_points", 0)   # sorcerer
+        self.quickening = False               # casting this spell with Quickened Spell
+        self.bonus_spell = None               # turn_id of a leveled bonus-action spell (no other leveled spell)
         self.potions = 0                      # set by the fight from rules.potions_each
         self.bi_uses = data.get("bardic_inspiration", 0)
         self.ammo = data.get("ranged", {}).get("ammo", 99)

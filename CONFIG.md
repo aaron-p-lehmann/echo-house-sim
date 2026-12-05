@@ -135,7 +135,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 
 ## Build plans
 
-`plans/<name>.json` tries builds the players haven't chosen yet: per character file name, `subclass`, `asi` (e.g. `{"4": {"cha": 2}}`) and `item` (`weapon`: +1 to the melee weapon; `armor`: +1 AC). `compare.py --plan tepest` uses one; a variant can change it with `"_plan"`. The choices files stay the players' real decisions (their `asi` works the same way).
+`plans/<name>.json` tries builds the players haven't chosen yet: per character file name, `subclass`, `asi` (e.g. `{"4": {"cha": 2}}`) and `item` (`weapon`: +1 to the melee weapon; `armor`: +1 AC) and, for a sorcerer, `metamagic` (e.g. `{"twinned": true, "quickened": true}`; the choices file holds the real picks). `compare.py --plan tepest` uses one; a variant can change it with `"_plan"`. The choices files stay the players' real decisions (their `asi` works the same way).
 
 ## Golem tactics
 

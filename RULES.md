@@ -524,3 +524,19 @@ Joseph, 2026-11-30: a character can be burnt by their own burning poppet (on its
 
 Joseph, 2026-11-30: claws harder, poppets more fragile. Tepest, typical spells, poppets climbing and grappling with clinging on (win %, deaths; level 6 / 7): claws 2d4+2 at 40 HP 58 / 83; **claws 3d4+2 at 22 HP 53 (4%) / 81 (2%)**; 4d4+2 at 22 HP 47 / 77; 4d4+2 at 15 HP 46 / 76; 3d6+2 at 22 HP 46 / 77. More fragile poppets also stop shielding their doubles from fire sooner. The Tepest stage now uses the bold row with the grapple and clinging rules.
 
+
+## 22. Itet, sorcerer (2026-12-05)
+
+Itet Egilsson (Paul), Human Sorcerer. The sheet is 2024 level 2; `characters/itet.json` is on 2014 rules like the party (open question to Joseph: 2014 or 2024, and Paul's origin). HP 12 at level 2, +6 a level (house rule). Sorcery points equal his level.
+
+Modeled in `golem_sim/features/sorcerer.py`:
+
+- **Font of Magic:** out of slots, a bonus action turns sorcery points into the highest slot he can afford (2 SP a 1st, 3 a 2nd, 5 a 3rd).
+- **Twinned** (spell level in SP): Haste, Spider Climb or Enhance Ability on a second ally: another climber, then the stake backup, then (not Spider Climb) whoever is doing the most to the golem.
+- **Quickened** (2 SP): at the start of his turn, his buff or debuff as a bonus action; the action then goes to a cantrip or anything but a leveled spell.
+- **Heightened** (3 SP): the golem's save against his Slow, Faerie Fire or Bane is at disadvantage.
+- **Empowered** (1 SP): reroll his low damage dice (up to Cha mod) on Shatter or Thunderwave.
+- **Subtle** (1 SP): casting under the blood doesn't start him drowning.
+- Careful, Distant, Extended, Seeking and Transmuted do nothing against the golem.
+
+Options come from the choices file's `metamagic` (the sheet's Empowered and Subtle) or a plan's. Sorcerer spells in the catalog: Haste, Spider Climb, Enhance Ability, Feather Fall, Slow, Shatter, Thunderwave. Origins aren't built yet.

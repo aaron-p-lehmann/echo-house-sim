@@ -411,6 +411,10 @@
         "feather_fall": true
       }
     },
+    "metamagic": {
+      "empowered": true,
+      "subtle": true
+    },
     "abilities": {
       "str": 10,
       "dex": 12,

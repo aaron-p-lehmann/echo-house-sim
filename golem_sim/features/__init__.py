@@ -87,12 +87,13 @@ from .valor import Valor                      # noqa: E402
 from .artificer import Artificer              # noqa: E402
 from .artillerist import Artillerist          # noqa: E402
 from .battle_smith import BattleSmith         # noqa: E402
+from .sorcerer import Sorcerer                # noqa: E402
 
 # subclass plugins come before their class's, so a subclass's bonus action (Sun Bolts) wins the choice
 FEATURES = {
     "sun_soul": SunSoul, "devotion": Devotion, "vengeance": Vengeance, "lore": Lore, "valor": Valor,
     "artillerist": Artillerist, "battle_smith": BattleSmith,
-    "monk": Monk, "paladin": Paladin, "bard": Bard, "artificer": Artificer,
+    "monk": Monk, "paladin": Paladin, "bard": Bard, "artificer": Artificer, "sorcerer": Sorcerer,
 }
 
 

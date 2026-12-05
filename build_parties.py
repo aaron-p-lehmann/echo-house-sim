@@ -123,10 +123,14 @@ def build(char, level, subclass=None, asi=None):
     pools = d.get("pools", {})
     if "ki" in pools:
         d["ki"] = pools["ki"]["size"]
+    if "sorcery_points" in pools:
+        d["sorcery_points"] = pools["sorcery_points"]["size"]
     if "lay_on_hands" in pools:
         d["lay_on_hands"] = pools["lay_on_hands"]["size"]
     d["proficiency_bonus"] = pb
     d["choices"] = choices
+    if "metamagic" in choices:
+        d["metamagic"] = {k: v for k, v in choices["metamagic"].items() if v}
     apply_asi(d, char, asi if asi is not None else choices.get("asi"), level)
     return d
 
@@ -146,6 +150,8 @@ def party(level, plan=None, **subclasses):
         if p.get("spells") is not None:                # a fixed spell list (e.g. typical players'), not the loadout
             d["spells"] = list(p["spells"]) + [s for s in d.get("spells_always", []) if s not in p["spells"]]
             d["fixed_spells"] = True
+        if p.get("metamagic") is not None:             # Metamagic options to try (sorcerer)
+            d["metamagic"] = dict(p["metamagic"])
         if p.get("item") == "armor":
             d["ac"] += 1
         elif p.get("item") == "weapon":

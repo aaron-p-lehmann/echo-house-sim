@@ -6,6 +6,7 @@ in pc.fx as {spell: caster}; losing concentration ends the caster's.
 """
 from .dice import roll
 from .spellbook import CATALOG, TACTICS
+from .features.sorcerer import meta, spell_dice
 
 CONC = {"bless", "haste", "spider_climb", "enhance_ability", "shield_of_faith", "slow", "divine_favor",
         "aura_of_vitality", "faerie_fire", "bane", "heroism", "hunters_mark"}
@@ -51,6 +52,8 @@ class SpellMixin:
         # spells need a voice: not under the blood, unless the caster accepts drowning (blood setting)
         if not self.submerged(pc):
             return True
+        if pc.sp and (pc.d.get("metamagic") or {}).get("subtle") and pc.has("metamagic"):
+            return True                                    # Subtle Spell: no voice needed
         return any(m.s.get("submerged_casting") == "drown" for m in self.mutations if hasattr(m, "submerges"))
 
     def breathe(self, pc):
@@ -66,7 +69,7 @@ class SpellMixin:
 
     def spoke(self, pc):
         # pc cast a spell: under the blood that costs their breath
-        if self.submerged(pc) and pc.drowning is None:
+        if self.submerged(pc) and pc.drowning is None and not meta(self, pc, "subtle"):
             pc.drowning = max(1, pc.d["saves"]["con"])
             self.log(f"  {pc.name} speaks under the blood and starts to drown")
 
@@ -78,12 +81,16 @@ class SpellMixin:
         # last slot if keep_heal_slot)?
         lvl = level or CATALOG[spell]["level"]
         heal = CATALOG[spell]["tactic"] == "heal"
+        if pc.bonus_spell == self.turn_id and not pc.quickening:
+            return False                                   # a leveled spell was cast as a bonus action
         return (spell in pc.d.get("spells", []) and self.can_cast(pc) and (heal or self.spare_slot(pc))
                 and any(v > 0 for k, v in pc.slot_levels.items() if k >= lvl))
 
     def cast(self, pc, spell, level=None):
         # spend a slot for spell (its own level or more) -> the slot's level
         pc.casts += 1
+        if pc.quickening:
+            meta(self, pc, "quickened", 2)
         self.spoke(pc)
         return pc.spend_slot(level or CATALOG.get(spell, {"level": 1})["level"])
 
@@ -159,7 +166,7 @@ class SpellMixin:
     def cast_on_golem(self, pc, spell, save_bonus):
         # Faerie Fire (Dex) or Bane (Cha); both golem saves are -2
         self.cast(pc, spell)
-        total = roll(self.rng, "1d20") + save_bonus - self.bane_d4()
+        total = self.golem_save_roll(pc) + save_bonus - self.bane_d4()
         ok = total < pc.d["spell_dc"]
         self.log(f"  {pc.name} casts {name(spell)} on the golem: its save {total} vs DC {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}")
         if ok:
@@ -175,13 +182,20 @@ class SpellMixin:
 
     def slow(self, pc):
         self.cast(pc, "slow")
-        total = roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
+        total = self.golem_save_roll(pc) + self.st["wis_save"] - self.bane_d4()
         ok = total < pc.d["spell_dc"]
         self.log(f"  {pc.name} casts Slow on the golem: its Wis save {total} vs DC {pc.d['spell_dc']} -> {'slowed' if ok else 'resisted'}")
         if ok:
             self.concentrate(pc, "slow")
             self.slowed = pc
         return True
+
+    def golem_save_roll(self, pc):
+        # the golem's d20 against pc's spell: at disadvantage with Heightened Spell
+        d = roll(self.rng, "1d20")
+        if meta(self, pc, "heightened", 3):
+            d = min(d, roll(self.rng, "1d20"))
+        return d
 
     def slow_save(self):
         # at the end of each of its turns the golem repeats the Wis save against Slow
@@ -250,6 +264,18 @@ class SpellMixin:
             return climbers[0] if climbers else None
         return None
 
+    def twin_target(self, spell, first, caster):
+        # a second ally for a Twinned buff: another climber, the stake backup, then (Haste, Enhance Ability)
+        # whoever is doing the most to the golem
+        if spell not in ("haste", "spider_climb", "enhance_ability"):
+            return None
+        ok = [p for p in self.pcs if p.up and p is not first and spell not in p.fx]
+        for p in ([p for p in ok if p.s["role"] == "climb"] + [p for p in ok if p.s["stake_backup"]]):
+            return p
+        if spell == "spider_climb":
+            return None
+        return max(ok, key=lambda p: p.total_body + p.total_dmg, default=None)
+
     def cast_buff(self, pc):
         # support tactic: the best support spell pc has that isn't up yet -> True if it took the action,
         # False if a bonus action, None if nothing
@@ -276,10 +302,14 @@ class SpellMixin:
             who = self.buff_target(spell)
             if who is None:
                 continue
-            self.cast(pc, spell)
+            lvl = self.cast(pc, spell)
             self.concentrate(pc, spell)
             who.fx[spell] = pc
             self.log(f"  {pc.name} casts {name(spell)} on {who.name}")
+            twin = self.twin_target(spell, who, pc)
+            if twin and meta(self, pc, "twinned", max(1, lvl)):
+                twin.fx[spell] = pc
+                self.log(f"  ...and on {twin.name} (Twinned)")
             if spell == "shield_of_faith":
                 self.bonus_used = True
                 return False                               # a bonus action
@@ -301,7 +331,7 @@ class SpellMixin:
             if self.has_spell(pc, spell) and (not near_only or (pc.near and not pc.covered)):
                 lvl = self.cast(pc, spell)
                 target = "body" if near_only else self.pick_target(pc)
-                dmg = roll(self.rng, f"{dice + lvl - CATALOG[spell]['level']}d8")
+                dmg = spell_dice(self, pc, dice + lvl - CATALOG[spell]["level"], 8)
                 saved = roll(self.rng, "1d20") + self.st["con_save"] - self.bane_d4() >= pc.d["spell_dc"]
                 dmg = dmg // 2 if saved else dmg
                 self.log(f"  {pc.name} casts {name(spell)} at the {target}: {dmg} thunder" + (" (saved)" if saved else ""))

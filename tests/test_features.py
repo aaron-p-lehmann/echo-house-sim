@@ -226,3 +226,37 @@ def test_aura_reaches_the_next_climbing_zone(blaze, other, inside):
 def test_area_golem_means_climbing():
     f = make_fight(strategies={"Blaze": {"area": "golem"}})
     assert pc(f, "Blaze").s["role"] == "climb"
+
+
+# ---------- Itet (sorcerer) ----------
+def _itet_fight(meta):
+    f = make_fight(party=("Thun", "Blaze", "Itet"), level=6, rules={"auto_loadout": False},
+                   strategies={"Thun": {"role": "climb"}, "Blaze": {"stake_backup": True}})
+    itet = pc(f, "Itet")
+    itet.d["spells"], itet.d["metamagic"] = ["haste"], meta
+    return f, itet
+
+
+def test_twinned_haste_on_climber_and_stake_backup():
+    f, itet = _itet_fight({"twinned": True})
+    sp = itet.sp
+    f.cast_buff(itet)
+    assert "haste" in pc(f, "Thun").fx and "haste" in pc(f, "Blaze").fx
+    assert itet.sp == sp - 3
+
+
+def test_quickened_buff_leaves_the_action_for_a_cantrip():
+    f, itet = _itet_fight({"quickened": True})
+    from golem_sim.features import Sorcerer
+    Sorcerer(f, itet).turn_start()
+    assert "haste" in pc(f, "Thun").fx and f.bonus_used
+    assert not f.has_spell(itet, "haste")              # no second leveled spell this turn
+
+
+def test_font_of_magic_makes_a_slot():
+    f, itet = _itet_fight({})
+    itet.slot_levels = {k: 0 for k in itet.slot_levels}
+    itet.slots = 0
+    from golem_sim.features import Sorcerer
+    Sorcerer(f, itet).turn_start()
+    assert itet.slots == 1 and itet.slot_levels[3] == 1 and itet.sp == 1

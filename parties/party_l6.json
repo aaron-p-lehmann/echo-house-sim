@@ -475,7 +475,7 @@
       "feather_fall"
     ],
     "edition": "2014",
-    "sorcery_points": 2,
+    "sorcery_points": 6,
     "level": 6,
     "class": "sorcerer",
     "slots_2nd": 3,
@@ -515,6 +515,10 @@
         "burning_hands": true,
         "feather_fall": true
       }
+    },
+    "metamagic": {
+      "empowered": true,
+      "subtle": true
     },
     "abilities": {
       "str": 10,
