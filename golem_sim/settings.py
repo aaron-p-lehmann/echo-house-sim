@@ -145,6 +145,7 @@ DEFAULT_RULES = {
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
     "stake_pass": False,          # a ground holder passes it to the next ground ally to act (round robin; "once_a_round": one pass a round); holders shoot seals
     "stake_ground_once": False,   # only the first stake hit of a holder's turn counts (else every hit, at stake_ground_dice)
+    "stake_fire": False,          # a ground holder fires the stake at seals/crystal: one attack roll a turn (no Extra Attack)
     "stake_ground_dice": None,    # a carrier off the golem hits seals and crystal for this instead (a totem, Joseph); not halved
 }
 

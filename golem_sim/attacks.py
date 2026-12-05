@@ -159,6 +159,10 @@ class AttackMixin:
         if pc.covered and target in HIGH:   # a partial view from under the ceiling
             adv = -1
         attacks = 1 if bb else max([ft.attacks(weapon) or 1 for ft in pc.feats])   # e.g. Extra Attack
+        shot = self.rules["stake_fire"] and pc.has_stake and pc.zone is None and self.rules["stake_ground_dice"] and (
+            target == "crystal" or target in self.seals)
+        if shot:
+            attacks = 1                                    # firing the stake: one attack roll, nothing after (Joseph)
         hit = False
         for i in range(attacks):
             if self.target_hp(target) <= 0:
@@ -173,7 +177,7 @@ class AttackMixin:
             self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
             if hit:
                 pc.bb_mark = target
-        elif not self.bonus_used:                        # a bonus action after attacking (Sun Bolts, Martial Arts)
+        elif not self.bonus_used and not shot:           # a bonus action after attacking (Sun Bolts, Martial Arts)
             self.first(pc, "after_attack", weapon, target, melee)
 
     def pick_target(self, pc):

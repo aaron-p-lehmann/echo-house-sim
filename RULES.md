@@ -564,3 +564,5 @@ The stake totem barely matters with Thun climbing (the stake drops in about two-
 
 Any setting strong enough to make a no-Thun night winnable lets the full party skip climbing and do better than Thun climbing. Off in tepest.json until Joseph picks.
 
+**Firing the stake (Joseph, 2026-12-05):** rule `stake_fire`: holding the stake lets a ground character fire at a seal or the crystal with one attack roll a turn (their ranged attack bonus, for now), 1d6 on a hit; no Extra Attack or bonus-action attacks after it. Package tested (seal AC 12, crystal 8, stagger 25, cage 10 HP, fire spreads at round 5), 600 fights, win % level 6 / level 7: one pass a round: Thun climbs 76 / 80, full party nobody climbs 59 / 54, no Thun 34 / 30 (losses mostly timeouts). Pass every turn: nobody climbs 85 / 88, no Thun 64 / 64. No passing: nobody climbs 16 / 12, no Thun 0 / 0.
+
