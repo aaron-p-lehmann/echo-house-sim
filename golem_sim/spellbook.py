@@ -16,23 +16,23 @@ CATALOG = {
     "mass_healing_word": {"level": 3, "classes": ["cleric"], "tactic": "heal"},   # bards: Magical Secrets
     "mass_cure_wounds": {"level": 5, "classes": ["bard", "druid"], "tactic": "heal"},
     # support
-    "haste":            {"level": 3, "classes": ["artificer"], "tactic": "support"},
-    "spider_climb":     {"level": 2, "classes": ["artificer"], "tactic": "support"},
+    "haste":            {"level": 3, "classes": ["artificer", "sorcerer"], "tactic": "support"},
+    "spider_climb":     {"level": 2, "classes": ["artificer", "sorcerer"], "tactic": "support"},
     "aid":              {"level": 2, "classes": ["paladin", "artificer"], "tactic": "support"},
     "bless":            {"level": 1, "classes": ["paladin"], "tactic": "support"},
-    "enhance_ability":  {"level": 2, "classes": ["bard", "druid", "artificer"], "tactic": "support"},
+    "enhance_ability":  {"level": 2, "classes": ["bard", "druid", "artificer", "sorcerer"], "tactic": "support"},
     "heroism":          {"level": 1, "classes": ["bard", "paladin"], "tactic": "support"},
     "longstrider":      {"level": 1, "classes": ["bard", "druid", "artificer"], "tactic": "support"},
     "shield_of_faith":  {"level": 1, "classes": ["paladin"], "tactic": "support"},
-    "feather_fall":     {"level": 1, "classes": ["bard", "artificer"], "tactic": "support"},
+    "feather_fall":     {"level": 1, "classes": ["bard", "artificer", "sorcerer"], "tactic": "support"},
     # debuff
     "faerie_fire":      {"level": 1, "classes": ["bard", "druid", "artificer"], "tactic": "debuff"},
-    "slow":             {"level": 3, "classes": ["bard"], "tactic": "debuff"},
+    "slow":             {"level": 3, "classes": ["bard", "sorcerer"], "tactic": "debuff"},
     "bane":             {"level": 1, "classes": ["bard"], "tactic": "debuff"},
     # attack
-    "shatter":          {"level": 2, "classes": ["bard"], "tactic": "attack"},
+    "shatter":          {"level": 2, "classes": ["bard", "sorcerer"], "tactic": "attack"},
     "divine_favor":     {"level": 1, "classes": ["paladin"], "tactic": "attack"},
-    "thunderwave":      {"level": 1, "classes": ["bard", "druid"], "tactic": "attack"},
+    "thunderwave":      {"level": 1, "classes": ["bard", "druid", "sorcerer"], "tactic": "attack"},
 }
 TACTICS = {t: [s for s, v in CATALOG.items() if v["tactic"] == t] for t in ("heal", "support", "debuff", "attack")}
 
@@ -49,7 +49,8 @@ def limit(d):
     # how many spells the class knows or prepares at this level
     lvl, mod = d.get("level", 2), d.get("spell_mod", 0)
     return {"bard": d.get("spells_known", 0) + 2 * secrets(d), "paladin": max(1, mod + lvl // 2),
-            "artificer": max(1, mod + lvl // 2), "druid": max(1, mod + lvl)}.get(d.get("class"), 0)
+            "artificer": max(1, mod + lvl // 2), "druid": max(1, mod + lvl),
+            "sorcerer": d.get("spells_known", 0)}.get(d.get("class"), 0)
 
 
 def secrets(d):

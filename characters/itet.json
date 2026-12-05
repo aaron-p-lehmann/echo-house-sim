@@ -1,0 +1,273 @@
+{
+  "name": "Itet",
+  "_note": "Itet Egilsson, Human Sorcerer, played by Paul. The sheet (characters/itet_egilsson.pdf, 2026-12-05) is level 2 under the 2024 rules; this file uses the 2014 rules like the rest of the party (RULES section 14), keeping his 2024 cantrips the way Blaze keeps Fire Bolt. Questions for Joseph are in the about notes.",
+  "class": "sorcerer",
+  "edition": "2014",
+  "hit_die": 6,
+  "con_mod": 0,
+  "subclass": null,
+  "subclass_options": [
+    "draconic",
+    "wild_magic",
+    "divine_soul",
+    "shadow",
+    "storm",
+    "aberrant_mind",
+    "clockwork_soul"
+  ],
+  "proficient": {
+    "saves": [
+      "con",
+      "cha"
+    ],
+    "skills": [],
+    "attacks": true,
+    "spell_dc": true
+  },
+  "base": {
+    "hp": 12,
+    "ac": 11,
+    "init": 1,
+    "speed": 30,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 1,
+    "saves": {
+      "str": 0,
+      "dex": 1,
+      "con": 2,
+      "wis": 4
+    },
+    "str_mod": 0,
+    "melee": {
+      "name": "dagger",
+      "hit": 3,
+      "dmg": "1d4+1"
+    },
+    "ranged": {
+      "name": "Sorcerous Burst",
+      "hit": 5,
+      "dmg": "1d8",
+      "range": 120,
+      "magic": true,
+      "cantrip": true
+    },
+    "slots": 3,
+    "spell_dc": 13,
+    "spell_mod": 3,
+    "spells_known": 3,
+    "cantrips_known": 4,
+    "spells": [
+      "magic_missile",
+      "burning_hands",
+      "feather_fall"
+    ],
+    "edition": "2014"
+  },
+  "base_extra": {
+    "sorcery_points": 2
+  },
+  "by_level": {
+    "3": {
+      "features": {
+        "metamagic": true
+      },
+      "set": {
+        "slots": 4,
+        "slots_2nd": 2,
+        "spells_known": 4
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 3,
+          "per": "long rest"
+        }
+      }
+    },
+    "4": {
+      "features": {
+        "asi_4": true
+      },
+      "set": {
+        "slots_2nd": 3,
+        "spells_known": 5,
+        "cantrips_known": 5
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 4
+        }
+      }
+    },
+    "5": {
+      "set": {
+        "slots_3rd": 2,
+        "spells_known": 6
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 5
+        }
+      }
+    },
+    "6": {
+      "set": {
+        "slots_3rd": 3,
+        "spells_known": 7
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 6
+        }
+      }
+    },
+    "7": {
+      "set": {
+        "slots_4th": 1,
+        "spells_known": 8
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 7
+        }
+      }
+    },
+    "8": {
+      "features": {
+        "asi_8": true
+      },
+      "set": {
+        "slots_4th": 2,
+        "spells_known": 9
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 8
+        }
+      }
+    },
+    "9": {
+      "set": {
+        "slots_4th": 3,
+        "slots_5th": 1,
+        "spells_known": 10
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 9
+        }
+      }
+    },
+    "10": {
+      "features": {
+        "metamagic_10": true
+      },
+      "set": {
+        "slots_5th": 2,
+        "spells_known": 11,
+        "cantrips_known": 6
+      },
+      "pools": {
+        "sorcery_points": {
+          "size": 10
+        }
+      }
+    }
+  },
+  "metamagic_options": [
+    "careful",
+    "distant",
+    "empowered",
+    "extended",
+    "heightened",
+    "quickened",
+    "subtle",
+    "twinned",
+    "seeking (Tasha's)",
+    "transmuted (Tasha's)"
+  ],
+  "spell_options": {
+    "_note": "2014 sorcerer spells that matter against the golem. Sorcerers know a fixed list (spells_known) and can swap one each level.",
+    "1": [
+      "feather_fall",
+      "magic_missile",
+      "shield",
+      "thunderwave",
+      "jump",
+      "chromatic_orb",
+      "burning_hands"
+    ],
+    "2": [
+      "spider_climb",
+      "enhance_ability",
+      "shatter",
+      "scorching_ray",
+      "levitate",
+      "misty_step",
+      "blur"
+    ],
+    "3": [
+      "haste",
+      "slow",
+      "fly",
+      "protection_from_energy",
+      "counterspell",
+      "lightning_bolt"
+    ],
+    "4": [
+      "greater_invisibility",
+      "polymorph",
+      "stoneskin",
+      "dimension_door"
+    ],
+    "5": [
+      "telekinesis",
+      "animate_objects",
+      "cone_of_cold"
+    ]
+  },
+  "about": {
+    "edition": "QUESTION for Joseph: the sheet is 2024. Under 2014 at level 2 he loses Innate Sorcery and his two Metamagic options until level 3, knows 3 spells instead of 4 (Disguise Self dropped here), and needs a Sorcerous Origin already (2014 sorcerers pick it at level 1). Sorcerous Burst and Elementalism kept like Blaze's Fire Bolt.",
+    "font_of_magic": "sorcery points = level (2 at level 2): turn them into slots or spend them on Metamagic. Not modeled yet.",
+    "metamagic": "two options at 3, a third at 10. The sheet picks Empowered and Subtle (choices file). For the golem, Twinned (Spider Climb, Enhance Ability or Haste on two allies) and Quickened matter most. Not modeled yet.",
+    "asi_4": "choices file.",
+    "asi_8": "choices file.",
+    "hp": "12 at level 2 is the house rule (max per Hit Die, Con +0): +6 a level.",
+    "origins": "2014 origins and what they give by level 6: Draconic (13 + Dex AC, +1 HP a level; 6 Elemental Affinity), Divine Soul (Cure Wounds and the cleric list, Favored by the Gods +2d4 to a failed save or attack; 6 Empowered Healing), Clockwork Soul (Restore Balance cancels advantage or disadvantage, Cha-mod a day; 6 Bastion of Law, a ward of d8s on an ally), Storm (fly 10 ft after a 1st+ spell; 6 Heart of the Storm), Shadow (darkvision, Strength of the Grave; 6 Hound of Ill Omen), Aberrant Mind (telepathy, psionic spells; 6 Psionic Sorcery), Wild Magic (Tides of Chaos; 6 Bend Luck).",
+    "abilities": "Scores from the 2026-12-05 sheet. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them."
+  },
+  "abilities": {
+    "str": 10,
+    "dex": 12,
+    "con": 10,
+    "int": 11,
+    "wis": 18,
+    "cha": 17
+  },
+  "ability_uses": {
+    "cha": [
+      "spell_mod",
+      "spell_dc",
+      "ranged.hit"
+    ],
+    "dex": [
+      "melee",
+      "ac",
+      "init",
+      "saves.dex",
+      "acrobatics"
+    ],
+    "con": [
+      "hp",
+      "saves.con"
+    ],
+    "wis": [
+      "saves.wis"
+    ],
+    "str": [
+      "str_mod",
+      "athletics",
+      "saves.str"
+    ]
+  }
+}

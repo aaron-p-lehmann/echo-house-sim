@@ -470,5 +470,100 @@
       "wis": 14,
       "cha": 13
     }
+  },
+  "Itet": {
+    "hp": 60,
+    "ac": 11,
+    "init": 1,
+    "speed": 30,
+    "fly": 0,
+    "athletics": 0,
+    "acrobatics": 1,
+    "saves": {
+      "str": 0,
+      "dex": 1,
+      "con": 4,
+      "wis": 4
+    },
+    "str_mod": 0,
+    "melee": {
+      "name": "dagger",
+      "hit": 5,
+      "dmg": "1d4+1"
+    },
+    "ranged": {
+      "name": "Sorcerous Burst",
+      "hit": 7,
+      "dmg": "1d8",
+      "range": 120,
+      "magic": true,
+      "cantrip": true
+    },
+    "slots": 15,
+    "spell_dc": 15,
+    "spell_mod": 3,
+    "spells_known": 11,
+    "cantrips_known": 6,
+    "spells": [
+      "magic_missile",
+      "burning_hands",
+      "feather_fall"
+    ],
+    "edition": "2014",
+    "sorcery_points": 2,
+    "level": 10,
+    "class": "sorcerer",
+    "slots_2nd": 3,
+    "features": {
+      "metamagic": true,
+      "asi_4": true,
+      "asi_8": true,
+      "metamagic_10": true
+    },
+    "pools": {
+      "sorcery_points": {
+        "size": 10,
+        "per": "long rest",
+        "costs": {}
+      }
+    },
+    "spells_always": [],
+    "slots_3rd": 3,
+    "slots_4th": 3,
+    "slots_5th": 2,
+    "subclass": null,
+    "slot_levels": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2
+    },
+    "proficiency_bonus": 4,
+    "choices": {
+      "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
+      "asi": {
+        "4": null,
+        "8": null
+      },
+      "subclass": null,
+      "metamagic": {
+        "empowered": true,
+        "subtle": true
+      },
+      "spells": {
+        "magic_missile": true,
+        "burning_hands": true,
+        "feather_fall": true
+      }
+    },
+    "abilities": {
+      "str": 10,
+      "dex": 12,
+      "con": 10,
+      "int": 11,
+      "wis": 18,
+      "cha": 17
+    }
   }
 }
