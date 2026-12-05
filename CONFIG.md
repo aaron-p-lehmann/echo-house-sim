@@ -114,6 +114,8 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `palm` | `hop` | after smashing the palm, climb back to the shoulders if there's movement left (`stay` = stay on the palm) |
 | `stake` | `false` | starts the fight carrying the stake (otherwise the first climbers in party order get it) |
 | `stake_backup` | `false` | on the ground: picks up a dropped stake and starts climbing |
+| `stake_pickup` | `climb` | `ground`: a stake backup keeps the dropped stake and fights from below (needs rule `stake_ground_dice`) |
+| `stake_focus` | `false` | a stake holder on the ground shoots seals and the crystal, not their poppet or the cage |
 | `belladonna` | `false` | carries belladonna (mist) |
 | `hold_chain` | `true` | holds one of the mist's chains when there are some |
 | `swat_jump` | `true` | try the swat jump onto the hand |
@@ -162,6 +164,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
 | `stake` | `true` (first fight: `false`) | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
 | `stakes` | 1 | how many stakes the party has |
+| `stake_ground_dice` | `null` (Tepest: `1d6`) | the stake as a totem (Joseph): its carrier on the ground hits seals and the crystal at range for this roll instead of their damage, not halved |
 | `stake_drops_when_down` | `true` | a carrier at 0 HP drops it to the floor, where a climber (or a `stake_backup` character) can pick it up with an action |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
 | `seals` | `["knee", "shoulder", "palm"]` (first fight: palm, forehead) | which seals exist: any of knee, shoulder, palm, forehead, back, chest |

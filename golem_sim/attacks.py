@@ -24,14 +24,17 @@ class AttackMixin:
     def damage_target(self, pc, target, dmg, smashed=False, magic=0):
         # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the crystal or the body
         golem_part = target == "crystal" or target in self.seals
+        totem = False
         if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):
-            return                                         # only the stake hurts seals and the crystal
+            if not (pc.has_stake and self.rules["stake_ground_dice"]):
+                return                                     # only the stake hurts seals and the crystal
+            totem, dmg, magic = True, roll(self.rng, self.rules["stake_ground_dice"]), 0   # the stake as a totem
         for m in self.mutations:
             dmg, magic = m.target_damage(pc, target, dmg, magic)
         dmg += magic
         if target != "body" and not golem_part:
             return                                         # a mutation's own target (e.g. the wicker cage)
-        if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1:
+        if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1 and not totem:
             dmg = int(dmg * self.rules["ground_high_damage"])
         if target == "body":
             pc.window_body += dmg
@@ -115,7 +118,8 @@ class AttackMixin:
         return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
 
     def hit_target(self, pc, target, climber=False):
-        if self.rules["stake"] and (target == "crystal" or target in self.seals) and not (climber and pc.has_stake):
+        if self.rules["stake"] and (target == "crystal" or target in self.seals) and not (
+                pc.has_stake and (climber or self.rules["stake_ground_dice"])):
             target = "body"                                # without the stake, only the body is worth hitting
         if self.target_hp(target) <= 0:
             return
@@ -169,10 +173,11 @@ class AttackMixin:
             self.first(pc, "after_attack", weapon, target, melee)
 
     def pick_target(self, pc):
+        totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
         override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
-        if override:
+        if override and not (totem and pc.s["stake_focus"]):
             return override[0]                             # e.g. break a friend out of the wicker cage
-        if pc.s["role"] == "body" or self.rules["stake"]:
+        if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"
         open_seals = [s for s in self.seals if self.seals[s] > 0]
         if open_seals and self.seal_steps:

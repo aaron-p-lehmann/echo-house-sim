@@ -39,10 +39,14 @@ def class_action(f, pc):
 
 
 def take_stake(f, pc):
-    # action: a stake_backup character picks up a dropped stake and becomes a climber
+    # action: a stake_backup character picks up a dropped stake and becomes a climber (or stays below, stake_pickup)
     if f.rules["stake"] and f.stake_on_ground and pc.s["stake_backup"]:
         f.stake_on_ground -= 1
-        pc.has_stake, pc.s["role"], pc.near, pc.covered = True, "climb", True, False
+        pc.has_stake = True
+        if pc.s["stake_pickup"] == "ground" and f.rules["stake_ground_dice"]:
+            f.log(f"  {pc.name} picks up the stake and holds it up against the seals")
+            return True
+        pc.s["role"], pc.near, pc.covered = "climb", True, False
         f.log(f"  {pc.name} picks up the stake and heads for the golem")
         return True
     return False

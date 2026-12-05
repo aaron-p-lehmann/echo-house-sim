@@ -62,6 +62,8 @@ DEFAULT_STRATEGY = {
     "booming_blade": False,       # True / "smart" / "smash" (Thun)
     "stake": False,               # starts with the stake (else the first climbers in party order do)
     "stake_backup": False,        # a ground character who picks up a dropped stake and starts climbing
+    "stake_pickup": "climb",      # ...or "ground": keeps fighting from below with it (needs rule stake_ground_dice)
+    "stake_focus": False,         # a stake holder on the ground shoots seals, not poppets or the cage
     "belladonna": False,          # carries belladonna (mist)
     "hold_chain": True,           # holds a mist chain when there are some
     "checkless_climb": False,     # this character climbs between zones with no checks (testing)
@@ -141,6 +143,7 @@ DEFAULT_RULES = {
     "keep_heal_slot": False,      # healers keep their last spell slot for healing
     "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
+    "stake_ground_dice": None,    # a carrier off the golem hits seals and crystal for this instead (a totem, Joseph); not halved
 }
 
 
