@@ -1,12 +1,13 @@
 {
   "name": "first_smash_no_climber",
-  "note": "Nobody climbs; others duck at 9 HP.",
+  "note": "Nobody climbs; others duck at 9 HP. Itet (Paul) added 2026-12-06, placed like Nokka.",
   "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
-    "Nokka"
+    "Nokka",
+    "Itet"
   ],
   "strategies": {
     "Thun": {
@@ -29,6 +30,11 @@
       "role": "support",
       "cover_at": 9,
       "area": "open"
+    },
+    "Itet": {
+      "cover_at": 9,
+      "area": "open",
+      "role": "seals"
     }
   }
 }

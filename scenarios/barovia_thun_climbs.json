@@ -1,12 +1,13 @@
 {
   "name": "barovia_thun_climbs",
-  "note": "Barovia smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open.",
+  "note": "Barovia smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open. Itet (Paul) added 2026-12-06, placed like Nokka.",
   "stage": "barovia",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
-    "Nokka"
+    "Nokka",
+    "Itet"
   ],
   "strategies": {
     "Thun": {
@@ -25,6 +26,13 @@
     "G'Norma": {
       "role": "support",
       "area": "open"
+    },
+    "Itet": {
+      "area": "open",
+      "role": "seals",
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
     }
   }
 }

@@ -1,12 +1,13 @@
 {
   "name": "first_smash_thun_cover",
-  "note": "Thun climbs; Blaze on the knee; Nokka and G'Norma under cover all fight.",
+  "note": "Thun climbs; Blaze on the knee; Nokka and G'Norma under cover all fight. Itet (Paul) added 2026-12-06, placed like Nokka.",
   "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
-    "Nokka"
+    "Nokka",
+    "Itet"
   ],
   "strategies": {
     "Thun": {
@@ -24,6 +25,10 @@
     "G'Norma": {
       "role": "support",
       "area": "ceiling"
+    },
+    "Itet": {
+      "area": "ceiling",
+      "role": "seals"
     }
   }
 }

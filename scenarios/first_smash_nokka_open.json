@@ -1,12 +1,13 @@
 {
   "name": "first_smash_nokka_open",
-  "note": "Nokka climbs; everyone else in the open.",
+  "note": "Nokka climbs; everyone else in the open. Itet (Paul) added 2026-12-06, placed like Nokka.",
   "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
-    "Nokka"
+    "Nokka",
+    "Itet"
   ],
   "strategies": {
     "Thun": {
@@ -24,6 +25,9 @@
     "G'Norma": {
       "role": "support",
       "area": "open"
+    },
+    "Itet": {
+      "role": "seals"
     }
   }
 }

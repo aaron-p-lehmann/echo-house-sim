@@ -583,3 +583,5 @@ First smash family, level 2, Thun climbs, others duck at 9 (no stake in these): 
 Barovia, Thun climbs: L5 79 / 7 / 8 / 6 (11%); L6 92 before the 4th seal, 79 / 1 / 2 / 19 (6%) with it. With Itet: L5 77, L6 78. No Thun (Nokka flies and fires, Itet along): L5 87 / 0 / 0 / 13 but someone dies in 64% of fights (acidic blood on the downed, failed death saves); L6 with 4 seals 74 (70% deaths).
 Tepest: Thun climbs L6 81 / 10 / 2 / 6, L7 78 / 4 / 1 / 16; no Thun L6 82 / 0 / 1 / 18, L7 72 / 0 / 0 / 28.
 
+**Itet in every fight (Joseph, 2026-12-06).** Itet joins the first-smash and Barovia scenarios, placed like Nokka (the original_* scenarios stay as history). 1,000 fights, win / retreat / wipe / timeout (deaths): first smash 88 / 12 / 0 / 0 (1%); blood 16 / 68 / 0 / 16; mist 3 / 90 / 0 / 7; Heart 81 / 7 / 0 / 12; wicker 27 / 53 / 0 / 20; wicker + poppets 0 / 96 / 4 / 0. Barovia L5 77 / 14 / 5 / 4 (15%), L6 78 / 4 / 1 / 17 (10%); no Thun 87 (64% deaths) / 74 (70%). Tepest unchanged (Itet already in). Nothing passes 90%.
+
