@@ -585,3 +585,5 @@ Tepest: Thun climbs L6 81 / 10 / 2 / 6, L7 78 / 4 / 1 / 16; no Thun L6 82 / 0 / 
 
 **Itet in every fight (Joseph, 2026-12-06).** Itet joins the first-smash and Barovia scenarios, placed like Nokka (the original_* scenarios stay as history). 1,000 fights, win / retreat / wipe / timeout (deaths): first smash 88 / 12 / 0 / 0 (1%); blood 16 / 68 / 0 / 16; mist 3 / 90 / 0 / 7; Heart 81 / 7 / 0 / 12; wicker 27 / 53 / 0 / 20; wicker + poppets 0 / 96 / 4 / 0. Barovia L5 77 / 14 / 5 / 4 (15%), L6 78 / 4 / 1 / 17 (10%); no Thun 87 (64% deaths) / 74 (70%). Tepest unchanged (Itet already in). Nothing passes 90%.
 
+**Barovia acid spares the downed (Joseph, 2026-12-06).** `acid_hits_downed` off in barovia.json. Deaths drop (L5 / L6): Thun climbs 15 / 10% -> 7 / 4%, no Thun 64 / 70% -> 37 / 45%; wins unchanged. Why no Thun is still deadlier: with nobody on the golem its legendary actions can't swat, so they all become Sweeps (6.3 a fight instead of 3.4) that hit several ground characters at once; damage to the party is about the same (219 vs 210) but it lands on lower-HP characters (3.5 drops to 0 a fight vs 2.2).
+
