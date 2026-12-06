@@ -60,22 +60,22 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 
 ## Mordent (mist), level 7
 
-- **Seals:** palm, forehead, back, shoulder, chest; 6 HP each, AC 12. **Crystal:** 24 HP, AC 14. **Staggered** by 45 damage in a round.
+- **Seals:** palm, forehead, back, shoulder, chest; 6 HP each, AC 12. **Crystal:** 20 HP, AC 14. **Staggered** by 45 damage in a round.
 - **Climb DC** 15; **save DC** 16; swat and shake-off DC 16.
 - **Broadsword** +6, 4d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
 - **Legendary (3 a round):** Swat (1) +8, 4d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs. Palm crush 2d6, holds and throws 2d6 (DC 16).
 - **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
 - **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind on even rounds (Str save or blown out of place), chains; toss (2): DC 16 Acrobatics to hold on, 6d6 through stone.
-- **Thun climbs:** 73 / 4 / 0 / 22, someone dies 2%, 9.8 rounds
-- **nobody climbs:** 48 / 4 / 0 / 48, someone dies 0%, 11.5 rounds
+- **Thun climbs:** 78 / 4 / 0 / 18, someone dies 2%, 9.4 rounds
+- **nobody climbs:** 69 / 3 / 0 / 28, someone dies 0%, 10.5 rounds
 
 ## Mordent (mist), level 8
 
-- **Seals:** palm, forehead, back, shoulder, chest; 6 HP each, AC 12. **Crystal:** 24 HP, AC 14. **Staggered** by 45 damage in a round.
+- **Seals:** palm, forehead, back, shoulder, chest; 6 HP each, AC 12. **Crystal:** 20 HP, AC 14. **Staggered** by 45 damage in a round.
 - **Climb DC** 15; **save DC** 16; swat and shake-off DC 16.
 - **Broadsword** +6, 4d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
 - **Legendary (3 a round):** Swat (1) +8, 4d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs. Palm crush 2d6, holds and throws 2d6 (DC 16).
 - **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
 - **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind on even rounds (Str save or blown out of place), chains; toss (2): DC 16 Acrobatics to hold on, 6d6 through stone.
-- **Thun climbs:** 80 / 1 / 0 / 20, someone dies 1%, 9.6 rounds
-- **nobody climbs:** 56 / 0 / 0 / 43, someone dies 0%, 11.2 rounds
+- **Thun climbs:** 84 / 1 / 0 / 15, someone dies 1%, 9.1 rounds
+- **nobody climbs:** 80 / 0 / 0 / 20, someone dies 0%, 10.1 rounds
