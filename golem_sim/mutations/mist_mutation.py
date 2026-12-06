@@ -45,7 +45,7 @@ class MistMutation(Mutation):
         "cold": None,                   # dice: at each round's start the mist chills every conscious character
         "cold_save": True,              # Con save (golem's DC) for half
         "from_crystal": False,          # the storm blows out from the crystal on the sword's tip (Joseph): the cold and
-                                        # the wind miss climbers until they're at the crystal itself
+                                        # the wind miss climbers until they're at the crystal itself ("cold": only the cold)
         "obscure_seals": False,         # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
                                         # a climber finds a seal with a Perception check (bonus action; on a failure
                                         # the action finds it); the wind swirls the mist and hides them again
@@ -161,7 +161,7 @@ class MistMutation(Mutation):
         self.chains_out = self.chains_out or self.s["chains"]
         dc = self.s["wind_dc"] or f.st["dc"]
         for p in f.pcs:
-            if not p.up or self.sheltered(p):
+            if not p.up or (self.sheltered(p) and self.s["from_crystal"] != "cold"):
                 continue
             drifter = self.s["wind_blows_drifters"] and p.airborne
             if p.holding_chain and self.s["holders_auto_save"] and not drifter:
