@@ -1,0 +1,42 @@
+{
+  "name": "mordent",
+  "note": "Mordent smash (level 7/8), from The Golem doc: the mist mutation (ghostly: resists physical damage to seals, crystal and stagger unless belladonna keeps it corporeal; the wind on even rounds with chains; the incorporeal toss, legendary 2, DC 16 Acrobatics to hold on, 6d6 through stone), five seals (palm, forehead, lower back, off-hand shoulder, chest) of 6 HP, crystal 24, stagger 45, swat 4d4 at DC 16, palm crush 2d6 and throw 2d6 (DC 16). My picks where the doc gives no number (2026-12-06): climb DC 15 (Tepest 14, +1), swat +8 for 4d4 + 4 like Tepest, seal AC 12 like Tepest, broadsword and bolt as before.",
+  "party_file": "parties/party_l7.json",
+  "mutations": [
+    "mist_mutation"
+  ],
+  "stats": {
+    "dc": 16,
+    "climb_dc": 15,
+    "swat": {
+      "hit": 8,
+      "dice": "4d4",
+      "bonus": 4
+    },
+    "sweep_dice": "4d8",
+    "sweep_dice_two_handed": "4d10",
+    "palm_crush": "2d6",
+    "palm_grabs": true,
+    "palm_throw": "2d6",
+    "palm_throw_dc": 16,
+    "swat_dc": 16,
+    "shake_dc": 16,
+    "seal_ac": 12
+  },
+  "rules": {
+    "stake": true,
+    "seals": [
+      "palm",
+      "forehead",
+      "back",
+      "shoulder",
+      "chest"
+    ],
+    "seal_hp": 6,
+    "crystal_hp": 24,
+    "stagger_threshold": 45
+  },
+  "mutation_settings": {
+    "mist_mutation": {}
+  }
+}
