@@ -9,7 +9,7 @@ import random
 from .dice import roll
 from .mutations import MUTATIONS
 from .settings import *  # noqa: F401,F403  (re-exported for run.py and tests)
-from .settings import load_stage
+from .settings import load_stage, at_level
 from .pc import PC
 from .characters import CharacterMixin
 from .climbing import ClimbingMixin
@@ -28,6 +28,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.verbose = verbose
         self.log_lines = []
         stage = load_stage(scenario.get("stage"))     # golems/<stage>.json; the scenario overrides it
+        stage = at_level(stage, max(party_data[n].get("level", 0) for n in scenario["party"]))
         own = lambda src, n: src.get("strategies", {}).get(n, {})   # a stage's default plan, then the scenario's
         self.pcs = [PC(n, party_data[n], {**own(stage, n), **own(scenario, n)}) for n in scenario["party"]]
         self.stage = stage.get("name", "built-in defaults")

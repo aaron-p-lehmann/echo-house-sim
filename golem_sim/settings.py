@@ -175,3 +175,14 @@ def load_stage(name):
     ps, cs = parent.get("strategies", {}), stage.get("strategies", {})   # per character
     merged["strategies"] = {n: {**ps.get(n, {}), **cs.get(n, {})} for n in {*ps, *cs}}
     return merged
+
+
+def at_level(stage, level):
+    # a stage's "by_level": {"5": {"rules": {...}, "mutation_settings": {...}}} changes it at that party level only
+    over = stage.get("by_level", {}).get(str(level), {})
+    stage = {**stage}
+    for k in ("stats", "golem", "rules"):
+        stage[k] = {**stage.get(k, {}), **over.get(k, {})}
+    ms, mo = stage.get("mutation_settings", {}), over.get("mutation_settings", {})
+    stage["mutation_settings"] = {m: {**ms.get(m, {}), **mo.get(m, {})} for m in {*ms, *mo}}
+    return stage
