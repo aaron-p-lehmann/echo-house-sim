@@ -212,6 +212,10 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.first(pc, "turn_start"):                 # e.g. Sacred Weapon, building the cannon: the action
             self.features_turn_end(pc)
             return
+        if self.rules["melee_climb_to_crystal"] and not self.rules["stake"] and pc.s["role"] != "climb" \
+                and not any(v > 0 for v in self.seals.values()) and self.avg_dmg(pc.d["melee"]) > self.avg_dmg(pc.d["ranged"]):
+            pc.s["role"], pc.near, pc.covered = "climb", True, False
+            self.log(f"  {pc.name} heads up the golem for the crystal")
         run_moves(self, pc)                              # the role's moves (moves.py)
         self.features_turn_end(pc)
 

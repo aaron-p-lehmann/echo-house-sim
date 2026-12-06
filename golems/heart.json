@@ -42,7 +42,8 @@
     "seal_hp": 6,
     "crystal_hp": 30,
     "stagger_threshold": 55,
-    "climb_save": "con"
+    "climb_save": "con",
+    "climber_smash": false
   },
   "mutation_settings": {
     "heart_mutation": {

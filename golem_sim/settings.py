@@ -108,6 +108,10 @@ DEFAULT_RULES = {
     "potions_each": 1,            # potions of healing, 2d4+2, an action to drink or give
     "ground_high_damage": 0.5,    # multiplier on ground damage to high seals and the crystal
     "smash_dice": "4d4",
+    "melee_climb_to_crystal": True,  # Joseph: once every seal is broken, melee fighters climb to the sword's tip for the
+                                  # crystal (without a stake rule; with one, only the stake hurts it)
+    "crystal_after_seals": None,  # Joseph: once every seal is broken the crystal has at least this many HP (a brawl to end)
+    "climber_smash": True,        # climbers smash two-handed (Joseph: not at the Heart, which has no stake to smash with)
     "seal_hp": 18, "crystal_hp": 25,
     "seals": ["knee", "shoulder", "palm"],   # any of SEAL_ZONE's keys; or by party level {"6": [...], "7": [...]}
     "stagger_threshold": STAGGER,

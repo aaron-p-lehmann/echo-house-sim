@@ -64,6 +64,10 @@ class AttackMixin:
         if self.seals[target] <= 0:
             self.result["seal_broken"][target] = self.round
             self.log(f"  THE {target.upper()} SEAL BREAKS")
+            floor = self.rules["crystal_after_seals"]
+            if floor and not any(v > 0 for v in self.seals.values()) and self.crystal < floor:
+                self.crystal = floor
+                self.log(f"  the crystal flares: {floor} HP")
             if self.faerie_fire and self.ff_target == target:  # the lit target is gone: the caster can recast
                 self.drop_conc(next(p for p in self.pcs if p.name == self.faerie_fire))
             for c in (self.climbers() if self.rules["post_break_shake"] else []):   # post-break shake-off (Q12)
@@ -126,7 +130,7 @@ class AttackMixin:
             return                                         # e.g. feeling around in the blood for the seal
         bb_smash = pc.s["booming_blade"] == "smash"       # Joseph's option: Booming Blade rides on the smash
         bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
-        if climber and pc.s["climber_attack"] == "smash" and not bb:
+        if climber and pc.s["climber_attack"] == "smash" and not bb and self.rules["climber_smash"]:
             dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
             self.log(f"  {pc.name} smashes the {target} two-handed" + (" with Booming Blade" if bb_smash else ""))
             if bb_smash:
@@ -201,10 +205,11 @@ class AttackMixin:
         from .spellbook import ROLE_TACTICS
         run_moves(self, pc, tactic_moves(ROLE_TACTICS["attack"]) if pc.s["role"] == "climb" else None)
 
+    def avg_dmg(self, w):
+        dice, bonus = self.split(w["dmg"])
+        n, size = map(int, dice.split("d"))
+        return n * (size + 1) / 2 + bonus
+
     def threat(self, pc):
         # pc -> average damage of their best attack (used only to break ties in K)
-        def avg(w):
-            dice, bonus = self.split(w["dmg"])
-            n, size = map(int, dice.split("d"))
-            return n * (size + 1) / 2 + bonus
-        return max(avg(pc.d["melee"]), avg(pc.d["ranged"]))
+        return max(self.avg_dmg(pc.d["melee"]), self.avg_dmg(pc.d["ranged"]))
