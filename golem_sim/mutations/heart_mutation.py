@@ -35,6 +35,7 @@ class HeartMutation(Mutation):
         "climber_pieces": None,         # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
                                         # by channeling); the ground team holds the rest
                                         # (None: anyone can set any piece)
+        "climber_rips": True,           # False (Joseph, test): climbers only set pieces; the ground shoots coverings off
         "dc_per_piece": 0,              # Joseph (test): +climb DC for each piece the climber carries
         "backlash_to": "setter",        # "setter" or "party" (every conscious character)
         "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
@@ -209,7 +210,9 @@ class HeartMutation(Mutation):
     def climber_skips(self, pc, seal):
         # a climber with no piece left leaves the open holes to the ground team, and anyone leaves a hole
         # someone is channeling into
-        return self.fight.seals[seal] == 1 and (not self.has_piece(pc) or seal in self.channels.values())
+        if self.fight.seals[seal] > 1:
+            return not self.s["climber_rips"]
+        return not self.has_piece(pc) or seal in self.channels.values()
 
     def ground_target(self, pc):
         # channeling: a hole someone is channeling into is taken; a channeler shoots other coverings meanwhile.
