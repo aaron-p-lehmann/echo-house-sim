@@ -73,8 +73,15 @@ class PC:
         return not self.dead and self.hp > 0
 
     @property
+    def airborne(self):
+        # area "air": a flyer hovering off the floor, out of the sword's reach (Joseph: Nokka flies and shoots)
+        return self.s["area"] == "air" and bool(self.d.get("fly")) and self.zone is None and not self.covered and self.up
+
+    @property
     def where(self):
         if self.zone is not None:
             return ZONES[self.zone]
+        if self.airborne:
+            return "in the air"
         return "ground, " + ("near" if self.near else "under cover" if self.covered else "far")
 

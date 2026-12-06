@@ -114,7 +114,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         # are a and b standing together on the ground? (either one's shares_area lists the other, same area now)
         # the sword's reach and the open count as one stretch of floor (Joseph); the ceiling is apart
         sa, sb = self.spot(a), self.spot(b)
-        return (a.zone is None and b.zone is None and (sa == sb or "ceiling" not in (sa, sb))
+        return (a.zone is None and b.zone is None and not a.airborne and not b.airborne and (sa == sb or "ceiling" not in (sa, sb))
                 and (b.name in a.s["shares_area"] or a.name in b.s["shares_area"]))
 
     def groups(self):

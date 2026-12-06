@@ -113,6 +113,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `booming_blade` | `false` | `true`: every melee attack is Booming Blade, on the ground or on the golem instead of smashing; `"smart"`: only on the crystal, palm or knee, else smash; `"smash"`: a climber smashes as normal and the smash also carries Booming Blade's thunder. It's a spell, so no Martial Arts strike or Flurry afterwards. The thunder (1d8) goes off when the part moves: the crystal when it swings its sword (attack or sweep), the palm when it swats, the knee and the body when it walks (thunder on the body counts toward a stagger) |
 | `palm` | `hop` | after smashing the palm, climb back to the shoulders if there's movement left (`stay` = stay on the palm) |
 | `stake` | `false` | starts the fight carrying the stake (otherwise the first climbers in party order get it) |
+| `area` `"air"` | | a flyer hovering off the floor: out of the sword's reach, Sweeps, the cage and the burning floor (the bolt still reaches) |
 | `stake_backup` | `false` | on the ground: picks up a dropped stake and starts climbing |
 | `stake_pickup` | `climb` | `ground`: a stake backup keeps the dropped stake and fights from below (needs rule `stake_ground_dice`) |
 | `stake_focus` | `false` | a stake holder on the ground only stands and fires at seals and the crystal (no spells, poppet or cage) |

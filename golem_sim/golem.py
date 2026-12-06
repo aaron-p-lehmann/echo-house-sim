@@ -152,10 +152,10 @@ class GolemMixin:
         group = next((g for g in self.groups() if not g[0].covered), [])
         bunched = sum(p.up for p in group) >= 3            # someone conscious with two or more conscious others with them
         if len(group) >= 2:                                # the cone takes in the biggest group, maybe others too
-            self.cone = group + [p for p in self.ground() if p not in group and not p.covered
+            self.cone = group + [p for p in self.ground() if p not in group and not p.covered and not p.airborne
                                  and self.rng.random() < self.g["spread_cone_chance"]]
         else:
-            self.cone = [p for p in self.ground() if not p.covered and self.rng.random() < self.g["spread_cone_chance"]]
+            self.cone = [p for p in self.ground() if not p.covered and not p.airborne and self.rng.random() < self.g["spread_cone_chance"]]
         caught = sum(p.up for p in self.cone)
         many = self.g["sweep_if_catches_more_than"] is not None and caught > self.g["sweep_if_catches_more_than"]
         quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone

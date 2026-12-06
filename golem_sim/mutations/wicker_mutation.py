@@ -133,7 +133,7 @@ class WickerMutation(Mutation):
         if not self.burning():
             return
         if self.spread() and actor != "golem" and getattr(actor, "zone", 0) is None and actor.up \
-                and not actor.covered and actor not in self.caged:
+                and not actor.covered and not actor.airborne and actor not in self.caged:
             f.burn(actor, self.s["floor_fire"], "the burning floor")
         if self.s["fire_tick"] == "golem_turn" and actor != "golem":
             return
