@@ -70,7 +70,7 @@ class HeartMutation(Mutation):
         self.pieces_seen = 0
         self.channels = {}                              # ground character -> the hole they're channeling a piece into
         n = sum(1 for hp in f.seals.values() if hp > 0)
-        cp = self.s["climber_pieces"]
+        cp = self.s["climber_pieces"] if any(p.s["role"] == "climb" for p in f.pcs) else 0   # nobody climbs: all on the ground
         self.held = None if cp is None else {"climb": min(cp, n), "ground": n - min(cp, n)}
         if self.s["coverings"]:
             f.seal_steps = True
@@ -222,6 +222,10 @@ class HeartMutation(Mutation):
     def pc_turn_start(self, pc):
         # a channeled piece lands at the start of the channeler's next turn, if they held concentration
         f, target = self.fight, self.channels.get(pc)
+        h = self.held
+        if h and pc.s["role"] == "climb" and pc.zone is None and pc.up and h["climb"] and not h["ground"]:
+            h["ground"], h["climb"] = h["climb"], 0      # a climber back on the floor hands their pieces off (Joseph)
+            f.log(f"  {pc.name} hands {h['ground']} Heart piece(s) to the ground team")
         if target is None:
             return
         self.backlash(pc, 1)
