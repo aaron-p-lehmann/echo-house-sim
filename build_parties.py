@@ -109,6 +109,12 @@ def build(char, level, subclass=None, asi=None):
         for w in ("bonus_attack", "ranged"):
             if w in d and (w == "bonus_attack" or d[w]["name"] == "Radiant Sun Bolt"):
                 d[w]["dmg"] = d["martial_arts_die"] + "+" + d[w]["dmg"].split("+")[1]
+    tier = 1 + (level >= 5) + (level >= 11) + (level >= 17)
+    for w in WEAPONS:                                # cantrips add a die at levels 5, 11 and 17
+        if w in d and d[w].get("cantrip") and "d" in d[w]["dmg"]:
+            dice, _, rest = d[w]["dmg"].partition("+")
+            n, size = dice.split("d")
+            d[w]["dmg"] = f"{int(n or 1) * tier}d{size}" + ("+" + rest if rest else "")
     # spell slots: slot_levels by level, "slots" = the total the engine spends from
     levels = {"1": d.get("slots", 0)}
     for i, name in ((2, "slots_2nd"), (3, "slots_3rd"), (4, "slots_4th"), (5, "slots_5th")):
@@ -132,6 +138,11 @@ def build(char, level, subclass=None, asi=None):
     if "metamagic" in choices:
         d["metamagic"] = {k: v for k, v in choices["metamagic"].items() if v}
     apply_asi(d, char, asi if asi is not None else choices.get("asi"), level)
+    if d.get("features", {}).get("elemental_affinity"):      # Draconic (red): fire cantrip + Cha; 1 point for fire resistance
+        r = d["ranged"]
+        r["dmg"] = r["dmg"].split("+")[0] + f"+{d['spell_mod']}"
+        d["resist"] = sorted(set(d.get("resist", [])) | {"fire"})
+        d["sorcery_points"] -= 1
     return d
 
 

@@ -18,6 +18,6 @@
   },
   "about": {
     "draconic_resilience": "+1 HP per sorcerer level; unarmored AC 13 + Dex (14). Modeled.",
-    "elemental_affinity": "add Cha to one damage roll of a fire spell; spend 1 sorcery point for fire resistance for an hour. Not modeled (his fire spells rarely matter against the golem; resistance would matter against the burning wicker: open question)."
+    "elemental_affinity": "Modeled (2026-12-06): Sorcerous Burst cast as fire adds his Cha mod to its damage; before the fight he spends 1 sorcery point on fire resistance (lasts an hour), which halves the burning wicker, the floor fire and the sword's fire."
   }
 }
