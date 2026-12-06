@@ -103,7 +103,8 @@ class GolemMixin:
                                      ((p.restrained or p.prone) and reachable_now(p), 0) if helpless_first else (0, 0),
                                      p.window_dmg, p.total_dmg, p.window_body, p.total_body, self.threat(p),
                                      self.rng.random()))
-        reach = lambda p: p.airborne or (p.zone is None and (p.near or self.g["moves"]))   # a flyer is always in reach
+        new = self.rules["sword_hunts"]                # Joseph (Mordent): flyers always in reach, fallback by output
+        reach = lambda p: (new and p.airborne) or (p.zone is None and (p.near or self.g["moves"]))
         bolt = self.st["bolt"] is not None and not (self.st["bolt_after_seals"] and any(
             hp > 0 for hp in self.seals.values()))      # later stages: only once the crystal is uncovered
         if not reach(top) and not bolt:                 # no bolt now: swing at whoever it can reach
@@ -112,7 +113,9 @@ class GolemMixin:
                 self.log("  nobody in sword reach, and no bolt")
                 return
             # Joseph: whoever did the most damage plus healing since its last turn
-            top = max(reachable, key=lambda p: (p.window_out, p.total_dmg + p.total_body, self.threat(p), self.rng.random()))
+            top = max(reachable, key=(lambda p: (p.window_out, p.total_dmg + p.total_body, self.threat(p), self.rng.random()))
+                      if new else (lambda p: (p.window_dmg, p.total_dmg, p.window_body, p.total_body,
+                                               self.threat(p), self.rng.random())))
         if reach(top):
             if not top.near and self.g["moves"]:
                 self.booming("knee")                       # it walks to reach them

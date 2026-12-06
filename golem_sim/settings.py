@@ -140,6 +140,8 @@ DEFAULT_RULES = {
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
     "stake_fire": True,           # (Joseph, every golem with the stake) a holder off the golem fires it at a seal or the
                                   # crystal: one attack roll a turn (no Extra Attack), for stake_ground_dice
+    "sword_hunts": False,         # Joseph (Mordent): a flyer is always in the sword's reach; if it can't reach the
+                                  # top threat, it swings at whoever did the most damage plus healing since its last turn
     "stake_ground_dice": "3d6",   # what a fired stake does instead of their damage (a totem, Joseph); not halved
 }
 
