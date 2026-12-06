@@ -187,3 +187,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `inspiration` | `"climb"` (Joseph: they always have it) | 2014 Inspiration, one per character: `"death"` spends it on the first death save, `"climb"` on a climber's first shake-off or knock-off save (anyone else: the first death save) |
 | `keep_heal_slot` | `false` | healers don't spend their last spell slot on anything but healing |
 | `climb_full_speed` | `true` | climbers move at full speed between zones (the armor's handholds) |
+
+## Starting resources
+
+A scenario's `"start"`: `{"<name>": {"hp": 30, "slots": {"1": 2, "3": 1}, "ki": 2, "sorcery_points": 1, "lay_on_hands": 10, "bardic_inspiration": 1, "free_smite": 0, "potions": 0}}`. Only what's listed changes; everything else starts full. Applied before pre-fight buffs. Each fight's result has `start` and `left` (the same keys per character). `resources.py --start FILE` sets it from a file.

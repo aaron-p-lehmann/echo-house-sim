@@ -22,6 +22,10 @@ from .moves import run_moves, check_moves
 from .healing import heal_low, rescue_possible, heals_left
 
 
+RESOURCES = {"ki": "ki", "sorcery_points": "sp", "lay_on_hands": "loh", "bardic_inspiration": "bi_uses",
+             "free_smite": "free_smite", "potions": "potions"}   # scenario "start" key -> PC attribute
+
+
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
     def __init__(self, party_data, scenario, seed, verbose=False):
         self.rng = random.Random(seed)
@@ -81,7 +85,27 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         for p in self.pcs:
             check_moves(p)
         self.add_features()
+        self.set_start(scenario.get("start", {}))
+        self.start_left = {p.name: self.resources_left(p) for p in self.pcs}   # before any pre-fight buffs
         self.prebuff()
+
+    def set_start(self, start):
+        # what each character has left going in (scenario "start", by name); anything not listed is full
+        for p in self.pcs:
+            got = start.get(p.name, {})
+            if "hp" in got:
+                p.hp = min(p.max_hp, got["hp"])
+            if "slots" in got:
+                p.slot_levels = {int(k): v for k, v in got["slots"].items()}
+                p.slots = sum(p.slot_levels.values())
+            for key, attr in RESOURCES.items():
+                if key in got:
+                    setattr(p, attr, got[key])
+
+    def resources_left(self, p):
+        out = {"hp": p.hp, **({"slots": {k: v for k, v in sorted(p.slot_levels.items())}} if p.slot_levels else {})}
+        out.update({key: getattr(p, attr) for key, attr in RESOURCES.items()})
+        return out
 
     def log(self, msg):
         if self.verbose:
@@ -263,6 +287,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             "dropped": [p.name for p in self.pcs if p.dropped],
             "dead": [p.name for p in self.pcs if p.dead],
             "damage_taken": {p.name: p.taken for p in self.pcs},
+            "left": {p.name: self.resources_left(p) for p in self.pcs},
+            "start": self.start_left,
             "outcome": self.over,
         })
         return r

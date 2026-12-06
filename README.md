@@ -41,6 +41,8 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 | `golem_sim/spellbook.py`, `spellcasting.py` | The spell catalog and loadouts from tactics; every spell defined once with what it does in the fight (RULES.md section 19). |
 | `golem_sim/healing.py` | heal_low and everything about who needs healing, who can reach them, area heals, rescues, and the heals the retreat rule counts. |
 | `compare.py` | Compare variants of a scenario in one table (see Comparing variants). |
+| `resources.py` | What a fight costs: start from given resources and a round limit; outcomes, deaths and what each character has left (see Resources). |
+| `stats_sheet.py` | Writes STATS.md: every golem's numbers by level, with win rates. |
 | `golem_sim/feature_hooks.py` | Where the fight asks the feature plugins for help (saves, falls, the golem's attacks). |
 | `golem_sim/golem.py` | The golem's turn, targeting, swat, sweep, Quake, palm throw. |
 | `golem_sim/pc.py` | A character's state in a fight. |
@@ -86,6 +88,13 @@ python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance gnorma=va
     --vary "Nokka under the ceiling" '{"strategies": {"Nokka": {"area": "ceiling"}}}'
 ```
 Prints a table: wins, retreats, wipes, timeouts, deaths, rounds and staggers for the scenario as it is and each variant, on the same seeds. A variant is JSON merged into the scenario (rules, stats, golem, mutation settings and strategies a key at a time).
+
+## Resources
+
+```
+.venv/bin/python resources.py tepest_thun_climbs --level 6 --plan tepest_typical --start starts/example.json --rounds 10
+```
+`--start` is a JSON file of what each character has going in, by name (anything left out is full): `hp`, `slots` by spell level, `ki`, `sorcery_points`, `lay_on_hands`, `bardic_inspiration`, `free_smite`, `potions`. A scenario can also carry it as `"start"`. `--rounds` is the round limit before a timeout. Prints win / retreat / wipe / timeout, median and average deaths, and each character's median resources left (with the middle half of fights) out of what they started with. Pre-fight buffs count as spent.
 
 ## Common tasks
 

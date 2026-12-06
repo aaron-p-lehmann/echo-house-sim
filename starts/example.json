@@ -1,0 +1,5 @@
+{
+  "Thun": {"hp": 30, "ki": 2},
+  "G'Norma": {"slots": {"1": 1, "2": 0, "3": 1}, "bardic_inspiration": 1},
+  "Blaze": {"lay_on_hands": 10}
+}
