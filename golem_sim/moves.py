@@ -162,6 +162,8 @@ def moves_for(pc):
     # tactics (their own, else their role's)
     if pc.s.get("moves"):
         return pc.s["moves"]
+    if pc.has_stake and pc.s["stake_focus"] and pc.zone is None and pc.s["role"] != "climb":
+        return ["stand", "attack"]                   # holding the stake below: just keep firing it
     if pc.s["role"] in ROLES:
         return ROLES[pc.s["role"]]
     return tactic_moves(pc.s.get("tactics") or ROLE_TACTICS[pc.s["role"]])

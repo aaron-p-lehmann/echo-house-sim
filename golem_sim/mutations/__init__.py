@@ -32,6 +32,9 @@ class Mutation:
     def target_damage(self, pc, target, physical, magic):
         return physical, magic    # damage about to hit a seal, the crystal or the body -> (physical, magic)
 
+    def attack_disadvantage(self, pc):
+        return False              # True = pc's attacks are at disadvantage (e.g. its poppet has hold of them)
+
     def turn_end(self, actor):
         pass                      # after any creature's turn (a PC, the golem, or a mutation's creature)
 

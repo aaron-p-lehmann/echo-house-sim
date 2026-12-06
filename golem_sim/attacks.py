@@ -92,7 +92,7 @@ class AttackMixin:
         for ft in pc.feats:                                # e.g. Sacred Weapon, Vow of Enmity
             h, a = ft.attack_mod(weapon, target)
             sub_hit, adv = sub_hit + h, adv + a
-        if pc.restrained or pc.frightened:
+        if pc.restrained or pc.frightened or self.hook("attack_disadvantage", pc):
             adv = min(adv, 0) - 1
         to_hit = weapon["hit"] + sub_hit + self.bless_die(pc)
         hit, crit, nat = attack(self.rng, to_hit, ac, max(-1, min(1, adv)))

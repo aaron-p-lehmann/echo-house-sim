@@ -115,7 +115,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `stake` | `false` | starts the fight carrying the stake (otherwise the first climbers in party order get it) |
 | `stake_backup` | `false` | on the ground: picks up a dropped stake and starts climbing |
 | `stake_pickup` | `climb` | `ground`: a stake backup keeps the dropped stake and fights from below (needs rule `stake_ground_dice`) |
-| `stake_focus` | `false` | a stake holder on the ground shoots seals and the crystal, not their poppet or the cage |
+| `stake_focus` | `false` | a stake holder on the ground only stands and fires at seals and the crystal (no spells, poppet or cage) |
 | `belladonna` | `false` | carries belladonna (mist) |
 | `hold_chain` | `true` | holds one of the mist's chains when there are some |
 | `swat_jump` | `true` | try the swat jump onto the hand |
@@ -167,7 +167,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `stake_pass` | `false` | `true`: a ground holder hands the stake to the next ground ally in initiative after their turn; `once_a_round`: one pass a round. Holders shoot seals and the crystal |
 | `stake_fire` | `false` | a ground holder fires the stake at a seal or the crystal: one attack roll a turn (with their ranged attack), no Extra Attack or bonus-action attacks after |
 | `stake_ground_once` | `false` | only the first stake hit of a holder's turn counts |
-| `stake_ground_dice` | `null` (Tepest: `1d6`) | the stake as a totem (Joseph): its carrier on the ground hits seals and the crystal at range for this roll instead of their damage, not halved |
+| `stake_ground_dice` | `null` (Tepest: `2d6`) | the stake as a totem (Joseph): its carrier on the ground hits seals and the crystal at range for this roll instead of their damage, not halved |
 | `stake_drops_when_down` | `true` | a carrier at 0 HP drops it to the floor, where a climber (or a `stake_backup` character) can pick it up with an action |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
 | `seals` | `["knee", "shoulder", "palm"]` (first fight: palm, forehead) | which seals exist: any of knee, shoulder, palm, forehead, back, chest |

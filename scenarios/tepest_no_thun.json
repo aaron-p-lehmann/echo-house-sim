@@ -1,0 +1,34 @@
+{
+  "name": "tepest_no_thun",
+  "note": "Tepest smash with no climber (Joseph, 2026-12-05): Nokka holds the stake and fires it from the open; Blaze and G'Norma pick it up if it drops.",
+  "stage": "tepest",
+  "party": [
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+  ],
+  "strategies": {
+    "Blaze": {
+      "role": "seals",
+      "area": "sword",
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    },
+    "Nokka": {
+      "role": "seals",
+      "area": "open",
+      "stake": true,
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    },
+    "G'Norma": {
+      "role": "support",
+      "area": "open",
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    }
+  }
+}

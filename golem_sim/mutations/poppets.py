@@ -25,6 +25,7 @@ class Poppet:
         self.burning = False
         self.at_feet = False        # right at the golem (close enough to catch its fire)
         self.holding = False        # has its double grappled and held down
+        self.grabbing = False       # has hold of its double on the ground (ground_grab)
         self.reaction = None        # the round it last used its reaction
         self.hindering = False      # grappling its climbing double, in the way of their smashes
 
@@ -72,6 +73,8 @@ class Poppets(Mutation):
                                         # False: it goes after someone else on the ground
         "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
                                         # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
+        "ground_grab": False,           # (Joseph) beside its double on the ground and not holding them: it tries to
+                                        # grab them (its action, contest) instead of clawing; then holds and claws
         "cling_burn": False,            # (Joseph) a burning poppet beside its climbing double burns them at the end of
                                         # every turn, like the burning wicker (its own fire gets through)
         "hinder_smash": False,          # (Joseph) a poppet beside its climbing double grapples them (contest, not pulling
@@ -197,9 +200,29 @@ class Poppets(Mutation):
                 others = [p for p in f.pcs if p is not d and self.reachable(pop, p)]
                 if others:
                     target = f.rng.choice(others)
-            if target is not None:
+            if pop.grabbing and (d.zone is not None or not d.up):
+                pop.grabbing = False                        # they climbed away (or dropped)
+            if target is d and self.s["ground_grab"] and d.zone is None and not pop.grabbing:
+                self.grab(pop, d)
+            elif target is not None:
                 self.claw(pop, target)
         self.ignite()
+
+    def grab(self, pop, d):
+        # grab its double on the ground: its grapple against their Athletics or Acrobatics. While it hangs on,
+        # its claws have advantage and their attacks disadvantage (they fight on rather than spend turns breaking free)
+        f = self.fight
+        mine = roll(f.rng, "1d20") + self.s["grapple_bonus"]
+        if f.check(d, max(d.d["athletics"], d.d["acrobatics"]), mine, f"resist {pop.name}'s grab") < 0:
+            pop.grabbing = True
+            f.log(f"  {pop.name} grabs hold of {d.name}")
+
+    def grabbed(self, pc):
+        pop = self.poppets.get(pc.name)
+        return bool(pop and pop.alive and pop.grabbing and pc.zone is None)
+
+    def attack_disadvantage(self, pc):
+        return self.grabbed(pc)
 
     def own_burn(self, pop):
         # its own fire gets through: the poppet's shield doesn't cover the poppet itself
@@ -344,7 +367,8 @@ class Poppets(Mutation):
     def claw(self, pop, target):
         f = self.fight
         w = self.s[self.s["attack"]]
-        adv = 1 if (target.paralyzed or target.restrained or target.prone) else 0
+        adv = 1 if (target.paralyzed or target.restrained or target.prone
+                    or (target is pop.double and self.grabbed(target))) else 0
         hit, crit, nat = attack(f.rng, w["hit"], f.ac(target), adv)
         crit = crit or (hit and target.paralyzed)           # within 5 ft of a paralyzed target
         f.log(f"  {pop.name} attacks {target.name}: {nat}+{w['hit']} vs AC {target.d['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
