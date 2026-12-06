@@ -50,6 +50,9 @@ class ClimbingMixin:
         # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,
         # else the nearest above; "highest_first" goes for the highest seal; then the crystal
         seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in self.seals if self.seals[s] > 0]
+        if seals and all(self.hook("climber_skips", pc, s) for _, s in seals):
+            return pc.zone, "body"                              # nothing left for this climber (Heart: no piece in hand)
+        seals = [t for t in seals if not self.hook("climber_skips", pc, t[1])]
         if not seals:
             return ZONES.index("Blade"), "crystal"
         if isinstance(pc.s["seal_order"], list):            # e.g. ["shoulder", "palm", "knee"]

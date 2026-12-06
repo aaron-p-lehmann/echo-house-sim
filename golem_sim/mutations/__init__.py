@@ -41,6 +41,9 @@ class Mutation:
     def ground_target(self, pc):
         return None               # a ground character's target instead of the usual one (e.g. "cage")
 
+    def climber_skips(self, pc, seal):
+        return False              # a climber leaves this seal alone (e.g. the Heart: no piece in hand)
+
     def sword_hit(self, pc, crit, saved):
         pass                      # after the sword hits pc (an attack, or a sweep; saved = they made the save)
 

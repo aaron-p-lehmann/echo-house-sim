@@ -31,6 +31,10 @@ class HeartMutation(Mutation):
         "ground_steps_per_round": None, # cap on covering steps the whole ground team makes a round (None = one each)
         "backlash": None,               # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
         "backlash_grows": True,         # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
+        "backlash_save": None,          # Joseph (test): DC of a Con save for half the backlash
+        "climber_pieces": None,         # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
+                                        # by channeling); the ground team holds the rest
+                                        # (None: anyone can set any piece)
         "backlash_to": "setter",        # "setter" or "party" (every conscious character)
         "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
         "ground_channel": False,        # Joseph (test): sending a piece up from the ground takes a round of concentration;
@@ -65,6 +69,9 @@ class HeartMutation(Mutation):
         self.zaps = 0
         self.pieces_seen = 0
         self.channels = {}                              # ground character -> the hole they're channeling a piece into
+        n = sum(1 for hp in f.seals.values() if hp > 0)
+        cp = self.s["climber_pieces"]
+        self.held = None if cp is None else {"climb": min(cp, n), "ground": n - min(cp, n)}
         if self.s["coverings"]:
             f.seal_steps = True
             f.ground_steps = not self.s["climber_only"]
@@ -159,7 +166,9 @@ class HeartMutation(Mutation):
                         return 0, 0
                     self.ground_used += 1
                 pc.step_round = f.round
-            if f.seals[target] > 1 and self.s["insert_bonus"] and not f.bonus_used and pc.zone is not None:
+            if f.seals[target] > 1 and self.s["insert_bonus"] and not f.bonus_used and pc.zone is not None \
+                    and self.has_piece(pc):
+                self.take_piece(pc)
                 f.bonus_used = True                     # rip it off, then set the piece as a bonus action
                 f.log(f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus action) ({target})")
                 self.backlash(pc)
@@ -168,6 +177,10 @@ class HeartMutation(Mutation):
             channeled = self.channels.get(pc) == "done"
             if channeled:
                 del self.channels[pc]
+            if setting and not channeled:
+                if not self.has_piece(pc):
+                    return 0, 0                         # nothing to put in the hole
+                self.take_piece(pc)
             if setting and pc.zone is None and self.s["ground_channel"] and not channeled:
                 self.channels[pc] = target
                 f.concentrate(pc, "heart_piece")
@@ -181,13 +194,27 @@ class HeartMutation(Mutation):
             return 1, 0
         return physical, magic
 
+    def has_piece(self, pc):
+        return self.held is None or self.held["climb" if pc.s["role"] == "climb" else "ground"] > 0
+
+    def take_piece(self, pc):
+        if self.held is not None:
+            self.held["climb" if pc.s["role"] == "climb" else "ground"] -= 1
+
+    def climber_skips(self, pc, seal):
+        # a climber with no piece left leaves the open holes to the ground team, and anyone leaves a hole
+        # someone is channeling into
+        return self.fight.seals[seal] == 1 and (not self.has_piece(pc) or seal in self.channels.values())
+
     def ground_target(self, pc):
-        # channeling: a hole someone is channeling into is taken; a channeler shoots other coverings meanwhile
-        if not self.channels:
+        # channeling: a hole someone is channeling into is taken; a channeler shoots other coverings meanwhile.
+        # With no piece in hand, only coverings are worth shooting
+        if not self.channels and self.has_piece(pc):
             return None
         f = self.fight
         taken = [t for p, t in self.channels.items() if p is not pc and t != "done"]
-        open_ = [s for s in f.seals if f.seals[s] > 0 and s not in taken and not (pc in self.channels and f.seals[s] == 1)]
+        busy = pc in self.channels or not self.has_piece(pc)
+        open_ = [s for s in f.seals if f.seals[s] > 0 and s not in taken and not (busy and f.seals[s] == 1)]
         if not any(f.seals[s] > 0 for s in f.seals):
             return None
         return min(open_, key=lambda s: f.seals[s]) if open_ else "body"
@@ -205,6 +232,8 @@ class HeartMutation(Mutation):
             target = next((s for s in f.seals if f.seals[s] == 1 and s not in self.channels.values()), None) if held else None
         if target is None:
             del self.channels[pc]
+            if self.held is not None:
+                self.held["climb" if pc.s["role"] == "climb" else "ground"] += 1   # it falls; its carrier picks it up
             f.log(f"  {pc.name}'s Heart piece {'finds no hole' if held else 'falls back'}")
             return
         self.channels[pc] = "done"
@@ -225,6 +254,8 @@ class HeartMutation(Mutation):
             dice = f"{count // 2 if half == 0 else count - count // 2}d{die}"
         for p in ([pc] if self.s["backlash_to"] == "setter" else [p for p in f.pcs if p.up]):
             dmg = roll(f.rng, dice)
+            if self.s["backlash_save"] and f.save(p, ["con"], self.s["backlash_save"], "Con save vs the backlash") >= 0:
+                dmg //= 2
             f.hurt(p, dmg, f"the Heart's backlash ({n} pieces)")
             heal = int(dmg * self.s["backlash_heals"])
             if heal:
