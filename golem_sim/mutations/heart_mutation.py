@@ -37,6 +37,7 @@ class HeartMutation(Mutation):
                                         # (None: anyone can set any piece)
         "backlash_to": "setter",        # "setter" or "party" (every conscious character)
         "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
+        "channel_split": True,          # the channeled backlash in two halves; False: all of it as the channel starts
         "ground_channel": False,        # Joseph (test): sending a piece up from the ground takes a round of concentration;
                                         # the backlash comes half as it starts, half when it would land (held or not)
         # escalation per Heart piece placed
@@ -185,7 +186,7 @@ class HeartMutation(Mutation):
                 self.channels[pc] = target
                 f.concentrate(pc, "heart_piece")
                 f.log(f"  {pc.name} starts channeling a Heart piece up into the {target} hole (concentration)")
-                self.backlash(pc, 0)
+                self.backlash(pc, 0 if self.s["channel_split"] else None)
                 return 0, 0
             f.log(f"  {pc.name} {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
                   f"{' from the ground' if pc.zone is None else ''} ({target})")
@@ -228,7 +229,8 @@ class HeartMutation(Mutation):
             f.log(f"  {pc.name} hands {h['ground']} Heart piece(s) to the ground team")
         if target is None:
             return
-        self.backlash(pc, 1)
+        if self.s["channel_split"]:
+            self.backlash(pc, 1)
         held = pc.conc == "heart_piece" and pc.up
         if held:
             pc.conc = None
