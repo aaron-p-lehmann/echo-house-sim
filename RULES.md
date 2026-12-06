@@ -596,3 +596,5 @@ Tepest: Thun climbs L6 81 / 10 / 2 / 6, L7 78 / 4 / 1 / 16; no Thun L6 82 / 0 / 
 
 
 **Test: the cage goes for the stake holder once the crystal is exposed (Joseph's idea, 2026-12-06; not adopted, option removed).** 1,000 fights, wins L6 / L7: Thun climbs as now 81 / 87, no cage 70 / 80, grabbing the holder anywhere once every seal is broken (usual cage before) 66 / 76, and no cage before then 55 / 68; no Thun as now 78 / 82, no cage 86 / 98, holder grabs 45 / 51 or 44 / 53 (losses mostly timeouts). The cage helps Thun: a freed prisoner comes out on the golem's chest, a free climb. Joseph: the golem already uses its cage, so leave it as it is.
+
+**Stats sheet and doc sync (Joseph, 2026-12-06).** `stats_sheet.py` writes STATS.md (every golem by level, numbers from the golem files, win rates from fresh runs); new scenario barovia_no_thun (Nokka flies and fires, like tepest_no_thun). The Golem and First Smash docs were updated to the sim's adopted numbers the same day.

@@ -1,0 +1,42 @@
+{
+  "name": "barovia_no_thun",
+  "note": "Barovia smash with no climber (2026-12-06), like tepest_no_thun: Nokka holds the stake and fires it while flying; the others pick it up if it drops.",
+  "stage": "barovia",
+  "party": [
+    "Blaze",
+    "G'Norma",
+    "Nokka",
+    "Itet"
+  ],
+  "strategies": {
+    "Blaze": {
+      "role": "seals",
+      "area": "sword",
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    },
+    "Nokka": {
+      "role": "seals",
+      "area": "air",
+      "stake": true,
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    },
+    "G'Norma": {
+      "role": "support",
+      "area": "open",
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    },
+    "Itet": {
+      "area": "open",
+      "role": "seals",
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    }
+  }
+}
