@@ -90,7 +90,7 @@ Each mutation's settings can be overridden in a stage or a scenario:
 
 **heart_mutation** (Heart smash): the coverings — `coverings`, `steps_per_covering`, `climber_only`; escalation per piece — `hit_bonus_at`, `fire_at`, `fire_on_sweep`, `burning_blade`; the zap — `zap`, `zap_cost`, `zaps_per_round`, `zap_dc`, `zap_target` (lowest_hp / random / stake_carrier), `bond_seal_dice`, `bond_seal_share`, `bond_crystal_share`. Defaults and notes at the top of `golem_sim/mutations/heart_mutation.py`. Test stage: `first_smash_heart`.
 
-**wicker_mutation** (difficult terrain: `terrain_effect` dc / half_speed, `terrain_dc`; cage: `cage_targets` now `near`, `swat_then_cage`, `prisoner_smashes`) (Tepest, no poppets yet): terrain — `difficult_terrain`, `terrain_slows_flyers`; burning — `burn`, `burn_rounds`, `burn_duration`, `climber_fire`, `fire_tick` (every_turn / golem_turn), `sword_fire`, `fire_on_sweep`, `fire_on_bolt`, `self_burn`, `self_burn_staggers`; the cage — `cage`, `cage_cost`, `cages_per_round`, `cage_capacity`, `cage_hit`, `cage_targets` (near_or_climber / climber / near), `cage_hp`, `cage_ac`, `cage_break_dc`, `cage_fire`, `free_caged`, `freed_drop`. Defaults and notes at the top of `golem_sim/mutations/wicker_mutation.py`. Test stage: `first_smash_wicker`.
+**wicker_mutation** (difficult terrain: `terrain_dc` added to climb checks; cage: `cage_targets` now `near`, `swat_then_cage`, `prisoner_smashes`) (Tepest, no poppets yet): terrain — `difficult_terrain`, `terrain_dc`; burning — `burn`, `burn_rounds`, `burn_duration`, `climber_fire`, `fire_tick` (every_turn / golem_turn), `sword_fire`, `fire_on_sweep`, `fire_on_bolt`, `spread_round`, `floor_fire`; the cage — `cage`, `cage_cost`, `cages_per_round`, `cage_capacity`, `cage_hit`, `cage_targets` (near_or_climber / climber / near), `cage_hp`, `cage_ac`, `cage_break_dc`, `cage_fire`, `free_caged`, `freed_drop`. Defaults and notes at the top of `golem_sim/mutations/wicker_mutation.py`. Test stage: `first_smash_wicker`.
 
 **poppets** (Tepest; list it with `wicker_mutation`): `spawn_round`, `initiative`, `hp`, `ac`, `claws`, `bite`, `attack` (claws / bite), `touch_effect` (frightened / paralyzed / none), `touch_save` (wis / con), `paralysis_dc` (the touch's DC), `elves_immune` (paralysis only), `unreachable_double` (other / wait), `climb` (poppets climb after a climbing double), `climb_bonus`, `catch_fire` (at_golem / all / none), `dm_lights_first`, `proxy_fire`, `fight_poppets`. Defaults and notes at the top of `golem_sim/mutations/poppets.py`. Test stage: `first_smash_wicker_poppets`.
 
@@ -165,9 +165,7 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
 | `stake` | `true` (first fight: `false`) | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
 | `stakes` | 1 | how many stakes the party has |
-| `stake_pass` | `false` | `true`: a ground holder hands the stake to the next ground ally in initiative after their turn; `once_a_round`: one pass a round. Holders shoot seals and the crystal |
 | `stake_fire` | `false` | a ground holder fires the stake at a seal or the crystal: one attack roll a turn (with their ranged attack), no Extra Attack or bonus-action attacks after |
-| `stake_ground_once` | `false` | only the first stake hit of a holder's turn counts |
 | `stake_ground_dice` | `null` (Tepest: `2d6`) | the stake as a totem (Joseph): its carrier on the ground hits seals and the crystal at range for this roll instead of their damage, not halved |
 | `stake_drops_when_down` | `true` | a carrier at 0 HP drops it to the floor, where a climber (or a `stake_backup` character) can pick it up with an action |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
@@ -176,22 +174,16 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `smash_dice` | `4d4` | climber's smash dice (plus Str) |
 | `ground_high_damage` | 0.5 | multiplier on ground damage to high seals (all but the knee) and the crystal; 0 = only climbers can hurt them |
 | `stagger_threshold` | 15 (first fight: 12) | body damage in one round (all characters together) to stagger it |
-| `swat_carry_at_end` | `false` | a swat jumper reaches the palm at the end of the golem's turn (after the palm throw) instead of the start |
-| `stagger_gives_both` | `false` | a stagger skips the next shake-off and also gives each climber advantage on their next climb check |
 | `stagger_vulnerable` | `true` | while staggered (until the end of its next turn), seals and crystal take double damage |
 | `stagger_loses_action` | `true` | a stagger costs it its next action (no sword or bolt) |
-| `stagger_smash_bonus` | `false` | a stagger makes each climber's next smash roll double dice |
 | `vertical_movement_checkless` | `true` | a monk with level-9 Unarmored Movement climbs the golem with no checks (my reading of RAW; turn it off to make him roll) |
 | `stun_stops_shake_off` | `true` | a golem stunned by Stunning Strike doesn't shake off climbers either |
 | `cover_shoots_high` | `true` | characters under cover may shoot the shoulder, palm and crystal at disadvantage |
 | `faerie_fire_one_target` | `true` | Faerie Fire lights one target (the lowest open seal, else the crystal); `false` lights the whole golem |
 | `regen_from_round`, `regen_per_round` | 13, 8 | from that round on, damaged unbroken seals (and the crystal, once exposed) heal this much at the start of each golem turn |
-| `rage_from_round` | none | from that round on, the golem sweeps whenever it can |
-| `braced_at_seal` | `false` | a climber at an unbroken seal has advantage on shake-off saves |
 | `shake_off_every` | 2 | 2 = shake-off only every other round |
-| `retreat_when_down` | 1 (Joseph: any number down) | the party retreats (a loss, unless `attempts` allows another try) once this many characters are down or dead and nobody can heal any more (no potions, including the downed's own, no healing spells with slots, no Lay on Hands; Joseph); the downed are carried out alive. `null` = never |
+| `retreat_when_down` | 1 (Joseph: any number down) | the party retreats (a loss) once this many characters are down or dead and nobody can heal any more (no potions, including the downed's own, no healing spells with slots, no Lay on Hands; Joseph); the downed are carried out alive. `null` = never |
 | `retreat_heals_left` | none | with it set, the party retreats at `retreat_when_down` once it has this many heals left or fewer (potions, healers' slots, Lay on Hands), instead of only when none are left |
 | `inspiration` | `"climb"` (Joseph: they always have it) | 2014 Inspiration, one per character: `"death"` spends it on the first death save, `"climb"` on a climber's first shake-off or knock-off save (anyone else: the first death save) |
 | `keep_heal_slot` | `false` | healers don't spend their last spell slot on anything but healing |
-| `attempts` | 1 | tries allowed; between tries the party is back to full HP and slots (spent potions stay spent), damaged seals and the crystal heal, broken seals stay broken |
 | `climb_full_speed` | `true` | climbers move at full speed between zones (the armor's handholds) |

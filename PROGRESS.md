@@ -60,3 +60,4 @@ Design notes:
 - 2026-12-05: stake holders fight their poppets (stake_focus only drops spells); poppet option respawn_every. No-Thun wins fall to 25% / 16%; respawn every 4 + 3d6 → 59 / 54 (asked Joseph).
 - 2026-12-06: Itet in Tepest (Draconic), most common subclasses in tepest_typical, stake 3d6, poppets every 4th round, help_shooter. Thun climbs 80% / 78%; no Thun (Nokka flies) 80% / 68%.
 - 2026-12-06: cantrip dice scale with level (bug fix); Draconic elemental affinity modeled. L7 < L6 is the 4th seal.
+- 2026-12-06: removed rejected options (RULES §23 end); results unchanged; about 200 lines lighter.

@@ -23,7 +23,7 @@ from .healing import heal_low, rescue_possible, heals_left
 
 
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
-    def __init__(self, party_data, scenario, seed, verbose=False, carry=None):
+    def __init__(self, party_data, scenario, seed, verbose=False):
         self.rng = random.Random(seed)
         self.verbose = verbose
         self.log_lines = []
@@ -33,8 +33,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.stage = stage.get("name", "built-in defaults")
         self.st = copy.deepcopy({**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})})
         self.seal_steps = False              # heart: seals are coverings worked in fixed steps, not HP
-        self.climb_factor = 1.0              # wicker: difficult terrain halves climbing (and maybe flying)
-        self.fly_factor = 1.0
         self.climb_dc_bonus = 0              # wicker: difficult terrain makes climb checks harder
         self.melee_targets = set()           # mutation targets a ground character can hit in melee (poppets)
         self.golem_stunned = None            # the monk who stunned it (until the end of their next turn)
@@ -45,14 +43,12 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.stake_on_ground = 0
-        self.passed_round = None
         if self.rules["stake"]:                         # hand out the stakes
             first = [p for p in self.pcs if p.s["stake"]] + [p for p in self.pcs if p.s["role"] == "climb"]
             for p in list(dict.fromkeys(first))[:self.rules["stakes"]]:
                 p.has_stake = True
-        carry = carry or {}
         for p in self.pcs:
-            p.potions = carry.get("potions", {}).get(p.name, self.rules["potions_each"])
+            p.potions = self.rules["potions_each"]
             p.inspiration = bool(self.rules["inspiration"])
         self.cone = []
         seals = self.rules["seals"]
@@ -61,8 +57,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             seals = seals[max((k for k in seals if int(k) <= lvl), key=int, default=min(seals, key=int))]
         self.seals = {s: self.rules["seal_hp"] for s in seals}
         self.crystal = self.rules["crystal_hp"]
-        for seal in carry.get("broken", []):        # broken seals stay broken between attempts
-            self.seals[seal] = 0
         self.pool = self.st["legendary_pool"]
         self.round = 0
         self.body_dmg = 0
@@ -157,13 +151,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             return
         if self.first(pc, "clear_condition"):            # e.g. Stillness of Mind: the action ends fear
             return
-        if pc.restrained and pc.vine_held and any(m.s.get("vine_escape") == "bonus" for m in self.mutations
-                                                   if hasattr(m, "post_break_fall")):
-            bonus = max(pc.d["athletics"], pc.d["str_mod"], pc.d["acrobatics"])
-            self.bonus_used = True                       # slipping out of the vines: a bonus action
-            if self.check(pc, bonus, pc.restrain_dc, "slip free of the vines (bonus action)") >= 0:
-                pc.restrained = pc.vine_held = False
-                self.log(f"  {pc.name} slips free of the vines")
         if pc.restrained:                                # heal someone in reach, else the action to break free
             if self.hook("prisoner_turn", pc):              # e.g. smashing out of the wicker cage
                 return
@@ -175,9 +162,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                 return
             if heal_low(self, pc):
                 return
-            bonus = max(pc.d["athletics"], pc.d["str_mod"], pc.d["acrobatics"] if (pc.vine_held or pc.poppet_hold) else -99)
+            bonus = max(pc.d["athletics"], pc.d["str_mod"])
             if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
-                pc.restrained = pc.vine_held = pc.poppet_hold = False
+                pc.restrained = False
                 self.log(f"  {pc.name} breaks free")
                 if pc.prone:                             # free to move again: stand up (out of deep blood)
                     pc.prone = False
@@ -241,7 +228,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                         self.log("The party RETREATS, carrying the fallen")
                         break
                     self.pc_turn(actor)
-                    self.pass_stake(actor, order)
                     if self.golem_stunned is actor:        # Stunning Strike lasts until the end of the monk's next turn
                         if self.stun_fresh:
                             self.stun_fresh = False
@@ -256,22 +242,6 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                     break
         self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
         return self.summary()
-
-    def pass_stake(self, pc, order):
-        # rule stake_pass (Joseph): a holder on the ground hands the stake on to the next ground ally to act
-        if not (self.rules["stake_pass"] and self.rules["stake_ground_dice"] and pc.has_stake and pc.zone is None
-                and pc.s["role"] != "climb"):
-            return                                       # (a climber keeps it to climb back up)
-        if self.rules["stake_pass"] == "once_a_round" and self.passed_round == self.round:
-            return
-        self.passed_round = self.round
-        pcs = [a for _, _, a in order if isinstance(a, PC)]
-        i = pcs.index(pc)
-        for p in pcs[i + 1:] + pcs[:i]:
-            if p.up and p.zone is None and not p.restrained and p.s["role"] != "climb":
-                pc.has_stake, p.has_stake = False, True
-                self.log(f"  {pc.name} passes the stake to {p.name}")
-                return
 
     def should_retreat(self):
         n = self.rules["retreat_when_down"]
@@ -293,38 +263,13 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             "dead": [p.name for p in self.pcs if p.dead],
             "damage_taken": {p.name: p.taken for p in self.pcs},
             "outcome": self.over,
-            "broken": [s for s in self.seals if self.seals[s] <= 0],
-            "potions": {p.name: p.potions for p in self.pcs},
         })
         return r
 
 
 def campaign(party_data, scenario, seed, verbose=False):
-    # one or more attempts at the golem (rules.attempts), with retreats -> (combined result, log lines)
-    rules = {**DEFAULT_RULES, **load_stage(scenario.get("stage")).get("rules", {}), **scenario.get("rules", {})}
-    carry, total, log, dead = {}, None, [], []
-    for attempt in range(1, rules["attempts"] + 1):
-        party = [n for n in scenario["party"] if n not in dead]
-        fight = Fight(party_data, {**scenario, "party": party}, seed * 10 + attempt, verbose, carry)
-        r = fight.run()
-        log += [f"--- Attempt {attempt} ---"] + fight.log_lines
-        dead += r["dead"]
-        if total is None:
-            total = {**r, "seal_broken": {}, "dropped": set(), "damage_taken": dict.fromkeys(scenario["party"], 0)}
-        else:
-            for k in ("staggers", "sweeps", "sweeps_blocked", "swats", "rounds"):
-                total[k] += r[k]
-        for seal, rnd in r["seal_broken"].items():
-            total["seal_broken"][seal] = rnd if attempt == 1 else total["rounds"] - r["rounds"] + rnd
-        total["dropped"] |= set(r["dropped"])
-        for n, d in r["damage_taken"].items():
-            total["damage_taken"][n] += d
-        carry = {"broken": r["broken"], "potions": r["potions"]}
-        if r["outcome"] != "retreat":
-            break
-    total.update({"win": r["win"], "dead": dead, "dropped": sorted(total["dropped"]), "attempts": attempt,
-                  "outcome": r["outcome"]})
-    for k in ("broken", "potions"):
-        total.pop(k, None)
-    return total, log
-
+    # one fight -> (result, log lines). (The seed formula is the old first attempt's, so results stay the same.)
+    fight = Fight(party_data, scenario, seed * 10 + 1, verbose)
+    r = fight.run()
+    r["dropped"] = sorted(r["dropped"])
+    return r, fight.log_lines

@@ -31,14 +31,11 @@ class PC:
         self.heroism = False                  # under Blaze's Heroism
         self.to_palm = False                  # (old swat-jump timing; unused unless set by a mutation)
         self.on_hand = False                  # rode a swat onto the back of the hand: safe until their next turn
-        self.adv_next = False                 # advantage on the next climb check (stagger)
-        self.power_next = False               # next smash rolls double dice (stagger)
         self.casts = 0                        # spells cast this fight
         self.bb_mark = None                   # part sheathed by this PC's Booming Blade
         self.found = set()                    # seals this climber has found in the blood
         self.holding_chain = False
         self.has_stake = False
-        self.totem_turn = None
         self.paralyzed = False
         self.frightened = False               # e.g. its own poppet's touch: disadvantage on attacks and checks
         self.reaction_round = 0               # the round this PC last used their reaction
@@ -47,8 +44,6 @@ class PC:
         self.inspiration = False              # 2014 Inspiration (rules.inspiration)
         self.drowning = None                  # rounds of breath left while casting under deep blood
         self.fx = {}                          # spells on this character: {spell: caster} (spellcasting.py)
-        self.poppet_hold = False              # held down by their poppet (escape with Athletics or Acrobatics)
-        self.vine_held = False                # held by wicker vines (Tepest): can't be shaken off, must slip free
         self.palm_held = False                # held in the golem's closed hand (palm_grabs)
         self.restrained = False               # e.g. the blood's web; restrain_dc is the escape DC
         self.restrain_dc = 0

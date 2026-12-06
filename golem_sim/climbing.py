@@ -10,8 +10,8 @@ class ClimbingMixin:
         # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft and prone
         z = ZONES[pc.zone]
         self.log(f"  {pc.name} falls from {z} ({why})")
-        if pc.palm_held or pc.vine_held:                   # out of the closed hand, or the vines
-            pc.palm_held = pc.vine_held = pc.restrained = False
+        if pc.palm_held:                                   # out of the closed hand
+            pc.palm_held = pc.restrained = False
         if pc.d["fly"]:
             pc.zone, pc.near, pc.covered = None, True, False      # Nokka flutters down: no damage (Q16)
             self.log(f"  {pc.name} flies down to the ground, no damage")
@@ -57,7 +57,7 @@ class ClimbingMixin:
     def climber_turn(self, pc, descend=False):
         # descend: climb down to the ground (to save a downed friend) and heal if the action is still free
         climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
-        climb, fly = int(climb * self.climb_factor), int(pc.d["fly"] * self.fly_factor)
+        fly = pc.d["fly"]
         move = fly or climb                                 # fly speed, or climbing speed
         if pc.prone:
             pc.prone = False
@@ -81,9 +81,8 @@ class ClimbingMixin:
         while zones and pc.zone != target_zone:
             zones -= 1
             dest = route(pc.zone, target_zone)[0]
-            adv, pc.adv_next = (1 if pc.adv_next else 0), False
             landing = dest == target_zone and target is not None           # onto the seal (or the crystal)
-            margin = self.climb_check(pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", adv, landing)
+            margin = self.climb_check(pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", 0, landing)
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
@@ -91,10 +90,8 @@ class ClimbingMixin:
                     heal_low(self, pc)
                 return
             if margin >= 0:
-                left, pc.zone = pc.zone, dest
-                for m in self.mutations:
-                    m.leaves_zone(pc, left)
-                if not pc.up or pc.zone is None:
+                pc.zone = dest
+                if pc.zone is None:
                     return
             elif margin <= -5 and not (pc.d["fly"] and not self.rules["flyer_miss_falls"]):
                 if pc.zone is None:

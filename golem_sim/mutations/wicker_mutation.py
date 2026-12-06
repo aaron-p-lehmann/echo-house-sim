@@ -19,14 +19,8 @@ from ..settings import ZONES
 class WickerMutation(Mutation):
     DEFAULTS = {
         # difficult terrain
-        "difficult_terrain": True,      # the wicker is hard to climb...
-        "terrain_effect": "dc",         # ..."dc": climb checks are harder (Joseph); "half_speed": climbers move at half
-        "terrain_dc": 2,                # what "dc" adds to climb checks
-        "terrain_slows_flyers": False,  # ...and flyers too (flying over the body)
-        # vines (Joseph): when a seal breaks, wicker vines grab the climber instead of shaking them off
-        "vines_catch": False,           # (tested 2026-11-29: no help; see RULES section 21)
-        "vine_dc": 12,                  # Athletics or Acrobatics to slip free; held fast till then
-        "vine_escape": "bonus",         # slipping free takes the "bonus" action (the turn goes on) or the "action"
+        "difficult_terrain": True,      # the wicker is hard to climb: climb checks are harder (Joseph)...
+        "terrain_dc": 2,                # ...by this much
         # burning
         "burn": True,
         "burn_rounds": "even",          # lair rounds it lights itself: "even", "odd" or "every" (Quake keeps the rest)
@@ -40,8 +34,6 @@ class WickerMutation(Mutation):
                                         # to the wicker on the floor...
         "floor_fire": "1d6",            # ...burning each character on the ground (not under the ceiling) at the end of
                                         # their own turn, so a long fight gets deadly instead of just long
-        "self_burn": None,              # dice the golem takes on its own turn while burning (None = flavor only)
-        "self_burn_staggers": False,    # ...and whether that counts toward a stagger
         # the cage
         "cage": True,
         "cage_cost": 2,
@@ -65,12 +57,8 @@ class WickerMutation(Mutation):
     def __init__(self, fight, settings=None):
         super().__init__(fight, settings)
         f = fight
-        if self.s["difficult_terrain"] and self.s["terrain_effect"] == "dc":
+        if self.s["difficult_terrain"]:
             f.climb_dc_bonus = self.s["terrain_dc"]
-        elif self.s["difficult_terrain"]:
-            f.climb_factor = 0.5
-            if self.s["terrain_slows_flyers"]:
-                f.fly_factor = 0.5
         self.base_sword = f.st["broadsword"]["dice"]
         self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
         self.base_bolt = f.st["bolt"]["dice"] if f.st["bolt"] else None
@@ -143,11 +131,6 @@ class WickerMutation(Mutation):
             for p in list(self.caged):
                 if not p.dead:
                     f.burn(p, self.s["climber_fire"], "burning in the cage")
-        if actor == "golem" and self.s["self_burn"]:
-            dmg = roll(f.rng, self.s["self_burn"])
-            f.log(f"  the golem burns itself for {dmg}")
-            if self.s["self_burn_staggers"]:
-                f.body_dmg += dmg
 
     # ---------- the cage ----------
     def grabbable(self, p):
@@ -156,14 +139,6 @@ class WickerMutation(Mutation):
         t = self.s["cage_targets"]
         climber, near = p.zone is not None, p.zone is None and (p.near or self.fight.g["moves"])
         return (t == "climber" and climber) or (t == "near" and near) or (t == "near_or_climber" and (climber or near))
-
-    def post_break_fall(self, pc):
-        # vines reach out of the broken seal and hold the climber where they are
-        if not self.s["vines_catch"]:
-            return False
-        pc.restrained, pc.restrain_dc, pc.vine_held = True, self.s["vine_dc"], True
-        self.fight.log(f"  wicker vines lash out of the broken seal and hold {pc.name} fast")
-        return True
 
     def can_cage(self):
         f = self.fight

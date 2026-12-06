@@ -109,26 +109,20 @@ DEFAULT_RULES = {
     "seal_hp": 18, "crystal_hp": 25,
     "seals": ["knee", "shoulder", "palm"],   # any of SEAL_ZONE's keys; or by party level {"6": [...], "7": [...]}
     "stagger_threshold": STAGGER,
-    "stagger_gives_both": False,  # stagger also gives climbers advantage on their next move
     "stagger_vulnerable": True,   # while staggered, seals and crystal take double damage
     "stagger_loses_action": True, # a stagger costs it its next action
-    "stagger_smash_bonus": False, # stagger: each climber's next smash rolls double dice
-    "braced_at_seal": False,      # climbers at an unbroken seal have advantage on shake-off
     "post_break_shake": True,     # a broken seal tries to shake the climber off
     "shake_off_every": 2,         # 2 = shake-off only on even rounds
     "climb_full_speed": True,     # the armor's handholds: climb at full speed
     "cover_shoots_high": True,    # covered characters may shoot high targets at disadvantage
     "faerie_fire_one_target": True,  # lights one seal, the crystal or the body (Joseph)
-    "swat_carry_at_end": False,   # old swat-jump timing (unused by the current jump rule)
     "retreat_heals_left": "fewer_than_down",   # ...and the party has this many heals left or fewer (None: none at all, Joseph;
                                   # "fewer_than_down": fewer heals than characters down). Downed characters' spells
                                   # and Lay on Hands don't count; potions do (an ally can pour them)
     "retreat_when_down": 1,       # the party retreats (a loss) once this many are down or dead (Joseph: any number,
                                   # as long as the heals left can't cover them; see retreat_heals_left). None: never
-    "attempts": 1,                # fights allowed; between them the party rests to full
     "regen_from_round": 13,       # from this round, damaged unbroken seals (and the crystal) heal
     "regen_per_round": 8,         # ...this much at the start of each golem turn
-    "rage_from_round": None,      # from this round, it sweeps whenever it can
     # the charged stake (every fight after the first): only a climber's smash with it hurts seals and crystal
     "stake": True,
     "flyers_fly_to_seals": True,  # a flyer crosses zones with no climb checks and makes one to land on the seal (the
@@ -143,8 +137,6 @@ DEFAULT_RULES = {
     "keep_heal_slot": False,      # healers keep their last spell slot for healing
     "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
-    "stake_pass": False,          # a ground holder passes it to the next ground ally to act (round robin; "once_a_round": one pass a round); holders shoot seals
-    "stake_ground_once": False,   # only the first stake hit of a holder's turn counts (else every hit, at stake_ground_dice)
     "stake_fire": False,          # a ground holder fires the stake at seals/crystal: one attack roll a turn (no Extra Attack)
     "stake_ground_dice": None,    # a carrier off the golem hits seals and crystal for this instead (a totem, Joseph); not halved
 }

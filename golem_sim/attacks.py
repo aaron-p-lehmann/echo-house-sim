@@ -28,10 +28,6 @@ class AttackMixin:
         if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):
             if not (pc.has_stake and self.rules["stake_ground_dice"]):
                 return                                     # only the stake hurts seals and the crystal
-            if self.rules["stake_ground_once"]:
-                if pc.totem_turn == self.turn_id:
-                    return                                 # one stake hit a turn
-                pc.totem_turn = self.turn_id
             totem, dmg, magic = True, roll(self.rng, self.rules["stake_ground_dice"]), 0   # the stake as a totem
         for m in self.mutations:
             dmg, magic = m.target_damage(pc, target, dmg, magic)
@@ -47,9 +43,6 @@ class AttackMixin:
             self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
             if self.body_dmg >= self.rules["stagger_threshold"] and not self.sweep_block:
                 self.sweep_block = self.skip_shake = True
-                for c in self.climbers():
-                    c.adv_next = self.rules["stagger_gives_both"] or c.adv_next  # next move has advantage
-                    c.power_next = self.rules["stagger_smash_bonus"] or c.power_next  # next smash doubled
                 self.result["staggers"] += 1
                 self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
             return
@@ -75,7 +68,7 @@ class AttackMixin:
                 if ZONES[c.zone] == SEAL_ZONE[target]:
                     penalty = 2 if smashed and c is pc else 0
                     if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, self.st["dc"],
-                                  "post-break shake-off save") < 0 and not self.hook("post_break_fall", c):
+                                  "post-break shake-off save") < 0:
                         self.fall(c, "shaken off after the seal broke")
 
     def weapon_attack(self, pc, weapon, target, adv=0):
@@ -133,10 +126,6 @@ class AttackMixin:
         bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
         if climber and pc.s["climber_attack"] == "smash" and not bb:
             dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
-            if pc.power_next:                                  # the golem is reeling: the smash drives deep
-                pc.power_next = False
-                dmg += roll(self.rng, self.rules["smash_dice"])
-                self.log(f"  (staggered golem: {pc.name}'s smash rolls double dice)")
             self.log(f"  {pc.name} smashes the {target} two-handed" + (" with Booming Blade" if bb_smash else ""))
             if bb_smash:
                 pc.bb_mark = target
@@ -183,7 +172,7 @@ class AttackMixin:
     def pick_target(self, pc):
         totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
         override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
-        if override and not (totem and self.rules["stake_pass"]):
+        if override:
             return override[0]                             # e.g. break a friend out of the wicker cage
         if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"

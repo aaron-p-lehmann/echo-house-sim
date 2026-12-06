@@ -41,8 +41,7 @@ class GolemMixin:
             self.log(f"  the crystal pulses: damaged seals and crystal regain {n} HP")
         blocking = self.sweep_block
         self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
-        if not self.rules["swat_carry_at_end"]:
-            self.carry_to_palm()
+        self.carry_to_palm()
         if stunned and self.rules["stun_stops_shake_off"]:
             self.log("  STUNNED: no shake-off, no throw, no action")
         elif self.round % self.rules["shake_off_every"]:
@@ -51,12 +50,10 @@ class GolemMixin:
             self.skip_shake = False
             self.log("  staggered: no shake-off this turn")
         else:
-            for c in [c for c in self.climbers() if not c.vine_held]:   # vines hold their catch fast
-                braced = self.rules["braced_at_seal"] and any(
-                    ZONES[c.zone] == z and self.seals[s] > 0 for s, z in SEAL_ZONE.items())
+            for c in self.climbers():
                 bonus = max(c.d["saves"]["str"], c.d["saves"]["dex"])
-                adv = 1 if braced else self.inspired_roll(c, "climb")
-                if self.check(c, bonus, self.st["shake_dc"] or self.st["dc"], "shake-off save" + (" (braced)" if braced else ""), adv) < 0:
+                adv = self.inspired_roll(c, "climb")
+                if self.check(c, bonus, self.st["shake_dc"] or self.st["dc"], "shake-off save", adv) < 0:
                     self.fall(c, "shake-off", extra_d10=ZONES[c.zone] == "Blade")
         for c in ([] if stunned else self.climbers()):
             if ZONES[c.zone] == "Palm" and not c.on_hand and (self.palm_up() or self.g["crush_after_palm"]):
@@ -85,8 +82,6 @@ class GolemMixin:
             self.log("  staggered: it loses its action")
         else:
             self.golem_action()
-        if self.rules["swat_carry_at_end"]:
-            self.carry_to_palm()
         for p in self.pcs:
             p.window_dmg = p.window_body = 0
         if blocking:
@@ -159,10 +154,8 @@ class GolemMixin:
         caught = sum(p.up for p in self.cone)
         many = self.g["sweep_if_catches_more_than"] is not None and caught > self.g["sweep_if_catches_more_than"]
         quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone
-        raging = self.rules["rage_from_round"] is not None and self.round >= self.rules["rage_from_round"]
-        quiet = quiet and not raging
         want_sweep = caught and ((bunched and self.g["sweep_if_bunched"])   # Joseph: a group of three always draws it
-                                 or (not quiet and (raging or not climbers or palm_gone or many
+                                 or (not quiet and (not climbers or palm_gone or many
                                      or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))))
         if want_sweep and self.pool == self.st["legendary_pool"]:
             if not self.sweep_block:
@@ -212,8 +205,6 @@ class GolemMixin:
             self.hurt(c, damage(self.rng, w["dice"], w["bonus"], crit), "swat")
         if not c.up:
             return
-        if c.vine_held:
-            return                                         # held fast by the vines: hurt, but not knocked off
         adv = self.inspired_roll(c, "climb") + sum(m.knockoff_adv(c) for m in self.mutations)
         margin = self.save(c, ["str", "dex"], self.st["swat_dc"] or self.st["dc"], "save vs knock-off", adv)
         if margin < 0:

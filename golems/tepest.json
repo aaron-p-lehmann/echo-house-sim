@@ -55,7 +55,6 @@
     "poppets": {
       "climb": true,
       "climb_checks": false,
-      "grapple": false,
       "cling_swat_disadvantage": true,
       "claws": {
         "hit": 4,

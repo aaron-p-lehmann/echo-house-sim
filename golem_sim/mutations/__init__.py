@@ -53,9 +53,6 @@ class Mutation:
     def before_smash(self, pc, target):
         return False              # True = a climber spends their action on something first (finding a seal)
 
-    def post_break_fall(self, pc):
-        return False              # True = this mutation catches pc instead of letting the broken seal shake them off
-
     def knockoff_adv(self, pc):
         return 0                  # -1: pc has disadvantage on the swat's knock-off save
 
@@ -67,9 +64,6 @@ class Mutation:
 
     def climber_action(self, pc):
         return False              # True = a climber spent their action on this mutation first (fighting their poppet)
-
-    def leaves_zone(self, pc, zone):
-        pass                      # pc just climbed out of zone (opportunity attacks)
 
     def spot_turn(self, pc):
         return False              # True = pc spent their turn on this mutation's job (marking seals in the blood)
