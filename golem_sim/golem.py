@@ -175,6 +175,9 @@ class GolemMixin:
                 self.result["sweeps_blocked"] += 1
                 self.log("  (golem wants to Sweep but is staggered)")
         can_swat = self.palm_up() or self.g["swat_after_palm"]
+        focus = next((p for p in (m.swat_focus() for m in self.mutations) if p), None)
+        if focus and can_swat:
+            return self.swat_holder(focus, can_swat, "channeling")
         if holder:
             return self.swat_holder(holder, can_swat)
         reachable = [c for c in climbers if self.swattable(c)]
@@ -229,7 +232,7 @@ class GolemMixin:
             c.zone, c.on_hand = ZONES.index("Palm"), True
             self.log(f"  {c.name} jumps onto the back of the hand, at the palm seal")
 
-    def swat_holder(self, p, can_swat):
+    def swat_holder(self, p, can_swat, who="stake holder"):
         # nobody climbing: swat the stake holder prone; if they're already prone, Crystal Bolt them
         if can_swat and not p.prone:
             self.pool -= 1
@@ -238,7 +241,7 @@ class GolemMixin:
             if self.end_check():
                 return
             w = self.st["swat"]
-            hit, crit = self.golem_attack(p, w, 1 if p.restrained else 0, "LEGENDARY: Swat (stake holder)")
+            hit, crit = self.golem_attack(p, w, 1 if p.restrained else 0, f"LEGENDARY: Swat ({who})")
             if hit:
                 if self.g["swat_damage"]:
                     self.hurt(p, damage(self.rng, w["dice"], w["bonus"], crit), "swat")

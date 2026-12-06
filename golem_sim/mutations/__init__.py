@@ -41,6 +41,9 @@ class Mutation:
     def ground_target(self, pc):
         return None               # a ground character's target instead of the usual one (e.g. "cage")
 
+    def swat_focus(self):
+        return None               # a ground character the golem swats prone before any climber
+
     def climb_dc_extra(self, pc):
         return 0                  # added to this climber's climb DC (e.g. the Heart: pieces carried)
 
