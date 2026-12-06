@@ -35,6 +35,7 @@ class HeartMutation(Mutation):
         "climber_pieces": None,         # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
                                         # by channeling); the ground team holds the rest
                                         # (None: anyone can set any piece)
+        "dc_per_piece": 0,              # Joseph (test): +climb DC for each piece the climber carries
         "backlash_to": "setter",        # "setter" or "party" (every conscious character)
         "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
         "channel_split": True,          # the channeled backlash in two halves; False: all of it as the channel starts
@@ -201,6 +202,9 @@ class HeartMutation(Mutation):
     def take_piece(self, pc):
         if self.held is not None:
             self.held["climb" if pc.s["role"] == "climb" else "ground"] -= 1
+
+    def climb_dc_extra(self, pc):
+        return self.s["dc_per_piece"] * self.held["climb"] if self.held and pc.s["role"] == "climb" else 0
 
     def climber_skips(self, pc, seal):
         # a climber with no piece left leaves the open holes to the ground team, and anyone leaves a hole
