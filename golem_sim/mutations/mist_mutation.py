@@ -44,6 +44,7 @@ class MistMutation(Mutation):
         # the ghost-mist itself (Joseph 2026-12-06, tests)
         "cold": None,                   # dice: at each round's start the mist chills every conscious character
         "cold_save": True,              # Con save (golem's DC) for half
+        "cold_spares_climbers": False,  # test: climbers on the golem are sheltered from it
         "obscure_seals": False,         # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
                                         # a climber finds a seal with a Perception check (bonus action; on a failure
                                         # the action finds it); the wind swirls the mist and hides them again
@@ -107,7 +108,7 @@ class MistMutation(Mutation):
                         f.log(f"  {p.name} is slammed out of the air, prone")
 
         if self.s["cold"]:
-            for p in [p for p in f.pcs if p.up]:
+            for p in [p for p in f.pcs if p.up and not (self.s["cold_spares_climbers"] and p.zone is not None)]:
                 amount = roll(f.rng, self.s["cold"])
                 if self.s["cold_save"] and f.save(p, ["con"], f.st["dc"], "Con save vs the ghost-mist") >= 0:
                     amount //= 2
