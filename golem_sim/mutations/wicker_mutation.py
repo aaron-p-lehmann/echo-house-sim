@@ -49,8 +49,6 @@ class WickerMutation(Mutation):
         "cage_ac": 15,
         "cage_break_dc": 17,            # Strength check from inside (their action)
         "cage_fire": True,              # a caged character burns while the golem does
-        "cage_holder": "off",           # once the crystal is exposed, grab the stake holder wherever they are: "also"
-                                        # (before that, as usual) or "only" (no cage before; test, 2026-12-06)
         "free_caged": True,             # ground allies attack the cage to free a friend
         "freed_to": "chest",            # a freed character is on the golem at the chest (Torso), climbing-wise (Joseph);
                                         # "drop": they fall from it (20 ft, no catch)
@@ -157,15 +155,6 @@ class WickerMutation(Mutation):
         f = self.fight
         if not self.can_cage():
             return False
-        if self.s["cage_holder"] != "off":
-            exposed = not any(hp > 0 for hp in f.seals.values())
-            holder = next((p for p in f.pcs if p.has_stake and p.up and p not in self.caged), None)
-            if exposed and holder:
-                self.pickup = None
-                self.grab(holder)
-                return True
-            if self.s["cage_holder"] == "only":
-                return False
         p = self.pickup
         self.pickup = None
         if p is not None and p.up and p.zone is None and p not in self.caged and not p.covered:
