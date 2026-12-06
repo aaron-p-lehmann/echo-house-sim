@@ -30,6 +30,7 @@ class HeartMutation(Mutation):
         "backlash_heals": 0.5,          # share of the backlash that heals the crystal
         "ground_steps_per_round": None, # cap on covering steps the whole ground team makes a round (None = one each)
         "backlash": None,               # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
+        "backlash_grows": True,         # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
         "backlash_to": "setter",        # "setter" or "party" (every conscious character)
         "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
         # escalation per Heart piece placed
@@ -174,7 +175,7 @@ class HeartMutation(Mutation):
         if not self.s["backlash"]:
             return
         n = self.pieces() + 1
-        dice = "+".join([self.s["backlash"]] * n)
+        dice = "+".join([self.s["backlash"]] * (n if self.s["backlash_grows"] else 1))
         for p in ([pc] if self.s["backlash_to"] == "setter" else [p for p in f.pcs if p.up]):
             dmg = roll(f.rng, dice)
             f.hurt(p, dmg, f"the Heart's backlash ({n} pieces)")
