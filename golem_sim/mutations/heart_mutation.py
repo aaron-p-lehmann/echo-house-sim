@@ -33,6 +33,8 @@ class HeartMutation(Mutation):
         "backlash_grows": True,         # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
         "backlash_to": "setter",        # "setter" or "party" (every conscious character)
         "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
+        "ground_channel": False,        # Joseph (test): sending a piece up from the ground takes a round of concentration;
+                                        # the backlash comes half as it starts, half when it would land (held or not)
         # escalation per Heart piece placed
         "hit_bonus_at": [2, 4, 6],      # +1 to hit at each of these piece counts
         "fire_at": [[3, "1d6"], [6, "1d6"]],   # extra fire dice on the sword at these piece counts
@@ -62,6 +64,7 @@ class HeartMutation(Mutation):
         self.cover_hp = {}
         self.zaps = 0
         self.pieces_seen = 0
+        self.channels = {}                              # ground character -> the hole they're channeling a piece into
         if self.s["coverings"]:
             f.seal_steps = True
             f.ground_steps = not self.s["climber_only"]
@@ -162,20 +165,64 @@ class HeartMutation(Mutation):
                 self.backlash(pc)
                 return f.seals[target], 0
             setting = f.seals[target] == 1
+            channeled = self.channels.get(pc) == "done"
+            if channeled:
+                del self.channels[pc]
+            if setting and pc.zone is None and self.s["ground_channel"] and not channeled:
+                self.channels[pc] = target
+                f.concentrate(pc, "heart_piece")
+                f.log(f"  {pc.name} starts channeling a Heart piece up into the {target} hole (concentration)")
+                self.backlash(pc, 0)
+                return 0, 0
             f.log(f"  {pc.name} {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
                   f"{' from the ground' if pc.zone is None else ''} ({target})")
-            if setting:
+            if setting and not channeled:
                 self.backlash(pc)
             return 1, 0
         return physical, magic
 
-    def backlash(self, pc):
-        # the Heart lashes out as a piece goes in (Joseph): n dice for the nth piece
+    def ground_target(self, pc):
+        # channeling: a hole someone is channeling into is taken; a channeler shoots other coverings meanwhile
+        if not self.channels:
+            return None
         f = self.fight
-        if not self.s["backlash"]:
+        taken = [t for p, t in self.channels.items() if p is not pc and t != "done"]
+        open_ = [s for s in f.seals if f.seals[s] > 0 and s not in taken and not (pc in self.channels and f.seals[s] == 1)]
+        if not any(f.seals[s] > 0 for s in f.seals):
+            return None
+        return min(open_, key=lambda s: f.seals[s]) if open_ else "body"
+
+    def pc_turn_start(self, pc):
+        # a channeled piece lands at the start of the channeler's next turn, if they held concentration
+        f, target = self.fight, self.channels.get(pc)
+        if target is None:
+            return
+        self.backlash(pc, 1)
+        held = pc.conc == "heart_piece" and pc.up
+        if held:
+            pc.conc = None
+        if not held or f.seals.get(target, 0) != 1:
+            target = next((s for s in f.seals if f.seals[s] == 1 and s not in self.channels.values()), None) if held else None
+        if target is None:
+            del self.channels[pc]
+            f.log(f"  {pc.name}'s Heart piece {'finds no hole' if held else 'falls back'}")
+            return
+        self.channels[pc] = "done"
+        pc.step_round = None
+        f.damage_target(pc, target, 1)
+
+    def backlash(self, pc, half=None):
+        # the Heart lashes out as a piece goes in (Joseph): n dice for the nth piece; half 0 / 1: the first or
+        # second half of a channeled piece's backlash
+        f = self.fight
+        if not self.s["backlash"] or (half is not None and not pc.up):
             return
         n = self.pieces() + 1
         dice = "+".join([self.s["backlash"]] * (n if self.s["backlash_grows"] else 1))
+        if half is not None:
+            count, die = self.s["backlash"].split("d")
+            count = int(count) * (n if self.s["backlash_grows"] else 1)
+            dice = f"{count // 2 if half == 0 else count - count // 2}d{die}"
         for p in ([pc] if self.s["backlash_to"] == "setter" else [p for p in f.pcs if p.up]):
             dmg = roll(f.rng, dice)
             f.hurt(p, dmg, f"the Heart's backlash ({n} pieces)")
