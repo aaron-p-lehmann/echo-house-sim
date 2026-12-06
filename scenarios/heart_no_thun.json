@@ -1,6 +1,6 @@
 {
   "name": "heart_no_thun",
-  "note": "Heart smash with no Thun (2026-12-06): the coverings need hands on the golem, so Nokka flies to them (flyers cross zones with no checks); the rest fight from the ground.",
+  "note": "Heart smash with no Thun (2026-12-06): Nokka flies and shoots, the rest fight from the ground; they need a way to work the coverings from the ground (heart option climber_only false).",
   "stage": "heart",
   "party": [
     "Blaze",
@@ -14,7 +14,8 @@
       "area": "sword"
     },
     "Nokka": {
-      "role": "climb"
+      "role": "seals",
+      "area": "air"
     },
     "G'Norma": {
       "role": "support",

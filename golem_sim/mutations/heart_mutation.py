@@ -22,7 +22,12 @@ class HeartMutation(Mutation):
         "coverings": True,              # seals are coverings worked in steps (no HP)
         "steps_per_covering": 2,        # rip it off, insert the piece: one climber action each
         "insert_bonus": False,          # test: setting the piece can be a bonus action right after ripping it off
-        "climber_only": True,           # only a climber can work a covering (the ground team can't)
+        "climber_only": True,           # only a climber can work a covering; False (Joseph, test): from the ground too,
+                                        # a hit with an attack rips a covering off or sends a piece up, one step a turn
+        "ground_steps_per_round": None, # cap on covering steps the whole ground team makes a round (None = one each)
+        "backlash": None,               # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
+        "backlash_to": "setter",        # "setter" or "party" (every conscious character)
+        "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
         # escalation per Heart piece placed
         "hit_bonus_at": [2, 4, 6],      # +1 to hit at each of these piece counts
         "fire_at": [[3, "1d6"], [6, "1d6"]],   # extra fire dice on the sword at these piece counts
@@ -45,12 +50,15 @@ class HeartMutation(Mutation):
         f = fight
         self.base = {k: dict(f.st[k]) for k in ("broadsword", "bolt") if f.st[k]}
         self.base_two = f.st["broadsword_two_handed"]
+        self.base_pool = f.st["legendary_pool"]
         self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
         self.bound = None
+        self.ground_round, self.ground_used = None, 0
         self.zaps = 0
         self.pieces_seen = 0
         if self.s["coverings"]:
             f.seal_steps = True
+            f.ground_steps = not self.s["climber_only"]
             for seal in f.seals:
                 if f.seals[seal] > 0:                   # broken (carried over) seals stay broken
                     f.seals[seal] = self.s["steps_per_covering"]
@@ -65,6 +73,7 @@ class HeartMutation(Mutation):
         # recompute the golem's sword and bolt from the number of pieces placed
         f, n = self.fight, self.pieces()
         bonus = sum(1 for at in self.s["hit_bonus_at"] if n >= at)
+        f.st["legendary_pool"] = self.base_pool + int(n * self.s["legendary_per_piece"])
         fire = self.fire(n)
         for k in self.base:
             f.st[k]["hit"] = self.base[k]["hit"] + bonus
@@ -88,6 +97,7 @@ class HeartMutation(Mutation):
     def golem_turn_start(self):
         f = self.fight
         self.escalate()
+        f.pool = f.st["legendary_pool"]
         fire = self.fire(self.pieces())
         if self.s["burning_blade"] and fire:
             for c in f.climbers():
@@ -97,8 +107,10 @@ class HeartMutation(Mutation):
     def target_damage(self, pc, target, physical, magic):
         f = self.fight
         covering = self.s["coverings"] and target not in ("crystal", "body")
-        if covering and ((pc.zone is None and self.s["climber_only"]) or physical <= 0):
-            return 0, 0                                 # only a climber's own hands work a covering (not thunder)
+        if covering and ((pc.zone is None and self.s["climber_only"]) or
+                         (physical <= 0 if pc.zone is not None else physical + magic <= 0)):
+            return 0, 0                                 # a climber's own hands work a covering (not thunder); from
+                                                        # the ground, any hit sends the piece up
         if self.bound is not None and not self.bound.dead and (physical + magic) > 0:
             if target == "crystal":
                 share = int((physical + magic) * self.s["bond_crystal_share"])
@@ -112,14 +124,39 @@ class HeartMutation(Mutation):
                 f.log(f"  the Heart's bond hurts {b.name}")
                 f.hurt(b, share, "the Heart's bond")
         if covering:
-            if f.seals[target] > 1 and self.s["insert_bonus"] and not f.bonus_used:
+            if pc.zone is None:
+                if getattr(pc, "step_round", None) == f.round:
+                    return 0, 0                         # one covering step a turn from the ground
+                cap = self.s["ground_steps_per_round"]
+                if cap is not None:
+                    if self.ground_round != f.round:
+                        self.ground_round, self.ground_used = f.round, 0
+                    if self.ground_used >= cap:
+                        return 0, 0
+                    self.ground_used += 1
+                pc.step_round = f.round
+            if f.seals[target] > 1 and self.s["insert_bonus"] and not f.bonus_used and pc.zone is not None:
                 f.bonus_used = True                     # rip it off, then set the piece as a bonus action
                 f.log(f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus action) ({target})")
+                self.backlash(pc)
                 return f.seals[target], 0
-            f.log(f"  {pc.name} {'rips off the covering' if f.seals[target] > 1 else 'sets a Heart piece in the hole'}"
-                  f" ({target})")
+            setting = f.seals[target] == 1
+            f.log(f"  {pc.name} {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
+                  f"{' from the ground' if pc.zone is None else ''} ({target})")
+            if setting:
+                self.backlash(pc)
             return 1, 0
         return physical, magic
+
+    def backlash(self, pc):
+        # the Heart lashes out as a piece goes in (Joseph): n dice for the nth piece
+        f = self.fight
+        if not self.s["backlash"]:
+            return
+        n = self.pieces() + 1
+        dice = "+".join([self.s["backlash"]] * n)
+        for p in ([pc] if self.s["backlash_to"] == "setter" else [p for p in f.pcs if p.up]):
+            f.hurt(p, roll(f.rng, dice), f"the Heart's backlash ({n} pieces)")
 
     def legendary(self):
         f = self.fight

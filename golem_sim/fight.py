@@ -37,6 +37,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.pcs = [PC(n, party_data[n], {**own(stage, n), **own(scenario, n)}) for n in scenario["party"]]
         self.stage = stage.get("name", "built-in defaults")
         self.st = copy.deepcopy({**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})})
+        self.ground_steps = False            # heart: the ground team can work coverings too (one step a turn)
         self.seal_steps = False              # heart: seals are coverings worked in fixed steps, not HP
         self.climb_dc_bonus = 0              # wicker: difficult terrain makes climb checks harder
         self.melee_targets = set()           # mutation targets a ground character can hit in melee (poppets)

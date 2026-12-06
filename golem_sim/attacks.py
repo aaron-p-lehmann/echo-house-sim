@@ -35,7 +35,8 @@ class AttackMixin:
         pc.window_out += dmg                               # anything it hits, for the sword's fallback target
         if target != "body" and not golem_part:
             return                                         # a mutation's own target (e.g. the wicker cage)
-        if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1 and not totem:
+        if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1 and not totem \
+                and not (self.seal_steps and target != "crystal"):       # a covering step is a step
             dmg = int(dmg * self.rules["ground_high_damage"])
         if target == "body":
             pc.window_body += dmg
@@ -178,7 +179,7 @@ class AttackMixin:
         if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"
         open_seals = [s for s in self.seals if self.seals[s] > 0]
-        if open_seals and self.seal_steps:
+        if open_seals and self.seal_steps and not self.ground_steps:
             return "body"                                  # coverings are climbers' work
         if pc.covered and not self.rules["cover_shoots_high"]:
             return "knee" if "knee" in open_seals else "body"
