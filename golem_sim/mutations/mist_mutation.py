@@ -51,6 +51,8 @@ class MistMutation(Mutation):
         "damp_save": None,              # e.g. "wis": the healer saves (golem's DC) to heal in full
         # the chains
         "chains": True,                 # appear the first time the wind blows, and stay
+        "climber_chains": False,        # chains hang from the golem too (Joseph, test): climbers have advantage on
+                                        # the wind's save and on holding on through the toss
         "hold_chain_cost": "bonus",     # what holding one takes each turn: "bonus", "action" or "free"
         "holders_auto_save": True,      # holding a chain means the wind can't move you
         "loose_chain_attacks": 1,       # loose chains swinging into ground characters each wind
@@ -158,7 +160,8 @@ class MistMutation(Mutation):
             if p.holding_chain and self.s["holders_auto_save"] and not drifter:
                 f.log(f"  {p.name} holds on to a chain")
                 continue
-            if f.save(p, ["str"], dc, "Str save vs the wind", -1 if drifter else 0) >= 0:
+            adv = -1 if drifter else int(bool(self.s["climber_chains"] and p.zone is not None))
+            if f.save(p, ["str"], dc, "Str save vs the wind", adv) >= 0:
                 continue
             if drifter:
                 self.blown(p, "flying")
@@ -233,7 +236,7 @@ class MistMutation(Mutation):
                 else:
                     self.drop(c)
                 continue
-            if f.skill(c, self.s["toss_hold_dc"], "Acrobatics to hold on to the seal") < 0:
+            if f.skill(c, self.s["toss_hold_dc"], "Acrobatics to hold on to the seal", int(bool(self.s["climber_chains"]))) < 0:
                 self.drop(c)
                 continue
             if stone:

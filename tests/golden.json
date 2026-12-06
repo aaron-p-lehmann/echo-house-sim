@@ -1,6 +1,6 @@
 {
- "barovia_no_thun.json": "1619f507df5eb9c0",
- "barovia_thun_climbs.json": "c1719ea555335055",
+ "barovia_no_thun.json": "35ab9007466b695e",
+ "barovia_thun_climbs.json": "3674d2e9c1b56b5f",
  "first_smash_blaze_open.json": "c1f2a027673aa9d4",
  "first_smash_blaze_open.json:first_smash_blood": "5a34dc9474523e49",
  "first_smash_gnorma_open.json": "d844d232b9709f9c",
@@ -18,7 +18,7 @@
  "first_smash_thun_open.json": "55864d51e2eb11ea",
  "first_smash_thun_open.json:first_smash_blood": "facea666252bd722",
  "mordent_no_thun.json": "a52f8aaf562b0081",
- "mordent_thun_climbs.json": "0888214d9029e425",
+ "mordent_thun_climbs.json": "2a487e34739e10e8",
  "original_blaze_climbs.json": "774878c65362e515",
  "original_gnorma_climbs.json": "4cda185b408671f7",
  "original_no_climber.json": "2b371b107f560727",
@@ -28,6 +28,6 @@
  "original_thun_climbs_blaze_body.json": "51d7cc1d1c77be9a",
  "original_thun_climbs_bunched.json": "1c91116873c9a5a4",
  "original_thun_climbs_golem_moves.json": "1c4fbc292ca6d678",
- "tepest_no_thun.json": "9c16572cd58e007d",
- "tepest_thun_climbs.json": "5c4dabc97b756b3b"
+ "tepest_no_thun.json": "6bb8455101efb89f",
+ "tepest_thun_climbs.json": "257301d1bd83f816"
 }

@@ -1,6 +1,6 @@
 {
   "name": "mordent",
-  "note": "Mordent smash (level 7/8), from The Golem doc: the mist mutation (ghostly: resists physical damage to seals, crystal and stagger unless belladonna keeps it corporeal; the wind on even rounds with chains; the incorporeal toss, legendary 2, DC 16 Acrobatics to hold on, 6d6 through stone), five seals (palm, forehead, lower back, off-hand shoulder, chest) of 6 HP, crystal 24, stagger 45, swat 4d4 at DC 16, palm crush 2d6 and throw 2d6 (DC 16). My picks where the doc gives no number (2026-12-06): climb DC 15 (Tepest 14, +1), swat +8 for 4d4 + 4 like Tepest, seal AC 12 like Tepest, bolt as before. Joseph 2026-12-06: the ×4 broadsword (4d8, 4d10 two-handed once the palm seal is gone); the ghost-mist chills everyone 2d6 cold each round (Con half) and hides the seals and crystal from the ground (ground attacks at disadvantage).",
+  "note": "Mordent smash (level 7/8), from The Golem doc: the mist mutation (ghostly: resists physical damage to seals, crystal and stagger unless belladonna keeps it corporeal; the wind on even rounds with chains; the incorporeal toss, legendary 2, DC 16 Acrobatics to hold on, 6d6 through stone), five seals (palm, forehead, lower back, off-hand shoulder, chest) of 6 HP, crystal 24, stagger 45, swat 4d4 at DC 16, palm crush 2d6 and throw 2d6 (DC 16). My picks where the doc gives no number (2026-12-06): climb DC 15 (Tepest 14, +1), swat +8 for 4d4 + 4 like Tepest, seal AC 12 like Tepest, bolt as before. Joseph 2026-12-06: the ×4 broadsword (4d8, 4d10 two-handed once the palm seal is gone); the ghost-mist chills everyone 2d6 cold each round (Con half) and hides the seals and crystal from the ground (ground attacks at disadvantage); chains hang from the golem, so climbers have advantage against the wind and the toss.",
   "party_file": "parties/party_l7.json",
   "mutations": [
     "mist_mutation"
@@ -41,7 +41,8 @@
   "mutation_settings": {
     "mist_mutation": {
       "cold": "2d6",
-      "obscure_seals": "ground"
+      "obscure_seals": "ground",
+      "climber_chains": true
     }
   }
 }

@@ -12,9 +12,9 @@
       "dice": "2d4",
       "bonus": 4
     },
-    "seal_ac": 10,
-    "broadsword": {"hit": 6, "dice": "4d8", "bonus": 4},
-    "broadsword_two_handed": "4d10",
+    "seal_ac": 12,
+    "broadsword": {"hit": 6, "dice": "3d8", "bonus": 4},
+    "broadsword_two_handed": "3d10",
     "sweep_dice": "4d8",
     "sweep_dice_two_handed": "4d10",
     "palm_crush": null,
