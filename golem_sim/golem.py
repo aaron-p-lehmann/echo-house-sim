@@ -154,8 +154,10 @@ class GolemMixin:
         caught = sum(p.up for p in self.cone)
         many = self.g["sweep_if_catches_more_than"] is not None and caught > self.g["sweep_if_catches_more_than"]
         quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone
+        # Joseph: with nobody climbing it goes after the stake holder instead (swat prone, else Crystal Bolt)
+        holder = None if climbers else next((p for p in ground_up if p.has_stake), None)
         want_sweep = caught and ((bunched and self.g["sweep_if_bunched"])   # Joseph: a group of three always draws it
-                                 or (not quiet and (not climbers or palm_gone or many
+                                 or (not quiet and not holder and (not climbers or palm_gone or many
                                      or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))))
         if want_sweep and self.pool == self.st["legendary_pool"]:
             if not self.sweep_block:
@@ -165,6 +167,8 @@ class GolemMixin:
                 self.result["sweeps_blocked"] += 1
                 self.log("  (golem wants to Sweep but is staggered)")
         can_swat = self.palm_up() or self.g["swat_after_palm"]
+        if holder:
+            return self.swat_holder(holder, can_swat)
         reachable = [c for c in climbers if self.swattable(c)]
         if reachable and can_swat and self.swats < self.g["max_swats_per_round"]:
             self.swat(reachable)
@@ -216,6 +220,32 @@ class GolemMixin:
             # palm seal, and the golem won't throw them before their next turn.
             c.zone, c.on_hand = ZONES.index("Palm"), True
             self.log(f"  {c.name} jumps onto the back of the hand, at the palm seal")
+
+    def swat_holder(self, p, can_swat):
+        # nobody climbing: swat the stake holder prone; if they're already prone, Crystal Bolt them
+        self.pool -= 1
+        if can_swat and not p.prone:
+            self.booming("palm")
+            self.result["swats"] += 1
+            if self.end_check():
+                return
+            w = self.st["swat"]
+            hit, crit = self.golem_attack(p, w, 1 if p.restrained else 0, "LEGENDARY: Swat (stake holder)")
+            if hit:
+                if self.g["swat_damage"]:
+                    self.hurt(p, damage(self.rng, w["dice"], w["bonus"], crit), "swat")
+                if p.up:
+                    p.prone = True
+                    self.log(f"  {p.name} is knocked prone")
+        else:
+            self.booming("crystal")
+            self.result["holder_bolts"] = self.result.get("holder_bolts", 0) + 1
+            w = self.st["bolt"] or self.st["swat"]
+            adv = (1 if p.restrained else 0) - (1 if p.prone else 0)   # ranged attacks at a prone target: disadvantage
+            hit, crit = self.golem_attack(p, w, adv, "LEGENDARY: Crystal Bolt (stake holder)")
+            if hit:
+                self.hurt(p, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
+        self.end_check()
 
     def quake(self):
         self.log("Lair: QUAKE")
