@@ -44,6 +44,9 @@ class Mutation:
     def sword_hit(self, pc, crit, saved):
         pass                      # after the sword hits pc (an attack, or a sweep; saved = they made the save)
 
+    def blown(self, pc, how):
+        return False              # True = a slow fall (flying, Feather Fall, Slow Fall) is blown away instead
+
     def absorb_fire(self, pc, amount=0):
         return False              # True = this mutation takes fire damage meant for pc (a burning poppet)
 

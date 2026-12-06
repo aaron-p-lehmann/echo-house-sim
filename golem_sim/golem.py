@@ -120,6 +120,8 @@ class GolemMixin:
             self.booming("crystal")                        # the sword swings
             adv = 1 if top.prone or top.restrained or top.paralyzed else 0
             w = self.st["broadsword"]
+            if self.st["broadsword_two_handed"] and not self.palm_up():   # both hands on the hilt once the palm seal is gone
+                w = {**w, "dice": self.st["broadsword_two_handed"]}
             hit, crit = self.golem_attack(top, w, adv, "Broadsword")
             if hit:
                 self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "broadsword")

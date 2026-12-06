@@ -13,6 +13,8 @@ class ClimbingMixin:
         if pc.palm_held:                                   # out of the closed hand
             pc.palm_held = pc.restrained = False
         if pc.d["fly"]:
+            if self.hook("blown", pc, "flying down"):
+                return
             pc.zone, pc.near, pc.covered = None, True, False      # Nokka flutters down: no damage (Q16)
             self.log(f"  {pc.name} flies down to the ground, no damage")
             return
@@ -23,11 +25,15 @@ class ClimbingMixin:
         pc.zone, pc.near, pc.covered, pc.prone = None, True, False, True
         if pc.up and self.feather_fall(pc):
             pc.prone = False
+            self.hook("blown", pc, "drifting down under Feather Fall")
             return
         dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
         dmg = roll(self.rng, dice)
         for ft in pc.feats:                                # e.g. Slow Fall
-            dmg = ft.fall_damage(dmg)
+            cut = ft.fall_damage(dmg)
+            if cut < dmg and self.hook("blown", pc, "slowing their fall"):
+                return
+            dmg = cut
         self.hurt(pc, dmg, f"fall from {z}, {dice}")
 
     def climb_check(self, pc, what, adv=0, landing=False):

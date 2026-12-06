@@ -35,6 +35,9 @@ class MistMutation(Mutation):
                                         # out of cover, or between in and out of sword reach
         "wind_hits_climbers": True,     # a climber who fails is blown off (falls)
         "wind_damage": None,            # dice for anyone who fails, e.g. "1d6" (None = no damage)
+        "wind_blows_drifters": None,    # dice (Joseph): anyone drifting through the storm (flying, Feather Fall,
+                                        # Slow Fall) is blown across the cavern: this damage, prone, out of reach;
+                                        # flyers can't hold the chains and save against the wind at disadvantage
         "solid_gusts": None,            # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
                                         # at each round's start every flyer in the air makes a Str save at disadvantage
                                         # or is slammed (this damage) and knocked prone (test, 2026-12-06)
@@ -105,10 +108,14 @@ class MistMutation(Mutation):
         for p in f.pcs:
             if not p.up:
                 continue
-            if p.holding_chain and self.s["holders_auto_save"]:
+            drifter = self.s["wind_blows_drifters"] and p.airborne
+            if p.holding_chain and self.s["holders_auto_save"] and not drifter:
                 f.log(f"  {p.name} holds on to a chain")
                 continue
-            if f.save(p, ["str"], dc, "Str save vs the wind") >= 0:
+            if f.save(p, ["str"], dc, "Str save vs the wind", -1 if drifter else 0) >= 0:
+                continue
+            if drifter:
+                self.blown(p, "flying")
                 continue
             if self.s["wind_damage"]:
                 f.hurt(p, roll(f.rng, self.s["wind_damage"]), "the wind")
@@ -138,7 +145,8 @@ class MistMutation(Mutation):
         # ground characters grab a chain once they're out (their strategy "hold_chain", default yes)
         f = self.fight
         pc.holding_chain = False
-        if not (self.chains_out and pc.zone is None and pc.s.get("hold_chain", True)):
+        if not (self.chains_out and pc.zone is None and pc.s.get("hold_chain", True)) \
+                or (self.s["wind_blows_drifters"] and pc.airborne):     # nothing to brace against in the air
             return
         cost = self.s["hold_chain_cost"]
         if cost == "bonus" and not f.bonus_used:
@@ -191,6 +199,15 @@ class MistMutation(Mutation):
                     f.hurt(c, roll(f.rng, self.s["stone_dice"]), "dragged through the stone")
                 else:
                     f.fall(c, "let go before the stone")
+        return True
+
+    def blown(self, pc, how):
+        if not self.s["wind_blows_drifters"]:
+            return False
+        f = self.fight
+        pc.zone, pc.near, pc.covered, pc.prone = None, False, False, True
+        f.log(f"  the storm catches {pc.name} {how} and slams them across the cavern")
+        f.hurt(pc, roll(f.rng, self.s["wind_blows_drifters"]), "the storm")
         return True
 
     def drop(self, c):
