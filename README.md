@@ -94,7 +94,7 @@ Prints a table: wins, retreats, wipes, timeouts, deaths, rounds and staggers for
 ```
 .venv/bin/python resources.py tepest_thun_climbs --level 6 --plan tepest_typical --start starts/example.json --rounds 10
 ```
-`--start` is a JSON file of what each character has going in, by name (anything left out is full): `hp`, `slots` by spell level, `ki`, `sorcery_points`, `lay_on_hands`, `bardic_inspiration`, `free_smite`, `potions`. A scenario can also carry it as `"start"`. `--rounds` is the round limit before a timeout. Prints win / retreat / wipe / timeout, median and average deaths, and each character's median resources left (with the middle half of fights) out of what they started with. Pre-fight buffs count as spent.
+`--out FILE` writes the result in the same format (median left per character, plus `_result` with the outcomes), ready to be the next fight's `--start`. `--start` is a JSON file of what each character has going in, by name (anything left out is full): `hp`, `slots` by spell level, `ki`, `sorcery_points`, `lay_on_hands`, `bardic_inspiration`, `free_smite`, `potions`. A scenario can also carry it as `"start"`. `--rounds` is the round limit before a timeout. Prints win / retreat / wipe / timeout, median and average deaths, and each character's median resources left (with the middle half of fights) out of what they started with. Pre-fight buffs count as spent.
 
 ## Common tasks
 

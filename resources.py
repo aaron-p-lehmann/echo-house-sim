@@ -7,6 +7,9 @@
     {"Thun": {"hp": 30, "ki": 2}, "G'Norma": {"slots": {"1": 1, "2": 0, "3": 1}, "bardic_inspiration": 1}}
 Keys: hp, slots (by spell level), ki, sorcery_points, lay_on_hands, bardic_inspiration, free_smite, potions.
 --rounds is how long the fight can go before it counts as a timeout.
+--out writes the result in the same format: every character's median resources left (whole numbers, the
+lower middle value), ready to be the next fight's --start, plus "_result" (outcomes, deaths, rounds),
+which --start ignores.
 """
 import argparse
 import collections
@@ -42,6 +45,7 @@ def main():
     ap.add_argument("--start", help="JSON file: what each character has going in (missing = full)")
     ap.add_argument("--rounds", type=int, help="the round limit (default: the scenario's)")
     ap.add_argument("--fights", type=int, default=1000)
+    ap.add_argument("--out", help="write the result as JSON in the --start format")
     a = ap.parse_args()
     scenario = json.loads((ROOT / "scenarios" / f"{a.scenario}.json").read_text())
     if a.start:
@@ -77,6 +81,20 @@ def main():
             spread = f" ({q1:g}-{q3:g})" if q1 != q3 else ""
             rows.append(f"{key} {med:g}{spread} of {s[key]}" + (f" [{f[key]}]" if f[key] != s[key] else ""))
         print(f"  {name}: " + "; ".join(rows))
+    if a.out:
+        med = lambda xs: statistics.median_low(sorted(xs))
+        out = {"_result": {"fights": n, "win": c["win"] / n, "retreat": c["retreat"] / n, "wipe": c["wipe"] / n,
+                           "timeout": c["timeout"] / n, "median_deaths": statistics.median(deaths),
+                           "average_deaths": statistics.mean(deaths), "someone_dies": sum(d > 0 for d in deaths) / n,
+                           "median_rounds": statistics.median(r[2] for r in rs)}}
+        for name, s0 in start.items():
+            has = lambda k: s0[k] or full[name][k]                     # leave out what they never have
+            left = {k: med(r[3][name][k] for r in rs) for k in s0 if k != "slots" and has(k)}
+            slots = {lvl for lvl in s0.get("slots", {}) if s0["slots"][lvl] or full[name]["slots"].get(lvl)}
+            if slots:
+                left["slots"] = {str(lvl): med(r[3][name]["slots"][lvl] for r in rs) for lvl in sorted(slots)}
+            out[name] = left
+        Path(a.out).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
