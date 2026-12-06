@@ -35,6 +35,9 @@ class MistMutation(Mutation):
                                         # out of cover, or between in and out of sword reach
         "wind_hits_climbers": True,     # a climber who fails is blown off (falls)
         "wind_damage": None,            # dice for anyone who fails, e.g. "1d6" (None = no damage)
+        "solid_gusts": None,            # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
+                                        # at each round's start every flyer in the air makes a Str save at disadvantage
+                                        # or is slammed (this damage) and knocked prone (test, 2026-12-06)
         # the chains
         "chains": True,                 # appear the first time the wind blows, and stay
         "hold_chain_cost": "bonus",     # what holding one takes each turn: "bonus", "action" or "free"
@@ -81,6 +84,14 @@ class MistMutation(Mutation):
     # ---------- the wind and chains ----------
     def round_start(self):
         self.tosses = 0
+        f = self.fight
+        if self.s["solid_gusts"] and self.corporeal():
+            for p in [p for p in f.pcs if p.airborne]:
+                if f.save(p, ["str"], self.s["wind_dc"] or f.st["dc"], "Str save vs a solid gust", -1) < 0:
+                    f.hurt(p, roll(f.rng, self.s["solid_gusts"]), "a solid gust")
+                    if p.up:
+                        p.prone = True
+                        f.log(f"  {p.name} is slammed out of the air, prone")
 
     def lair_action(self):
         f = self.fight
