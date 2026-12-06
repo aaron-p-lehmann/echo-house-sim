@@ -16,8 +16,9 @@ ROOT = Path(__file__).parent
 FIGHTS = [("first_smash", 2, ["first_smash_thun_duck9", "first_smash_no_climber"]),
           ("barovia", 5, ["barovia_thun_climbs", "barovia_no_thun"]), ("barovia", 6, ["barovia_thun_climbs", "barovia_no_thun"]),
           ("tepest", 6, ["tepest_thun_climbs", "tepest_no_thun"]), ("tepest", 7, ["tepest_thun_climbs", "tepest_no_thun"]),
-          ("mordent", 7, ["mordent_thun_climbs", "mordent_no_thun"]), ("mordent", 8, ["mordent_thun_climbs", "mordent_no_thun"])]
-NAMES = {"first_smash": "First smash", "barovia": "Barovia (blood)", "tepest": "Tepest (wicker and poppets)", "mordent": "Mordent (mist)"}
+          ("mordent", 7, ["mordent_thun_climbs", "mordent_no_thun"]), ("mordent", 8, ["mordent_thun_climbs", "mordent_no_thun"]),
+          ("heart", 9, ["heart_thun_climbs", "heart_no_thun"])]
+NAMES = {"first_smash": "First smash", "barovia": "Barovia (blood)", "tepest": "Tepest (wicker and poppets)", "mordent": "Mordent (mist)", "heart": "Heart smash"}
 
 
 def atk(w):
@@ -64,6 +65,15 @@ def block(name, level):
                    f"{', ' + m['wind_damage'] if m['wind_damage'] else ''} (Str save or blown out of place), chains; "
                    f"toss ({m['toss_cost']}): DC {m['toss_hold_dc']} Acrobatics to hold on, {m['stone_dice']} through stone"
                    + (f"; solid gusts {m['solid_gusts']} at flyers" if m["solid_gusts"] else "") + ".")
+    if "heart_mutation" in ms:
+        h = ms["heart_mutation"]
+        out[0] = (f"- **Coverings:** {', '.join(seals)}; a climber rips one off and sets a piece (bonus action); from the ground "
+                  f"{h['covering_hp']} HP (the crystal soaks {int(h['crystal_absorbs'] * 100)}%), then a piece is sent up, landing at "
+                  f"the sender's next turn unless they're knocked prone. **Crystal:** {r['crystal_hp']} HP, AC {st['crystal_ac']}.")
+        out.append(f"- **Heart:** climbing is a {(r['climb_save'] or 'climb').title()} save, +{h['dc_per_piece']} DC per piece carried "
+                   f"(climbers carry {h['climber_pieces']}); backlash {h['backlash']} to the setter (DC {h['backlash_save']} Con half, "
+                   f"{int(h['backlash_heals'] * 100)}% heals the crystal); +1 legendary per {round(1 / h['legendary_per_piece'])} pieces; "
+                   f"zap ({h['zap_cost']}) DC {h['zap_dc']} Con; Sweeps whenever it catches {g['sweep_if_catches_more_than'] + 1}+.")
     return out
 
 

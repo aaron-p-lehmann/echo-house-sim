@@ -79,3 +79,14 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind on even rounds (Str save or blown out of place), chains; toss (2): DC 16 Acrobatics to hold on, 6d6 through stone.
 - **Thun climbs:** 85 / 1 / 0 / 14, someone dies 1%, 9.2 rounds
 - **nobody climbs:** 75 / 3 / 0 / 22, someone dies 1%, 10.4 rounds
+
+## Heart smash, level 9
+
+- **Coverings:** palm, forehead, back, shoulder, chest, knee; a climber rips one off and sets a piece (bonus action); from the ground 10 HP (the crystal soaks 50%), then a piece is sent up, landing at the sender's next turn unless they're knocked prone. **Crystal:** 30 HP, AC 14.
+- **Climb DC** 16; **save DC** 17; swat and shake-off DC 17.
+- **Broadsword** +6, 4d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
+- **Legendary (3 a round):** Swat (1) +10, 4d4 + 10, knock-off save; Sweep (2) 4d8, 4d10 two-handed. Palm crush 2d6, holds and throws 2d6 (DC 17).
+- **Stake:** none (seals can be attacked normally).
+- **Heart:** climbing is a Con save, +1 DC per piece carried (climbers carry 2); backlash 3d8 to the setter (DC 17 Con half, 50% heals the crystal); +1 legendary per 3 pieces; zap (2) DC 17 Con; Sweeps whenever it catches 2+.
+- **Thun climbs:** 85 / 9 / 0 / 6, someone dies 2%, 8.5 rounds
+- **nobody climbs:** 81 / 4 / 0 / 16, someone dies 2%, 9.9 rounds
