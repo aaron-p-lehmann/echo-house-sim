@@ -53,13 +53,13 @@ These override anything below that says otherwise. Numbers are the question numb
 | Immunities | Poison, psychic damage; charmed, exhaustion, frightened, paralyzed, petrified, poisoned, prone. | FS |
 | Actions | One per turn: Broadsword or Crystal Bolt. | FS, Actions |
 | Broadsword | +6 to hit, reach 20 ft, one creature on the ground, 2d8+4 slashing. | FS |
-| Crystal Bolt | +5 to hit, range 120 ft, one creature incl. a climber, 2d6 force. Fires at whoever is hurting it most. | FS ("hurting it most" → Q 9) |
+| Crystal Bolt | +5 to hit, range 120 ft, one creature incl. a climber, 2d6 force. Fires at whoever is hurting it most. Also a legendary action (2) at a prone stake holder when nobody climbs. | FS ("hurting it most" → Q 9); Joseph 2026-12-06 |
 | Shake-off | Start of each golem turn: each climber DC 13 Str or Dex save (their choice) or falls. | FS, Traits; TG, The climb |
 | Palm crush | A climber still on the palm at the start of its turn takes 1d6. | FS, Traits; TG zone table |
 | Staggered | 15+ damage to its body in one round → can't Sweep until the end of its next turn, and skips its next shake-off or a climber gets advantage on their next move. | FS, Traits (TG omits the Sweep part → Q 3) |
 | Legendary pool | 3 a round, spent one at a time at the end of other creatures' turns, never its own; refills at the start of its turn. | FS; TG, Lair and legendary actions |
 | Swat (1) | Free-hand attack on one climber, 1d4+4 bludgeoning, and DC 13 Str or Dex save or knocked off. Pass by 5+ → may jump onto the back of the hand. | FS; TG (attack bonus → Q 10) |
-| Sweep (3) | 60-ft cone; each character in it DC 13 Dex save, 2d8 slashing, half on success; 2d10 once the palm seal is broken. | FS; TG ("first smash halved") |
+| Sweep (2) | 60-ft cone; each character in it DC 13 Dex save, 2d8 slashing, half on success; 2d10 once the palm seal is broken. | FS; TG ("first smash halved") |
 | Lair action | Initiative 20, loses ties. Quake: each character DC 13 Dex save or prone; a climber who fails slips back one zone instead. | FS; TG (repeat rule → Q 2) |
 | Tactics default | No climber → Sweep every round. Climber → Swat most rounds; Sweep when the ground team bunches up or a climber reaches the palm. | FS, Running it |
 
@@ -589,3 +589,5 @@ Tepest: Thun climbs L6 81 / 10 / 2 / 6, L7 78 / 4 / 1 / 16; no Thun L6 82 / 0 / 
 
 
 **No climber: the golem goes after the stake holder (Joseph, 2026-12-06).** With nobody on the golem, its legendary actions swat the stake holder prone (swat attack and damage; the hand needs the palm seal, as for climbers), and once the holder is already prone it fires a Crystal Bolt at them (any stage, 1 point; at disadvantage, since a prone target is hard to hit at range). It still Sweeps a group of three (row L). With no holder on the floor, the old rule applies (Sweep). A flyer knocked prone just stands up on his turn (no fall damage modeled). 1,000 fights, win / retreat / wipe / timeout (deaths): first smash 88 / 12 / 0 / 0; first smash, nobody climbs 16 / 79 / 0 / 5 (before 16 / 79 / 0 / 5); Barovia Thun climbs L5 78 / 7 / 1 / 13, L6 75 / 2 / 0 / 22; no Thun L5 60 / 7 / 9 / 24 (10%), L6 58 / 3 / 4 / 36; Tepest Thun climbs L6 78 / 11 / 4 / 7, L7 76 / 4 / 2 / 18; no Thun L6 71 / 3 / 2 / 24, L7 64 / 0 / 0 / 36. All three points on one character take the holder down and the stake drops. Tried (500 fights, no-Thun wins, Barovia L5 / L6, Tepest L6 / L7): swat without damage 65 / 59, 80 / 69; one holder action a round 88 / 80, (Tepest with swat damage not run); one a round, no swat damage 87 / 81, 81 / 69; two a round 81 / 75.
+
+**Legendary costs: Sweep 2, Crystal Bolt 2 (Joseph, 2026-12-06).** Before this, the Sweep spent all 3 points (as the First Smash doc says) and the holder's bolt cost 1. Now the golem can Sweep and Swat in one round, or Swat then Bolt the holder. 1,000 fights, win / retreat / wipe / timeout (deaths): first smash 84 / 15 / 0 / 0; blood 17 / 73 / 0 / 11; mist 7 / 88 / 0 / 5; Heart 80 / 8 / 0 / 12; wicker 26 / 55 / 0 / 20; wicker + poppets 0 / 94 / 6 / 0; first smash, nobody climbs 17 / 79 / 0 / 4. Barovia Thun climbs L5 80 / 7 / 1 / 12 (5%), L6 75 / 1 / 0 / 24; no Thun L5 87 / 0 / 1 / 12 (1%), L6 78 / 0 / 0 / 22. Tepest Thun climbs L6 81 / 11 / 2 / 7, L7 76 / 4 / 2 / 19; no Thun L6 78 / 2 / 1 / 19, L7 70 / 0 / 0 / 30. Nothing passes 90%.

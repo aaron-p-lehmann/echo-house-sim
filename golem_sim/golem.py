@@ -159,7 +159,7 @@ class GolemMixin:
         want_sweep = caught and ((bunched and self.g["sweep_if_bunched"])   # Joseph: a group of three always draws it
                                  or (not quiet and not holder and (not climbers or palm_gone or many
                                      or (self.g["sweep_if_palm"] and any(ZONES[c.zone] == "Palm" for c in climbers)))))
-        if want_sweep and self.pool == self.st["legendary_pool"]:
+        if want_sweep and self.pool >= 2:                  # Sweep costs 2 (Joseph)
             if not self.sweep_block:
                 return self.sweep()
             if not self.blocked_logged:
@@ -174,7 +174,7 @@ class GolemMixin:
             self.swat(reachable)
 
     def sweep(self):
-        self.pool = 0
+        self.pool -= 2
         self.booming("crystal")
         self.result["sweeps"] += 1
         caught = self.cone
@@ -223,8 +223,8 @@ class GolemMixin:
 
     def swat_holder(self, p, can_swat):
         # nobody climbing: swat the stake holder prone; if they're already prone, Crystal Bolt them
-        self.pool -= 1
         if can_swat and not p.prone:
+            self.pool -= 1
             self.booming("palm")
             self.result["swats"] += 1
             if self.end_check():
@@ -237,7 +237,8 @@ class GolemMixin:
                 if p.up:
                     p.prone = True
                     self.log(f"  {p.name} is knocked prone")
-        else:
+        elif self.pool >= 2:                               # Crystal Bolt costs 2 (Joseph)
+            self.pool -= 2
             self.booming("crystal")
             self.result["holder_bolts"] = self.result.get("holder_bolts", 0) + 1
             w = self.st["bolt"] or self.st["swat"]
@@ -245,6 +246,8 @@ class GolemMixin:
             hit, crit = self.golem_attack(p, w, adv, "LEGENDARY: Crystal Bolt (stake holder)")
             if hit:
                 self.hurt(p, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
+        else:
+            return
         self.end_check()
 
     def quake(self):
