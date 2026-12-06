@@ -88,7 +88,7 @@ def build(char, level, subclass=None, asi=None):
         apply(d, step)
     d["subclass"] = sub
     # numbers that come straight from the level
-    d["hp"] = char["base"]["hp"] + (level - 2) * (char["hit_die"] + char["con_mod"])
+    d["hp"] = char["base"]["hp"] + (level - 2) * (char["hit_die"] + char["con_mod"]) + level * d.get("hp_per_level", 0)
     pb = 2 + (level - 1) // 4
     delta = pb - 2
     prof = char["proficient"]

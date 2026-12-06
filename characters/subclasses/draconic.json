@@ -1,0 +1,23 @@
+{
+  "_note": "Draconic Bloodline (2014), red dragon ancestry (fire): my pick of the most common sorcerer subclass and ancestry (Joseph 2026-12-06: most common subclass for everyone not yet chosen).",
+  "by_level": {
+    "1": {
+      "set": {
+        "ac": 14,
+        "hp_per_level": 1
+      },
+      "features": {
+        "draconic_resilience": true
+      }
+    },
+    "6": {
+      "features": {
+        "elemental_affinity": true
+      }
+    }
+  },
+  "about": {
+    "draconic_resilience": "+1 HP per sorcerer level; unarmored AC 13 + Dex (14). Modeled.",
+    "elemental_affinity": "add Cha to one damage roll of a fire spell; spend 1 sorcery point for fire resistance for an hour. Not modeled (his fire spells rarely matter against the golem; resistance would matter against the burning wicker: open question)."
+  }
+}

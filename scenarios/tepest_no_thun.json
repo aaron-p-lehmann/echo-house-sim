@@ -1,11 +1,12 @@
 {
   "name": "tepest_no_thun",
-  "note": "Tepest smash with no climber (Joseph, 2026-12-05): Nokka holds the stake and fires it while flying (area air); his poppet flies after him; Blaze and G'Norma pick it up if it drops.",
+  "note": "Tepest smash with no climber (Joseph, 2026-12-05): Nokka holds the stake and fires it while flying (area air); his poppet flies after him; Blaze and G'Norma pick it up if it drops. Itet (Paul, joined 2026-12-05) shoots from the open and can take up the stake.",
   "stage": "tepest",
   "party": [
     "Blaze",
     "G'Norma",
-    "Nokka"
+    "Nokka",
+    "Itet"
   ],
   "strategies": {
     "Blaze": {
@@ -25,6 +26,13 @@
     },
     "G'Norma": {
       "role": "support",
+      "area": "open",
+      "stake_backup": true,
+      "stake_pickup": "ground",
+      "stake_focus": true
+    },
+    "Itet": {
+      "role": "seals",
       "area": "open",
       "stake_backup": true,
       "stake_pickup": "ground",

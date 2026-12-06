@@ -1,5 +1,5 @@
 {
-  "_note": "Like tepest.json, but with typical players' spells (the most-picked spells, my approximation; RULES section 19) instead of the golem-tuned loadout.",
+  "_note": "Like tepest.json, but with typical players' spells (the most-picked spells, my approximation; RULES section 19) instead of the golem-tuned loadout. Subclasses (Joseph 2026-12-06): the most common one for each class not chosen by its player (my picks: Devotion, Lore, Battle Smith, Draconic); Thun keeps his player's Sun Soul.",
   "thun": {
     "asi": {
       "4": {
@@ -9,7 +9,7 @@
     "item": "weapon"
   },
   "blaze": {
-    "subclass": "vengeance",
+    "subclass": "devotion",
     "asi": {
       "4": {
         "cha": 2
@@ -25,7 +25,7 @@
     ]
   },
   "gnorma": {
-    "subclass": "valor",
+    "subclass": "lore",
     "asi": {
       "4": {
         "cha": 2
@@ -55,5 +55,13 @@
       "enhance_ability",
       "aid"
     ]
+  },
+  "itet": {
+    "subclass": "draconic",
+    "asi": {
+      "4": {
+        "cha": 2
+      }
+    }
   }
 }

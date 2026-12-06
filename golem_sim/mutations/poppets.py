@@ -73,6 +73,8 @@ class Poppets(Mutation):
                                         # False: it goes after someone else on the ground
         "drag_spikes": None,            # (Joseph) dice of piercing damage when a dragged double lands on the wicker poppet
                                         # under them, like a spiked pit's spikes: not falling damage, so Slow Fall doesn't help
+        "help_shooter": False,          # (Joseph) a ground character with no poppet of their own to fight attacks the
+                                        # stake holder's poppet (while the party still fights poppets)
         "ground_grab": False,           # (Joseph) beside its double on the ground and not holding them: it tries to
                                         # grab them (its action, contest) instead of clawing; then holds and claws
         "cling_burn": False,            # (Joseph) a burning poppet beside its climbing double burns them at the end of
@@ -464,6 +466,11 @@ class Poppets(Mutation):
         mine = self.poppets.get(pc.name)
         if mine and mine.alive and mine.zone is None and not mine.at_feet:
             return f"poppet:{pc.name}"
+        if self.s["help_shooter"]:                          # theirs is dealt with: help the stake's holder with theirs
+            for p in self.fight.pcs:
+                pop = self.poppets.get(p.name)
+                if p is not pc and p.has_stake and p.zone is None and p.up and pop and pop.alive and pop.zone is None:
+                    return f"poppet:{p.name}"
         return None
 
     def target_damage(self, pc, target, physical, magic):

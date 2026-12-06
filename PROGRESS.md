@@ -58,3 +58,4 @@ Design notes:
 - 2026-12-05: stake round robin (rules `stake_pass`, `stake_ground_once`), off; numbers in RULES §23, awaiting Joseph.
 - 2026-12-05: Tepest retune adopted (RULES §23 end): seal AC 12, crystal 8, stagger 25, cage 10, spread 5, stake fired from the ground for 2d6, poppet ground_grab; new scenario tepest_no_thun. Thun climbs L6 77% / L7 78%; no Thun 89% / 87%.
 - 2026-12-05: stake holders fight their poppets (stake_focus only drops spells); poppet option respawn_every. No-Thun wins fall to 25% / 16%; respawn every 4 + 3d6 → 59 / 54 (asked Joseph).
+- 2026-12-06: Itet in Tepest (Draconic), most common subclasses in tepest_typical, stake 3d6, poppets every 4th round, help_shooter. Thun climbs 80% / 78%; no Thun (Nokka flies) 80% / 68%.
