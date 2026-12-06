@@ -24,6 +24,10 @@ class HeartMutation(Mutation):
         "insert_bonus": False,          # test: setting the piece can be a bonus action right after ripping it off
         "climber_only": True,           # only a climber can work a covering; False (Joseph, test): from the ground too,
                                         # a hit with an attack rips a covering off or sends a piece up, one step a turn
+        "covering_hp": None,            # Joseph: HP a covering has against ground fire (a climber still rips it off in a turn);
+                                        # once it's gone, a ground hit sends the piece up
+        "crystal_absorbs": 0.5,         # share of ground damage to a covering the crystal soaks instead (the Heart of Sorrow)
+        "backlash_heals": 0.5,          # share of the backlash that heals the crystal
         "ground_steps_per_round": None, # cap on covering steps the whole ground team makes a round (None = one each)
         "backlash": None,               # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
         "backlash_to": "setter",        # "setter" or "party" (every conscious character)
@@ -54,6 +58,7 @@ class HeartMutation(Mutation):
         self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
         self.bound = None
         self.ground_round, self.ground_used = None, 0
+        self.cover_hp = {}
         self.zaps = 0
         self.pieces_seen = 0
         if self.s["coverings"]:
@@ -123,6 +128,21 @@ class HeartMutation(Mutation):
                 b, self.bound = self.bound, None
                 f.log(f"  the Heart's bond hurts {b.name}")
                 f.hurt(b, share, "the Heart's bond")
+        if covering and pc.zone is not None:
+            pass
+        elif covering and self.s["covering_hp"] and f.seals[target] > 1:
+            # ground fire wears the covering down; the crystal soaks part of it (Joseph)
+            dmg = physical + magic
+            soak = int(dmg * self.s["crystal_absorbs"])
+            if soak:
+                f.crystal = max(1, f.crystal - soak)
+                f.log(f"  the crystal soaks {soak} ({f.crystal} left)")
+            self.cover_hp[target] = self.cover_hp.get(target, self.s["covering_hp"]) - (dmg - soak)
+            if self.cover_hp[target] > 0:
+                f.log(f"  the {target} covering has {self.cover_hp[target]} HP left")
+                return 0, 0
+            f.log(f"  {pc.name} shoots the covering off ({target})")
+            return 1, 0
         if covering:
             if pc.zone is None:
                 if getattr(pc, "step_round", None) == f.round:
@@ -156,7 +176,12 @@ class HeartMutation(Mutation):
         n = self.pieces() + 1
         dice = "+".join([self.s["backlash"]] * n)
         for p in ([pc] if self.s["backlash_to"] == "setter" else [p for p in f.pcs if p.up]):
-            f.hurt(p, roll(f.rng, dice), f"the Heart's backlash ({n} pieces)")
+            dmg = roll(f.rng, dice)
+            f.hurt(p, dmg, f"the Heart's backlash ({n} pieces)")
+            heal = int(dmg * self.s["backlash_heals"])
+            if heal:
+                f.crystal = min(f.rules["crystal_hp"], f.crystal + heal)
+                f.log(f"  the backlash heals the crystal {heal} ({f.crystal})")
 
     def legendary(self):
         f = self.fight
