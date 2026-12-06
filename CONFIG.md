@@ -165,8 +165,8 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 | `allow_flurry_on_seals` | `false` | Thun may use Flurry of Blows on seals and the crystal |
 | `stake` | `true` (first fight: `false`) | the charged stake: only a climber smashing with it hurts the seals and crystal; everyone else aims at the body (wearing down has no mechanical effect) |
 | `stakes` | 1 | how many stakes the party has |
-| `stake_fire` | `false` | a ground holder fires the stake at a seal or the crystal: one attack roll a turn (with their ranged attack), no Extra Attack or bonus-action attacks after |
-| `stake_ground_dice` | `null` (Tepest: `2d6`) | the stake as a totem (Joseph): its carrier on the ground hits seals and the crystal at range for this roll instead of their damage, not halved |
+| `stake_fire` | `true` | (every golem with the stake, Joseph) a holder off the golem fires the stake at a seal or the crystal: one attack roll a turn (with their ranged attack), no Extra Attack or bonus-action attacks after |
+| `stake_ground_dice` | `3d6` | the stake as a totem (Joseph): its carrier on the ground hits seals and the crystal at range for this roll instead of their damage, not halved |
 | `stake_drops_when_down` | `true` | a carrier at 0 HP drops it to the floor, where a climber (or a `stake_backup` character) can pick it up with an action |
 | `potions_each` | 1 | potions of healing per character (2d4+2, an action to drink or give) |
 | `seals` | `["knee", "shoulder", "palm"]` (first fight: palm, forehead) | which seals exist: any of knee, shoulder, palm, forehead, back, chest |

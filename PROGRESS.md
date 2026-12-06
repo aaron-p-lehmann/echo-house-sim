@@ -61,3 +61,4 @@ Design notes:
 - 2026-12-06: Itet in Tepest (Draconic), most common subclasses in tepest_typical, stake 3d6, poppets every 4th round, help_shooter. Thun climbs 80% / 78%; no Thun (Nokka flies) 80% / 68%.
 - 2026-12-06: cantrip dice scale with level (bug fix); Draconic elemental affinity modeled. L7 < L6 is the 4th seal.
 - 2026-12-06: removed rejected options (RULES §23 end); results unchanged; about 200 lines lighter.
+- 2026-12-06: stake firing (3d6) general; Barovia L6 gets a 4th seal (shoulder). All-golem table in RULES §23 end.

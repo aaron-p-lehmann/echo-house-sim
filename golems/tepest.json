@@ -41,9 +41,7 @@
     },
     "seal_hp": 6,
     "crystal_hp": 8,
-    "stagger_threshold": 25,
-    "stake_ground_dice": "3d6",
-    "stake_fire": true
+    "stagger_threshold": 25
   },
   "mutation_settings": {
     "wicker_mutation": {

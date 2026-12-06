@@ -137,8 +137,9 @@ DEFAULT_RULES = {
     "keep_heal_slot": False,      # healers keep their last spell slot for healing
     "stakes": 1,                  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
-    "stake_fire": False,          # a ground holder fires the stake at seals/crystal: one attack roll a turn (no Extra Attack)
-    "stake_ground_dice": None,    # a carrier off the golem hits seals and crystal for this instead (a totem, Joseph); not halved
+    "stake_fire": True,           # (Joseph, every golem with the stake) a holder off the golem fires it at a seal or the
+                                  # crystal: one attack roll a turn (no Extra Attack), for stake_ground_dice
+    "stake_ground_dice": "3d6",   # what a fired stake does instead of their damage (a totem, Joseph); not halved
 }
 
 
