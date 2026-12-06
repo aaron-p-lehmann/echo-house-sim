@@ -86,6 +86,7 @@ class Poppets(Mutation):
                                         # clings to it: their smash there needs an attack roll while it's there         # False: it latches on as soon as it reaches them, no contest
         "seal_temp_hp": None,           # (Joseph) each seal has this many temporary HP against a character whose own
                                         # poppet is alive; used up, they're gone (a seal's own pool, never refilled)
+        "respawn_every": 2,             # ...every this many rounds after the first (keep it even: odd lair rounds)
         "respawn": False,               # (Joseph) on later odd lair rounds (the fire takes the even ones) a new poppet
                                         # steps off the golem for each living character whose poppet is destroyed
         "lesson": False,                # (Joseph) the party fights its poppets until someone whose burning poppet is gone
@@ -130,7 +131,8 @@ class Poppets(Mutation):
     # ---------- coming out ----------
     def lair_action(self):
         f = self.fight
-        if self.out and self.s["respawn"] and f.round > self.s["spawn_round"] and f.round % 2 == 1:
+        if self.out and self.s["respawn"] and f.round > self.s["spawn_round"] and f.round % 2 == 1 \
+                and (f.round - self.s["spawn_round"]) % self.s["respawn_every"] == 0:
             gone = [p for p in f.pcs if not p.dead and p not in self.wicker_caged()
                     and not (p.name in self.poppets and self.poppets[p.name].alive)]
             for p in gone:

@@ -57,3 +57,4 @@ Design notes:
 - 2026-12-05: Tepest adopts the escalation setup (no +2, fire 1d4, spread from round 6) and faster seal-guarding poppets (Joseph): L6 59% / L7 58%. Stake as a totem: rule `stake_ground_dice` (1d6 in Tepest), strategies `stake_pickup`, `stake_focus` (RULES §23).
 - 2026-12-05: stake round robin (rules `stake_pass`, `stake_ground_once`), off; numbers in RULES §23, awaiting Joseph.
 - 2026-12-05: Tepest retune adopted (RULES §23 end): seal AC 12, crystal 8, stagger 25, cage 10, spread 5, stake fired from the ground for 2d6, poppet ground_grab; new scenario tepest_no_thun. Thun climbs L6 77% / L7 78%; no Thun 89% / 87%.
+- 2026-12-05: stake holders fight their poppets (stake_focus only drops spells); poppet option respawn_every. No-Thun wins fall to 25% / 16%; respawn every 4 + 3d6 → 59 / 54 (asked Joseph).

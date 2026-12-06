@@ -183,7 +183,7 @@ class AttackMixin:
     def pick_target(self, pc):
         totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
         override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
-        if override and not (totem and (pc.s["stake_focus"] or self.rules["stake_pass"])):
+        if override and not (totem and self.rules["stake_pass"]):
             return override[0]                             # e.g. break a friend out of the wicker cage
         if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"

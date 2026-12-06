@@ -63,7 +63,7 @@ DEFAULT_STRATEGY = {
     "stake": False,               # starts with the stake (else the first climbers in party order do)
     "stake_backup": False,        # a ground character who picks up a dropped stake and starts climbing
     "stake_pickup": "climb",      # ...or "ground": keeps fighting from below with it (needs rule stake_ground_dice)
-    "stake_focus": False,         # a stake holder on the ground only stands and fires at seals (no spells, poppets, cage)
+    "stake_focus": False,         # a stake holder on the ground only stands and attacks (no spells): its poppet or the cage when they call, else fires
     "belladonna": False,          # carries belladonna (mist)
     "hold_chain": True,           # holds a mist chain when there are some
     "checkless_climb": False,     # this character climbs between zones with no checks (testing)
