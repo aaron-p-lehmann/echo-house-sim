@@ -2,7 +2,7 @@
 "heart_mutation".
 
 The seals are coverings with no hit points: a climber spends one turn ripping one off and another
-putting a piece of the Heart of Strahd into the hole. Each piece makes the golem deadlier: +1 to hit at
+putting a piece of the Heart of Sorrow into the hole. Each piece makes the golem deadlier: +1 to hit at
 the second, fourth and sixth pieces; the third sets its sword alight (+1d6 fire), the sixth adds
 another 1d6. Anyone on the blade takes the sword's fire on each of its turns.
 Legendary action (2): the Heart zaps one character (DC 17 Con). A bound character takes half the
