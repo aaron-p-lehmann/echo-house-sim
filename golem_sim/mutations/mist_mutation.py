@@ -49,6 +49,7 @@ class MistMutation(Mutation):
         "obscure_seals": False,         # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
                                         # a climber finds a seal with a Perception check (bonus action; on a failure
                                         # the action finds it); the wind swirls the mist and hides them again
+        "obscure_crystal": True,        # the crystal hides in the mist too
         "damp_healing": None,           # fraction healing is cut to, e.g. 0.5 ("reverse turning")
         "damp_save": None,              # e.g. "wis": the healer saves (golem's DC) to heal in full
         # the chains
@@ -122,7 +123,8 @@ class MistMutation(Mutation):
         return self.s["from_crystal"] and p.zone is not None and ZONES[p.zone] != "Blade"
 
     def obscures(self, pc, target):
-        return self.s["obscure_seals"] and target != "body" and pc.zone is None
+        return self.s["obscure_seals"] and target != "body" and pc.zone is None \
+            and (target != "crystal" or self.s["obscure_crystal"])
 
     def before_smash(self, pc, target):
         # a climber feels for the seal in the mist: Perception as a bonus action, else the action
