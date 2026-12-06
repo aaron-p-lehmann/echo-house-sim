@@ -1,0 +1,49 @@
+{
+  "name": "heart",
+  "note": "Heart smash (level 8/9), from The Golem doc (Joseph 2026-12-06): the heart mutation; six coverings with no HP (palm, forehead, lower back, off-hand shoulder, chest, knee), a turn to rip one off and a turn to set a Heart piece, climbers only; +1 to hit at the 2nd/4th/6th piece, the sword alight 1d6 fire at the 3rd, 2d6 at the 6th, burning blade; legendary zap (2) DC 17 Con; crystal 30, stagger 55, swat/shake/palm-throw DC 17. My picks where the doc gives no number: climb DC 16 (Mordent 15, +1), swat +10 for 4d4 + 10 (the doc: 4d4 + Strength, Strength 30), the ×4 broadsword (4d8 + 4, 4d10 + 4 two-handed) twice a turn (the doc: several attacks a turn), no stake (the doc's Heart row has no stake ritual; once all six pieces are in, anyone can hit the crystal), the sword-hunting rule off (Mordent only).",
+  "party_file": "parties/party_l8.json",
+  "mutations": [
+    "heart_mutation"
+  ],
+  "stats": {
+    "dc": 17,
+    "climb_dc": 16,
+    "swat": {
+      "hit": 10,
+      "dice": "4d4",
+      "bonus": 10
+    },
+    "broadsword": {
+      "hit": 6,
+      "dice": "4d8",
+      "bonus": 4
+    },
+    "broadsword_two_handed": "4d10",
+    "broadsword_attacks": 2,
+    "sweep_dice": "4d8",
+    "sweep_dice_two_handed": "4d10",
+    "palm_crush": "2d6",
+    "palm_grabs": true,
+    "palm_throw": "2d6",
+    "palm_throw_dc": 17,
+    "swat_dc": 17,
+    "shake_dc": 17
+  },
+  "rules": {
+    "stake": false,
+    "seals": [
+      "palm",
+      "forehead",
+      "back",
+      "shoulder",
+      "chest",
+      "knee"
+    ],
+    "seal_hp": 6,
+    "crystal_hp": 30,
+    "stagger_threshold": 55
+  },
+  "mutation_settings": {
+    "heart_mutation": {}
+  }
+}

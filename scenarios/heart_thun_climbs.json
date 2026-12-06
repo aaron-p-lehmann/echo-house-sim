@@ -1,0 +1,34 @@
+{
+  "name": "heart_thun_climbs",
+  "note": "Heart smash: Thun climbs and works the coverings; Blaze in sword reach, the rest in the open (copied from Mordent 2026-12-06).",
+  "stage": "heart",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka",
+    "Itet"
+  ],
+  "strategies": {
+    "Thun": {
+      "role": "climb",
+      "booming_blade": "smash"
+    },
+    "Blaze": {
+      "role": "seals",
+      "area": "sword"
+    },
+    "Nokka": {
+      "role": "seals",
+      "area": "open"
+    },
+    "G'Norma": {
+      "role": "support",
+      "area": "open"
+    },
+    "Itet": {
+      "role": "seals",
+      "area": "open"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "heart_no_thun",
+  "note": "Heart smash with no Thun (2026-12-06): the coverings need hands on the golem, so Nokka flies to them (flyers cross zones with no checks); the rest fight from the ground.",
+  "stage": "heart",
+  "party": [
+    "Blaze",
+    "G'Norma",
+    "Nokka",
+    "Itet"
+  ],
+  "strategies": {
+    "Blaze": {
+      "role": "seals",
+      "area": "sword"
+    },
+    "Nokka": {
+      "role": "climb"
+    },
+    "G'Norma": {
+      "role": "support",
+      "area": "open"
+    },
+    "Itet": {
+      "role": "seals",
+      "area": "open"
+    }
+  }
+}

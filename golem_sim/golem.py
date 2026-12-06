@@ -120,16 +120,19 @@ class GolemMixin:
             if not top.near and self.g["moves"]:
                 self.booming("knee")                       # it walks to reach them
                 self.booming("body")
-            self.booming("crystal")                        # the sword swings
-            adv = 1 if top.prone or top.restrained or top.paralyzed else 0
             w = self.st["broadsword"]
             if self.st["broadsword_two_handed"] and not self.palm_up():   # both hands on the hilt once the palm seal is gone
                 w = {**w, "dice": self.st["broadsword_two_handed"]}
-            hit, crit = self.golem_attack(top, w, adv, "Broadsword")
-            if hit:
-                self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "broadsword")
-                self.hook("sword_hit", top, crit, False)
-            self.blade_swing()
+            for _ in range(self.st["broadsword_attacks"]):
+                if not top.up:
+                    break
+                self.booming("crystal")                    # the sword swings
+                adv = 1 if top.prone or top.restrained or top.paralyzed else 0
+                hit, crit = self.golem_attack(top, w, adv, "Broadsword")
+                if hit:
+                    self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "broadsword")
+                    self.hook("sword_hit", top, crit, False)
+                self.blade_swing()
         else:
             w = self.st["bolt"]
             hit, crit = self.golem_attack(top, w, 1 if top.restrained else 0, "Crystal Bolt")

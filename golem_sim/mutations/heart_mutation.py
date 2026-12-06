@@ -21,6 +21,7 @@ class HeartMutation(Mutation):
         # the coverings
         "coverings": True,              # seals are coverings worked in steps (no HP)
         "steps_per_covering": 2,        # rip it off, insert the piece: one climber action each
+        "insert_bonus": False,          # test: setting the piece can be a bonus action right after ripping it off
         "climber_only": True,           # only a climber can work a covering (the ground team can't)
         # escalation per Heart piece placed
         "hit_bonus_at": [2, 4, 6],      # +1 to hit at each of these piece counts
@@ -43,6 +44,7 @@ class HeartMutation(Mutation):
         super().__init__(fight, settings)
         f = fight
         self.base = {k: dict(f.st[k]) for k in ("broadsword", "bolt") if f.st[k]}
+        self.base_two = f.st["broadsword_two_handed"]
         self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
         self.bound = None
         self.zaps = 0
@@ -67,6 +69,8 @@ class HeartMutation(Mutation):
         for k in self.base:
             f.st[k]["hit"] = self.base[k]["hit"] + bonus
         f.st["broadsword"]["dice"] = "+".join([self.base["broadsword"]["dice"]] + fire)
+        if self.base_two:
+            f.st["broadsword_two_handed"] = "+".join([self.base_two] + fire)
         if self.s["fire_on_bolt"] and "bolt" in self.base:
             f.st["bolt"]["dice"] = "+".join([self.base["bolt"]["dice"]] + fire)
         if self.s["fire_on_sweep"]:
@@ -108,6 +112,10 @@ class HeartMutation(Mutation):
                 f.log(f"  the Heart's bond hurts {b.name}")
                 f.hurt(b, share, "the Heart's bond")
         if covering:
+            if f.seals[target] > 1 and self.s["insert_bonus"] and not f.bonus_used:
+                f.bonus_used = True                     # rip it off, then set the piece as a bonus action
+                f.log(f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus action) ({target})")
+                return f.seals[target], 0
             f.log(f"  {pc.name} {'rips off the covering' if f.seals[target] > 1 else 'sets a Heart piece in the hole'}"
                   f" ({target})")
             return 1, 0
