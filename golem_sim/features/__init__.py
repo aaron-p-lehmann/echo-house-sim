@@ -16,7 +16,8 @@ Hooks for the plugin's own character (self.pc):
     after_attack(weapon, target, melee) -> True if it used the bonus action (Martial Arts, Sun Bolts)
     fall_damage(dmg)             -> dmg (Slow Fall)
     dex_half(dmg, saved)         -> damage, or None for the usual half (Evasion)
-    checkless()                  -> True if they climb the golem with no checks (vertical movement)
+    checkless()                  -> True if they climb the golem with no checks
+    no_climb_fall()              -> True if a climb check missed by 5+ doesn't make them fall (vertical movement)
     on_inspire(target)           after giving Bardic Inspiration (Combat Inspiration)
     ground_action()              -> True if it took the ground character's action (Countercharm)
 Hooks that help anyone (`ally`), from wherever the plugin's character is:
@@ -59,6 +60,7 @@ class Feature:
     def fall_damage(self, dmg): return dmg
     def dex_half(self, dmg, saved): return None
     def checkless(self): return False
+    def no_climb_fall(self): return False
     def on_inspire(self, target): pass
     def ground_action(self): return False
 

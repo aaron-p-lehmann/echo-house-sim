@@ -101,7 +101,8 @@ class ClimbingMixin:
                 pc.zone = dest
                 if pc.zone is None:
                     return
-            elif margin <= -5 and not (pc.d["fly"] and not self.rules["flyer_miss_falls"]):
+            elif margin <= -5 and not (pc.d["fly"] and not self.rules["flyer_miss_falls"]) \
+                    and not self.first(pc, "no_climb_fall"):
                 if pc.zone is None:
                     pc.prone = True
                     self.log(f"  {pc.name} falls off while getting on, prone")

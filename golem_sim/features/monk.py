@@ -69,6 +69,7 @@ class Monk(Feature):
             return 0 if saved else dmg // 2
         return None
 
-    def checkless(self):
-        # Unarmored Movement (9): runs up the golem with no checks (my reading; a rule switch)
-        return self.on("vertical_movement") and self.f.rules["vertical_movement_checkless"]
+    def no_climb_fall(self):
+        # Unarmored Movement (9): moves along vertical surfaces without falling (Joseph: still rolls to climb,
+        # a miss by 5 or more just spends the movement)
+        return self.on("vertical_movement")

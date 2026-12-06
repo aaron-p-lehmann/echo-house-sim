@@ -26,23 +26,14 @@ def test_slow_fall_once_per_round():
     assert thun.hp == thun.max_hp - 18
 
 
-@pytest.mark.parametrize("level, checks", [(8, True), (9, False)])
-def test_vertical_movement_skips_climb_checks(level, checks):
-    f = make_fight(level=level, strategies={"Thun": {"role": "climb"}})
+def test_vertical_movement_still_rolls_but_does_not_fall():
+    # Joseph 2026-12-06: Unarmored Movement (9) still rolls to climb; a miss by 5+ spends the movement, no fall
+    f = make_fight(level=9, strategies={"Thun": {"role": "climb"}})
     thun = pc(f, "Thun")
     calls = []
-    f.skill = lambda *a, **k: calls.append(a) or 10
+    f.skill = lambda *a, **k: calls.append(a) or -10
     f.climber_turn(thun)
-    assert bool(calls) == checks
-
-
-def test_checkless_climb_can_be_turned_off():
-    f = make_fight(level=9, strategies={"Thun": {"role": "climb"}}, rules={"vertical_movement_checkless": False})
-    thun = pc(f, "Thun")
-    calls = []
-    f.skill = lambda *a, **k: calls.append(a) or 10
-    f.climber_turn(thun)
-    assert calls
+    assert calls and thun.up and not thun.prone
 
 
 def test_checkless_climb_per_character():

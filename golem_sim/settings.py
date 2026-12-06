@@ -131,7 +131,6 @@ DEFAULT_RULES = {
                                   # golem dodges); still shaken or swatted off (Joseph)
     "flyer_miss_falls": True,     # a flyer who misses a landing by 5+ falls (flutters to the floor); False: just hovers
     "climb_save": None,           # e.g. "con": climb checks are saves of this kind (the Heart golem's energy, Joseph)
-    "vertical_movement_checkless": True,   # a monk's level-9 Unarmored Movement climbs the golem with no checks
     "stun_stops_shake_off": True, # a stunned golem doesn't shake off climbers either
     "auto_loadout": True,         # from level 3, casters' spells come from their tactics (spellbook.py)
     "prebuff": True,              # Aid and Longstrider are cast before the fight (from level 3)
