@@ -44,7 +44,8 @@ class MistMutation(Mutation):
         # the ghost-mist itself (Joseph 2026-12-06, tests)
         "cold": None,                   # dice: at each round's start the mist chills every conscious character
         "cold_save": True,              # Con save (golem's DC) for half
-        "cold_spares_climbers": False,  # test: climbers on the golem are sheltered from it
+        "from_crystal": False,          # the storm blows out from the crystal on the sword's tip (Joseph): the cold and
+                                        # the wind miss climbers until they're at the crystal itself
         "obscure_seals": False,         # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
                                         # a climber finds a seal with a Perception check (bonus action; on a failure
                                         # the action finds it); the wind swirls the mist and hides them again
@@ -108,7 +109,7 @@ class MistMutation(Mutation):
                         f.log(f"  {p.name} is slammed out of the air, prone")
 
         if self.s["cold"]:
-            for p in [p for p in f.pcs if p.up and not (self.s["cold_spares_climbers"] and p.zone is not None)]:
+            for p in [p for p in f.pcs if p.up and not self.sheltered(p)]:
                 amount = roll(f.rng, self.s["cold"])
                 if self.s["cold_save"] and f.save(p, ["con"], f.st["dc"], "Con save vs the ghost-mist") >= 0:
                     amount //= 2
@@ -117,6 +118,9 @@ class MistMutation(Mutation):
                 f.hurt(p, amount, "the ghost-mist")
 
     # ---------- the ghost-mist ----------
+    def sheltered(self, p):
+        return self.s["from_crystal"] and p.zone is not None and ZONES[p.zone] != "Blade"
+
     def obscures(self, pc, target):
         return self.s["obscure_seals"] and target != "body" and pc.zone is None
 
@@ -155,7 +159,7 @@ class MistMutation(Mutation):
         self.chains_out = self.chains_out or self.s["chains"]
         dc = self.s["wind_dc"] or f.st["dc"]
         for p in f.pcs:
-            if not p.up:
+            if not p.up or self.sheltered(p):
                 continue
             drifter = self.s["wind_blows_drifters"] and p.airborne
             if p.holding_chain and self.s["holders_auto_save"] and not drifter:
