@@ -8,6 +8,7 @@ class PC:
         self.s = {**DEFAULT_STRATEGY, **strategy}       # (flyers went highest first; Joseph: nearest, like anyone)
         self.max_hp = self.hp = data["hp"]
         self.temp = 0
+        self.aid = 0                          # max HP from Aid
         self.zone = None                      # None = on the ground, else an index into ZONES
         if self.s["area"] == "golem" or self.s["role"] == "climb":   # a climber (Joseph: area "golem")
             self.s["role"], self.s["area"] = "climb", "golem"

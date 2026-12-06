@@ -5,7 +5,9 @@
 
 --start is a JSON file of what each character has going in, by name; anything left out is full:
     {"Thun": {"hp": 30, "ki": 2}, "G'Norma": {"slots": {"1": 1, "2": 0, "3": 1}, "bardic_inspiration": 1}}
-Keys: hp, slots (by spell level), ki, sorcery_points, lay_on_hands, bardic_inspiration, free_smite, potions.
+Keys: hp, slots (by spell level), ki, sorcery_points, lay_on_hands, bardic_inspiration, free_smite, potions,
+buffs (already up, so not cast again: {"aid": 5, "longstrider": true, "fire_resistance": true}; aid = its bonus HP,
+and hp counts it).
 --rounds is how long the fight can go before it counts as a timeout.
 --out writes the result in the same format: every character's median resources left (whole numbers, the
 lower middle value), ready to be the next fight's --start, plus "_result" (outcomes, deaths, rounds),
@@ -32,7 +34,7 @@ def one(job):
 
 def flat(left):
     # {"hp": 30, "slots": {1: 2, 3: 1}, ...} -> {"hp": 30, "slot 1": 2, "slot 3": 1, ...}
-    out = {k: v for k, v in left.items() if k != "slots"}
+    out = {k: v for k, v in left.items() if k not in ("slots", "buffs")}
     out.update({f"level {lvl} slots": n for lvl, n in left.get("slots", {}).items()})
     return out
 
@@ -89,7 +91,12 @@ def main():
                            "median_rounds": statistics.median(r[2] for r in rs)}}
         for name, s0 in start.items():
             has = lambda k: s0[k] or full[name][k]                     # leave out what they never have
-            left = {k: med(r[3][name][k] for r in rs) for k in s0 if k != "slots" and has(k)}
+            left = {k: med(r[3][name][k] for r in rs) for k in s0 if k not in ("slots", "buffs") and has(k)}
+            ups = collections.Counter(b for r in rs for b in r[3][name]["buffs"])
+            buffs = {b: (med(r[3][name]["buffs"][b] for r in rs if b in r[3][name]["buffs"]) if b == "aid" else True)
+                     for b, k in ups.items() if k * 2 >= n}                       # up at the end of most fights
+            if buffs:
+                left["buffs"] = buffs
             slots = {lvl for lvl in s0.get("slots", {}) if s0["slots"][lvl] or full[name]["slots"].get(lvl)}
             if slots:
                 left["slots"] = {str(lvl): med(r[3][name]["slots"][lvl] for r in rs) for lvl in sorted(slots)}

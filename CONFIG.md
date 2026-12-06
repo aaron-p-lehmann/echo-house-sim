@@ -190,4 +190,4 @@ A mutation (blood, wicker, mist, heart) is a small class with hooks: start of ro
 
 ## Starting resources
 
-A scenario's `"start"`: `{"<name>": {"hp": 30, "slots": {"1": 2, "3": 1}, "ki": 2, "sorcery_points": 1, "lay_on_hands": 10, "bardic_inspiration": 1, "free_smite": 0, "potions": 0}}`. Only what's listed changes; everything else starts full. Applied before pre-fight buffs. Each fight's result has `start` and `left` (the same keys per character). `resources.py --start FILE` sets it from a file.
+A scenario's `"start"`: `{"<name>": {"hp": 30, "slots": {"1": 2, "3": 1}, "ki": 2, "sorcery_points": 1, "lay_on_hands": 10, "bardic_inspiration": 1, "free_smite": 0, "potions": 0, "buffs": {"aid": 5, "longstrider": true, "fire_resistance": true}}}`. Buffs listed are already up and aren't cast again (Aid's value is its bonus HP, which `hp` includes). Only what's listed changes; everything else starts full. Applied before pre-fight buffs. Each fight's result has `start` and `left` (the same keys per character). `resources.py --start FILE` sets it from a file.

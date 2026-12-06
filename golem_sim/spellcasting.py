@@ -237,7 +237,12 @@ class SpellMixin:
         return True
 
     def prebuff(self):
-        # long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1 hour)
+        # long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1 hour). A buff
+        # already up (scenario "start" buffs) isn't cast again.
+        for p in self.pcs:                                   # Draconic (red): 1 sorcery point for fire resistance (1 hour)
+            if p.has("elemental_affinity") and "fire_resistance" not in p.fx and p.sp > 0:
+                p.sp -= 1
+                p.fx["fire_resistance"] = p
         if not self.rules["prebuff"]:
             return
         order = sorted(self.pcs, key=lambda p: (p.s["role"] != "climb", p.max_hp))   # climbers, then the frailest
@@ -248,11 +253,12 @@ class SpellMixin:
                 lvl = self.cast(caster, "aid")
                 for p in order[:3]:
                     p.fx["aid"] = caster
+                    p.aid = 5 * (lvl - 1)
                     p.max_hp += 5 * (lvl - 1)
                     p.hp += 5 * (lvl - 1)
                 self.log(f"(before the fight) {caster.name} casts Aid: +{5 * (lvl - 1)} HP to "
                          + ", ".join(p.name for p in order[:3]))
-            if self.has_spell(caster, "longstrider"):
+            if self.has_spell(caster, "longstrider") and any("longstrider" not in p.fx for p in self.pcs):
                 lvl = self.cast(caster, "longstrider")
                 for p in [p for p in order if "longstrider" not in p.fx][:lvl]:
                     p.fx["longstrider"] = caster

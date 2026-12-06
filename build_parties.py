@@ -138,11 +138,9 @@ def build(char, level, subclass=None, asi=None):
     if "metamagic" in choices:
         d["metamagic"] = {k: v for k, v in choices["metamagic"].items() if v}
     apply_asi(d, char, asi if asi is not None else choices.get("asi"), level)
-    if d.get("features", {}).get("elemental_affinity"):      # Draconic (red): fire cantrip + Cha; 1 point for fire resistance
-        r = d["ranged"]
+    if d.get("features", {}).get("elemental_affinity"):      # Draconic (red): fire cantrip + Cha (fire resistance:
+        r = d["ranged"]                                      # 1 point before the fight, Fight.prebuff)
         r["dmg"] = r["dmg"].split("+")[0] + f"+{d['spell_mod']}"
-        d["resist"] = sorted(set(d.get("resist", [])) | {"fire"})
-        d["sorcery_points"] -= 1
     return d
 
 

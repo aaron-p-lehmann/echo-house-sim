@@ -93,6 +93,11 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         # what each character has left going in (scenario "start", by name); anything not listed is full
         for p in self.pcs:
             got = start.get(p.name, {})
+            for buff, v in got.get("buffs", {}).items():      # already up: {"aid": 5, "longstrider": true, "fire_resistance": true}
+                if v:
+                    p.fx[buff] = p
+                if buff == "aid" and v:
+                    p.aid, p.max_hp, p.hp = v, p.max_hp + v, p.hp + v
             if "hp" in got:
                 p.hp = min(p.max_hp, got["hp"])
             if "slots" in got:
@@ -105,6 +110,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
     def resources_left(self, p):
         out = {"hp": p.hp, **({"slots": {k: v for k, v in sorted(p.slot_levels.items())}} if p.slot_levels else {})}
         out.update({key: getattr(p, attr) for key, attr in RESOURCES.items()})
+        out["buffs"] = {b: (p.aid if b == "aid" else True) for b in ("aid", "longstrider", "fire_resistance") if b in p.fx}
         return out
 
     def log(self, msg):

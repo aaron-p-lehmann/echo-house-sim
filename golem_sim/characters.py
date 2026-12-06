@@ -100,7 +100,7 @@ class CharacterMixin:
             amount = roll(self.rng, amount)
         if any([m.absorb_fire(pc, amount) for m in self.mutations]):
             return
-        if "fire" in pc.d.get("resist", []):
+        if "fire" in pc.d.get("resist", []) or "fire_resistance" in pc.fx:
             amount //= 2
         self.hurt(pc, amount, source)
 
