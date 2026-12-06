@@ -20,8 +20,8 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Legendary (3 a round):** Swat (1) +6, 2d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs.
 - **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
 - **Blood:** web DC 16, acid 1d6 a turn (not the downed); draw (2) 1d6 to each in the blood, 2d6 to the climber, heals the crystal.
-- **Thun climbs:** 77 / 7 / 1 / 14, someone dies 5%, 8.8 rounds
-- **nobody climbs:** 81 / 0 / 1 / 18, someone dies 1%, 9.3 rounds
+- **Thun climbs:** 77 / 7 / 1 / 15, someone dies 5%, 8.8 rounds
+- **nobody climbs:** 60 / 5 / 12 / 23, someone dies 10%, 9.7 rounds
 
 ## Barovia (blood), level 6
 
@@ -32,7 +32,7 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
 - **Blood:** web DC 16, acid 1d6 a turn (not the downed); draw (2) 1d6 to each in the blood, 2d6 to the climber, heals the crystal.
 - **Thun climbs:** 75 / 1 / 0 / 24, someone dies 2%, 10.3 rounds
-- **nobody climbs:** 78 / 0 / 0 / 22, someone dies 0%, 9.6 rounds
+- **nobody climbs:** 62 / 2 / 5 / 30, someone dies 7%, 10.0 rounds
 
 ## Tepest (wicker and poppets), level 6
 
@@ -44,7 +44,7 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Wicker:** burns on even rounds: climbers 1d4 a turn, sword +2d6 fire; from round 5 it never goes out and the floor burns 1d6. Cage (2): 10 damage or DC 17 Str frees the prisoner.
 - **Poppets:** 22 HP, AC 12, claws +4, 3d4 + 2; climb 2 zones a turn; grab their double; new ones every 4 rounds.
 - **Thun climbs:** 81 / 11 / 2 / 7, someone dies 5%, 7.0 rounds
-- **nobody climbs:** 78 / 2 / 1 / 19, someone dies 0%, 9.7 rounds
+- **nobody climbs:** 54 / 7 / 3 / 35, someone dies 6%, 10.6 rounds
 
 ## Tepest (wicker and poppets), level 7
 
@@ -56,4 +56,26 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Wicker:** burns on even rounds: climbers 1d4 a turn, sword +2d6 fire; from round 7 it never goes out and the floor burns 1d6. Cage (2): 10 damage or DC 17 Str frees the prisoner.
 - **Poppets:** 14 HP, AC 12, claws +4, 3d4 + 2; climb 2 zones a turn; grab their double; new ones every 4 rounds.
 - **Thun climbs:** 87 / 2 / 0 / 11, someone dies 2%, 7.4 rounds
-- **nobody climbs:** 82 / 0 / 0 / 18, someone dies 0%, 9.9 rounds
+- **nobody climbs:** 66 / 0 / 0 / 33, someone dies 1%, 10.5 rounds
+
+## Mordent (mist), level 7
+
+- **Seals:** palm, forehead, back, shoulder, chest; 6 HP each, AC 12. **Crystal:** 24 HP, AC 14. **Staggered** by 45 damage in a round.
+- **Climb DC** 15; **save DC** 16; swat and shake-off DC 16.
+- **Broadsword** +6, 2d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
+- **Legendary (3 a round):** Swat (1) +8, 4d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs. Palm crush 2d6, holds and throws 2d6 (DC 16).
+- **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
+- **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind on even rounds (Str save or blown out of place), chains; toss (2): DC 16 Acrobatics to hold on, 6d6 through stone.
+- **Thun climbs:** 94 / 0 / 0 / 6, someone dies 0%, 8.6 rounds
+- **nobody climbs:** 100 / 0 / 0 / 0, someone dies 0%, 8.4 rounds
+
+## Mordent (mist), level 8
+
+- **Seals:** palm, forehead, back, shoulder, chest; 6 HP each, AC 12. **Crystal:** 24 HP, AC 14. **Staggered** by 45 damage in a round.
+- **Climb DC** 15; **save DC** 16; swat and shake-off DC 16.
+- **Broadsword** +6, 2d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
+- **Legendary (3 a round):** Swat (1) +8, 4d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs. Palm crush 2d6, holds and throws 2d6 (DC 16).
+- **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
+- **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind on even rounds (Str save or blown out of place), chains; toss (2): DC 16 Acrobatics to hold on, 6d6 through stone.
+- **Thun climbs:** 96 / 0 / 0 / 4, someone dies 0%, 8.4 rounds
+- **nobody climbs:** 100 / 0 / 0 / 0, someone dies 0%, 8.3 rounds

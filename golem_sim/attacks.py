@@ -32,6 +32,7 @@ class AttackMixin:
         for m in self.mutations:
             dmg, magic = m.target_damage(pc, target, dmg, magic)
         dmg += magic
+        pc.window_out += dmg                               # anything it hits, for the sword's fallback target
         if target != "body" and not golem_part:
             return                                         # a mutation's own target (e.g. the wicker cage)
         if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1 and not totem:

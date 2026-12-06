@@ -15,8 +15,9 @@ from golem_sim.settings import DEFAULT_RULES, DEFAULT_STATS, DEFAULT_GOLEM
 ROOT = Path(__file__).parent
 FIGHTS = [("first_smash", 2, ["first_smash_thun_duck9", "first_smash_no_climber"]),
           ("barovia", 5, ["barovia_thun_climbs", "barovia_no_thun"]), ("barovia", 6, ["barovia_thun_climbs", "barovia_no_thun"]),
-          ("tepest", 6, ["tepest_thun_climbs", "tepest_no_thun"]), ("tepest", 7, ["tepest_thun_climbs", "tepest_no_thun"])]
-NAMES = {"first_smash": "First smash", "barovia": "Barovia (blood)", "tepest": "Tepest (wicker and poppets)"}
+          ("tepest", 6, ["tepest_thun_climbs", "tepest_no_thun"]), ("tepest", 7, ["tepest_thun_climbs", "tepest_no_thun"]),
+          ("mordent", 7, ["mordent_thun_climbs", "mordent_no_thun"]), ("mordent", 8, ["mordent_thun_climbs", "mordent_no_thun"])]
+NAMES = {"first_smash": "First smash", "barovia": "Barovia (blood)", "tepest": "Tepest (wicker and poppets)", "mordent": "Mordent (mist)"}
 
 
 def atk(w):
@@ -57,6 +58,12 @@ def block(name, level):
         p = ms["poppets"]
         out.append(f"- **Poppets:** {p['hp']} HP, AC {p['ac']}, claws {atk(p['claws'])}; climb {p['climb_zones']} zones a turn; "
                    f"grab their double; new ones every {p['respawn_every']} rounds.")
+    if "mist_mutation" in ms:
+        m = ms["mist_mutation"]
+        out.append(f"- **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind on {m['wind_rounds']} rounds"
+                   f"{', ' + m['wind_damage'] if m['wind_damage'] else ''} (Str save or blown out of place), chains; "
+                   f"toss ({m['toss_cost']}): DC {m['toss_hold_dc']} Acrobatics to hold on, {m['stone_dice']} through stone"
+                   + (f"; solid gusts {m['solid_gusts']} at flyers" if m["solid_gusts"] else "") + ".")
     return out
 
 

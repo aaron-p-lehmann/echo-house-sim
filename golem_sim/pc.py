@@ -50,6 +50,7 @@ class PC:
         self.restrain_dc = 0
         self.window_dmg = self.total_dmg = 0  # damage to seals/crystal (since golem's last turn / all fight)
         self.window_body = self.total_body = 0  # damage to its body, the same way
+        self.window_out = 0                   # damage dealt to anything + healing done (since golem's last turn)
         self.taken = 0
 
     def has(self, feature):
