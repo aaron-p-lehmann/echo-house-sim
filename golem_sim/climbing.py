@@ -42,6 +42,8 @@ class ClimbingMixin:
             self.log(f"  {pc.name}: {what} (no check)")
             return 0
         bonus = 0 if pc.d["fly"] else self.climb_dc_bonus      # the wicker's footing doesn't bother a flyer (Joseph)
+        if self.rules["climb_save"]:                    # the Heart golem's energy body: holding on is a Con save (Joseph)
+            return self.save(pc, [self.rules["climb_save"]], self.st["climb_dc"] + bonus, what, adv)
         return self.skill(pc, self.st["climb_dc"] + bonus, what + (" (staggered: advantage)" if adv else ""), adv)
 
     def goal(self, pc):

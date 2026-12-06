@@ -1,0 +1,33 @@
+{
+  "name": "heart_itet_climbs",
+  "note": "Heart smash: Itet climbs (Con-save climbing, test 2026-12-06); Thun fights from the ground.",
+  "stage": "heart",
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka",
+    "Itet"
+  ],
+  "strategies": {
+    "Thun": {
+      "role": "seals",
+      "area": "sword"
+    },
+    "Blaze": {
+      "role": "seals",
+      "area": "sword"
+    },
+    "Nokka": {
+      "role": "seals",
+      "area": "open"
+    },
+    "G'Norma": {
+      "role": "support",
+      "area": "open"
+    },
+    "Itet": {
+      "role": "climb"
+    }
+  }
+}
