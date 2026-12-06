@@ -47,6 +47,9 @@ class Mutation:
     def blown(self, pc, how):
         return False              # True = a slow fall (flying, Feather Fall, Slow Fall) is blown away instead
 
+    def heal_amount(self, healer, pc, amount):
+        return amount             # healing about to land on pc (e.g. the mist damps it)
+
     def absorb_fire(self, pc, amount=0):
         return False              # True = this mutation takes fire damage meant for pc (a burning poppet)
 

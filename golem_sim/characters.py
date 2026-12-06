@@ -123,6 +123,8 @@ class CharacterMixin:
 
     def heal(self, healer, pc, amount, how):
         was_down = not pc.up
+        for m in self.mutations:
+            amount = m.heal_amount(healer, pc, amount)
         healer.window_out += amount                        # healing counts like damage for the sword's fallback
         pc.hp = min(pc.max_hp, pc.hp + amount)
         if was_down:

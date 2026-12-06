@@ -41,6 +41,14 @@ class MistMutation(Mutation):
         "solid_gusts": None,            # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
                                         # at each round's start every flyer in the air makes a Str save at disadvantage
                                         # or is slammed (this damage) and knocked prone (test, 2026-12-06)
+        # the ghost-mist itself (Joseph 2026-12-06, tests)
+        "cold": None,                   # dice: at each round's start the mist chills every conscious character
+        "cold_save": True,              # Con save (golem's DC) for half
+        "obscure_seals": False,         # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
+                                        # a climber finds a seal with a Perception check (bonus action; on a failure
+                                        # the action finds it); the wind swirls the mist and hides them again
+        "damp_healing": None,           # fraction healing is cut to, e.g. 0.5 ("reverse turning")
+        "damp_save": None,              # e.g. "wis": the healer saves (golem's DC) to heal in full
         # the chains
         "chains": True,                 # appear the first time the wind blows, and stay
         "hold_chain_cost": "bonus",     # what holding one takes each turn: "bonus", "action" or "free"
@@ -96,11 +104,49 @@ class MistMutation(Mutation):
                         p.prone = True
                         f.log(f"  {p.name} is slammed out of the air, prone")
 
+        if self.s["cold"]:
+            for p in [p for p in f.pcs if p.up]:
+                amount = roll(f.rng, self.s["cold"])
+                if self.s["cold_save"] and f.save(p, ["con"], f.st["dc"], "Con save vs the ghost-mist") >= 0:
+                    amount //= 2
+                if "cold" in p.d.get("resist", []):
+                    amount //= 2
+                f.hurt(p, amount, "the ghost-mist")
+
+    # ---------- the ghost-mist ----------
+    def obscures(self, pc, target):
+        return self.s["obscure_seals"] and target != "body" and pc.zone is None
+
+    def before_smash(self, pc, target):
+        # a climber feels for the seal in the mist: Perception as a bonus action, else the action
+        f = self.fight
+        if self.s["obscure_seals"] is not True or target not in f.seals or target in pc.found:
+            return False
+        pc.found.add(target)
+        if not f.bonus_used:
+            f.bonus_used = True
+            bonus = pc.d.get("perception", pc.d["saves"]["wis"])
+            if f.check(pc, bonus, f.st["dc"], f"Perception to find the {target} seal in the mist") >= 0:
+                return False
+        f.log(f"  {pc.name} feels around in the mist for the {target} seal (action)")
+        return True
+
+    def heal_amount(self, healer, pc, amount):
+        f = self.fight
+        if not self.s["damp_healing"]:
+            return amount
+        if self.s["damp_save"] and f.save(healer, [self.s["damp_save"]], f.st["dc"], "save vs the golem's reverse turning") >= 0:
+            return amount
+        return max(1, int(amount * self.s["damp_healing"]))
+
     def lair_action(self):
         f = self.fight
         r = self.s["wind_rounds"]
         if not self.s["wind"] or not (r == "every" or (r == "even") == (f.round % 2 == 0)):
             return False
+        if self.s["obscure_seals"]:
+            for p in f.pcs:
+                p.found = set()                         # the wind swirls the mist over the seals again
         f.log("Lair: the wind howls through the cavern" + ("" if self.chains_out or not self.s["chains"]
                                                             else "; chains form out of the mist"))
         self.chains_out = self.chains_out or self.s["chains"]
