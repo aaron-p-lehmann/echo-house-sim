@@ -38,12 +38,12 @@ class Monk(Feature):
         return True
 
     def after_hit(self, weapon, target):
-        # Stunning Strike: after a melee weapon hit on the golem, 1 ki: Con save or stunned until the end
-        # of the monk's next turn
+        # Stunning Strike: after a melee weapon hit on the golem's body once every seal is broken, 1 ki: Con save or
+        # stunned until the end of the monk's next turn (Joseph: punching a seal, covering or the crystal doesn't stun it)
         f, pc = self.f, self.pc
         melee = weapon is pc.d.get("melee") or weapon is pc.d.get("bonus_attack")
         if not (melee and self.on("stunning_strike", "stunning_strike") and pc.ki and not f.golem_stunned
-                and (target == "body" or target in f.seals or target == "crystal")):
+                and target == "body" and not any(v > 0 for v in f.seals.values())):
             return
         pc.ki -= 1
         total = roll(f.rng, "1d20") + f.st["con_save"]

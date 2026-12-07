@@ -57,6 +57,11 @@ def test_stunning_strike_stuns_on_a_failed_save():
     f = make_fight(level=5, dice=[1, 1])               # the golem's Con save: natural 1
     thun = pc(f, "Thun"); ki = thun.ki
     f.feature(thun, Monk).after_hit(thun.d["melee"], "body")
+    assert f.golem_stunned is None and thun.ki == ki       # seals still up: no stun (Joseph)
+    f.seals = {s: 0 for s in f.seals}
+    f.feature(thun, Monk).after_hit(thun.d["melee"], "crystal")
+    assert f.golem_stunned is None                         # the crystal can't be stunned
+    f.feature(thun, Monk).after_hit(thun.d["melee"], "body")
     assert f.golem_stunned is thun and thun.ki == ki - 1
 
 

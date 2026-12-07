@@ -73,7 +73,8 @@ def block(name, level):
         out.append(f"- **Heart:** climbing is a {(r['climb_save'] or 'climb').title()} save, +{h['dc_per_piece']} DC per piece carried "
                    f"(climbers carry {h['climber_pieces']}); backlash {h['backlash']} to the setter (DC {h['backlash_save']} Con half, "
                    f"{int(h['backlash_heals'] * 100)}% heals the crystal); +1 legendary per {round(1 / h['legendary_per_piece'])} pieces; "
-                   f"zap ({h['zap_cost']}) DC {h['zap_dc']} Con; Sweeps whenever it catches {g['sweep_if_catches_more_than'] + 1}+.")
+                   f"zap ({h['zap_cost']}) DC {h['zap_dc']} Con; Sweeps whenever it catches {g['sweep_if_catches_more_than'] + 1}+."
+                   + (f" The crystal flares to {r['crystal_after_seals']} HP when the last piece goes in." if r["crystal_after_seals"] else ""))
     return out
 
 

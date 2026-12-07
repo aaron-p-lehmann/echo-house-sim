@@ -140,9 +140,9 @@ class GolemMixin:
                 self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
 
     def blade_swing(self):
-        # a climber on the blade is swung with every sword attack
+        # a climber on the blade is swung with every sword attack (Joseph: at disadvantage, nothing to hold)
         for c in self.climbers():
-            if ZONES[c.zone] == "Blade" and self.save(c, ["str", "dex"], self.st["dc"], "hold on to the swinging blade") < 0:
+            if ZONES[c.zone] == "Blade" and self.save(c, ["str", "dex"], self.st["dc"], "hold on to the swinging blade", -1) < 0:
                 self.fall(c, "thrown from the blade", extra_d10=True)
 
     def legendary(self):

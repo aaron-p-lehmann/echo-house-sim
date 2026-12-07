@@ -9,8 +9,8 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Broadsword** +6, 2d8 + 4. **Crystal Bolt** +5, 2d6.
 - **Legendary (3 a round):** Swat (1) no damage, knock-off save; Sweep (2) 2d8, 2d10 two-handed.
 - **Stake:** none (seals can be attacked normally).
-- **Thun climbs:** 84 / 15 / 0 / 0, someone dies 0%, 6.7 rounds
-- **nobody climbs:** 17 / 79 / 0 / 4, someone dies 0%, 7.5 rounds
+- **Thun climbs:** 82 / 18 / 0 / 0, someone dies 0%, 7.1 rounds
+- **nobody climbs:** 27 / 72 / 0 / 1, someone dies 0%, 7.4 rounds
 
 ## Barovia (blood), level 5
 
@@ -66,7 +66,7 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Legendary (3 a round):** Swat (1) +8, 4d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs. Palm crush 2d6, holds and throws 2d6 (DC 16).
 - **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
 - **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind on even rounds (Str save or blown out of place), chains; toss (2): DC 16 Acrobatics to hold on, 6d6 through stone.
-- **Thun climbs:** 79 / 3 / 0 / 18, someone dies 1%, 9.5 rounds
+- **Thun climbs:** 78 / 3 / 0 / 18, someone dies 1%, 9.5 rounds
 - **nobody climbs:** 68 / 9 / 2 / 21, someone dies 2%, 10.5 rounds
 
 ## Mordent (mist), level 8
@@ -82,11 +82,11 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 
 ## Heart smash, level 9
 
-- **Coverings:** palm, forehead, back, shoulder, chest, knee; a climber rips one off and sets a piece (bonus action); from the ground 10 HP (the crystal soaks 50%), then a piece is sent up, landing at the sender's next turn unless they're knocked prone. **Crystal:** 30 HP, AC 14.
+- **Coverings:** palm, forehead, back, shoulder, chest, knee; a climber rips one off and sets a piece (bonus action); from the ground 6 HP (the crystal soaks 50%), then a piece is sent up, landing at the sender's next turn unless they're knocked prone. **Crystal:** 30 HP, AC 14.
 - **Climb DC** 16; **save DC** 17; swat and shake-off DC 17.
 - **Broadsword** +6, 4d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
 - **Legendary (3 a round):** Swat (1) +10, 4d4 + 10, knock-off save; Sweep (2) 4d8, 4d10 two-handed. Palm crush 2d6, holds and throws 2d6 (DC 17).
 - **Stake:** none (seals can be attacked normally).
-- **Heart:** climbing is a Con save, +1 DC per piece carried (climbers carry 2); backlash 3d8 to the setter (DC 17 Con half, 50% heals the crystal); +1 legendary per 3 pieces; zap (2) DC 17 Con; Sweeps whenever it catches 2+.
-- **Thun climbs:** 85 / 9 / 0 / 6, someone dies 2%, 8.5 rounds
-- **nobody climbs:** 81 / 4 / 0 / 16, someone dies 2%, 9.9 rounds
+- **Heart:** climbing is a Con save, +1 DC per piece carried (climbers carry 2); backlash 3d8 to the setter (DC 17 Con half, 50% heals the crystal); +1 legendary per 3 pieces; zap (2) DC 17 Con; Sweeps whenever it catches 2+. The crystal flares to 25 HP when the last piece goes in.
+- **Thun climbs:** 88 / 7 / 0 / 5, someone dies 2%, 8.4 rounds
+- **nobody climbs:** 77 / 5 / 0 / 18, someone dies 3%, 10.3 rounds
