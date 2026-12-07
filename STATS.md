@@ -36,27 +36,27 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 
 ## Tepest (wicker and poppets), level 6
 
-- **Seals:** palm, forehead, back; 6 HP each, AC 12. **Crystal:** 8 HP, AC 14. **Staggered** by 25 damage in a round.
+- **Seals:** palm, forehead, back; 6 HP each, AC 12. **Crystal:** 12 HP, AC 14. **Staggered** by 25 damage in a round.
 - **Climb DC** 14; **save DC** 15; swat and shake-off DC 17.
 - **Broadsword** +6, 2d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
 - **Legendary (3 a round):** Swat (1) +8, 4d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs. Palm crush 2d6, holds and throws 2d6 (DC 15).
 - **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
 - **Wicker:** burns on even rounds: climbers 1d4 a turn, sword +2d6 fire; from round 5 it never goes out and the floor burns 1d6. Cage (2): 10 damage or DC 17 Str frees the prisoner.
 - **Poppets:** 22 HP, AC 12, claws +4, 3d4 + 2; climb 2 zones a turn; grab their double; new ones every 4 rounds.
-- **Thun climbs:** 81 / 11 / 2 / 7, someone dies 5%, 7.0 rounds
-- **nobody climbs:** 78 / 2 / 1 / 19, someone dies 0%, 9.7 rounds
+- **Thun climbs:** 72 / 15 / 2 / 10, someone dies 8%, 7.8 rounds
+- **nobody climbs:** 70 / 2 / 1 / 27, someone dies 1%, 10.2 rounds
 
 ## Tepest (wicker and poppets), level 7
 
-- **Seals:** palm, forehead, back, shoulder; 6 HP each, AC 12. **Crystal:** 8 HP, AC 14. **Staggered** by 25 damage in a round.
+- **Seals:** palm, forehead, back, shoulder; 6 HP each, AC 12. **Crystal:** 12 HP, AC 14. **Staggered** by 25 damage in a round.
 - **Climb DC** 14; **save DC** 15; swat and shake-off DC 17.
 - **Broadsword** +6, 2d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
 - **Legendary (3 a round):** Swat (1) +8, 4d4 + 4, knock-off save; Sweep (2) 4d8, 4d10 two-handed; Bolt at a prone stake holder (2) when nobody climbs. Palm crush 2d6, holds and throws 2d6 (DC 15).
 - **Stake:** needed for seals and crystal; fired from off the golem: one attack a turn, 3d6.
 - **Wicker:** burns on even rounds: climbers 1d4 a turn, sword +2d6 fire; from round 7 it never goes out and the floor burns 1d6. Cage (2): 10 damage or DC 17 Str frees the prisoner.
 - **Poppets:** 14 HP, AC 12, claws +4, 3d4 + 2; climb 2 zones a turn; grab their double; new ones every 4 rounds.
-- **Thun climbs:** 87 / 2 / 0 / 11, someone dies 2%, 7.4 rounds
-- **nobody climbs:** 82 / 0 / 0 / 18, someone dies 0%, 9.9 rounds
+- **Thun climbs:** 81 / 2 / 0 / 17, someone dies 3%, 8.0 rounds
+- **nobody climbs:** 76 / 0 / 0 / 24, someone dies 0%, 10.4 rounds
 
 ## Mordent (mist), level 7
 

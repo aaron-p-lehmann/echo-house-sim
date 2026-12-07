@@ -43,7 +43,7 @@
       ]
     },
     "seal_hp": 6,
-    "crystal_hp": 8,
+    "crystal_hp": 12,
     "stagger_threshold": 25
   },
   "mutation_settings": {
