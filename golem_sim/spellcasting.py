@@ -183,11 +183,19 @@ class SpellMixin:
     def slow(self, pc):
         self.cast(pc, "slow")
         total = self.golem_save_roll(pc) + self.st["wis_save"] - self.bane_d4()
-        ok = total < pc.d["spell_dc"]
+        ok = total < pc.d["spell_dc"] and not self.legendary_resist("Slow")
         self.log(f"  {pc.name} casts Slow on the golem: its Wis save {total} vs DC {pc.d['spell_dc']} -> {'slowed' if ok else 'resisted'}")
         if ok:
             self.concentrate(pc, "slow")
             self.slowed = pc
+        return True
+
+    def legendary_resist(self, what):
+        # a failed save it can turn into a success -> True (spends a use)
+        if self.lr_left <= 0:
+            return False
+        self.lr_left -= 1
+        self.log(f"  LEGENDARY RESISTANCE vs {what} ({self.lr_left} left)")
         return True
 
     def golem_save_roll(self, pc):
@@ -338,7 +346,8 @@ class SpellMixin:
                 lvl = self.cast(pc, spell)
                 target = "body" if near_only else self.pick_target(pc)
                 dmg = spell_dice(self, pc, dice + lvl - CATALOG[spell]["level"], 8)
-                saved = roll(self.rng, "1d20") + self.st["con_save"] - self.bane_d4() >= pc.d["spell_dc"]
+                saved = roll(self.rng, "1d20") + self.st["con_save"] - self.bane_d4() >= pc.d["spell_dc"] \
+                    or (target == "crystal" and self.legendary_resist(name(spell)))
                 dmg = dmg // 2 if saved else dmg
                 self.log(f"  {pc.name} casts {name(spell)} at the {target}: {dmg} thunder" + (" (saved)" if saved else ""))
                 self.damage_target(pc, target, 0, magic=dmg)

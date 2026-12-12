@@ -40,6 +40,7 @@ DEFAULT_STATS = {
     "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
     "swat_cant_reach": ["shoulder", "back"],   # seal spots the free hand can't reach (Joseph)
     "con_save": 5,                # vs Stunning Strike (CON 20)
+    "legendary_resistance": 0,    # Joseph (test): failed saves it turns into successes a fight (stuns, Slow, spells at the crystal)
     "dex_save": -2,               # vs Searing Arc Strike (DEX 6)
     "wis_save": -2,               # vs Slow (WIS 7)
 }

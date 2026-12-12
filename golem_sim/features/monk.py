@@ -49,7 +49,7 @@ class Monk(Feature):
         total = roll(f.rng, "1d20") + f.st["con_save"]
         dc = pc.d.get("ki_dc", 13)
         self.log(f"  {pc.name} uses Stunning Strike (ki left {pc.ki}): golem's Con save {total} vs DC {dc}")
-        if total < dc:
+        if total < dc and not f.legendary_resist("Stunning Strike"):
             f.golem_stunned, f.stun_fresh = pc, True
             self.log("  THE GOLEM IS STUNNED until the end of " + pc.name + "'s next turn")
 

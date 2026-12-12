@@ -64,6 +64,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.seals = {s: self.rules["seal_hp"] for s in seals}
         self.crystal = self.rules["crystal_hp"]
         self.pool = self.st["legendary_pool"]
+        self.lr_left = self.st["legendary_resistance"]
         self.round = 0
         self.body_dmg = 0
         self.sweep_block = False
