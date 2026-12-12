@@ -1,4 +1,5 @@
 # sim
+D&D encounter simulator.
 
 Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests need pytest.
 
