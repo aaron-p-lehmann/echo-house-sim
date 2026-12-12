@@ -2,7 +2,7 @@
 python3 peryton.py scenario.json --fights 2000      batch summary
 python3 peryton.py scenario.json --seed 7 --log     one fight, blow by blow
 Settings: defaults below; a scenario JSON overrides any of them ("peryton", "party", "tactics")."""
-import json, random, re, sys, statistics as st
+import contextvars, json, random, re, sys, statistics as st
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import statblock
@@ -33,14 +33,16 @@ TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=
                potions_each=1, heal_at=0.4, bane=True, faerie_fire=True, max_rounds=12, tower=True, upstairs_reach=True, retreat_at=0.25,
                tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3)
 
+RNG = contextvars.ContextVar("rng", default=random)   # each run sets its own Random, so runs can share a process
+
 def roll(expr, crit=False):
     total = 0
     for sign, n, d, k in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", expr):
-        v = (sum(random.randint(1, int(d)) for _ in range(int(n or 1) * (2 if crit else 1))) if d else int(k))
+        v = (sum(RNG.get().randint(1, int(d)) for _ in range(int(n or 1) * (2 if crit else 1))) if d else int(k))
         total += -v if sign == "-" else v
     return total
 def d20(adv=0):
-    a, b = random.randint(1, 20), random.randint(1, 20)
+    a, b = RNG.get().randint(1, 20), RNG.get().randint(1, 20)
     return max(a, b) if adv > 0 else min(a, b) if adv < 0 else a
 
 class PC:
@@ -116,13 +118,13 @@ class Fight:
             screen = [c for c in up if c.name in s.melee_on_it]
             if nokka and (s.p_turns == 1 or not screen): return nokka[0]   # *Nokka is also the fallback
             return min(screen or up, key=lambda c: (c.ac, c.hp))
-        if s.p["target"] == "random": return random.choice(up)
+        if s.p["target"] == "random": return RNG.get().choice(up)
         if s.p["target"] == "lowest_ac": return min(up, key=lambda c: (c.ac, c.hp))
         return min(up, key=lambda c: (c.hp, c.ac))
     def peryton_turn(s):
         s.legendary = s.p["legendary"]
         if s.p["plumage"]:
-            if not s.plumage_ready and not s.plumage_left and random.randint(1, 6) >= s.p["plumage_recharge"]:
+            if not s.plumage_ready and not s.plumage_left and RNG.get().randint(1, 6) >= s.p["plumage_recharge"]:
                 s.plumage_ready = True
             if s.plumage_ready and not s.plumage_left:
                 s.plumage_ready = False; s.plumage_left = s.p["plumage_rounds"]; s.log("  peryton's plumage glows red-hot (bonus action)")
@@ -131,7 +133,7 @@ class Fight:
         s.melee_on_it = set()
         if s.plumage_left: s.plumage_left -= 1
     def p_turn(s):
-        if s.p["breath"] and not s.breath_ready and random.randint(1, 6) >= s.p["breath_recharge"]:
+        if s.p["breath"] and not s.breath_ready and RNG.get().randint(1, 6) >= s.p["breath_recharge"]:
             s.breath_ready = True
         if s.phase == "fallen":
             g = s.grappled_by
@@ -149,9 +151,9 @@ class Fight:
             s.flee(); return
         if s.breath_ready and len(s.up()) >= 2:
             s.breath_ready = False
-            k = min(len(s.up()), random.randint(2, 2 if s.phase == "tower" else s.p["breath_cone_max"]))
+            k = min(len(s.up()), RNG.get().randint(2, 2 if s.phase == "tower" else s.p["breath_cone_max"]))
             s.log(f"  peryton breathes fire on {k}")
-            for c in random.sample(s.up(), k):
+            for c in RNG.get().sample(s.up(), k):
                 r = d20() + c.d["dex_save"] - 0
                 if r < s.p["breath_dc"] and c.has_bi and r + roll("1d6") >= s.p["breath_dc"]: c.has_bi = False; r = 99
                 n = roll(s.p["breath"]); s.hurt_pc(c, n if r < s.p["breath_dc"] else n // 2, "fire breath")
@@ -160,7 +162,7 @@ class Fight:
         s.log(f"  peryton dives at {c.name}")
         for r in s.pcs:   # readied melee attacks as it dives into reach
             reach = s.t["tower_ready_reach"] if s.phase == "tower" else s.t["ready_reach"]
-            if r.up and r.ready and (r is c or random.random() < reach):
+            if r.up and r.ready and (r is c or RNG.get().random() < reach):
                 r.ready = False; s.log(f"   {r.name}'s readied attack:"); s.pc_attack(r, r.d["melee"], smite=True)
                 if s.result: return
         s.p_attack(c, s.p["dive"] if s.p["dive_ok"] else None)
@@ -330,7 +332,7 @@ class Fight:
         return lost, spent / tot if tot else 0
 
 def batch(cfg, n, seed=1):
-    random.seed(seed); out = []
+    RNG.set(random.Random(seed)); out = []
     for _ in range(n):
         f = Fight(cfg).run(); hp, ex = f.resources()
         cat = {k: (sum(c.start[k] - c.res[k] for c in f.pcs), sum(c.start[k] for c in f.pcs))
@@ -359,14 +361,17 @@ def batch(cfg, n, seed=1):
                 t_loss=pct([o for o in out if o["tower"] in ("loss", "timeout")]),
                 t_rounds=statistics_mean([o["t_rounds"] for o in out if o["tower"]]),
                 drop=pct([o for o in out if o["drops"]]), death=pct([o for o in out if o["dead"]]))
+def one_fight(cfg, seed=1):
+    # one fight, blow by blow -> {"result", "round", "hp_lost", "spent", "log"}
+    RNG.set(random.Random(seed)); f = Fight(cfg, log=True).run(); hp, ex = f.resources()
+    return dict(result=f.result, round=f.round, hp_lost=hp, spent=ex, log=f.lines)
 def statistics_mean(xs): return st.mean(xs) if xs else 0
 
 if __name__ == "__main__":
     args = sys.argv[1:]; cfg = json.load(open(args[0])) if args and args[0].endswith(".json") else {}
     if "--log" in args:
-        random.seed(int(args[args.index("--seed") + 1]) if "--seed" in args else 1)
-        f = Fight(cfg, log=True).run(); print("\n".join(f.lines)); hp, ex = f.resources()
-        print(f"Result: {'fled (party win)' if f.result == 'escaped' else f.result} in round {f.round}; party HP lost {hp:.0%}, expendables spent {ex:.0%}")
+        r = one_fight(cfg, int(args[args.index("--seed") + 1]) if "--seed" in args else 1); print("\n".join(r["log"]))
+        print(f"Result: {'fled (party win)' if r['result'] == 'escaped' else r['result']} in round {r['round']}; party HP lost {r['hp_lost']:.0%}, expendables spent {r['spent']:.0%}")
     else:
         n = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
         print(json.dumps(batch(cfg, n), indent=1))

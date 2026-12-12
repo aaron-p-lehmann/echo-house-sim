@@ -3,7 +3,6 @@
     ../.venv/bin/python stats_sheet.py [--fights 1000]
 """
 import argparse
-import json
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -83,8 +82,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fights", type=int, default=1000)
     a = ap.parse_args()
-    plan = {k: v for k, v in json.loads((ROOT / "plans" / "tepest_typical.json").read_text()).items() if not k.startswith("_")}
-    jobs = [(sc, json.loads((ROOT / "scenarios" / f"{sc}.json").read_text()), lvl, {}, {}, a.fights, plan)
+    jobs = [(sc, {"scenario": sc, "level": lvl, "plan": "tepest_typical", "fights": a.fights})
             for _, lvl, scs in FIGHTS for sc in scs]
     with Pool() as pool:
         res = pool.map(run, jobs)

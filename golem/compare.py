@@ -10,57 +10,20 @@ replaces; "_plan" changes the build plan (--plan) for that variant. --item Blaze
 variant, so differences are the variant's.
 """
 import argparse
-import collections
 import json
-import re
-import statistics
 from multiprocessing import Pool
+
 from pathlib import Path
 
-from build_parties import party
-from golem_sim.fight import campaign
+from api import default_level, simulate
 
 ROOT = Path(__file__).parent
 
 
-def merge(base, extra):
-    out = dict(base)
-    for k, v in extra.items():
-        if k in ("rules", "stats", "golem"):
-            out[k] = {**base.get(k, {}), **v}
-        elif k in ("mutation_settings", "strategies"):
-            out[k] = {**base.get(k, {})}
-            for name, sub in v.items():
-                out[k][name] = {**base.get(k, {}).get(name, {}), **sub}
-        elif k == "_plan":                 # change the build plan: {"blaze": {"asi": {"4": {"str": 2}}}}
-            out[k] = {n: {**base.get("_plan", {}).get(n, {}), **sub} for n, sub in v.items()}
-        else:
-            out[k] = v
-    return out
-
-
-def plus_one(d, item):
-    d = dict(d)
-    if item == "armor":
-        d["ac"] += 1
-    else:
-        w = dict(d["melee"]); w["hit"] += 1
-        w["dmg"] = re.sub(r"\+(\d+)$", lambda m: f"+{int(m.group(1)) + 1}", w["dmg"]) if "+" in w["dmg"] else w["dmg"] + "+1"
-        d["melee"] = w
-    return d
-
-
 def run(job):
-    label, scenario, level, subs, items, fights, plan = job
-    P = party(level, {**plan, **scenario.get("_plan", {})}, **subs)
-    for n, item in items.items():
-        P[n] = plus_one(P[n], item)
-    rs = [campaign(P, scenario, i)[0] for i in range(fights)]
-    c = collections.Counter(r["outcome"] for r in rs)
-    pct = lambda x: 100 * x / fights
-    return [label, pct(c["win"]), pct(c["retreat"]), pct(c["wipe"]), pct(c["timeout"]),
-            pct(sum(bool(r["dead"]) for r in rs)), statistics.mean(r["rounds"] for r in rs),
-            statistics.mean(r["staggers"] for r in rs)]
+    label, req = job
+    r = simulate(req)
+    return [label, r["win"], r["retreat"], r["wipe"], r["timeout"], r["someone_dies"], r["rounds"], r["staggers"]]
 
 
 def main():
@@ -74,17 +37,11 @@ def main():
     ap.add_argument("--plan", help="a build plan in plans/ (subclass, asi, item per character), e.g. tepest")
     a = ap.parse_args()
     base = json.loads((ROOT / "scenarios" / f"{a.scenario}.json").read_text())
-    level = a.level
-    if level is None:
-        from golem_sim.settings import load_stage
-        pf = base.get("party_file") or load_stage(base.get("stage")).get("party_file", "parties/party_l2.json")
-        level = int(re.search(r"l(\d+)", pf).group(1))
+    level = a.level or default_level(base)
     subs = dict(s.split("=") for s in a.sub)
     items = dict(s.split("=") for s in a.item)
-    plan = {k: v for k, v in json.loads((ROOT / "plans" / f"{a.plan}.json").read_text()).items()
-            if not k.startswith("_")} if a.plan else {}
-    jobs = [("as it is", base, level, subs, items, a.fights, plan)] + \
-        [(name, merge(base, json.loads(js)), level, subs, items, a.fights, plan) for name, js in a.vary]
+    req = {"scenario": base, "level": level, "plan": a.plan, "subclasses": subs, "items": items, "fights": a.fights}
+    jobs = [("as it is", req)] + [(name, {**req, "overrides": json.loads(js)}) for name, js in a.vary]
     with Pool() as p:
         rows = p.map(run, jobs)
     print(f"{a.scenario}, level {level}, {a.fights} fights each" + (f", subclasses {subs}" if subs else "") + "\n")
