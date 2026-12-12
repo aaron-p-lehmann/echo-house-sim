@@ -1,4 +1,4 @@
-"""Spell loadouts and the spells they bring (RULES.md section 19). Run: .venv/bin/pytest"""
+"""Spell loadouts and the spells they bring (RULES.md section 19). Run: ../.venv/bin/pytest"""
 import pytest
 
 from golem_sim.spellbook import loadout, limit

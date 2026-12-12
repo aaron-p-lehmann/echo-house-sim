@@ -1,4 +1,4 @@
-"""Subclass features (RULES.md section 16). Run: .venv/bin/pytest"""
+"""Subclass features (RULES.md section 16). Run: ../.venv/bin/pytest"""
 import json
 
 import pytest

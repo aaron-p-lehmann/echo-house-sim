@@ -1,6 +1,6 @@
 """Write STATS.md: each golem's numbers as the sim uses them, by party level, with win rates.
 
-    .venv/bin/python stats_sheet.py [--fights 1000]
+    ../.venv/bin/python stats_sheet.py [--fights 1000]
 """
 import argparse
 import json

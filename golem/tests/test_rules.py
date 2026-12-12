@@ -1,4 +1,4 @@
-"""Rule tests (RULES.md). Run: .venv/bin/pytest"""
+"""Rule tests (RULES.md). Run: ../.venv/bin/pytest"""
 import pytest
 
 from golem_sim.settings import CATCH, HEIGHT, HIGH, ZONES, route

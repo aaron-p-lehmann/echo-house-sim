@@ -1,4 +1,4 @@
-"""Class features from level 3 up (RULES.md section 15). Run: .venv/bin/pytest"""
+"""Class features from level 3 up (RULES.md section 15). Run: ../.venv/bin/pytest"""
 import pytest
 
 from golem_sim.settings import ZONES

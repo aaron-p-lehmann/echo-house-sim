@@ -1,6 +1,6 @@
 """What a fight costs: outcomes, deaths and the resources each character has left.
 
-    .venv/bin/python resources.py tepest_thun_climbs --level 6 --plan tepest_typical \\
+    ../.venv/bin/python resources.py tepest_thun_climbs --level 6 --plan tepest_typical \\
         --start starts/example.json --rounds 10 --fights 1000
 
 --start is a JSON file of what each character has going in, by name; anything left out is full:

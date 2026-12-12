@@ -2,8 +2,11 @@
 (Joseph: fights stay as similar as possible). Each stage file (golems/*.json) adds its own numbers and
 mechanics; a scenario can override anything.
 Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
-import json
+import json, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+import statblock
+SB = statblock.load(Path(__file__).resolve().parents[2] / "lib" / "monsters" / "crystal_golem_first_smash.json")
 
 # ---------- the golem's body ----------
 ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]  # climbing zones (RULES §0 Q1, TG zone table)
@@ -18,18 +21,18 @@ HIDDEN_FROM_COVER = ("back",)     # the golem's body blocks the shot from under 
 BB_TRIGGERS = ("crystal", "palm", "knee", "body")   # parts that move willingly: swing, swat, walking (Joseph)
 STAGGER = 15
 
-# ---------- the golem's numbers (stage "stats") ----------
+# ---------- the golem's numbers (stage "stats"); the first smash's come from its stat block in lib/ ----------
 DEFAULT_STATS = {
-    "dc": 13,                     # shake-off, swat, sweep, quake
+    "dc": SB["save_dc"],                    # shake-off, swat, sweep, quake
     "shake_dc": None,             # the shake-off's own DC (None = dc)
     "swat_dc": None,              # the swat's knock-off DC (None = dc)
     "climb_dc": 12,               # getting on, moving zones, catching a lower zone
-    "body_ac": 14, "seal_ac": 16, "crystal_ac": 14,
-    "initiative": -2, "legendary_pool": 3,
-    "broadsword": {"hit": 6, "dice": "2d8", "bonus": 4},
+    "body_ac": SB["ac"], "seal_ac": 16, "crystal_ac": 14,
+    "initiative": statblock.save(SB, "dex"), "legendary_pool": SB["legendary"]["count"],
+    "broadsword": statblock.weapon(SB, "Broadsword"),
     "broadsword_attacks": 1,      # sword attacks a turn (the Heart golem makes several: the doc)
     "broadsword_two_handed": None,  # dice once the palm seal is broken (None = the same)
-    "bolt": {"hit": 5, "dice": "2d6", "bonus": 0},   # null = no Crystal Bolt
+    "bolt": statblock.weapon(SB, "Crystal Bolt"),   # null = no Crystal Bolt
     "bolt_after_seals": True,     # the bolt only fires once every seal is broken (all but the first fight)
     "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
     "sweep_dice": "2d8", "sweep_dice_two_handed": "2d10",
@@ -39,10 +42,10 @@ DEFAULT_STATS = {
                                   # on its next turn unless they break free (The Golem doc)
     "palm_throw_dc": None,        # that save's DC (None = the golem's usual DC)
     "swat_cant_reach": ["shoulder", "back"],   # seal spots the free hand can't reach (Joseph)
-    "con_save": 5,                # vs Stunning Strike (CON 20)
+    "con_save": statblock.save(SB, "con"),               # vs Stunning Strike (CON 20)
     "legendary_resistance": 0,    # Joseph (test): failed saves it turns into successes a fight (stuns, Slow, spells at the crystal)
-    "dex_save": -2,               # vs Searing Arc Strike (DEX 6)
-    "wis_save": -2,               # vs Slow (WIS 7)
+    "dex_save": statblock.save(SB, "dex"),              # vs Searing Arc Strike (DEX 6)
+    "wis_save": statblock.save(SB, "wis"),              # vs Slow (WIS 7)
 }
 
 # ---------- per-character strategy (scenario "strategies") ----------

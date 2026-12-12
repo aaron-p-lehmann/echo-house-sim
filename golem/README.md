@@ -1,4 +1,4 @@
-# golem-sim
+# golem
 
 A Monte Carlo simulator for the Echo House crystal golem fights. It plays a fight out thousands of times, with each character following a strategy you set, and reports how often the party wins, how long it takes, who drops and who dies.
 
@@ -62,21 +62,21 @@ Rebuilds `parties/party_l2.json` … `party_l10.json` from `characters/`. Each c
 
 ## Tests
 
-The tests use pytest, installed in a local virtual environment (`.venv`, not in git). Once:
+The tests use pytest, installed in a local virtual environment (`../.venv` at the top of the sim repo, not in git). Once:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python3 -m venv ../.venv && ../.venv/bin/pip install -r requirements-dev.txt
 ```
 
 Then:
 
 ```bash
-.venv/bin/pytest
+../.venv/bin/pytest
 ```
 Rule tests check what we decided (falls and catches for every zone, the palm throw, swat reach, staggering, half damage from the ground for every high seal, cover, Booming Blade, the blood), mostly as tables: adding a case is one line. The regression test reruns every scenario for 60 seeds and compares a hash with `tests/golden.json`, so it fails if anything about the fights changed. After an intended rule change, refresh it:
 
 ```bash
-.venv/bin/python -m tests.update_golden
+../.venv/bin/python -m tests.update_golden
 ```
 
 ## Comparing variants
@@ -92,7 +92,7 @@ Prints a table: wins, retreats, wipes, timeouts, deaths, rounds and staggers for
 ## Resources
 
 ```
-.venv/bin/python resources.py tepest_thun_climbs --level 6 --plan tepest_typical --start starts/example.json --rounds 10
+../.venv/bin/python resources.py tepest_thun_climbs --level 6 --plan tepest_typical --start starts/example.json --rounds 10
 ```
 `--out FILE` writes the result in the same format (median left per character, plus `_result` with the outcomes), ready to be the next fight's `--start`. `--start` is a JSON file of what each character has going in, by name (anything left out is full): `hp`, `slots` by spell level, `ki`, `sorcery_points`, `lay_on_hands`, `bardic_inspiration`, `free_smite`, `potions`, and `buffs` already up (`{"aid": 5, "longstrider": true, "fire_resistance": true}`; those aren't cast again, and `hp` counts Aid's bonus). A scenario can also carry it as `"start"`. `--rounds` is the round limit before a timeout. Prints win / retreat / wipe / timeout, median and average deaths, and each character's median resources left (with the middle half of fights) out of what they started with. Pre-fight buffs count as spent.
 

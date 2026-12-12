@@ -1,0 +1,39 @@
+{
+ "Final build (stat block in NPCs & Entities)": {},
+ "Final, dive +2d8": {
+  "peryton": {
+   "dive": "2d8"
+  }
+ },
+ "130 HP, dive +2d8": {
+  "peryton": {
+   "hp": 130,
+   "dive": "2d8"
+  }
+ },
+ "Breath 4d6, dive +2d8": {
+  "peryton": {
+   "breath": "4d6",
+   "dive": "2d8"
+  }
+ },
+ "Original stat block (54 HP, AC 13, no breath, no Dash)": {
+  "peryton": {
+   "hp": 54,
+   "ac": 13,
+   "breath": null,
+   "dive": "2d8",
+   "legendary": 0
+  }
+ },
+ "Final without Itet": {
+  "tactics": {
+   "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka"
+   ]
+  }
+ }
+}

@@ -1,6 +1,6 @@
 # CONFIG.md — how to set up a scenario
 
-Commands (run from the golem-sim folder):
+Commands (run from the golem folder):
 
 - `python3 run_one.py scenarios/first_smash_thun_duck9.json 7`: one fight with a blow-by-blow log, saved to logs/
 - `python3 run.py scenarios/*.json --fights 2000`: many fights, saved under results/; rerunning skips finished batches

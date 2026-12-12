@@ -1,7 +1,7 @@
 """Every scenario's results (60 seeds each) must match tests/golden.json.
 
 A failure means fight behavior changed. If that was intended (a new rule), refresh the golden file:
-    .venv/bin/python -m tests.update_golden   (and tests.levels_golden for higher levels)
+    ../.venv/bin/python -m tests.update_golden   (and tests.levels_golden for higher levels)
 """
 import json
 
