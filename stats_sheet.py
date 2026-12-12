@@ -74,7 +74,8 @@ def block(name, level):
                    f"(climbers carry {h['climber_pieces']}); backlash {h['backlash']} to the setter (DC {h['backlash_save']} Con half, "
                    f"{int(h['backlash_heals'] * 100)}% heals the crystal); +1 legendary per {round(1 / h['legendary_per_piece'])} pieces; "
                    f"zap ({h['zap_cost']}) DC {h['zap_dc']} Con; Sweeps whenever it catches {g['sweep_if_catches_more_than'] + 1}+."
-                   + (f" The crystal flares to {r['crystal_after_seals']} HP when the last piece goes in." if r["crystal_after_seals"] else ""))
+                   + (f" The crystal flares to {r['crystal_after_seals']} HP when the last piece goes in." if r["crystal_after_seals"] else "")
+                   + (f" Legendary Resistance {st['legendary_resistance']}/day." if st["legendary_resistance"] else ""))
     return out
 
 

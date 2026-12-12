@@ -87,6 +87,6 @@ Written by `stats_sheet.py` from the golem files; win / retreat / wipe / timeout
 - **Broadsword** +6, 4d8 + 4. **Crystal Bolt** +5, 2d6 (only once every seal is broken).
 - **Legendary (3 a round):** Swat (1) +10, 4d4 + 10, knock-off save; Sweep (2) 4d8, 4d10 two-handed. Palm crush 2d6, holds and throws 2d6 (DC 17).
 - **Stake:** none (seals can be attacked normally).
-- **Heart:** climbing is a Con save, +1 DC per piece carried (climbers carry 2); backlash 3d8 to the setter (DC 17 Con half, 50% heals the crystal); +1 legendary per 3 pieces; zap (2) DC 17 Con; Sweeps whenever it catches 2+. The crystal flares to 25 HP when the last piece goes in.
-- **Thun climbs:** 88 / 7 / 0 / 5, someone dies 2%, 8.4 rounds
-- **nobody climbs:** 77 / 5 / 0 / 18, someone dies 3%, 10.3 rounds
+- **Heart:** climbing is a Con save, +1 DC per piece carried (climbers carry 2); backlash 3d8 to the setter (DC 17 Con half, 50% heals the crystal); +1 legendary per 3 pieces; zap (2) DC 17 Con; Sweeps whenever it catches 2+. The crystal flares to 15 HP when the last piece goes in. Legendary Resistance 3/day.
+- **Thun climbs:** 84 / 8 / 0 / 7, someone dies 2%, 8.7 rounds
+- **nobody climbs:** 76 / 4 / 0 / 20, someone dies 3%, 10.4 rounds
