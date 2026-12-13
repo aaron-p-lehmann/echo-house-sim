@@ -5,7 +5,7 @@ Settings: defaults below; a scenario JSON overrides any of them ("peryton", "par
 import contextvars, json, random, re, sys, statistics as st
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import statblock
+import statblock, house
 SB = statblock.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib", "monsters", "brass_peryton.json"))
 
 PERYTON = dict(  # numbers from lib/monsters/brass_peryton.json (the stat block); the rest is sim behavior
@@ -48,7 +48,16 @@ TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=
                potions_each=1, heal_at=0.4, bane=True, faerie_fire=True, max_rounds=12, tower=True, upstairs_reach=True, retreat_at=0.25,
                tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3, tower_shove=False,
                # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
-               booming_blade=False, blaze_javelins=False, gnorma_table=False)
+               booming_blade=False, blaze_javelins=False, gnorma_table=False,
+               flee_to="tower")   # or a room id: "14-east" = it flies up into the large guest room instead (the real fight)
+
+# Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight goes:
+# 20 ft or more of open air lets the peryton hover out of melee reach and dive; a warded room next door is a refuge.
+PHASE_ROOM = dict(air="2", fallen="2", tower="5a", gallery="4")
+def scene(rid):
+    h = house.height(rid)
+    return dict(room=rid, name=house.room(rid)["name"], height=h, airborne=h >= 20,
+                refuge=next((house.room(e)["name"] for e in sorted(house.exits(rid, indoor=True)) if house.warded(e)), None))
 
 RNG = contextvars.ContextVar("rng", default=random)   # each run sets its own Random, so runs can share a process
 
@@ -85,6 +94,8 @@ class Fight:
     def log(s, *a):
         if s.logon: s.lines.append(" ".join(str(x) for x in a))
     def up(s): return [c for c in s.pcs if c.up and not c.away]
+    def here(s): return scene(s.t["flee_to"] if s.phase == "room" else PHASE_ROOM[s.phase])
+    def perch(s): return s.here()["height"] // 10   # the tower's top floor
 
     # ---------- damage ----------
     def hurt_peryton(s, who, n, magical):
@@ -156,7 +167,7 @@ class Fight:
             if d20() + s.p["wis"] >= s.gnorma_dc(): s.end_laugh("it stops laughing")
         else:
             s.p_turn()
-            if s.bb_mark and not s.result:   # it moved willingly: Booming Blade thunder
+            if s.bb_mark and not s.result and s.here()["airborne"]:   # it moved willingly: Booming Blade thunder
                 s.bb_mark = False; s.hurt_peryton("Thun (Booming Blade)", roll("1d8"), True)
         s.melee_on_it = set()
         if s.plumage_left: s.plumage_left -= 1
@@ -181,8 +192,11 @@ class Fight:
                 else: s.log("  peryton strains against the grapple and fails")
                 return
             s.log("  peryton takes off and flees toward the tower"); s.result = "escaped"; return
-        if s.hp <= s.p["hp"] * s.p["flee_at"] and s.phase != "tower":
-            s.flee(); return
+        if s.hp <= s.p["hp"] * s.p["flee_at"] and s.phase == "air":
+            if s.t["flee_to"] == "tower": s.flee(); return
+            s.log(f"  peryton flees up through the second-floor hall into the {scene(s.t['flee_to'])['name']}"); s.result = "escaped"; return
+        if s.hp <= s.p["hp"] * s.p["flee_at"] and s.phase == "room" and not s.cornered():
+            s.log("  peryton slips past the party and flees deeper into the house"); s.result = "escaped"; return
         if s.breath_ready and len(s.up()) >= 2:
             s.breath_ready = False
             k = min(len(s.up()), RNG.get().randint(2, 2 if s.phase == "tower" else s.p["breath_cone_max"]))
@@ -200,18 +214,24 @@ class Fight:
             if r.up and r.ready and (r is c or RNG.get().random() < reach):
                 r.ready = False; s.log(f"   {r.name}'s readied attack:"); s.pc_attack(r, r.d["melee"], smite=True)
                 if s.result: return
+        if not s.here()["airborne"]: s.log(f"  peryton attacks {c.name}"); s.p_attack(c); return
         s.p_attack(c, s.p["dive"] if s.p["dive_ok"] else None)
         s.log("  peryton flies back up out of reach")
+    def cornered(s):
+        """It can't leave the house (Joseph, 2026-12-13), so outdoor doors are no way out; the indoor ones are
+        blocked while Thun or Blaze stands in the room."""
+        ways = house.exits(s.t["flee_to"], indoor=True)
+        return not ways or any(c.name in ("Thun", "Blaze") for c in s.up())
     def shove(s):
         """Variant: a melee character who has reached its perch (4th floor) gets shoved into the open shaft
         (contested: its Athletics vs their Athletics or Acrobatics; a 30-ft fall, 3d6, unless Itet casts Feather Fall)."""
-        top = [c for c in s.up() if c.name in ("Thun", "Blaze") and c.floor == 4]
+        top = [c for c in s.up() if c.name in ("Thun", "Blaze") and c.floor == s.perch()]
         if not top: return False
         c = min(top, key=lambda c: max(c.d["ath"], c.d["dex_save"]))
         s.log(f"  peryton tries to shove {c.name} off the stairs"); s.shoves += 1
         if d20() + s.p["str_check"] <= d20() + max(c.d["ath"], c.d["dex_save"]): s.log("   it holds on"); return True
         c.floor = 1; c.ready = False; s.shoved += 1
-        if not s.feather_fall(): s.hurt_pc(c, roll("3d6"), "the fall")
+        if not s.feather_fall(): s.hurt_pc(c, roll(f"{s.perch() - 1}d6"), "the fall")
         return True
     def feather_fall(s):
         it = next((x for x in s.up() if x.name == "Itet" and (x.res["slots"] or x.res["sp"] >= 2)), None)
@@ -280,20 +300,21 @@ class Fight:
             c.res["slots"] -= 1; s.heal(down[0], roll("1d8") + c.d["heal_mod"], f"{c.name} (Cure Wounds)"); return
         if down and c.res["potion"] and not any(a.name in ("G'Norma", "Nokka") and a.up and a.res["slots"] for a in s.pcs):
             c.res["potion"] -= 1; s.heal(down[0], roll("2d4+2"), f"{c.name}'s potion"); return
-        if c.hp <= c.max * s.t["heal_at"] and c.res["potion"] and s.phase in ("air", "tower"):
+        if c.hp <= c.max * s.t["heal_at"] and c.res["potion"] and s.phase in ("air", "tower", "room"):
             c.res["potion"] -= 1; s.heal(c, roll("2d4+2"), "potion"); return
-        if s.phase == "air" and s.t["retreat_at"] and c.hp <= c.max * s.t["retreat_at"] and not c.res["potion"]:
-            c.away = True; s.drop_conc(c); s.log(f"  {c.name} retreats into the Parlor"); return   # rejoins for the tower
+        if s.phase == "air" and s.t["retreat_at"] and c.hp <= c.max * s.t["retreat_at"] and not c.res["potion"] and s.here()["refuge"]:
+            c.away = True; s.drop_conc(c); s.log(f"  {c.name} retreats into the {s.here()['refuge']}"); return   # rejoins for the tower
         # buffs
         if c.name == "G'Norma":
-            if s.t["gnorma_table"] and not s.laugh and not c.conc and c.res["slots"] >= 2 and s.phase in ("air", "tower"):
+            if s.t["gnorma_table"] and not s.laugh and not c.conc and c.res["slots"] >= 2 and s.phase in ("air", "tower", "room"):
                 c.res["slots"] -= 1
                 if d20() + s.p["wis"] < c.d["bane_dc"]:
                     s.laugh = True; c.conc = "laugh"; s.log("  G'Norma: Tasha's Hideous Laughter, it collapses laughing")
-                    if s.phase == "air": s.hurt_peryton("the fall", roll("1d6"), True)   # 10 ft from the second story
+                    if s.phase == "air" and s.here()["airborne"]:   # it falls from the open air: 10 ft from the second story
+                        s.hurt_peryton("the fall", roll(f"{s.here()['height'] // 10 - 1}d6"), True)
                 else: s.log("  G'Norma: Tasha's Hideous Laughter fails")
                 return
-            if s.t["bane"] and not s.t["gnorma_table"] and not s.bane and c.res["slots"] >= 2 and s.phase in ("air", "tower"):
+            if s.t["bane"] and not s.t["gnorma_table"] and not s.bane and c.res["slots"] >= 2 and s.phase in ("air", "tower", "room"):
                 c.res["slots"] -= 1
                 if d20() + 0 < c.d["bane_dc"]: s.bane = True; c.conc = "bane"; s.log("  G'Norma: Bane takes hold")
                 else: s.log("  G'Norma: Bane fails")
@@ -301,12 +322,17 @@ class Fight:
             if c.res["bi"]:
                 tgt = next((a for a in s.up() if a is not c and not a.has_bi), None)
                 if tgt: c.res["bi"] -= 1; tgt.has_bi = True
-        if c.name == "Nokka" and s.t["faerie_fire"] and not s.ff and c.res["slots"] >= 2 and s.phase in ("air", "tower"):
+        if c.name == "Nokka" and s.t["faerie_fire"] and not s.ff and c.res["slots"] >= 2 and s.phase in ("air", "tower", "room"):
             c.res["slots"] -= 1
             if d20() + s.p["dex"] < c.d["ff_dc"]: s.ff = True; c.conc = "ff"; s.log("  Nokka: Faerie Fire outlines it")
             else: s.log("  Nokka: Faerie Fire misses")
             return
         if s.phase == "tower": s.tower_pc(c); return
+        if s.phase == "room":   # cornered in a 10-ft room: everyone can reach it
+            if c.name == "Blaze" and s.t["blaze_javelins"] and c.res["javelins"] and not s.laugh:
+                c.res["javelins"] -= 1; s.log("  Blaze throws a javelin"); s.pc_attack(c, c.d["ranged"]); return
+            if c.name in ("Thun", "Blaze"): s.log(f"  {c.name} attacks it"); s.strike(c); return
+            s.log(f"  {c.name} shoots"); s.shoot(c); return
         if s.phase == "fallen":
             g = s.t["grappler"]
             if c.name == g and s.grappled_by is None:
@@ -317,11 +343,7 @@ class Fight:
             if s.grappled_by is c: return   # holding on
             melee = c.name in ("Thun", "Blaze")
             s.log(f"  {c.name} attacks the fallen peryton")
-            if melee:
-                s.pc_attack(c, c.d["melee"], smite=True, adv=1)
-                if c.name == "Thun" and not s.result:
-                    if c.res["ki"]: c.res["ki"] -= 1; s.pc_attack(c, c.d["bonus"], adv=1)
-                    if not s.result: s.pc_attack(c, c.d["bonus"], adv=1)
+            if melee: s.strike(c, adv=1)
             else: s.shoot(c)   # they step adjacent: prone adv and point-blank disadv cancel
             return
         # the peryton is in the air, up at the second story
@@ -331,11 +353,7 @@ class Fight:
             if not s.t["upstairs_reach"]:
                 c.ready = True; s.log(f"  {c.name} readies an attack"); return
             s.log(f"  {c.name} runs up the curved stair and attacks it")   # Joseph: reachable on the second story
-            s.pc_attack(c, c.d["melee"], smite=True)
-            if c.name == "Thun" and not s.result:
-                if c.res["ki"]: c.res["ki"] -= 1; s.pc_attack(c, c.d["bonus"])
-                if not s.result: s.pc_attack(c, c.d["bonus"])
-            return
+            s.strike(c); return
         s.log(f"  {c.name} shoots"); s.shoot(c)
 
     def tower_pc(s, c):
@@ -355,18 +373,21 @@ class Fight:
         if c.name not in ("Thun", "Blaze"):
             s.log(f"  {c.name} shoots up the shaft"); s.shoot(c); return
         s.melee_turns += 1
-        if c.floor < 4:
+        top = s.perch()
+        if c.floor < top:
             s.climb_turns += 1
             if not step(): return
-            if c.floor < 4:
+            if c.floor < top:
                 step(); s.log(f"  {c.name} dashes up the stairs to floor {c.floor}")
-                if c.floor < 4: c.ready = True
+                if c.floor < top: c.ready = True
                 return
         s.log(f"  {c.name} attacks it on its perch")
-        s.pc_attack(c, c.d["melee"], smite=True)
+        s.strike(c)
+    def strike(s, c, adv=0):   # a melee turn: Blaze smites on a hit; Thun adds his Martial Arts strike and Flurry
+        s.pc_attack(c, c.d["melee"], smite=True, adv=adv)
         if c.name == "Thun" and not s.result:
-            if c.res["ki"]: c.res["ki"] -= 1; s.pc_attack(c, c.d["bonus"])
-            if not s.result: s.pc_attack(c, c.d["bonus"])
+            if c.res["ki"]: c.res["ki"] -= 1; s.pc_attack(c, c.d["bonus"], adv=adv)
+            if not s.result: s.pc_attack(c, c.d["bonus"], adv=adv)
 
     def tower_run(s, order):
         s.foyer_rounds, s.foyer_res = s.round, s.resources()
@@ -375,12 +396,19 @@ class Fight:
         s.phase, s.result, s.round = "tower", None, 0
         s.log("== The tower (downed characters stay behind in the Foyer)")
         s.loop(order)
+    def room_run(s, order):   # it fled into a room off the hall and the party follows it in
+        s.foyer_rounds, s.foyer_res = s.round, s.resources()
+        for c in s.pcs: c.away = not c.up; c.ready = False
+        s.phase, s.result, s.round = "room", None, 0
+        s.log(f"== The {s.here()['name']} (downed characters stay behind in the Foyer)")
+        s.loop(order)
 
     def run(s):
         order = [(d20() + c.d["init"], c) for c in s.pcs] + [(d20() + s.p["init"], None)]
         order.sort(key=lambda x: -x[0])
         s.foyer_rounds = None; s.loop(order); s.foyer_result = s.result
-        if s.result == "escaped" and s.t["tower"]: s.tower_run(order)
+        if s.result == "escaped" and s.t["flee_to"] != "tower": s.room_run(order)
+        elif s.result == "escaped" and s.t["tower"]: s.tower_run(order)
         return s
     def loop(s, order):
         while s.result is None:

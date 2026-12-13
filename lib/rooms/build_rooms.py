@@ -35,6 +35,7 @@ EXTRA = {   # links the map doesn't draw, from the Room Directory
  "back-stairway": dict(stairs=["27"]), "27": dict(stairs=["back-stairway"]),
  "second-floor-stair": dict(stairs=["20"]),
  "third-floor-stair": dict(stairs=["25"]), "25": dict(stairs=["third-floor-stair"]),
+ "3": dict(ward=True),   # the Parlor ward keeps monsters and malevolent spirits out
  "30": dict(stairs=["31"], note="The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map)."),
 }
 # door gaps whose far side isn't a room on the map: the second-floor stair's landing on the third floor is commented out
@@ -82,7 +83,8 @@ def build(folder, out_dir):
         _, name, hearth = ROOMS.get(r["map_name"], (None, r["map_name"].capitalize(), None))
         d = dict(id=r["id"], name=name, floor=r["floor"], squares=[max(xs) - min(xs), max(ys) - min(ys)], area=a)
         if hearth: d["hearth_stack"] = hearth
-        if r["id"] not in OUTDOORS: d["ceiling_ft"] = 10
+        if r["id"] in OUTDOORS: d["outdoors"] = True
+        else: d["ceiling_ft"] = 10
         if r["id"] in SHAFT: d["open_to"] = [s for s in SHAFT if s != r["id"]]
         d.update(EXTRA.get(r["id"], {}))
         d["exits"], d["corners"] = r["exits"], r["corners"]

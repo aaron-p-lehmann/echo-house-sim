@@ -37,4 +37,35 @@ class Rules(unittest.TestCase):
         c = f.pcs[0]; c.ac = -99; c.hp = c.max = 999; f.p_attack(c, f.p["dive"])
         self.assertTrue(1 <= 999 - c.hp <= 8)
 
+class Rooms(unittest.TestCase):   # the fight's terrain comes from lib/rooms (Joseph's map)
+    def test_scenes(self):
+        from peryton import scene
+        self.assertEqual((scene("2")["airborne"], scene("2")["refuge"]), (True, "Parlor"))
+        self.assertEqual((scene("5a")["height"], scene("14-east")["airborne"], scene("14-east")["refuge"]), (40, False, None))
+
+class GuestRoom(unittest.TestCase):   # the real fight: it fled into the large guest room (14-east) and was cornered
+    def room(self, **p):
+        f = Fight({"peryton": p, "tactics": {"flee_to": "14-east"}}); f.p_turns = 2; return f
+    def test_flees_into_the_guest_room_not_the_ward(self):
+        f = self.room(); f.hp = 75; f.peryton_turn()
+        self.assertEqual(f.result, "escaped"); self.assertEqual(f.phase, "air")   # no slam into the Parlor ward
+    def test_no_dive_and_stays_in_reach_under_a_10_ft_ceiling(self):
+        f = self.room(gore="0", talons="0", dive="1d8", plumage=None, breath=None); f.phase = "room"; f.logon = True
+        c = f.pcs[0]; c.ac = -99; c.hp = c.max = 999; f.melee_on_it = {c.name}; f.p_turn()
+        self.assertEqual(c.hp, 999); self.assertFalse(any("flies back up" in l for l in f.lines))
+    def test_cornered_while_thun_or_blaze_stands(self):
+        f = self.room(breath=None); f.phase = "room"; f.hp = 10; f.p_turn()
+        self.assertIsNone(f.result)                     # the balcony doesn't count: it can't leave the house
+        for c in f.pcs:
+            if c.name in ("Thun", "Blaze"): c.hp = 0
+        f.p_turn(); self.assertEqual(f.result, "escaped")
+    def test_laughter_drops_it_no_distance(self):
+        f = self.room(); f.phase = "room"; g = next(c for c in f.pcs if c.name == "G'Norma")
+        f.t["gnorma_table"] = True; g.d = {**g.d, "bane_dc": 99}; hp = f.hp; f.pc_turn(g)
+        self.assertTrue(f.laugh); self.assertEqual(f.hp, hp)
+    def test_whole_fight_moves_to_the_room(self):
+        random.seed(3); f = Fight({"tactics": {"flee_to": "14-east"}}, log=True).run()
+        self.assertTrue(any("== The East guest bedroom" in l for l in f.lines))
+        self.assertFalse(any("tower" in l.lower() for l in f.lines if l.startswith("=="))) 
+
 if __name__ == "__main__": unittest.main()
