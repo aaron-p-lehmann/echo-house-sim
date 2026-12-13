@@ -38,17 +38,11 @@ def from_sheet(d):
     return o
 
 
-# This fight's departures from the shared sheets. The first two are deliberate; the rest are older numbers in
-# this sim that differ from the sheets and are kept until Joseph says which is right.
+# This fight's departures from the shared sheets (Joseph, 2026-12-13: the sheets are correct otherwise).
 PARTY_OVERRIDES = {
     "Nokka": dict(slots=0,   # both slots spent on Detect Magic before the fight
                   # Homunculus Servant (TCE; from the ruby egg, from Nokka's next long rest on; not in the foyer fight)
-                  homunculus=dict(ac=13, hp=7, atk="+6", dmg="1d4+2"),
-                  melee=("+5", "1d4+3", False), con=3),               # sheet: light hammer +3 1d4+1; Con save +5
-    "Itet": dict(ac=14),                                              # Draconic assumed; the level-2 sheet has no subclass (AC 11)
-    "Blaze": dict(init=4, free_smite=1, con=1),                       # sheet: init +2, no free smite, Con save +3
-    "Thun": dict(con=1),                                              # sheet: Con save +2
-    "G'Norma": dict(con=1),                                           # sheet: Con save +4
+                  homunculus=dict(ac=13, hp=7, atk="+6", dmg="1d4+2")),
 }
 PARTY = {n: {**from_sheet(d), **PARTY_OVERRIDES.get(n, {})} for n, d in load_party(2).items() if n != "Fauna"}
 
