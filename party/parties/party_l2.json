@@ -33,6 +33,9 @@
     },
     "ki": 2,
     "elf": true,
+    "cantrips": [
+      "booming_blade"
+    ],
     "edition": "2014",
     "ki_dc": 13,
     "perception": 5,
