@@ -1,0 +1,20 @@
+{
+ "name": "Lady Mara Silva", "size": "Medium", "type": "Humanoid", "alignment": "",
+ "ac": 17, "ac_type": "Splint Mail", "hp": 48, "hit_dice": "4d10 + 8",
+ "speed": {"walk": 30}, "cr": "",
+ "abilities": {"str": 20, "dex": 14, "con": 14, "int": 12, "wis": 12, "cha": 16},
+ "saves": "Str +7, Con +4", "skills": "Athletics +7, Intimidation +5, History +3, Perception +3", "passive": 13,
+ "languages": "Common",
+ "superiority_dice": 4, "superiority_die": "1d8", "fighter_level": 4,
+ "traits": [
+  {"name": "Superiority Dice", "text": "4d8 per short or long rest. Maneuvers: Commander's Strike, Rally, Maneuvering Attack."}
+ ],
+ "actions": [
+  {"name": "Longsword", "to_hit": 7, "reach": 5, "damage": "1d8+5", "type": "slashing", "text": "One weapon attack per turn (Extra Attack at level 5)."},
+  {"name": "Action Surge (1/Short Rest)", "text": "She takes one more action on her turn."}
+ ],
+ "bonus_actions": [
+  {"name": "Second Wind (1/Short Rest)", "text": "She regains 1d10 + 4 hit points."}
+ ],
+ "notes": "Home: NPCs & Entities (Lady Mara Silva, physical form): Level 4 Battle Master fighter, AC 17, HP 48 (4d10+8 max), Str 20, the saves, skills and maneuvers. Not in the doc, so guesses until Joseph confirms: the longsword (the Solar echo 'draws her sword'), and Second Wind and Action Surge (every level 4 fighter has them). Her lair actions belong to her physical form in her lair, so the echo sim leaves them out."
+}
