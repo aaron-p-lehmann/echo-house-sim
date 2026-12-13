@@ -562,3 +562,16 @@ def test_palm_grabs_then_throws_next_turn():
     f.round = 2
     f.golem_turn()
     assert thun.zone is None and not thun.palm_held and not thun.restrained
+
+
+@pytest.mark.parametrize("ruling, bonus", [(True, True), (False, False)])
+def test_booming_blade_bonus_strike_ruling(ruling, bonus):
+    # Joseph: Thun's attack is the spell's somatic component, so he keeps his Martial Arts strike
+    f = make_fight(strategies={"Thun": {"booming_blade": True}}, rules={"seals": ["palm", "knee"]})
+    thun = pc(f, "Thun"); thun.near = True
+    thun.d = {**thun.d, "booming_blade_bonus_strike": ruling}
+    calls = []
+    f.weapon_attack = lambda *a: True
+    f.first = lambda p, hook, *a: calls.append(hook)
+    f.hit_target(thun, "knee")
+    assert thun.bb_mark == "knee" and (calls == ["after_attack"]) == bonus

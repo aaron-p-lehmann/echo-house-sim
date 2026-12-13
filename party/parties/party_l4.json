@@ -37,6 +37,7 @@
     "cantrips": [
       "booming_blade"
     ],
+    "booming_blade_bonus_strike": true,
     "edition": "2014",
     "ki_dc": 13,
     "perception": 5,
