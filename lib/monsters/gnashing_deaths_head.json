@@ -1,0 +1,14 @@
+{
+ "name": "Death's Head (Gnashing Head)", "size": "Tiny", "type": "Undead", "alignment": "Unaligned",
+ "ac": 16, "ac_type": "Natural Armor", "hp": 25, "hit_dice": "5d4 + 5",
+ "speed": {"walk": 0, "fly": 30}, "cr": "1/2",
+ "abilities": {"str": 8, "dex": 13, "con": 12, "int": 5, "wis": 14, "cha": 3},
+ "resist": "Necrotic", "senses": "", "passive": 12, "languages": "--",
+ "traits": [
+  {"name": "Unusual Nature", "text": "The death's head doesn't require air, food, drink, or sleep."}
+ ],
+ "actions": [
+  {"name": "Gnashing Bite", "to_hit": 3, "reach": 5, "damage": "1d6+1", "type": "piercing", "extra": "2d6", "extra_type": "necrotic"}
+ ],
+ "notes": "Joseph's stat block (VRGtR), 2026-12-12. Hovers (fly 30 ft.). HP is max from Hit Dice (Joseph's ruling), not the printed 17. The Gallery's four heads start as stone busts."
+}

@@ -30,6 +30,7 @@ def render_action(a):
     kind = a.get("kind") or ("Melee Weapon" if a.get("reach") else "Ranged Weapon")
     rng = f"reach {a['reach']} ft." if a.get("reach") else f"range {a['range']} ft."
     hit = f"{avg(a['damage'])} ({spaced(a['damage'])}) {a['type']} damage"
+    if a.get("extra"): hit += f" plus {avg(a['extra'])} ({spaced(a['extra'])}) {a['extra_type']} damage"
     return (f"{a['name']}. {kind} Attack: +{a['to_hit']} to hit, {rng}, {a.get('target', 'one target')}. Hit: {hit}."
             + (" " + a["text"] if a.get("text") else ""))
 

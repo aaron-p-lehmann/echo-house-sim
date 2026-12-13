@@ -3,13 +3,16 @@ and must be killed before the party reaches the tower. python3 gallery.py [--fig
 import random, statistics as st, sys
 import peryton
 from peryton import Fight, roll, d20, RNG
+import os, statblock
 
-# The first warden (Joseph, 2026-12-12): +3 to hit, 1d8+3 (1d10+3 once the palm seal breaks), immune to poison and
-# psychic. Its life is its seals (3 hp, AC 13 each) and crystal (8 hp, AC 12); per The Golem the crystal can't be hurt
-# until both seals break. 10 damage to its body (AC 11) in a round staggers it (The Golem): it loses its next attack
-# and its seals and crystal take double damage until the end of its next turn.
-WARDEN = dict(atk=3, body_ac=11, stagger=10, parts=[("palm", 3, 13), ("forehead", 3, 13), ("crystal", 8, 12)])
-HEAD = dict(hp=25, ac=16, atk=3, bite="1d6+1", necrotic="2d6", count=4)   # 25 = 5d4+5 at max (house rule)
+# Stat blocks live in lib/monsters/ (first_warden.json, gnashing_deaths_head.json); the rest is sim behavior.
+_M = lambda n: statblock.load(os.path.join(statblock.MONSTERS, n + ".json"))
+_W, _H = _M("first_warden"), _M("gnashing_deaths_head")
+WARDEN = dict(atk=_W["actions"][0]["to_hit"], body_ac=_W["ac"], stagger=_W["stagger"],
+              hit=_W["actions"][0]["damage"], hit_palm_broken=_W["actions"][1]["damage"],
+              parts=[(p["name"], p["hp"], p["ac"]) for p in _W["parts"]])
+_bite = statblock.attack(_H, "Gnashing Bite")
+HEAD = dict(hp=_H["hp"], ac=_H["ac"], atk=_bite["to_hit"], bite=_bite["damage"], necrotic=_bite["extra"], count=4)
 
 # Short rest (house rule: class features come back only if the character spends a Hit Die).
 HIT_DIE = peryton.hit_dice()   # from party/characters/*.json
@@ -109,7 +112,7 @@ class GalleryFight(Fight):
         if s.wparts and s.w_stag: s.log("  the warden reels"); s.w_stag = False
         elif s.wparts and s.up():
             c = RNG.get().choice(s.up()); r = d20(); crit = r == 20
-            dmg = "1d8+3" if s.wparts[0][0] == "palm" else "1d10+3"
+            dmg = WARDEN["hit"] if s.wparts[0][0] == "palm" else WARDEN["hit_palm_broken"]
             if crit or r + WARDEN["atk"] >= c.ac: s.hurt_pc(c, roll(dmg, crit), "the warden")
         for h in s.heads:
             up = s.up()
