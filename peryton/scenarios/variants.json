@@ -40,7 +40,8 @@
   "tactics": {
    "booming_blade": true,
    "blaze_javelins": true,
-   "gnorma_table": true
+   "gnorma_table": true,
+   "itet_snuff": true
   }
  },
  "Flees into the large guest room (14-east), not the tower": {
@@ -53,7 +54,8 @@
    "flee_to": "14-east",
    "booming_blade": true,
    "blaze_javelins": true,
-   "gnorma_table": true
+   "gnorma_table": true,
+   "itet_snuff": true
   }
  },
  "As run on Dec 12: guest room, table tactics, AC 13, no Nokka": {
@@ -70,7 +72,8 @@
    ],
    "booming_blade": true,
    "blaze_javelins": true,
-   "gnorma_table": true
+   "gnorma_table": true,
+   "itet_snuff": true
   }
  }
 }

@@ -6,7 +6,7 @@
 | Breath 4d6, dive +2d8 | 100 | 5 | 95 | 0 | 98 | 74 | 4.5 | 45 | 94 | 1 | 2.6 | 59 | 41 | 77 | 89 | 99 | 82 | 91 | 0 | 36 | 25 | 12 |
 | Original stat block (54 HP, AC 13, no breath, no Dash) | 100 | 100 | 0 | 0 | 9 | 0 | 2.0 | 18 | 0 | 0 | 1.1 | 18 | 5 | 30 | 45 | 77 | 25 | 15 | 0 | 4 | 2 | 2 |
 | Final without Itet | 99 | 0 | 99 | 1 | 78 | 72 | 5.6 | 50 | 92 | 7 | 4.2 | 71 | 56 | 86 | 89 | 100 | 94 | 99 | 0 | 62 | 34 | 10 |
-| Table tactics (Booming Blade, javelins, Laughter + Mockery) | 100 | 7 | 93 | 0 | 97 | 62 | 4.9 | 44 | 92 | 0 | 2.3 | 54 | 36 | 73 | 81 | 100 | 77 | 91 | 0 | 33 | 17 | 4 |
+| Table tactics (Booming Blade, javelins, Laughter + Mockery) | 100 | 6 | 93 | 0 | 79 | 49 | 5.7 | 46 | 92 | 1 | 2.3 | 57 | 39 | 75 | 82 | 100 | 81 | 95 | 0 | 39 | 18 | 4 |
 | Flees into the large guest room (14-east), not the tower | 100 | 0 | 100 | 0 | 89 | 62 | 3.4 | 36 | 100 | 0 | 3.0 | 55 | 35 | 74 | 87 | 100 | 77 | 91 | 0 | 29 | 13 | 3 |
-| Guest room + table tactics | 100 | 0 | 100 | 0 | 98 | 82 | 4.0 | 38 | 99 | 0 | 4.0 | 61 | 43 | 78 | 78 | 100 | 92 | 96 | 0 | 50 | 23 | 4 |
-| As run on Dec 12: guest room, table tactics, AC 13, no Nokka | 97 | 0 | 97 | 3 | 86 | 84 | 4.9 | 49 | 80 | 8 | 5.1 | 76 | 64 | 89 | 89 | 99 | 98 | 97 | 0 | 74 | 57 | 21 |
+| Guest room + table tactics | 100 | 0 | 100 | 0 | 92 | 78 | 4.7 | 41 | 98 | 0 | 3.7 | 62 | 45 | 79 | 79 | 100 | 92 | 98 | 0 | 54 | 24 | 4 |
+| As run on Dec 12: guest room, table tactics, AC 13, no Nokka | 95 | 0 | 95 | 5 | 68 | 67 | 5.8 | 53 | 74 | 9 | 4.7 | 78 | 67 | 88 | 88 | 100 | 98 | 97 | 0 | 78 | 62 | 23 |

@@ -35,6 +35,7 @@ def from_sheet(d):
     if "bane" in d.get("spells", []): o["bane_dc"] = d["spell_dc"]
     if "faerie_fire" in d.get("spells", []): o["ff_dc"] = d["spell_dc"]
     if "cure_wounds" in d.get("spells", []): o["heal_mod"] = d["spell_mod"]
+    if "control_flames" in d.get("cantrips", []): o["control_flames"] = True
     return o
 
 
@@ -49,6 +50,7 @@ TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=
                tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3, tower_shove=False,
                # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
                booming_blade=False, blaze_javelins=False, gnorma_table=False,
+               itet_snuff=False,   # Joseph, 2026-12-13: Itet's control flame snuffs the Searing Plumage (his action)
                flee_to="tower")   # or a room id: "14-east" = it flies up into the large guest room instead (the real fight)
 
 # Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight goes:
@@ -327,6 +329,8 @@ class Fight:
             if d20() + s.p["dex"] < c.d["ff_dc"]: s.ff = True; c.conc = "ff"; s.log("  Nokka: Faerie Fire outlines it")
             else: s.log("  Nokka: Faerie Fire misses")
             return
+        if c.name == "Itet" and s.t["itet_snuff"] and c.d.get("control_flames") and s.plumage_left:
+            s.plumage_left = 0; s.log("  Itet: control flame snuffs the searing plumage"); return
         if s.phase == "tower": s.tower_pc(c); return
         if s.phase == "room":   # cornered in a 10-ft room: everyone can reach it
             if c.name == "Blaze" and s.t["blaze_javelins"] and c.res["javelins"] and not s.laugh:

@@ -37,6 +37,20 @@ class Rules(unittest.TestCase):
         c = f.pcs[0]; c.ac = -99; c.hp = c.max = 999; f.p_attack(c, f.p["dive"])
         self.assertTrue(1 <= 999 - c.hp <= 8)
 
+class ControlFlame(unittest.TestCase):   # Joseph, 2026-12-13: Itet can snuff the Searing Plumage
+    def test_itet_snuffs_glowing_plumage_with_his_action(self):
+        f = Fight({"tactics": {"itet_snuff": True}}); f.plumage_left = 2
+        itet = next(c for c in f.pcs if c.name == "Itet"); slots = itet.res["slots"]; hp = f.hp
+        f.pc_turn(itet); self.assertEqual(f.plumage_left, 0)
+        self.assertEqual((itet.res["slots"], f.hp), (slots, hp))   # that was his whole action
+    def test_recharges_on_a_5_or_6(self):
+        random.seed(5); f = Fight({}); back = 0
+        for _ in range(3000):
+            f.plumage_ready = False; f.plumage_left = 0; f.peryton_turn(); back += f.plumage_left > 0
+            f.hp = f.p["hp"]; f.result = None; f.phase = "air"
+            for c in f.pcs: c.hp = c.max; c.dead = False
+        self.assertAlmostEqual(back / 3000, 1 / 3, delta=0.04)
+
 class Rooms(unittest.TestCase):   # the fight's terrain comes from lib/rooms (Joseph's map)
     def test_scenes(self):
         from peryton import scene
