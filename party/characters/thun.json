@@ -50,6 +50,10 @@
     },
     "ki": 2,
     "elf": true,
+    "cantrips": [
+      "booming_blade"
+    ],
+    "booming_blade_bonus_strike": true,
     "edition": "2014",
     "ki_dc": 13,
     "perception": 5
@@ -168,7 +172,8 @@
     "purity_of_body": "immune to disease and poison. No effect.",
     "asi_4": "ability score increase or feat at 4 (choices file).",
     "asi_8": "ability score increase or feat at 8 (choices file).",
-    "abilities": "Scores from the 2026 sheets. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them."
+    "abilities": "Scores from the 2026 sheets. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them.",
+    "booming_blade": "Booming Blade: his High Elf cantrip (Joseph, 2026-12-13: Thun likes to use it). Joseph's ruling: Thun's attack is the spell's somatic component and his quarterstaff is a monk weapon, so it counts as a monk-weapon attack and a Booming Blade turn still allows his Martial Arts bonus strike (and Flurry). The sheet flag booming_blade_bonus_strike carries the ruling. The golem sim turns Booming Blade on per scenario with the strategy booming_blade; the peryton sim doesn't model it yet."
   },
   "abilities": {
     "str": 10,

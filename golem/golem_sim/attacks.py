@@ -168,11 +168,13 @@ class AttackMixin:
                 pc.ammo -= 1
             if self.weapon_attack(pc, weapon, target, adv):
                 hit = True
-        if melee and bb:                                 # cast as a spell, so no Martial Arts or Flurry after it
-            self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
+        if melee and bb:
             if hit:
                 pc.bb_mark = target
-        elif not self.bonus_used and not shot:           # a bonus action after attacking (Sun Bolts, Martial Arts)
+            if not pc.d.get("booming_blade_bonus_strike"):   # cast as a spell, so no Martial Arts or Flurry after it
+                self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
+                return
+        if not self.bonus_used and not shot:           # a bonus action after attacking (Sun Bolts, Martial Arts)
             self.first(pc, "after_attack", weapon, target, melee)
 
     def pick_target(self, pc):

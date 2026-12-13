@@ -34,6 +34,10 @@
     },
     "ki": 6,
     "elf": true,
+    "cantrips": [
+      "booming_blade"
+    ],
+    "booming_blade_bonus_strike": true,
     "edition": "2014",
     "ki_dc": 14,
     "perception": 6,
@@ -452,9 +456,9 @@
     },
     "str_mod": 0,
     "melee": {
-      "name": "dagger",
-      "hit": 4,
-      "dmg": "1d4+1"
+      "name": "spear",
+      "hit": 3,
+      "dmg": "1d6"
     },
     "ranged": {
       "name": "Sorcerous Burst",
