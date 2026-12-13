@@ -37,6 +37,23 @@ class Rules(unittest.TestCase):
         c = f.pcs[0]; c.ac = -99; c.hp = c.max = 999; f.p_attack(c, f.p["dive"])
         self.assertTrue(1 <= 999 - c.hp <= 8)
 
+class Healing(unittest.TestCase):   # Joseph, 2026-12-13: healing magic before potions (spells come back)
+    def setUp(self):
+        self.f = Fight({}); self.by = {c.name: c for c in self.f.pcs}
+    def test_no_potion_while_a_healer_has_magic(self):
+        thun = self.by["Thun"]; thun.hp = 3; self.f.pc_turn(thun)
+        self.assertEqual(thun.res["potion"], 1)
+    def test_potion_once_the_magic_is_gone(self):
+        thun = self.by["Thun"]; thun.hp = 3
+        self.by["Blaze"].res["loh"] = 0; self.by["G'Norma"].res["slots"] = 0; self.by["Nokka"].res["slots"] = 0
+        self.f.pc_turn(thun); self.assertEqual(thun.res["potion"], 0)
+    def test_healer_cures_a_badly_hurt_ally(self):
+        thun = self.by["Thun"]; thun.hp = 3; g = self.by["G'Norma"]; slots = g.res["slots"]
+        self.f.pc_turn(g); self.assertEqual(g.res["slots"], slots - 1); self.assertGreater(thun.hp, 3)
+    def test_lay_on_hands_takes_blazes_action(self):
+        thun = self.by["Thun"]; thun.hp = 3; hp = self.f.hp; self.f.pc_turn(self.by["Blaze"])
+        self.assertGreater(thun.hp, 3); self.assertEqual(self.f.hp, hp)
+
 class ControlFlame(unittest.TestCase):   # Joseph, 2026-12-13: Itet can snuff the Searing Plumage
     def test_itet_snuffs_glowing_plumage_with_his_action(self):
         f = Fight({"tactics": {"itet_snuff": True}}); f.plumage_left = 2

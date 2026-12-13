@@ -173,6 +173,8 @@ class Fight:
                 s.bb_mark = False; s.hurt_peryton("Thun (Booming Blade)", roll("1d8"), True)
         s.melee_on_it = set()
         if s.plumage_left: s.plumage_left -= 1
+    def magic_healer(s):   # someone still standing who can heal with Lay on Hands or a spell slot
+        return any((a.name == "Blaze" and a.res["loh"]) or (a.name in ("G'Norma", "Nokka") and a.res["slots"]) for a in s.up())
     def gnorma_dc(s):
         return next((c.d.get("spell_dc", 13) for c in s.pcs if c.name == "G'Norma"), 13)
     def end_laugh(s, why):
@@ -293,16 +295,15 @@ class Fight:
         c.ready = False
         if c.name == "Thun": s.bb_mark = False   # Booming Blade lasts until the start of his next turn
         down = [a for a in s.pcs if not a.up and not a.dead and not a.away]
-        # healing first
-        if c.name == "Blaze" and c.res["loh"]:
-            tgt = down[0] if down else next((a for a in s.up() if a.hp <= a.max * s.t["heal_at"]), None)
-            if tgt:
-                n = min(c.res["loh"], tgt.max - tgt.hp if tgt.up else 5); c.res["loh"] -= n; s.heal(tgt, n, "Lay on Hands"); down = [a for a in s.pcs if not a.up and not a.dead and not a.away]
-        if down and c.name in ("G'Norma", "Nokka") and c.res["slots"]:
-            c.res["slots"] -= 1; s.heal(down[0], roll("1d8") + c.d["heal_mod"], f"{c.name} (Cure Wounds)"); return
-        if down and c.res["potion"] and not any(a.name in ("G'Norma", "Nokka") and a.up and a.res["slots"] for a in s.pcs):
+        # healing: magic before potions, since slots and Lay on Hands come back after a long rest (Joseph, 2026-12-13)
+        hurt = (down or sorted((a for a in s.up() if a.hp <= a.max * s.t["heal_at"]), key=lambda a: a.hp / a.max))[:1]
+        if hurt and c.name == "Blaze" and c.res["loh"]:   # Lay on Hands takes his action
+            tgt = hurt[0]; n = min(c.res["loh"], tgt.max - tgt.hp if tgt.up else 5); c.res["loh"] -= n; s.heal(tgt, n, "Lay on Hands"); return
+        if hurt and c.name in ("G'Norma", "Nokka") and c.res["slots"]:
+            c.res["slots"] -= 1; s.heal(hurt[0], roll("1d8") + c.d["heal_mod"], f"{c.name} (Cure Wounds)"); return
+        if down and c.res["potion"] and not s.magic_healer():
             c.res["potion"] -= 1; s.heal(down[0], roll("2d4+2"), f"{c.name}'s potion"); return
-        if c.hp <= c.max * s.t["heal_at"] and c.res["potion"] and s.phase in ("air", "tower", "room"):
+        if c.hp <= c.max * s.t["heal_at"] and c.res["potion"] and s.phase in ("air", "tower", "room") and not s.magic_healer():
             c.res["potion"] -= 1; s.heal(c, roll("2d4+2"), "potion"); return
         if s.phase == "air" and s.t["retreat_at"] and c.hp <= c.max * s.t["retreat_at"] and not c.res["potion"] and s.here()["refuge"]:
             c.away = True; s.drop_conc(c); s.log(f"  {c.name} retreats into the {s.here()['refuge']}"); return   # rejoins for the tower
