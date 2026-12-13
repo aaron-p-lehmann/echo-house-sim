@@ -51,15 +51,15 @@ include <echo_house_features.scad>
 // =====================================================================
 // First floor
 // =====================================================================
-f1_sw_tower_ground_level_5a_corners = path([12,12], [[-4,0], [0,-4], [4,0]]);   // anchor of the First floor plan
-f1_sw_tower_ground_level_5a_label = ["5a", f1_sw_tower_ground_level_5a_corners[1] + [1.08,-0.98]];
-f1_sw_tower_ground_level_5a_doors = [[f1_sw_tower_ground_level_5a_corners[0] + [0,-1.45], 0.9, false]];
-f1_sw_tower_ground_level_5a_holes = [path(f1_sw_tower_ground_level_5a_corners[2] + [1,1], [[2,0], [0,2], [-2,0]])];
+f1_ne_tower_ground_level_5a_corners = path([12,12], [[-4,0], [0,-4], [4,0]]);   // anchor of the First floor plan
+f1_ne_tower_ground_level_5a_label = ["5a", f1_ne_tower_ground_level_5a_corners[1] + [1.08,-0.98]];
+f1_ne_tower_ground_level_5a_doors = [[f1_ne_tower_ground_level_5a_corners[0] + [0,-1.45], 0.9, false]];
+f1_ne_tower_ground_level_5a_holes = [path(f1_ne_tower_ground_level_5a_corners[2] + [1,1], [[2,0], [0,2], [-2,0]])];
 
-f1_vest_4_corners = path(f1_sw_tower_ground_level_5a_corners[0], [[0,-2], [2,0], [0,1], [1,0], [0,1]]);
+f1_vest_4_corners = path(f1_ne_tower_ground_level_5a_corners[0], [[0,-2], [2,0], [0,1], [1,0], [0,1]]);
 f1_vest_4_label = ["4", f1_vest_4_corners[1] + [0.58,0.02]];
 f1_vest_4_doors = [[f1_vest_4_corners[0] + [1.25,0], 0.5],
-    f1_sw_tower_ground_level_5a_doors[0]];
+    f1_ne_tower_ground_level_5a_doors[0]];
 
 f1_coat_closet_2a_corners = concat([f1_vest_4_corners[4], f1_vest_4_corners[3]], path(f1_vest_4_corners[2], [[1,0]]));
 f1_coat_closet_2a_doors = [[f1_coat_closet_2a_corners[3] + [0,0.5], 0.5, false]];
@@ -348,11 +348,11 @@ first_floor = [
         corners=f1_men_s_quarters_48_corners,
         label_=f1_men_s_quarters_48_label,
         doors=f1_men_s_quarters_48_doors),
-    room_data(name="f1_sw_tower_ground_level_5a",
-        corners=f1_sw_tower_ground_level_5a_corners,
-        label_=f1_sw_tower_ground_level_5a_label,
-        doors=f1_sw_tower_ground_level_5a_doors,
-        holes=f1_sw_tower_ground_level_5a_holes),
+    room_data(name="f1_ne_tower_ground_level_5a",
+        corners=f1_ne_tower_ground_level_5a_corners,
+        label_=f1_ne_tower_ground_level_5a_label,
+        doors=f1_ne_tower_ground_level_5a_doors,
+        holes=f1_ne_tower_ground_level_5a_holes),
     room_data(name="f1_tower_38b",
         corners=f1_tower_38b_corners,
         label_=f1_tower_38b_label,
@@ -432,9 +432,9 @@ f2_master_bedroom_16_label = ["16", f2_master_bedroom_16_corners[0] + [1.08,1.02
 f2_master_bedroom_16_doors = [f2_hall_13_doors[2],
     [f2_master_bedroom_16_corners[2] + [0,-1.75], 0.5, false]];
 
-f2_solar_68_corners = concat(path(f2_hall_13_corners[5], [[-3,0], [0,-2]]), [f2_hall_13_corners[6]]);
-f2_solar_68_label = ["68", f2_solar_68_corners[0] + [-1.5,-1]];
-f2_solar_68_doors = [f2_hall_13_doors[6]];
+f2_guardroom_68_corners = concat(path(f2_hall_13_corners[5], [[-3,0], [0,-2]]), [f2_hall_13_corners[6]]);
+f2_guardroom_68_label = ["68", f2_guardroom_68_corners[0] + [-1.5,-1]];
+f2_guardroom_68_doors = [f2_hall_13_doors[6]];
 
 f2_guest_bed_14_2_corners = concat([f2_hall_13_corners[8]], path(f2_hall_13_corners[7], [[5,0], [0,3]]));
 f2_guest_bed_14_2_label = ["14", f2_guest_bed_14_2_corners[1] + [1.08,1.02]];
@@ -455,9 +455,9 @@ f2_service_landing_55_doors = [f2_master_bedroom_16_doors[1],
     f2_bath_17_doors[1],
     [f2_service_landing_55_corners[3] + [0,-0.75], 0.5, false]];
 
-f2_sw_tower_upper_levels_5b_corners = path(f2_solar_68_corners[1], [[-4,0], [0,-4], [4,0]]);
-f2_sw_tower_upper_levels_5b_label = ["5b", f2_sw_tower_upper_levels_5b_corners[1] + [1.08,-0.98]];
-f2_sw_tower_upper_levels_5b_holes = [path(f2_sw_tower_upper_levels_5b_corners[2] + [1,1], [[2,0], [0,2], [-2,0]])];
+f2_ne_tower_upper_levels_5b_corners = path(f2_guardroom_68_corners[1], [[-4,0], [0,-4], [4,0]]);
+f2_ne_tower_upper_levels_5b_label = ["5b", f2_ne_tower_upper_levels_5b_corners[1] + [1.08,-0.98]];
+f2_ne_tower_upper_levels_5b_holes = [path(f2_ne_tower_upper_levels_5b_corners[2] + [1,1], [[2,0], [0,2], [-2,0]])];
 
 f2_service_gallery_56_corners = path(f2_service_landing_55_corners[3], [[0,-1], [8,0], [0,1]]);
 f2_service_gallery_56_label = ["56", f2_service_gallery_56_corners[1] + [3.08,0.02]];
@@ -567,10 +567,10 @@ second_floor = [
         corners=f2_linen_laundry_stores_54_corners,
         label_=f2_linen_laundry_stores_54_label,
         doors=f2_linen_laundry_stores_54_doors),
-    room_data(name="f2_sw_tower_upper_levels_5b",
-        corners=f2_sw_tower_upper_levels_5b_corners,
-        label_=f2_sw_tower_upper_levels_5b_label,
-        holes=f2_sw_tower_upper_levels_5b_holes),
+    room_data(name="f2_ne_tower_upper_levels_5b",
+        corners=f2_ne_tower_upper_levels_5b_corners,
+        label_=f2_ne_tower_upper_levels_5b_label,
+        holes=f2_ne_tower_upper_levels_5b_holes),
     room_data(name="f2_tower_38b",
         corners=f2_tower_38b_corners,
         label_=f2_tower_38b_label,
@@ -583,10 +583,10 @@ second_floor = [
         corners=f2_tower_40b_corners,
         label_=f2_tower_40b_label,
         holes=f2_tower_40b_holes),
-    room_data(name="f2_solar_68",
-        corners=f2_solar_68_corners,
-        label_=f2_solar_68_label,
-        doors=f2_solar_68_doors)
+    room_data(name="f2_guardroom_68",
+        corners=f2_guardroom_68_corners,
+        label_=f2_guardroom_68_label,
+        doors=f2_guardroom_68_doors)
 ];
 
 f2_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
@@ -597,7 +597,7 @@ f2_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in
     [f2_morning_room_15_corners[0] + [2,0], 0, false, 0.5],   // f2_morning_room_15
     [f2_master_bedroom_16_corners[0] + [0,1], -90, false, 0.5],   // f2_master_bedroom_16
     [f2_office_records_18_corners[0] + [2,0], 0, false, 0.5],   // f2_office_records_18
-    [f2_solar_68_corners[0] + [-1,-1], 90, false, 0.5],   // f2_solar_68
+    [f2_guardroom_68_corners[0] + [-1,-1], 90, false, 0.5],   // f2_guardroom_68
     [f2_housekeeper_52_corners[0] + [0,-1], -90, false, 0.5],   // f2_housekeeper_52
     [f2_steward_53_corners[3] + [-1,1], 90, false, 0.5],   // f2_steward_53
     [f2_guest_bed_14_2_corners[0] + [0,-1], -90, true, 0.5],   // f2_guest_bed_14_2
@@ -620,9 +620,9 @@ f2_railings = [   // [from, to]: a wall that is only a railing (open above raili
 // =====================================================================
 // Third floor
 // =====================================================================
-f3_sw_tower_upper_levels_5b_corners = f1_sw_tower_ground_level_5a_corners;
-f3_sw_tower_upper_levels_5b_label = ["5b", f3_sw_tower_upper_levels_5b_corners[1] + [1.08,-0.98]];
-f3_sw_tower_upper_levels_5b_holes = [path(f3_sw_tower_upper_levels_5b_corners[2] + [1,1], [[2,0], [0,2], [-2,0]])];
+f3_ne_tower_upper_levels_5b_corners = f1_ne_tower_ground_level_5a_corners;
+f3_ne_tower_upper_levels_5b_label = ["5b", f3_ne_tower_upper_levels_5b_corners[1] + [1.08,-0.98]];
+f3_ne_tower_upper_levels_5b_holes = [path(f3_ne_tower_upper_levels_5b_corners[2] + [1,1], [[2,0], [0,2], [-2,0]])];
 
 f3_tower_38b_corners = f1_tower_38b_corners;
 f3_tower_38b_label = ["38b", f3_tower_38b_corners[2] + [1.08,-0.98]];
@@ -712,10 +712,10 @@ third_floor = [
     room_data(name="f3_agatha_23a",
         corners=f3_agatha_23a_corners,
         doors=f3_agatha_23a_doors),
-    room_data(name="f3_sw_tower_upper_levels_5b",
-        corners=f3_sw_tower_upper_levels_5b_corners,
-        label_=f3_sw_tower_upper_levels_5b_label,
-        holes=f3_sw_tower_upper_levels_5b_holes),
+    room_data(name="f3_ne_tower_upper_levels_5b",
+        corners=f3_ne_tower_upper_levels_5b_corners,
+        label_=f3_ne_tower_upper_levels_5b_label,
+        holes=f3_ne_tower_upper_levels_5b_holes),
     room_data(name="f3_tower_38b",
         corners=f3_tower_38b_corners,
         label_=f3_tower_38b_label,
@@ -748,7 +748,7 @@ f3_wall_rings = [];   // walls around solid cores that no room occupies
 // =====================================================================
 // Roofs
 // =====================================================================
-rf_flat_roof_62_corners = concat([f2_morning_room_15_corners[3], f1_bath_6_corners[2], f2_solar_68_corners[1], f2_solar_68_corners[2], f2_hall_13_corners[7], f3_family_room_22_corners[2], f3_family_room_22_corners[1], f3_hall_20_corners[1], f2_hall_13_corners[4], f2_guest_bed_14_corners[2], f3_victro_21_corners[2], f3_lady_s_maid_21_corners[3], f3_lady_s_maid_21_corners[2]], path(f3_nursery_24_corners[5], [[7,0], [0,-1]]), [f2_service_landing_55_corners[2], f2_service_landing_55_corners[3], f1_great_chamber_8_corners[5], f2_morning_room_15_corners[2]]);
+rf_flat_roof_62_corners = concat([f2_morning_room_15_corners[3], f1_bath_6_corners[2], f2_guardroom_68_corners[1], f2_guardroom_68_corners[2], f2_hall_13_corners[7], f3_family_room_22_corners[2], f3_family_room_22_corners[1], f3_hall_20_corners[1], f2_hall_13_corners[4], f2_guest_bed_14_corners[2], f3_victro_21_corners[2], f3_lady_s_maid_21_corners[3], f3_lady_s_maid_21_corners[2]], path(f3_nursery_24_corners[5], [[7,0], [0,-1]]), [f2_service_landing_55_corners[2], f2_service_landing_55_corners[3], f1_great_chamber_8_corners[5], f2_morning_room_15_corners[2]]);
 rf_flat_roof_62_label = ["62", rf_flat_roof_62_corners[14] + [-1.92,0.02]];
 rf_flat_roof_62_doors = [[rf_flat_roof_62_corners[3] + [0,0.75], 0.5, false]];
 
@@ -936,11 +936,11 @@ bs_tunnel_60_doors = [bs_undercroft_57_doors[0],
     [bs_tunnel_60_corners[7] + [0.75,0], 0.5],
     bs_tower_40a_doors[0]];
 
-bs_sw_tower_base_5c_corners = path(bs_tunnel_60_corners[2], [[0,4], [-4,0], [0,-4]]);
-bs_sw_tower_base_5c_label = ["5c", bs_sw_tower_base_5c_corners[2] + [1.08,-0.98]];
-bs_sw_tower_base_5c_doors = [bs_armory_29_doors[1],
+bs_ne_tower_base_5c_corners = path(bs_tunnel_60_corners[2], [[0,4], [-4,0], [0,-4]]);
+bs_ne_tower_base_5c_label = ["5c", bs_ne_tower_base_5c_corners[2] + [1.08,-0.98]];
+bs_ne_tower_base_5c_doors = [bs_armory_29_doors[1],
     bs_tunnel_60_doors[1]];
-bs_sw_tower_base_5c_holes = [path(bs_sw_tower_base_5c_corners[3] + [1,1], [[2,0], [0,2], [-2,0]])];
+bs_ne_tower_base_5c_holes = [path(bs_ne_tower_base_5c_corners[3] + [1,1], [[2,0], [0,2], [-2,0]])];
 
 bs_tower_38a_corners = path(bs_tunnel_60_corners[7], [[4,0], [0,4], [-4,0]]);
 bs_tower_38a_label = ["38a", bs_tower_38a_corners[3] + [1.08,-0.98]];
@@ -1000,11 +1000,11 @@ basement = [
     room_data(name="bs_room",
         corners=bs_room_corners,
         doors=bs_room_doors),
-    room_data(name="bs_sw_tower_base_5c",
-        corners=bs_sw_tower_base_5c_corners,
-        label_=bs_sw_tower_base_5c_label,
-        doors=bs_sw_tower_base_5c_doors,
-        holes=bs_sw_tower_base_5c_holes),
+    room_data(name="bs_ne_tower_base_5c",
+        corners=bs_ne_tower_base_5c_corners,
+        label_=bs_ne_tower_base_5c_label,
+        doors=bs_ne_tower_base_5c_doors,
+        holes=bs_ne_tower_base_5c_holes),
     room_data(name="bs_tower_38a",
         corners=bs_tower_38a_corners,
         label_=bs_tower_38a_label,

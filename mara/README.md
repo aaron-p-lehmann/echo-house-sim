@@ -1,6 +1,6 @@
 # mara
 
-Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph moved her there from the Solar, 2026-12-13) vs the level-2 party, with fresh belladonna out so her echo is solid
+Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph moved her there from Room 68, 2026-12-13) vs the level-2 party, with fresh belladonna out so her echo is solid
 (Estate Metaphysics). Plain Python 3, stdlib only. Runs on the general engine in `../lib/engine.py`.
 
 - `python3 mara.py --log --seed 7`: one fight, blow by blow

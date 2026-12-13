@@ -19,7 +19,7 @@ ROOMS = {
  "west guest bedroom": ("14-west", "West guest bedroom (the large guest room)", 5),
  "east guest bedroom": ("14-east", "East guest bedroom", 1), "morning room": ("15", "Master's Library", 1),
  "master bedroom": ("16", "Master Bedroom", 2), "master bathroom": ("17", "Master Bath", 6),
- "office": ("18", "Office", 5), "exterior balcony": ("19", "Balcony", None), "solar": ("68", "Solar", 3),
+ "office": ("18", "Office", 5), "exterior balcony": ("19", "Balcony", None), "small guest room": ("68", "Small guest room", 3),
  "tower heights 2": ("5b-3", "Tower Heights (third-floor level)", None),
  "third floor hall": ("20", "Third-Floor Hall", None), "agatha's bedroom": ("21-agatha", "Agatha's bedroom", 1),
  "victro's bedroom": ("21-victro", "Victro's bedroom", 1), "family room": ("22", "Family Room", 5),

@@ -19,7 +19,7 @@
 // Two rooms changed to follow the antiquity house: the wall between the dining
 // room and the music room moved south one square (music room 3x3, dining room
 // 3x4), and the west sitting room no longer has a door into the dining room.
-// The east end of the second-floor hall is walled off as the solar (room 68),
+// The east end of the second-floor hall is walled off as the small guest room (room 68),
 // which carries the foyer chimney's hearth.  The roof is pitched, so the attic sheet holds only the
 // widow's walk, the tower chamber and a pier for every chimney (each on a small plinth, set on the
 // cell it rises from); a chimney that ended under a room above is carried up through it as a plain breast.
@@ -250,14 +250,14 @@ tower_heights_1_corners = tower_base_corners;
 tower_heights_1_label = ["5b", tower_base_label[1]];
 front_gable_corners = path(
     porch_corners[0], [[0,-2], [5,0], [0,2]]); // starts at upper left; narrower than the book
-// The hall's east stub (x3..6, y4..6) is now the solar, so the hall starts at x6 (corner 0) and ends at (6,6) (corner 11).
-second_floor_hall_corners = concat([gallery_corners[0] + [3,0], foyer_corners[1], foyer_corners[2]], path(foyer_corners[3], [[0,3], [2,0], [0,-3], [1,0], [0,5], [-4,0], [0,-5], [-1,0], [0,-1], [2,0]]));   // takes in the NW square of the east guest bedroom (14), so the solar can reach the hall
+// The hall's east stub (x3..6, y4..6) is now the small guest room, so the hall starts at x6 (corner 0) and ends at (6,6) (corner 11).
+second_floor_hall_corners = concat([gallery_corners[0] + [3,0], foyer_corners[1], foyer_corners[2]], path(foyer_corners[3], [[0,3], [2,0], [0,-3], [1,0], [0,5], [-4,0], [0,-5], [-1,0], [0,-1], [2,0]]));   // takes in the NW square of the east guest bedroom (14), so the small guest room can reach the hall
 second_floor_hall_label = ["13", second_floor_hall_corners[9] + [1,-1]];
 second_floor_balcony_corners = path(second_floor_hall_corners[0], [[2,0], [0,3], [-2,0]]);
-// Solar: 3x2 room over the vestibule, with the hearth on its west wall (the foyer chimney).  Not in the book.
-solar_corners = concat([second_floor_hall_corners[13]], path(second_floor_hall_corners[13] + [-3,0], [[0,-2], [3,0]]));
-solar_label = ["68", solar_corners[2] + [1,.5]];
-solar_doors = [[solar_corners[0] + [-1.5,0], .4]];   // south wall, central square, onto the hall square
+// Small guest room: 3x2 room over the vestibule, with the hearth on its west wall (the foyer chimney).  Not in the book.
+small_guest_room_corners = concat([second_floor_hall_corners[13]], path(second_floor_hall_corners[13] + [-3,0], [[0,-2], [3,0]]));
+small_guest_room_label = ["68", small_guest_room_corners[2] + [1,.5]];
+small_guest_room_doors = [[small_guest_room_corners[0] + [-1.5,0], .4]];   // south wall, central square, onto the hall square
 stair_guest_bedroom_corners = concat([second_floor_hall_corners[3]], path(second_floor_hall_corners[2], [[0,2], [-2,0]]));
 stair_guest_bedroom_label = ["14", stair_guest_bedroom_corners[0] + [.5,.5]];
 west_guest_bedroom_corners = concat([foyer_corners[1]], path(music_room_corners[1], [[0,3], [-5,0]]));
@@ -298,7 +298,7 @@ west_guest_bedroom_doors = [[west_guest_bedroom_corners[0] + [2,0], .4, true], /
 stair_guest_bedroom_doors = [[stair_guest_bedroom_corners[1] + [0,1.5], .2, false], // second floor hall - west; not in the book (moved south to clear the guest 14 hearth)                            
                              [stair_guest_bedroom_corners[3] + [0,-.5], .2, false]]; // second floor hall - east
 second_floor_stair_doors = [[second_floor_stair_corners[1] + [0,.3], .2, false]]; // second floor hall
-second_floor_hall_doors = [solar_doors[0],
+second_floor_hall_doors = [small_guest_room_doors[0],
                            east_guest_bedroom_doors[0],
                            morning_room_doors[0],
                            master_bedroom_doors[0],
@@ -321,10 +321,10 @@ second_floor = [
         doors=second_floor_hall_doors,
         holes=[second_floor_balcony_corners]),
     room_data(
-        name="solar",
-        label_=solar_label,
-        doors=solar_doors,
-        corners=solar_corners),
+        name="small guest room",
+        label_=small_guest_room_label,
+        doors=small_guest_room_doors,
+        corners=small_guest_room_corners),
     room_data(
         name="stair guest bedroom",
         label_=stair_guest_bedroom_label,
@@ -544,7 +544,7 @@ f2_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in
     [morning_room_corners[0] + [2,0], 0, false, 0.5],   // morning room
     [master_bedroom_corners[0] + [0,1], -90, false, 0.5],   // master bedroom
     [office_corners[0] + [2,0], 0, false, 0.5],   // office
-    [solar_corners[0] + [-1,-1], 90, false, 0.5],   // solar
+    [small_guest_room_corners[0] + [-1,-1], 90, false, 0.5],   // small guest room
     [west_guest_bedroom_corners[3] + [0,-1], -90, true, 0.5],   // west guest bedroom
     [east_guest_bedroom_corners[2] + [-1,1], 180, false, 0.5]   // east guest bedroom
 ];
@@ -617,7 +617,7 @@ at_stacks = [   // chimney piers on the roof sheet
     [childrens_bedroom_corners[6] + [-0.75,0], 0, false, 0.5],   // above children's bedroom
     [childrens_bedroom_corners[4] + [2,-0.5], 0, false, 0.5],   // above children's bedroom
     [nursery_corners[1] + [-0.25,-1], 0, false, 0.5],   // above nursery
-    [solar_corners[0] + [-0.75,-1], 0, false, 0.5]   // above solar
+    [small_guest_room_corners[0] + [-0.75,-1], 0, false, 0.5]   // above the small guest room
 ];
 
 // ---------------- Scene ------------------------------

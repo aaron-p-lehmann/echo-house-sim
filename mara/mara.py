@@ -7,7 +7,7 @@ import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, house
 
-SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here from the Solar (68), which is too small
+SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
              party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], level=2,
              guards=2,                      # Joseph: two, one each side of the hall door, inside (SRD guards for now)
              haste=None)                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
