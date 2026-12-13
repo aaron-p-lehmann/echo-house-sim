@@ -196,7 +196,7 @@ def fighter(f, me):
         me.res["second_wind"] -= 1; f.heal(me, f.roll(f"1d10+{me.d.get('fighter_level', 1)}"), "Second Wind")
     actions = 1
     if me.res["action_surge"]: me.res["action_surge"] -= 1; actions = 2; f.log("   Action Surge")
-    for _ in range(actions):
+    for _ in range(actions * (2 if me.d.get("fighter_level", 1) >= 5 else 1)):   # Extra Attack at level 5
         me.target = pick_target(f, me)
         if not me.target: return
         die = me.d.get("superiority_die") if me.res["sup"] else None
