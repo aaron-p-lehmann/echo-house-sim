@@ -35,5 +35,12 @@
     "Nokka"
    ]
   }
+ },
+ "Table tactics (Booming Blade, javelins, Laughter + Mockery)": {
+  "tactics": {
+   "booming_blade": true,
+   "blaze_javelins": true,
+   "gnorma_table": true
+  }
  }
 }
