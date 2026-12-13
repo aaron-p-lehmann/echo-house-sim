@@ -1,5 +1,5 @@
 """Rebuild lib/rooms/*.json from Joseph's map, echo_house_present_layout.scad (needs openscad).
-python3 build_rooms.py "/path/to/Echo House"
+python3 lib/rooms/build_rooms.py [map folder, default map/ in this repo]
 Geometry and doors come from the map; names, hearths and the links the map doesn't draw
 (stairs between floors, the open tower shaft) come from the Room Directory (Present Day) doc."""
 import json, os, re, subprocess, sys, tempfile
@@ -92,5 +92,7 @@ def build(folder, out_dir):
     return rooms, issues
 
 if __name__ == "__main__":
-    rooms, issues = build(sys.argv[1], os.path.dirname(os.path.abspath(__file__)))
+    here = os.path.dirname(os.path.abspath(__file__))
+    folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "map")
+    rooms, issues = build(os.path.abspath(folder), here)
     print(f"{len(rooms)} rooms"); print(*issues, sep="\n")

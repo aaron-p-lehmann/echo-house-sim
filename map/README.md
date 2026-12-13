@@ -6,4 +6,4 @@ so edit the map here and rerun `python3 lib/rooms/build_rooms.py` from the repo 
 
 - `echo_house_present_layout.scad`: the present-day house. `echo_house_antiquity_layout.scad`: the fortress.
 - `map_modeller.scad`, `echo_house_features.scad`: shared modules both layouts include.
-- `make_pngs.sh`: one PNG per floor of both houses into `plans/`. `SCAD=openscad ./make_pngs.sh 2000` on Linux.
+- `make_pngs.sh`: one PNG per floor of both houses into `plans/`. `SCAD=openscad ./make_pngs.sh 2000` on Linux (headless: `SCAD="xvfb-run -a openscad"`).

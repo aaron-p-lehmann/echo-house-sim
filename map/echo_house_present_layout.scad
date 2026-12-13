@@ -144,7 +144,7 @@ northwest_sitting_room_doors = [
     [northwest_sitting_room_corners[0] + [1,0], .5], // southwest sitting room (moved west to clear a chimney breast)
      hallway_doors[5]];
 southwest_sitting_room_doors = [hallway_doors[6], northwest_sitting_room_doors[0]];
-parlor_doors = [foyer_doors[1], first_floor_hall_doors[5], ballroom_doors[0], hallway_doors[2]];
+parlor_doors = [foyer_doors[2], first_floor_hall_doors[5], ballroom_doors[0], hallway_doors[2]];
 tower_base_doors = [gallery_doors[1]];
 
 first_floor = [
@@ -396,10 +396,10 @@ victros_bedroom_label = ["21", victros_bedroom_corners[2] + [.75,2]];
 family_room_corners = path(third_floor_hall_corners[6], [[0,-1], [-1,0], [0,-1], [1,0], [0,-1], [3,0], [0,1], [1,0], [0,2], [-4,0]]);   // NW square is hall
 family_room_label = ["22", family_room_corners[3] + [2,0]];
 
-third_floor_hall_doors = [[third_floor_hall_corners[3] + [-1,-1], .5], // (unchanged position)
-                          [childrens_bedroom_corners[2] + [0,.5], .3, false], // childrens bedroom
+third_floor_hall_doors = [[third_floor_hall_corners[7] + [-.5,0], .5], // family room
+                          [third_floor_hall_corners[0] + [0,-.5], .3, false], // childrens bedroom: centre of the wall between them
                           [third_floor_stair_corners[0] + [.5,0], .5], // third floor stair
-                          [third_floor_hall_corners[5] + [-.5,0], .5], // second floor stair's third floor landing
+                          [third_floor_hall_corners[1] + [.5,0], .5], // second floor stair's third floor landing, on its lower left square
                           [victros_bedroom_corners[3] + [0, .5], .5, false], // Victro's bedroom
                           [agathas_bedroom_corners[3] + [0, .5], .5, false]]; // Agatha's bedroom
 agathas_bedroom_doors = [third_floor_hall_doors[5],
@@ -408,7 +408,7 @@ victros_bedroom_doors = [third_floor_hall_doors[4]];
 third_floor_stair_doors = [third_floor_hall_doors[2]];
 second_floor_stair_third_floor_landing_doors = [third_floor_hall_doors[3]];
 family_room_doors = [third_floor_hall_doors[0]];   // no door to the south
-childrens_bedroom_doors = [[nursery_corners[0] + [0,-1.5], .5, false]]; // nursery
+childrens_bedroom_doors = [[nursery_corners[0] + [0,-1.5], .5, false], third_floor_hall_doors[1]]; // nursery, third floor hall
 nursery_doors = [agathas_bedroom_doors[1], childrens_bedroom_doors[0]];
 
 
