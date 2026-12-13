@@ -280,14 +280,14 @@ master_bedroom_corners = [second_floor_hall_corners[9], second_floor_hall_corner
 master_bedroom_label = ["16", master_bedroom_corners[0] + [2,2]];
 second_floor_stair_corners = [stair_guest_bedroom_corners[3], stair_guest_bedroom_corners[2], second_floor_hall_corners[5], second_floor_hall_corners[4]];
 
-west_guest_bedroom_doors = [[west_guest_bedroom_corners[3] + [0,1], .2, false], // second floor hall
-                         [west_guest_bedroom_corners[5] + [1,0], .3, true]]; // morning room
-morning_room_doors = [west_guest_bedroom_doors[1],
+// Joseph, 2026-12-13: no door between the west guest bedroom and the morning room (it was at west_guest_bedroom_corners[5] + [1,0])
+west_guest_bedroom_doors = [[west_guest_bedroom_corners[3] + [0,1], .2, false]]; // second floor hall
+morning_room_doors = [
                       [master_bedroom_corners[0] + [0,-.5], .2, false], // second floor hall
                       [master_bedroom_corners[0] + [0,.5], .2, false]]; // master bedroom
 master_bedroom_doors = [[master_bedroom_corners[0] + [2,0], .2, true], // second floor hall
                         [master_bedroom_corners[1] + [0,.5], .2, false], // master bath
-                        morning_room_doors[2]];
+                        morning_room_doors[1]];
 master_bath_doors = [[master_bath_corners[0] + [2,0], .2, true], // office, not in the book
                      master_bedroom_doors[1],
                      [master_bath_corners[0] + [0,.5], .2, false]]; // second floor hall
@@ -300,7 +300,7 @@ stair_guest_bedroom_doors = [[stair_guest_bedroom_corners[1] + [0,1.5], .2, fals
 second_floor_stair_doors = [[second_floor_stair_corners[1] + [0,.3], .2, false]]; // second floor hall
 second_floor_hall_doors = [solar_doors[0],
                            west_guest_bedroom_doors[0],
-                           morning_room_doors[1],
+                           morning_room_doors[0],
                            master_bedroom_doors[0],
                            master_bath_doors[2],
                            office_doors[1],

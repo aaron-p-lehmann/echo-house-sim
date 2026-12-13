@@ -1,28 +1,88 @@
 {
- "name": "Lady Mara Silva", "size": "Medium", "type": "Humanoid (Variant Human)", "alignment": "",
- "ac": 20, "ac_type": "Splint Mail, Shield, Defense", "hp": 65, "hit_dice": "5d10 + 15",
- "speed": {"walk": 30}, "cr": "", "init": 6,
- "abilities": {"str": 18, "dex": 13, "con": 16, "int": 12, "wis": 13, "cha": 16},
- "saves": "Str +7, Con +6", "skills": "Athletics +7, History +4, Intimidation +6, Persuasion +6, Animal Handling +4", "passive": 11,
+ "name": "Lady Mara Silva",
+ "size": "Medium",
+ "type": "Humanoid (Variant Human)",
+ "alignment": "",
+ "ac": 18,
+ "ac_type": "Splint Mail, Defense (no shield at breakfast)",
+ "hp": 65,
+ "hit_dice": "5d10 + 15",
+ "speed": {
+  "walk": 30
+ },
+ "cr": "",
+ "init": 6,
+ "abilities": {
+  "str": 18,
+  "dex": 13,
+  "con": 16,
+  "int": 12,
+  "wis": 13,
+  "cha": 16
+ },
+ "saves": "Str +7, Con +6",
+ "skills": "Athletics +7, History +4, Intimidation +6, Persuasion +6, Animal Handling +4",
+ "passive": 11,
  "languages": "Abyssal, Common, Elvish",
- "fighter_level": 5, "superiority_dice": 5, "superiority_die": "1d8", "small_die": "1d6", "small_dice": 1, "maneuver_dc": 15,
- "riposte": true, "trip": true,
+ "fighter_level": 5,
+ "superiority_dice": 5,
+ "superiority_die": "1d8",
+ "small_die": "1d6",
+ "small_dice": 1,
+ "maneuver_dc": 15,
+ "riposte": true,
+ "trip": true,
  "traits": [
-  {"name": "Alert", "text": "+5 initiative; she can't be surprised while conscious, and unseen creatures don't gain advantage on attack rolls against her."},
-  {"name": "Combat Superiority", "text": "4d8 superiority dice plus 1d6 (Superior Technique) per short rest. Maneuver save DC 15."},
-  {"name": "Fighting Style: Defense", "text": "+1 AC while wearing armor (Fighting Initiate)."}
+  {
+   "name": "Alert",
+   "text": "+5 initiative; she can't be surprised while conscious, and unseen creatures don't gain advantage on attack rolls against her."
+  },
+  {
+   "name": "Combat Superiority",
+   "text": "4d8 superiority dice plus 1d6 (Superior Technique) per short rest. Maneuver save DC 15."
+  },
+  {
+   "name": "Fighting Style: Defense",
+   "text": "+1 AC while wearing armor (Fighting Initiate)."
+  }
  ],
  "actions": [
-  {"name": "Longsword", "to_hit": 7, "reach": 5, "damage": "1d8+4", "type": "slashing", "text": "She attacks twice (Extra Attack). Trip Attack: on a hit she can spend a superiority die to add it to the damage; a Large or smaller target makes a DC 15 Strength save or falls prone."},
-  {"name": "Light Crossbow", "to_hit": 4, "range": 80, "damage": "1d8+1", "type": "piercing"},
-  {"name": "Action Surge (1/Short Rest)", "text": "She takes one more action on her turn."}
+  {
+   "name": "Longsword, +1",
+   "to_hit": 8,
+   "reach": 5,
+   "damage": "1d8+5",
+   "type": "slashing",
+   "magic": true,
+   "text": "She attacks twice (Extra Attack). Trip Attack: on a hit she can spend a superiority die to add it to the damage; a Large or smaller target makes a DC 15 Strength save or falls prone."
+  },
+  {
+   "name": "Light Crossbow",
+   "to_hit": 4,
+   "range": 80,
+   "damage": "1d8+1",
+   "type": "piercing"
+  },
+  {
+   "name": "Action Surge (1/Short Rest)",
+   "text": "She takes one more action on her turn."
+  }
  ],
  "bonus_actions": [
-  {"name": "Second Wind (1/Short Rest)", "text": "She regains 1d10 + 5 hit points."},
-  {"name": "Commander's Strike", "text": "When she takes the Attack action, she forgoes one attack; an ally who can see or hear her uses its reaction to make a weapon attack, adding a superiority die to the damage."}
+  {
+   "name": "Second Wind (1/Short Rest)",
+   "text": "She regains 1d10 + 5 hit points."
+  },
+  {
+   "name": "Commander's Strike",
+   "text": "When she takes the Attack action, she forgoes one attack; an ally who can see or hear her uses its reaction to make a weapon attack, adding a superiority die to the damage."
+  }
  ],
  "reactions": [
-  {"name": "Riposte", "text": "When a creature misses her with a melee attack, she spends a superiority die to make a melee weapon attack against it, adding the die to the damage."}
+  {
+   "name": "Riposte",
+   "text": "When a creature misses her with a melee attack, she spends a superiority die to make a melee weapon attack against it, adding the die to the damage."
+  }
  ],
- "notes": "From Joseph's D&D Beyond sheet (Fighter 5, Battle Master, 2026-12-13; the sheet names her 'Lady Mara Savras'). Pending Joseph: HP 65 = 5d10+15 at maximum (his always-max rule; the sheet printed 19); AC 20 = splint mail (her anchor, per NPCs & Entities) + shield + Defense (the sheet printed 16 and lists scale mail); the +1 longsword and ring of haste he mentioned aren't on the sheet yet (sims add them as options). The sim doesn't use Commander's Strike: trading her +7 1d8+4 swing for a guard's +3 1d6+1+1d8 loses damage."
+ "notes": "From Joseph's D&D Beyond sheet (Fighter 5, Battle Master), fixed version 2026-12-13: HP 65 (5d10+15, maximum), AC 18 (splint mail, her anchor, + Defense; she has no shield at breakfast), +1 longsword (really a holy avenger that shows an evil wielder only its +1). No ring of haste (Joseph left it off; the sim keeps it as an option). The sim doesn't use Commander's Strike: trading her +8 1d8+5 swing for a guard's +3 1d6+1+1d8 loses damage. Her lair actions belong to her physical form, so the echo sim leaves them out."
 }
