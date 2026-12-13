@@ -282,17 +282,17 @@ module grid(width, height)
 {
     assert(is_num(width) && abs(width) == width, str("width must be a positive number: ", width));
     assert(is_num(height) && abs(height) == height, str("height must be a positive number: ", height));
-    // grid_start_x (optional, set in a layout file) is how many squares west of the origin
+    // grid_start_x (optional, set in a layout file) is how many squares east of the origin
     // the plan reaches, as a negative number; unset, the grid starts at the origin as before
-    west = is_undef(grid_start_x) ? 0 : min(0, grid_start_x);
+    east = is_undef(grid_start_x) ? 0 : min(0, grid_start_x);
     union() {
-        for(x=[west+1:1:width]) {
+        for(x=[east+1:1:width]) {
             translate([squares_to_mm(x) + real_wire_unit/2, 0, 0])
             square([real_wire_unit, squares_to_mm(height)]);
         }
         for(y=[1:1:height]) {
-            translate([west * real_unit, squares_to_mm(y) + real_wire_unit/2, 0])
-            square([squares_to_mm(width - west), real_wire_unit]);
+            translate([east * real_unit, squares_to_mm(y) + real_wire_unit/2, 0])
+            square([squares_to_mm(width - east), real_wire_unit]);
         }
     }
 }
@@ -344,10 +344,10 @@ module make_grid(x, y, rooms, grid_color="gray", build_grid=true, cut_doors=fals
 // ---------------------------------------------------------------------
 // Windows.  A window is a glazed gap in an exterior wall (a door is a plain gap),
 // given in squares:
-//   ["H", y, x0, x1, type]            in an east-west wall at y, from x0 to x1
-//   ["V", x, y0, y1, type]            in a north-south wall at x, from y0 to y1
+//   ["H", y, x0, x1, type]            in an west-east wall at y, from x0 to x1
+//   ["V", x, y0, y1, type]            in a south-north wall at x, from y0 to y1
 //   ["A", cx, cy, r, a0, a1, type]    in the curved wall of the circle centred (cx,cy), radius r,
-//                                     from angle a0 to a1 (degrees, 0 = east, counter-clockwise)
+//                                     from angle a0 to a1 (degrees, 0 = west, counter-clockwise)
 // type: "slit" (arrow slit), "glass" (glazing between mullions), "stained" (lancet stained glass)
 // Pass them to build(..., windows=[...]).  In 2D a window is a gap in the wall with a coloured
 // line across it; in 3D the wall is cut between sill and head and a translucent pane fills it.

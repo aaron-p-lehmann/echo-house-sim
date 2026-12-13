@@ -8,4 +8,4 @@ so edit the map here and rerun `python3 lib/rooms/build_rooms.py` from the repo 
 - `map_modeller.scad`, `echo_house_features.scad`: shared modules both layouts include.
 - `make_pngs.sh`: one PNG per floor of both houses into `plans/`. `SCAD=openscad ./make_pngs.sh 2000` on Linux (headless: `SCAD="xvfb-run -a openscad"`).
 
-- Joseph, 2026-12-13: the house faces the other way. This map keeps its original compass words, so its "north" is south in the docs (its east guest bedroom is the docs' west guest bedroom, and so on). `lib/rooms/build_rooms.py` maps its names to the docs' ids and names.
+- Joseph, 2026-12-13: the house faces the other way (Room 15 faces south). Every compass word in these files was flipped to match the docs; the geometry is unchanged, so +y on the grid now runs south.

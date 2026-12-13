@@ -8,5 +8,5 @@
  "ceiling_ft": 10,
  "exits": [{"to": "6-se", "at": [2, 9]}, {"to": "hallway", "at": [4, 6.5]}],
  "corners": [[1, 6], [4, 6], [4, 9], [1, 9]],
- "map_name": "southwest sitting room"
+ "map_name": "northeast sitting room"
 }

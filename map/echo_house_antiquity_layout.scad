@@ -29,8 +29,8 @@ slab_margin    = 20;
 cutter_margin  = 6;
 $fn = 32;
 
-grid_w = 42;   // squares, west to east
-grid_h = 26;   // squares, south to north
+grid_w = 42;   // squares, east to west
+grid_h = 26;   // squares, north to south
 
 include <map_modeller.scad>
 include <echo_house_features.scad>
@@ -45,7 +45,7 @@ include <echo_house_features.scad>
 // Doors, labels, hearths, stairs and holes hang off the corners of the room
 // they belong to.  Each floor's one free-standing "anchor" room is written with
 // path(); the towers on the other floors are the same outline as the first-floor towers.
-// y runs north.  1 square = 5 ft.
+// y runs south.  1 square = 5 ft.
 // ---------------------------------------------------------------------
 
 // =====================================================================
@@ -109,7 +109,7 @@ f1_hall_9_label = ["9", f1_hall_9_corners[0] + [0.58,-2.98]];
 f1_hall_9_doors = [f1_great_chamber_8_doors[2],
     [f1_hall_9_corners[5] + [-0.75,0], 0.5],
     f1_waiting_room_3_doors[3],
-    [f1_hall_9_corners[2] + [0,2.05], 0.9, false],   // pocket door to the great hall, north of the A7 hearth
+    [f1_hall_9_corners[2] + [0,2.05], 0.9, false],   // pocket door to the great hall, south of the A7 hearth
     [f1_hall_9_corners[5] + [0,-0.75], 0.5, false],
     [f1_hall_9_corners[2] + [-0.25,0], 0.5]];   // trophy room, beside the A7 hearth
 
@@ -140,8 +140,8 @@ f1_great_hall_11_corners = concat([f1_serving_pantry_10_corners[3], f1_hall_9_co
 f1_great_hall_11_label = ["11", f1_great_hall_11_corners[2] + [1.58,1.02]];
 f1_great_hall_11_doors = [f1_hall_9_doors[3],
     f1_serving_pantry_10_doors[1],
-    [f1_great_hall_11_corners[2] + [1.5,0], 0.8],   // stage: the wide opening, west of the A8 chimney (door points are centres)
-    [f1_great_hall_11_corners[3] + [-0.5,0], 0.5],   // stage: the musicians' normal door, east of the A8 chimney
+    [f1_great_hall_11_corners[2] + [1.5,0], 0.8],   // stage: the wide opening, east of the A8 chimney (door points are centres)
+    [f1_great_hall_11_corners[3] + [-0.5,0], 0.5],   // stage: the musicians' normal door, west of the A8 chimney
     [f1_great_hall_11_corners[3] + [0,0.25], 0.5, false]];
 
 f1_stage_12_corners = concat([f1_great_hall_11_corners[3], f1_trophy_6_corners[0]], path(f1_trophy_6_corners[3], [[3,0]]));
@@ -367,7 +367,7 @@ first_floor = [
         holes=f1_tower_40b_holes)
 ];
 
-f1_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+f1_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [f1_hall_9_corners[1], -90, false, 0.5],   // f1_hall_9
     [f1_serving_pantry_10_corners[0] + [-1,-1], 90, false, 0.5],   // f1_serving_pantry_10
     [f1_great_hall_11_corners[2] + [1.9,0], 0, false, 1],   // f1_great_hall_11
@@ -589,7 +589,7 @@ second_floor = [
         doors=f2_solar_68_doors)
 ];
 
-f2_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+f2_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [f2_guest_14_corners[0] + [-1,0], 90, false, 0.5],   // f2_guest_14
     [f2_bath_17_corners[1] + [-1,1], 90, false, 0.5],   // f2_bath_17
     [f2_guest_bed_14_2_corners[3] + [-2,-1], 180, false, 0.5],   // f2_guest_bed_14_2
@@ -730,7 +730,7 @@ third_floor = [
         holes=f3_tower_40b_holes)
 ];
 
-f3_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+f3_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [f3_children_23_corners[5] + [-1,-1], 90, false, 0.5],   // f3_children_23
     [f3_victro_21_corners[1] + [0,-1], 180, false, 0.5],   // f3_victro_21
     [f3_agatha_23a_corners[2], 0, false, 0.5],   // f3_agatha_23a
@@ -779,26 +779,26 @@ rf_wall_walk_65_label = ["65", rf_wall_walk_65_corners[2] + [-3.92,0.02]];
 
 rf_kitchen_roof_corners = concat([rf_wall_walk_65_corners[2]], path(rf_wall_walk_65_corners[1], [[0,-7], [8,0]]));
 
-rf_east_wing_roof_64_corners = path(rf_wall_walk_65_corners[3], [[0,-16], [6,0], [0,8], [-1,0], [0,-1], [-1,0], [0,9]]);
-rf_east_wing_roof_64_label = ["64", rf_east_wing_roof_64_corners[4] + [-3.92,2.02]];
-rf_east_wing_roof_64_doors = [[rf_east_wing_roof_64_corners[7] + [0,-2.25], 0.5, false],
-    [rf_east_wing_roof_64_corners[2] + [0,1.75], 0.5, false]];
+rf_west_wing_roof_64_corners = path(rf_wall_walk_65_corners[3], [[0,-16], [6,0], [0,8], [-1,0], [0,-1], [-1,0], [0,9]]);
+rf_west_wing_roof_64_label = ["64", rf_west_wing_roof_64_corners[4] + [-3.92,2.02]];
+rf_west_wing_roof_64_doors = [[rf_west_wing_roof_64_corners[7] + [0,-2.25], 0.5, false],
+    [rf_west_wing_roof_64_corners[2] + [0,1.75], 0.5, false]];
 
-rf_servants_hall_roof_corners = path(rf_east_wing_roof_64_corners[1], [[0,7], [-6,0], [0,-7]]);
+rf_servants_hall_roof_corners = path(rf_west_wing_roof_64_corners[1], [[0,7], [-6,0], [0,-7]]);
 
 rf_valley_walk_66_corners = concat(path(rf_kitchen_roof_corners[3], [[-6,0]]), [rf_servants_hall_roof_corners[2], rf_servants_hall_roof_corners[1]]);
 rf_valley_walk_66_label = ["66", rf_valley_walk_66_corners[2] + [2.08,0.02]];
 
 rf_serving_roof_corners = concat([rf_valley_walk_66_corners[1]], path(rf_kitchen_roof_corners[2], [[0,-2], [2,0]]));
 
-rf_tower_39c_corners = path(rf_east_wing_roof_64_corners[7], [[0,-4], [4,0], [0,4]]);
+rf_tower_39c_corners = path(rf_west_wing_roof_64_corners[7], [[0,-4], [4,0], [0,4]]);
 rf_tower_39c_label = ["39c", rf_tower_39c_corners[0] + [1.08,-0.98]];
-rf_tower_39c_doors = [rf_east_wing_roof_64_doors[0]];
+rf_tower_39c_doors = [rf_west_wing_roof_64_doors[0]];
 rf_tower_39c_holes = [path(rf_tower_39c_corners[1] + [1,1], [[2,0], [0,2], [-2,0]])];
 
-rf_tower_40c_corners = path(rf_east_wing_roof_64_corners[2], [[4,0], [0,4], [-4,0]]);
+rf_tower_40c_corners = path(rf_west_wing_roof_64_corners[2], [[4,0], [0,4], [-4,0]]);
 rf_tower_40c_label = ["40c", rf_tower_40c_corners[3] + [1.08,-0.98]];
-rf_tower_40c_doors = [rf_east_wing_roof_64_doors[1]];
+rf_tower_40c_doors = [rf_west_wing_roof_64_doors[1]];
 rf_tower_40c_holes = [path(rf_tower_40c_corners[0] + [1,1], [[2,0], [0,2], [-2,0]])];
 
 rf_widow_s_walk_25_corners = concat([f1_hall_9_corners[5]], path(f1_hall_9_corners[0], [[0,-7], [2,0]]));
@@ -834,10 +834,10 @@ roofs = [
     room_data(name="rf_valley_walk_66",
         corners=rf_valley_walk_66_corners,
         label_=rf_valley_walk_66_label),
-    room_data(name="rf_east_wing_roof_64",
-        corners=rf_east_wing_roof_64_corners,
-        label_=rf_east_wing_roof_64_label,
-        doors=rf_east_wing_roof_64_doors),
+    room_data(name="rf_west_wing_roof_64",
+        corners=rf_west_wing_roof_64_corners,
+        label_=rf_west_wing_roof_64_label,
+        doors=rf_west_wing_roof_64_doors),
     room_data(name="rf_wall_walk_65",
         corners=rf_wall_walk_65_corners,
         label_=rf_wall_walk_65_label),
@@ -863,7 +863,7 @@ roofs = [
         holes=rf_tower_40c_holes)
 ];
 
-rf_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+rf_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [rf_main_roof_corners[0] + [-0.25,0], 90, false, 0.5],   // rf_main_roof
     [rf_flat_roof_62_corners[15] + [0.25,-0.5], 0, false, 0.5],   // rf_flat_roof_62
     [rf_main_roof_corners[2] + [0,2], -90, false, 0.5],   // rf_main_roof
@@ -875,8 +875,8 @@ rf_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in
     [rf_servants_hall_roof_corners[1] + [-1,-2], 90, false, 0.5],   // rf_servants_hall_roof
     [rf_main_roof_corners[5] + [0.5,0], 180, false, 0.5],   // rf_main_roof
     [rf_main_roof_corners[10] + [0,1.5], 180, false, 0.5],   // rf_main_roof
-    [rf_east_wing_roof_64_corners[1] + [0,5], -90, false, 0.5],   // rf_east_wing_roof_64
-    [rf_east_wing_roof_64_corners[5] + [0,-3], 90, false, 0.5],   // rf_east_wing_roof_64
+    [rf_west_wing_roof_64_corners[1] + [0,5], -90, false, 0.5],   // rf_west_wing_roof_64
+    [rf_west_wing_roof_64_corners[5] + [0,-3], 90, false, 0.5],   // rf_west_wing_roof_64
     [rf_flat_roof_62_corners[6] + [-1.5,0], 0, false, 0.5]   // rf_flat_roof_62
 ];
 rf_stairs = [   // [cells in climbing order, single-cell heading]
@@ -1026,7 +1026,7 @@ basement = [
         doors=bs_guard_bunk_67_doors)
 ];
 
-bs_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+bs_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [bs_barracks_28_corners[4] + [1,0], -90, false, 0.5],   // bs_barracks_28
     [bs_guard_bunk_67_corners[1] + [0,2], -90, false, 0.5],   // bs_guard_bunk_67
     [bs_guard_bunk_67_corners[2] + [-1,1], 90, false, 0.5],   // bs_guard_bunk_67

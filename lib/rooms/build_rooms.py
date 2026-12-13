@@ -6,20 +6,18 @@ import json, os, re, subprocess, sys, tempfile
 
 FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
 # map name -> (id, name in the Room Directory, hearth stack)
-# Joseph, 2026-12-13: the house faces the other way, so the map's compass words are reversed
-# (its "north" is south in the docs); ids and names here follow the docs.
 ROOMS = {
  "porch": ("1", "Porch", None), "foyer": ("2", "Foyer", 3), "parlor": ("3", "Parlor", 4),
  "gallery": ("4", "Gallery", 3), "tower base": ("5a", "Tower Base", None),
- "northwest sitting room": ("6-se", "Smoking Room", 1), "southwest sitting room": ("6-ne", "Billiard Room", 1),
- "east sitting room": ("6-w", "Trophy Room", 4), "conservatory": ("7", "Conservatory", 2),
+ "southeast sitting room": ("6-se", "Smoking Room", 1), "northeast sitting room": ("6-ne", "Billiard Room", 1),
+ "west sitting room": ("6-w", "Trophy Room", 4), "conservatory": ("7", "Conservatory", 2),
  "ballroom": ("8", "Ballroom", 2), "first floor hall": ("9", "First-Floor Hall", 4),
  "kitchen": ("10", "Kitchen", 6), "dining room": ("11", "Dining Room", 5), "music room": ("12", "Music Room", 5),
  "tower heights a": ("5b-2", "Tower Heights (second-floor level)", None),
  "second floor hall": ("13", "Second-Floor Hall", None),
  "stair guest bedroom": ("14-stair", "Stair-side guest bedroom", 4),
- "east guest bedroom": ("14-west", "West guest bedroom (the large guest room)", 5),
- "west guest bedroom": ("14-east", "East guest bedroom", 1), "morning room": ("15", "Master's Library", 1),
+ "west guest bedroom": ("14-west", "West guest bedroom (the large guest room)", 5),
+ "east guest bedroom": ("14-east", "East guest bedroom", 1), "morning room": ("15", "Master's Library", 1),
  "master bedroom": ("16", "Master Bedroom", 2), "master bathroom": ("17", "Master Bath", 6),
  "office": ("18", "Office", 5), "exterior balcony": ("19", "Balcony", None), "solar": ("68", "Solar", 3),
  "tower heights 2": ("5b-3", "Tower Heights (third-floor level)", None),

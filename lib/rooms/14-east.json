@@ -7,6 +7,5 @@
  "hearth_stack": 1,
  "ceiling_ft": 10,
  "exits": [{"to": "13", "at": [5, 8]}],
- "corners": [[1, 6], [4, 6], [4, 7], [5, 7], [5, 9], [1, 9]],
- "map_name": "west guest bedroom"
+ "corners": [[1, 6], [4, 6], [4, 7], [5, 7], [5, 9], [1, 9]]
 }

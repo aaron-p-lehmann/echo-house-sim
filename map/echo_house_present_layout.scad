@@ -9,17 +9,17 @@
 // room it stands in (see echo_house_features.scad).
 //
 // Six doors moved to make room for the chimneys:
-//   * dining room <-> music room: the wide stage opening west of the stack 5 chimney, a normal door east of it
-//   * northwest sitting room <-> hallway: moved north, clear of the bath hearth
-//   * parlor <-> first floor hall: moved north, clear of the waiting-room / hall hearths
-//   * stair guest bedroom <-> second floor hall: moved north, clear of the guest 14 hearth
-//   * northwest <-> southwest sitting room: moved west, clear of a chimney breast
-//   * foyer <-> coat closet: moved south, clear of the foyer / vestibule hearth
+//   * dining room <-> music room: the wide stage opening east of the stack 5 chimney, a normal door west of it
+//   * southeast sitting room <-> hallway: moved south, clear of the bath hearth
+//   * parlor <-> first floor hall: moved south, clear of the waiting-room / hall hearths
+//   * stair guest bedroom <-> second floor hall: moved south, clear of the guest 14 hearth
+//   * southeast <-> northeast sitting room: moved east, clear of a chimney breast
+//   * foyer <-> coat closet: moved north, clear of the foyer / vestibule hearth
 //
 // Two rooms changed to follow the antiquity house: the wall between the dining
-// room and the music room moved north one square (music room 3x3, dining room
-// 3x4), and the east sitting room no longer has a door into the dining room.
-// The west end of the second-floor hall is walled off as the solar (room 68),
+// room and the music room moved south one square (music room 3x3, dining room
+// 3x4), and the west sitting room no longer has a door into the dining room.
+// The east end of the second-floor hall is walled off as the solar (room 68),
 // which carries the foyer chimney's hearth.  The roof is pitched, so the attic sheet holds only the
 // widow's walk, the tower chamber and a pier for every chimney (each on a small plinth, set on the
 // cell it rises from); a chimney that ended under a room above is carried up through it as a plain breast.
@@ -39,9 +39,9 @@ slab_margin    = 20;
 cutter_margin  = 6;
 $fn = 32;
 
-grid_start_x = -1;   // the 4x4 tower reaches one square west of the origin; the grid is drawn from there
-grid_w = 17;   // squares, west to east
-grid_h = 18;   // squares, south to north
+grid_start_x = -1;   // the 4x4 tower reaches one square east of the origin; the grid is drawn from there
+grid_w = 17;   // squares, east to west
+grid_h = 18;   // squares, north to south
 
 include <map_modeller.scad>
 include <echo_house_features.scad>
@@ -55,14 +55,14 @@ porch_corners = path(
 porch_label = ["1", porch_corners[4] + [2,0]];
 gallery_corners = path(porch_corners[0], [[2,0], [0,1], [1,0], [0,1], [-3,0]]);
 gallery_label = ["4", porch_corners[0] + [1,1]];
-tower_base_corners = path(porch_corners[0] + [-4,-2], [[4,0], [0,4], [-4,0]]);   // 4x4, same NE corner as before
+tower_base_corners = path(porch_corners[0] + [-4,-2], [[4,0], [0,4], [-4,0]]);   // 4x4, same SW corner as before
 tower_base_label = ["5a", tower_base_corners[0] + [2,2]];
 coat_closet_corners = path(gallery_corners[1], [[1,0], [0,1], [-1,0]]);
 foyer_corners = path(coat_closet_corners[1], [[2,0], [0,3], [-2,0]]);
 foyer_label = ["2", foyer_corners[0] + [1,1]];
-east_sitting_room_corners = concat(path(foyer_corners[1], [[2,0], [0,3]]), [foyer_corners[2]]);
-east_sitting_room_label = ["6", east_sitting_room_corners[0] + [1,1]];
-music_room_corners = path(east_sitting_room_corners[1], [[3,0], [0,3], [-3,0]]);   // 3x3: the dividing wall moved north one square
+west_sitting_room_corners = concat(path(foyer_corners[1], [[2,0], [0,3]]), [foyer_corners[2]]);
+west_sitting_room_label = ["6", west_sitting_room_corners[0] + [1,1]];
+music_room_corners = path(west_sitting_room_corners[1], [[3,0], [0,3], [-3,0]]);   // 3x3: the dividing wall moved south one square
 music_room_label = ["12", music_room_corners[0] + [1,1]];
 dining_room_corners = concat([music_room_corners[3]], path(music_room_corners[2], [[0,4], [-3,0]]));   // 3x4
 dining_room_label = ["11", dining_room_corners[0] + [1,3]];
@@ -76,16 +76,16 @@ parlor_corners = concat([foyer_corners[3] + [-1,0]], path(foyer_corners[2], [[0,
 parlor_label = ["3", parlor_corners[0] + [2,2]];
 ballroom_corners = [parlor_corners[3], parlor_corners[2], parlor_corners[2] + [0,3], parlor_corners[2] + [1,3], ballroom_closet_corners[3], ballroom_closet_corners[3] + [-4,0]];
 ballroom_label = ["8", ballroom_corners[0] + [2,2]];
-first_floor_hall_corners = [east_sitting_room_corners[3], east_sitting_room_corners[2], kitchen_corners[3], ballroom_corners[2]];
+first_floor_hall_corners = [west_sitting_room_corners[3], west_sitting_room_corners[2], kitchen_corners[3], ballroom_corners[2]];
 first_floor_hall_label = ["9", first_floor_hall_corners[0] + [1,2]];
-southwest_sitting_room_corners = path(porch_corners[0] + [-2,2], [[3,0], [0,3], [-3,0]]);
-southwest_sitting_room_label = ["6", southwest_sitting_room_corners[0] + [1,1]];
-northwest_sitting_room_corners = concat([southwest_sitting_room_corners[3]], path(southwest_sitting_room_corners[2], [[0,3], [-3,0]]));
-northwest_sitting_room_label = ["6", northwest_sitting_room_corners[0] + [2,2]];
-conservatory_corners = path(northwest_sitting_room_corners[3], [[4,0], [0,3], [-3,0], [-1,-1]]);
+northeast_sitting_room_corners = path(porch_corners[0] + [-2,2], [[3,0], [0,3], [-3,0]]);
+northeast_sitting_room_label = ["6", northeast_sitting_room_corners[0] + [1,1]];
+southeast_sitting_room_corners = concat([northeast_sitting_room_corners[3]], path(northeast_sitting_room_corners[2], [[0,3], [-3,0]]));
+southeast_sitting_room_label = ["6", southeast_sitting_room_corners[0] + [2,2]];
+conservatory_corners = path(southeast_sitting_room_corners[3], [[4,0], [0,3], [-3,0], [-1,-1]]);
 conservatory_circles = [[conservatory_corners[3] + [0,-1], 1]];
 conservatory_label = ["7", conservatory_corners[0] + [1,2]];
-hallway_corners = [southwest_sitting_room_corners[1], gallery_corners[4], foyer_corners[3], parlor_corners[0], conservatory_corners[1], northwest_sitting_room_corners[2]];
+hallway_corners = [northeast_sitting_room_corners[1], gallery_corners[4], foyer_corners[3], parlor_corners[0], conservatory_corners[1], southeast_sitting_room_corners[2]];
 
 // Doors
 gallery_doors = [
@@ -93,17 +93,17 @@ gallery_doors = [
     [gallery_corners[0] + [0,1], .5, false]];// Tower
 foyer_doors = [
     [foyer_corners[0] + [1,0], .5], // front door
-    [east_sitting_room_corners[0] + [0,.8], .5, false], // east sitting room
+    [west_sitting_room_corners[0] + [0,.8], .5, false], // west sitting room
     [parlor_corners[0] + [2,0], .5], // parlor
     [foyer_corners[0] + [0,.5], .5, false], // coat closet (v8 had .6; .5 clears the foyer / vestibule hearth without cutting the corner)
     [foyer_corners[0] + [0,2.5], .5, false]]; // hallway
 coat_closet_doors = [foyer_doors[3]];
-east_sitting_room_doors = [
-    [east_sitting_room_corners[3] + [.7,0], .5], // first floor hall
+west_sitting_room_doors = [
+    [west_sitting_room_corners[3] + [.7,0], .5], // first floor hall
      foyer_doors[1]];
 music_room_doors = [
-    [music_room_corners[3] + [.5,0], .8], // stage curtain: the wide opening, west of the stack 5 chimney (clear of the east sitting room's NE corner post)
-    [music_room_corners[2] + [-.5,0], .5]]; // dining room: a normal door, east of the stack 5 chimney
+    [music_room_corners[3] + [.5,0], .8], // stage curtain: the wide opening, east of the stack 5 chimney (clear of the west sitting room's SW corner post)
+    [music_room_corners[2] + [-.5,0], .5]]; // dining room: a normal door, west of the stack 5 chimney
 dining_room_doors = [
      music_room_doors[1], // music room
      music_room_doors[0], // stage curtain
@@ -111,19 +111,19 @@ dining_room_doors = [
     [first_floor_hall_corners[1] + [0,.5], .5, false]]; // first floor hall
 kitchen_doors = [
      dining_room_doors[2],
-    [kitchen_corners[1] + [0,.5], .5, false], // porch (v8 had it at the NE corner, cutting both walls; clear of the corner and the hearth)
+    [kitchen_corners[1] + [0,.5], .5, false], // porch (v8 had it at the SW corner, cutting both walls; clear of the corner and the hearth)
     [back_stairway_corners[0] + [.2,0], .3], // back stairway
     [kitchen_closet_corners[0] + [.3,0], .5], // kitchen closet
     [first_floor_hall_corners[2] + [0,-.5], .5, false]];
 back_stairway_doors = [kitchen_doors[2]];
 kitchen_closet_doors = [kitchen_doors[3]];
 first_floor_hall_doors = [
-     east_sitting_room_doors[0],
+     west_sitting_room_doors[0],
      dining_room_doors[3],
      kitchen_doors[4],
     [first_floor_hall_closet_corners[0] + [.5,0], .5], // first floor hall closet
     [ballroom_corners[1] + [0,.5], .5, false],
-    [parlor_corners[1] + [0,1.75], .5, false]]; // ballroom (moved north to clear the waiting-room / hall hearths)
+    [parlor_corners[1] + [0,1.75], .5, false]]; // ballroom (moved south to clear the waiting-room / hall hearths)
 first_floor_hall_closet_doors = [first_floor_hall_doors[3]];
 ballroom_doors = [
     [ballroom_corners[0] + [2,0], .7], // parlor
@@ -138,12 +138,12 @@ hallway_doors = [
     [parlor_corners[0] + [0,.5], .5, false], // parlor
      ballroom_doors[3],
      conservatory_doors[0],
-    [northwest_sitting_room_corners[1] + [0,1.75], .5, false], // northwest sitting room (moved north to clear the bath hearth)
-    [southwest_sitting_room_corners[1] + [0,.5], .5, false]]; // southwest sitting room
-northwest_sitting_room_doors = [
-    [northwest_sitting_room_corners[0] + [1,0], .5], // southwest sitting room (moved west to clear a chimney breast)
+    [southeast_sitting_room_corners[1] + [0,1.75], .5, false], // southeast sitting room (moved south to clear the bath hearth)
+    [northeast_sitting_room_corners[1] + [0,.5], .5, false]]; // northeast sitting room
+southeast_sitting_room_doors = [
+    [southeast_sitting_room_corners[0] + [1,0], .5], // northeast sitting room (moved east to clear a chimney breast)
      hallway_doors[5]];
-southwest_sitting_room_doors = [hallway_doors[6], northwest_sitting_room_doors[0]];
+northeast_sitting_room_doors = [hallway_doors[6], southeast_sitting_room_doors[0]];
 parlor_doors = [foyer_doors[2], first_floor_hall_doors[5], ballroom_doors[0], hallway_doors[2]];
 tower_base_doors = [gallery_doors[1]];
 
@@ -178,20 +178,20 @@ first_floor = [
         doors=coat_closet_doors,
         corners=coat_closet_corners),
     room_data(
-        name="southwest sitting room",
-        label_=southwest_sitting_room_label,
-        doors=southwest_sitting_room_doors,
-        corners=southwest_sitting_room_corners),
+        name="northeast sitting room",
+        label_=northeast_sitting_room_label,
+        doors=northeast_sitting_room_doors,
+        corners=northeast_sitting_room_corners),
     room_data(
-        name="northwest sitting room",
-        label_=northwest_sitting_room_label,
-        doors=northwest_sitting_room_doors,
-        corners=northwest_sitting_room_corners),
+        name="southeast sitting room",
+        label_=southeast_sitting_room_label,
+        doors=southeast_sitting_room_doors,
+        corners=southeast_sitting_room_corners),
     room_data(
-        name="east sitting room",
-        label_=east_sitting_room_label,
-        doors=east_sitting_room_doors,
-        corners=east_sitting_room_corners),
+        name="west sitting room",
+        label_=west_sitting_room_label,
+        doors=west_sitting_room_doors,
+        corners=west_sitting_room_corners),
     room_data(
         name="hallway",
         doors=hallway_doors,
@@ -245,34 +245,34 @@ first_floor = [
         corners=music_room_corners)
 ];
     
-// Note, I've swapped the east guest bedroom and the office
+// Note, I've swapped the west guest bedroom and the office
 tower_heights_1_corners = tower_base_corners;
 tower_heights_1_label = ["5b", tower_base_label[1]];
 front_gable_corners = path(
     porch_corners[0], [[0,-2], [5,0], [0,2]]); // starts at upper left; narrower than the book
-// The hall's west stub (x3..6, y4..6) is now the solar, so the hall starts at x6 (corner 0) and ends at (6,6) (corner 11).
-second_floor_hall_corners = concat([gallery_corners[0] + [3,0], foyer_corners[1], foyer_corners[2]], path(foyer_corners[3], [[0,3], [2,0], [0,-3], [1,0], [0,5], [-4,0], [0,-5], [-1,0], [0,-1], [2,0]]));   // takes in the SE square of the west guest bedroom (14), so the solar can reach the hall
+// The hall's east stub (x3..6, y4..6) is now the solar, so the hall starts at x6 (corner 0) and ends at (6,6) (corner 11).
+second_floor_hall_corners = concat([gallery_corners[0] + [3,0], foyer_corners[1], foyer_corners[2]], path(foyer_corners[3], [[0,3], [2,0], [0,-3], [1,0], [0,5], [-4,0], [0,-5], [-1,0], [0,-1], [2,0]]));   // takes in the NW square of the east guest bedroom (14), so the solar can reach the hall
 second_floor_hall_label = ["13", second_floor_hall_corners[9] + [1,-1]];
 second_floor_balcony_corners = path(second_floor_hall_corners[0], [[2,0], [0,3], [-2,0]]);
-// Solar: 3x2 room over the vestibule, with the hearth on its east wall (the foyer chimney).  Not in the book.
+// Solar: 3x2 room over the vestibule, with the hearth on its west wall (the foyer chimney).  Not in the book.
 solar_corners = concat([second_floor_hall_corners[13]], path(second_floor_hall_corners[13] + [-3,0], [[0,-2], [3,0]]));
 solar_label = ["68", solar_corners[2] + [1,.5]];
-solar_doors = [[solar_corners[0] + [-1.5,0], .4]];   // north wall, central square, onto the hall square
+solar_doors = [[solar_corners[0] + [-1.5,0], .4]];   // south wall, central square, onto the hall square
 stair_guest_bedroom_corners = concat([second_floor_hall_corners[3]], path(second_floor_hall_corners[2], [[0,2], [-2,0]]));
 stair_guest_bedroom_label = ["14", stair_guest_bedroom_corners[0] + [.5,.5]];
-east_guest_bedroom_corners = concat([foyer_corners[1]], path(music_room_corners[1], [[0,3], [-5,0]]));
-east_guest_bedroom_label = ["14", east_guest_bedroom_corners[0] + [2,2]];
-office_corners = [stair_guest_bedroom_corners[1] + [1,0], east_guest_bedroom_corners[2], kitchen_corners[1], second_floor_hall_corners[8] + [0,-1]];
+west_guest_bedroom_corners = concat([foyer_corners[1]], path(music_room_corners[1], [[0,3], [-5,0]]));
+west_guest_bedroom_label = ["14", west_guest_bedroom_corners[0] + [2,2]];
+office_corners = [stair_guest_bedroom_corners[1] + [1,0], west_guest_bedroom_corners[2], kitchen_corners[1], second_floor_hall_corners[8] + [0,-1]];
 office_label = ["18", office_corners[0] + [2,2]];
 master_bath_corners = [office_corners[3], office_corners[2], kitchen_corners[2], back_stairway_corners[1], back_stairway_corners[2], back_stairway_corners[3] + [-1,0]];
 master_bath_label = ["17", master_bath_corners[0] + [2,1]];
 exterior_balcony_corners = concat(path(porch_corners[0], [[0,-2], [6,0], [0,-2], [5,0], [0,15]]),
-[master_bath_corners[4], master_bath_corners[3], master_bath_corners[2], master_bath_corners[1], east_guest_bedroom_corners[1]]); // extended to include both gables, as well
+[master_bath_corners[4], master_bath_corners[3], master_bath_corners[2], master_bath_corners[1], west_guest_bedroom_corners[1]]); // extended to include both gables, as well
 exterior_balcony_label = ["19", exterior_balcony_corners[3] + [2,2]];
-west_guest_bedroom_corners = concat([southwest_sitting_room_corners[0], second_floor_hall_corners[12], second_floor_hall_corners[11]], path(second_floor_hall_corners[10], [[0,2], [-4,0]]));   // minus its SE square
+east_guest_bedroom_corners = concat([northeast_sitting_room_corners[0], second_floor_hall_corners[12], second_floor_hall_corners[11]], path(second_floor_hall_corners[10], [[0,2], [-4,0]]));   // minus its NW square
 
-west_guest_bedroom_label = ["14", west_guest_bedroom_corners[0] + [1.25,1.25]];
-morning_room_corners = [west_guest_bedroom_corners[5], west_guest_bedroom_corners[4], conservatory_corners[2], conservatory_corners[3], conservatory_corners[4]];
+east_guest_bedroom_label = ["14", east_guest_bedroom_corners[0] + [1.25,1.25]];
+morning_room_corners = [east_guest_bedroom_corners[5], east_guest_bedroom_corners[4], conservatory_corners[2], conservatory_corners[3], conservatory_corners[4]];
 morning_room_circles = [conservatory_circles[0]];
 morning_room_label = ["15", morning_room_corners[0] + [1.25,3]];
 //master_bedroom_corners = concat(path(morning_room_corners[2] + [0,-2], [[4,0]]), [ballroom_closet_corners[2], ballroom_corners[3]]);
@@ -280,8 +280,8 @@ master_bedroom_corners = [second_floor_hall_corners[9], second_floor_hall_corner
 master_bedroom_label = ["16", master_bedroom_corners[0] + [2,2]];
 second_floor_stair_corners = [stair_guest_bedroom_corners[3], stair_guest_bedroom_corners[2], second_floor_hall_corners[5], second_floor_hall_corners[4]];
 
-// Joseph, 2026-12-13: no door between the west guest bedroom and the morning room (it was at west_guest_bedroom_corners[5] + [1,0])
-west_guest_bedroom_doors = [[west_guest_bedroom_corners[3] + [0,1], .2, false]]; // second floor hall
+// Joseph, 2026-12-13: no door between the east guest bedroom and the morning room (it was at east_guest_bedroom_corners[5] + [1,0])
+east_guest_bedroom_doors = [[east_guest_bedroom_corners[3] + [0,1], .2, false]]; // second floor hall
 morning_room_doors = [
                       [master_bedroom_corners[0] + [0,-.5], .2, false], // second floor hall
                       [master_bedroom_corners[0] + [0,.5], .2, false]]; // master bedroom
@@ -293,21 +293,21 @@ master_bath_doors = [[master_bath_corners[0] + [2,0], .2, true], // office, not 
                      [master_bath_corners[0] + [0,.5], .2, false]]; // second floor hall
 office_doors = [master_bath_doors[0], // removed door connecting 18 and 14, guests have no reason to be in the office
                 [office_corners[3] + [0,-2], .2, false]]; // second floor hall
-east_guest_bedroom_doors = [[east_guest_bedroom_corners[0] + [2,0], .4, true], // exterior balcony
-                            [east_guest_bedroom_corners[3] + [.5,0], .2, true]]; //second floor hall
-stair_guest_bedroom_doors = [[stair_guest_bedroom_corners[1] + [0,1.5], .2, false], // second floor hall - east; not in the book (moved north to clear the guest 14 hearth)                            
-                             [stair_guest_bedroom_corners[3] + [0,-.5], .2, false]]; // second floor hall - west
+west_guest_bedroom_doors = [[west_guest_bedroom_corners[0] + [2,0], .4, true], // exterior balcony
+                            [west_guest_bedroom_corners[3] + [.5,0], .2, true]]; //second floor hall
+stair_guest_bedroom_doors = [[stair_guest_bedroom_corners[1] + [0,1.5], .2, false], // second floor hall - west; not in the book (moved south to clear the guest 14 hearth)                            
+                             [stair_guest_bedroom_corners[3] + [0,-.5], .2, false]]; // second floor hall - east
 second_floor_stair_doors = [[second_floor_stair_corners[1] + [0,.3], .2, false]]; // second floor hall
 second_floor_hall_doors = [solar_doors[0],
-                           west_guest_bedroom_doors[0],
+                           east_guest_bedroom_doors[0],
                            morning_room_doors[0],
                            master_bedroom_doors[0],
                            master_bath_doors[2],
                            office_doors[1],
-                           east_guest_bedroom_doors[1],
+                           west_guest_bedroom_doors[1],
                            stair_guest_bedroom_doors[0],
                            stair_guest_bedroom_doors[1]];
-exterior_balcony_doors = [east_guest_bedroom_doors[0]];
+exterior_balcony_doors = [west_guest_bedroom_doors[0]];
 
 second_floor = [
     room_data(
@@ -340,10 +340,10 @@ second_floor = [
         doors=office_doors,
         corners=office_corners),
     room_data(
-        name="east guest bedroom",
-        label_=east_guest_bedroom_label,
-        doors=east_guest_bedroom_doors,
-        corners=east_guest_bedroom_corners),
+        name="west guest bedroom",
+        label_=west_guest_bedroom_label,
+        doors=west_guest_bedroom_doors,
+        corners=west_guest_bedroom_corners),
     room_data(
         name="exterior balcony",
         label_=exterior_balcony_label,
@@ -367,10 +367,10 @@ second_floor = [
         doors=morning_room_doors,
         circles=morning_room_circles),
     room_data(
-        name="west guest bedroom",
-        label_=west_guest_bedroom_label,
-        doors=west_guest_bedroom_doors,
-        corners=west_guest_bedroom_corners),
+        name="east guest bedroom",
+        label_=east_guest_bedroom_label,
+        doors=east_guest_bedroom_doors,
+        corners=east_guest_bedroom_corners),
 ];
 
 // Third Floor
@@ -382,18 +382,18 @@ tower_heights_2_label = ["5b", tower_heights_1_label[1]];
 second_floor_stair_third_floor_landing_corners = path(second_floor_stair_corners[0] + [0,-1], [[1,0], [0,1], [1,0], [0,1], [-2,0]]);  // this landing looks down onto the second floor, so it's plan is based on that stairway, so it's weird.
 second_floor_stair_third_floor_overlook_corners = path(second_floor_stair_corners[0], [[2,0], [0,1], [-2,0]]);
 third_floor_stair_corners = path(second_floor_stair_third_floor_landing_corners[1], [[2,0], [0,2], [-1,0], [0,-1], [-1,0]]);
-third_floor_hall_corners = path(third_floor_stair_corners[1], [[-3,0], [0,3], [-1,0], [0,-5], [3,0], [0,1], [1,0]]);   // takes in the nursery's SW square and the family room's NW square, so both open onto it
+third_floor_hall_corners = path(third_floor_stair_corners[1], [[-3,0], [0,3], [-1,0], [0,-5], [3,0], [0,1], [1,0]]);   // takes in the nursery's NE square and the family room's SE square, so both open onto it
 third_floor_hall_label = ["20", third_floor_hall_corners[1] + [-.5,-1]];
 childrens_bedroom_corners = path(master_bath_corners[2], [[-1,0], [0,1], [-3,0], [0,-7], [4,0], [0,5]]);
 childrens_bedroom_label = ["23", childrens_bedroom_corners[4] + [2,2]];
-nursery_corners = path(childrens_bedroom_corners[3], [[-4,0], [0,-3], [1,0], [0,-1], [3,0]]);   // SW square belongs to the hall
+nursery_corners = path(childrens_bedroom_corners[3], [[-4,0], [0,-3], [1,0], [0,-1], [3,0]]);   // NE square belongs to the hall
 nursery_label = ["24", nursery_corners[2] + [2,1]];
 agathas_bedroom_corners = path(nursery_corners[1] + [0,-1], [[-2,0], [0,-3], [2,0]]);
 agathas_bedroom_label = ["21", agathas_bedroom_corners[2] + [.75,2]];
 victros_bedroom_corners = concat([agathas_bedroom_corners[3]], path(agathas_bedroom_corners[2], [[0,-3], [2,0]]));
 victros_bedroom_label = ["21", victros_bedroom_corners[2] + [.75,2]];
 // Starting here, we can get back to starting in the lower-left
-family_room_corners = path(third_floor_hall_corners[6], [[0,-1], [-1,0], [0,-1], [1,0], [0,-1], [3,0], [0,1], [1,0], [0,2], [-4,0]]);   // NW square is hall
+family_room_corners = path(third_floor_hall_corners[6], [[0,-1], [-1,0], [0,-1], [1,0], [0,-1], [3,0], [0,1], [1,0], [0,2], [-4,0]]);   // SE square is hall
 family_room_label = ["22", family_room_corners[3] + [2,0]];
 
 third_floor_hall_doors = [[third_floor_hall_corners[7] + [-.5,0], .5], // family room
@@ -407,7 +407,7 @@ agathas_bedroom_doors = [third_floor_hall_doors[5],
 victros_bedroom_doors = [third_floor_hall_doors[4]];
 third_floor_stair_doors = [third_floor_hall_doors[2]];
 second_floor_stair_third_floor_landing_doors = [third_floor_hall_doors[3]];
-family_room_doors = [third_floor_hall_doors[0]];   // no door to the south
+family_room_doors = [third_floor_hall_doors[0]];   // no door to the north
 childrens_bedroom_doors = [[nursery_corners[0] + [0,-1.5], .5, false], third_floor_hall_doors[1]]; // nursery, third floor hall
 nursery_doors = [agathas_bedroom_doors[1], childrens_bedroom_doors[0]];
 
@@ -520,35 +520,35 @@ basement = [
 // Cells are written from the corners of the room they stand in, so they
 // follow if you move a room.  Stairs, privies and wall rings are empty here:
 // the present-day stairs are rooms of their own.
-bs_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+bs_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [buried_ruins_corners[3] + [-1,-1], 90, true, 0.5]   // buried ruins
 ];
-f1_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+f1_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [first_floor_hall_corners[0], -90, false, 0.5],   // first floor hall
     [kitchen_corners[1] + [-1,1], 90, false, 0.5],   // kitchen
     [dining_room_corners[0] + [0.9,0], 0, false, 1],   // dining room
-    [northwest_sitting_room_corners[1] + [-1,0], 90, false, 0.5],   // northwest sitting room
+    [southeast_sitting_room_corners[1] + [-1,0], 90, false, 0.5],   // southeast sitting room
     [ballroom_corners[0] + [0,3], -90, false, 0.5],   // ballroom
     [foyer_corners[0] + [0,1], -90, false, 0.5],   // foyer
-    [east_sitting_room_corners[3] + [0,-1], -90, false, 0.5],   // east sitting room
+    [west_sitting_room_corners[3] + [0,-1], -90, false, 0.5],   // west sitting room
     [music_room_corners[3] + [1,-1], 180, false, 0.5],   // music room
     [gallery_corners[2], 90, false, 0.5],   // gallery
     [parlor_corners[1] + [-1,0], 90, false, 0.5],   // parlor
     [conservatory_corners[1] + [-1,1], 90, false, 0.5],   // conservatory
-    [southwest_sitting_room_corners[2] + [-1,-1], 180, false, 0.5]   // southwest sitting room: hearth on stack 1, on the face beside the northwest sitting room's
+    [northeast_sitting_room_corners[2] + [-1,-1], 180, false, 0.5]   // northeast sitting room: hearth on stack 1, on the face beside the southeast sitting room's
 ];
-f2_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+f2_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [stair_guest_bedroom_corners[0] + [1,0], 90, false, 0.5],   // stair guest bedroom
     [master_bath_corners[3] + [0,-1], 90, false, 0.5],   // master bathroom
-    [east_guest_bedroom_corners[2] + [-2,-1], 180, false, 0.5],   // east guest bedroom
+    [west_guest_bedroom_corners[2] + [-2,-1], 180, false, 0.5],   // west guest bedroom
     [morning_room_corners[0] + [2,0], 0, false, 0.5],   // morning room
     [master_bedroom_corners[0] + [0,1], -90, false, 0.5],   // master bedroom
     [office_corners[0] + [2,0], 0, false, 0.5],   // office
     [solar_corners[0] + [-1,-1], 90, false, 0.5],   // solar
-    [east_guest_bedroom_corners[3] + [0,-1], -90, true, 0.5],   // east guest bedroom
-    [west_guest_bedroom_corners[2] + [-1,1], 180, false, 0.5]   // west guest bedroom
+    [west_guest_bedroom_corners[3] + [0,-1], -90, true, 0.5],   // west guest bedroom
+    [east_guest_bedroom_corners[2] + [-1,1], 180, false, 0.5]   // east guest bedroom
 ];
-f3_stacks = [   // [cell, hearth faces (degrees, 0 = north), flue_only, depth in squares]
+f3_stacks = [   // [cell, hearth faces (degrees, 0 = south), flue_only, depth in squares]
     [victros_bedroom_corners[1] + [0,-1], 180, false, 0.5],   // victro's bedroom
     [childrens_bedroom_corners[4] + [2,0], 0, true, 0.5],   // children's bedroom: plain flue breast for stack 5
     [family_room_corners[7] + [0,1], 180, false, 0.5],   // family room
