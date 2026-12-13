@@ -1,5 +1,5 @@
 """Echo House as data for any sim: the rooms in rooms/*.json (built from map/ by rooms/build_rooms.py).
-house.room("2"), house.height("2") -> 20, house.exits("14-east") -> {"13", "19"}"""
+house.room("2"), house.height("2") -> 20, house.exits("14-west") -> {"13", "19"}"""
 import glob, json, os
 
 ROOMS = {r["id"]: r for r in (json.load(open(f)) for f in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rooms", "*.json")))}

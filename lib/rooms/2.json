@@ -8,6 +8,6 @@
  "ceiling_ft": 10,
  "open_to": ["13"],
  "stairs": ["13"],
- "exits": [{"to": "coat-closet", "at": [6, 4.5]}, {"to": "hallway", "at": [6, 6.5]}, {"to": "outside", "at": [7, 4]}, {"to": "3", "at": [7, 7]}, {"to": "6-e", "at": [8, 4.8]}],
+ "exits": [{"to": "coat-closet", "at": [6, 4.5]}, {"to": "hallway", "at": [6, 6.5]}, {"to": "outside", "at": [7, 4]}, {"to": "3", "at": [7, 7]}, {"to": "6-w", "at": [8, 4.8]}],
  "corners": [[6, 4], [8, 4], [8, 7], [6, 7]]
 }

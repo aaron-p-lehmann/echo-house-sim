@@ -51,7 +51,7 @@ TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=
                # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
                booming_blade=False, blaze_javelins=False, gnorma_table=False,
                itet_snuff=False,   # Joseph, 2026-12-13: Itet's control flame snuffs the Searing Plumage (his action)
-               flee_to="tower",   # or a room id: "14-east" = it flies up into the large guest room instead (the real fight)
+               flee_to="tower",   # or a room id: "14-west" = it flies up into the large guest room instead (the real fight)
                barrier_tries=2)   # with flee_to a room: tries to leave the house this often first (Joseph, Dec 12: front door, then upstairs)
 
 # Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight goes:
@@ -253,7 +253,7 @@ class Fight:
         if s.t["flee_to"] != "tower":   # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
             s.barrier_left -= 1; s.log("  peryton tries to leave the house; the barrier rings like a bell and knocks it to the floor, prone"); return
         n = roll(s.p["fall"]) if s.p["fall"] else 0
-        s.log("  peryton flees north and slams into the Parlor ward; it falls prone in the doorway")
+        s.log("  peryton flees south and slams into the Parlor ward; it falls prone in the doorway")
         if n: s.hurt_peryton("fall", n, False)
     def end_of_turn(s, who):  # legendary Dash
         if s.result or s.phase != "air" or s.legendary <= 0: return

@@ -44,14 +44,14 @@
    "itet_snuff": true
   }
  },
- "Flees into the large guest room (14-east), not the tower": {
+ "Flees into the large guest room (14-west), not the tower": {
   "tactics": {
-   "flee_to": "14-east"
+   "flee_to": "14-west"
   }
  },
  "Guest room + table tactics": {
   "tactics": {
-   "flee_to": "14-east",
+   "flee_to": "14-west",
    "booming_blade": true,
    "blaze_javelins": true,
    "gnorma_table": true,
@@ -63,7 +63,7 @@
    "ac": 13
   },
   "tactics": {
-   "flee_to": "14-east",
+   "flee_to": "14-west",
    "party": [
     "Thun",
     "Blaze",
