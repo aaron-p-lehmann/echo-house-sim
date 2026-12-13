@@ -12,8 +12,7 @@ WARDEN = dict(atk=3, body_ac=11, stagger=10, parts=[("palm", 3, 13), ("forehead"
 HEAD = dict(hp=25, ac=16, atk=3, bite="1d6+1", necrotic="2d6", count=4)   # 25 = 5d4+5 at max (house rule)
 
 # Short rest (house rule: class features come back only if the character spends a Hit Die).
-# Hit Die and Con modifier from level-2 max HP: hp = 2 x die + 2 x Con.
-HIT_DIE = {"Thun": (8, 2), "Blaze": (10, 3), "G'Norma": (8, 4), "Nokka": (8, 3), "Itet": (6, 0)}
+HIT_DIE = peryton.hit_dice()   # from party/characters/*.json
 
 class GalleryFight(Fight):
     heads_awake = True

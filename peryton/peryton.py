@@ -15,22 +15,43 @@ PERYTON = dict(  # numbers from lib/monsters/brass_peryton.json (the stat block)
     plumage_recharge=5, legendary=1, str_check=statblock.mod(SB["abilities"]["str"]), init=statblock.mod(SB["abilities"]["dex"]),
     breath="3d6", breath_dc=12, breath_recharge=5, breath_cone_max=3,
     flee_at=0.5, flee_with_legendary=False, fall="1d6", target="screen")
-PARTY = {
- "Thun":    dict(hp=20, ac=17, init=4, melee=("+6", "1d6+4", False), bonus=("+6", "1d4+4", False),
-                 ranged=("+6", "1d4+4", False), ki=2, dex_save=6, con=1, ath=0),
- "Blaze":   dict(hp=26, ac=19, init=4, melee=("+6", "1d6+4", True), ranged=("+5", "1d6+3", False),
-                 javelins=6, slots=2, free_smite=1, loh=10, dex_save=2, con=1, ath=3),
- "G'Norma": dict(hp=24, ac=14, init=3, melee=("+5", "1d4+3", False), ranged=("+5", "1d8", True),
-                 slots=3, bi=3, bane_dc=13, heal_mod=3, dex_save=5, con=1, ath=0),
- "Nokka":   dict(hp=22, ac=15, init=3, melee=("+5", "1d4+3", False), ranged=("+6", "1d10+4", True),
-                 slots=0, ff_dc=13, heal_mod=3, dex_save=3, con=3, ath=1,   # both slots spent on Detect Magic before the fight
-                 # Homunculus Servant (TCE; from the ruby egg, from her next long rest on; Joseph: not in the foyer fight)
-                 homunculus=dict(ac=13, hp=7, atk="+6", dmg="1d4+2")),
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "party"))
+from load import load_party, hit_dice
 
- # Itet (golem-sim numbers): Human Sorcerer 2, Draconic assumed (AC 14), max HP 12; Sorcerous Burst +5 1d8 (non-fire)
- "Itet":    dict(hp=12, ac=14, init=1, melee=("+3", "1d4+1", False), ranged=("+5", "1d8", True),
-                 slots=3, sp=2, dex_save=1, con=2, ath=0),
+
+def _weapon(w):   # shared sheet weapon -> (bonus, damage, magical)
+    return (f"+{w['hit']}", w["dmg"], bool(w.get("magic") or w.get("magic_weapon") or "+1" in w.get("name", "")))
+
+
+def from_sheet(d):
+    """A character from party/parties/party_lN.json in this sim's shape."""
+    o = dict(hp=d["hp"], ac=d["ac"], init=d["init"], melee=_weapon(d["melee"]), ranged=_weapon(d["ranged"]),
+             dex_save=d["saves"]["dex"], con=d["saves"]["con"], ath=d["athletics"])
+    if "bonus_attack" in d: o["bonus"] = _weapon(d["bonus_attack"])
+    if "ammo" in d["ranged"]: o["javelins"] = d["ranged"]["ammo"]
+    for mine, theirs in (("ki", "ki"), ("slots", "slots"), ("free_smite", "free_smite"), ("loh", "lay_on_hands"),
+                         ("bi", "bardic_inspiration"), ("sp", "sorcery_points")):
+        if theirs in d: o[mine] = d[theirs]
+    if "bane" in d.get("spells", []): o["bane_dc"] = d["spell_dc"]
+    if "faerie_fire" in d.get("spells", []): o["ff_dc"] = d["spell_dc"]
+    if "cure_wounds" in d.get("spells", []): o["heal_mod"] = d["spell_mod"]
+    return o
+
+
+# This fight's departures from the shared sheets. The first two are deliberate; the rest are older numbers in
+# this sim that differ from the sheets and are kept until Joseph says which is right.
+PARTY_OVERRIDES = {
+    "Nokka": dict(slots=0,   # both slots spent on Detect Magic before the fight
+                  # Homunculus Servant (TCE; from the ruby egg, from Nokka's next long rest on; not in the foyer fight)
+                  homunculus=dict(ac=13, hp=7, atk="+6", dmg="1d4+2"),
+                  melee=("+5", "1d4+3", False), con=3),               # sheet: light hammer +3 1d4+1; Con save +5
+    "Itet": dict(ac=14),                                              # Draconic assumed; the level-2 sheet has no subclass (AC 11)
+    "Blaze": dict(init=4, free_smite=1, con=1),                       # sheet: init +2, no free smite, Con save +3
+    "Thun": dict(con=1),                                              # sheet: Con save +2
+    "G'Norma": dict(con=1),                                           # sheet: Con save +4
 }
+PARTY = {n: {**from_sheet(d), **PARTY_OVERRIDES.get(n, {})} for n, d in load_party(2).items() if n != "Fauna"}
+
 TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=0.5, grappler=None,
                potions_each=1, heal_at=0.4, bane=True, faerie_fire=True, max_rounds=12, tower=True, upstairs_reach=True, retreat_at=0.25,
                tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3, homunculus=False, tower_shove=False)

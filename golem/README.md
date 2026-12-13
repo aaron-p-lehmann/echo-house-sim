@@ -29,8 +29,7 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 |---|---|
 | `scenarios/*.json` | One plan per file: which golem stage, who's in the party, and each character's strategy (including where they stand and who with). `first_smash_*` files are plans for the first fight as it stands; `original_*` files use the first fight as originally written. |
 | `golems/*.json` | One file per smash (the modular golem): its own numbers and mechanics on top of the shared rules in `golem_sim/settings.py`. `first_smash.json` is the first fight (no stake, the bolt from the start, harmless swats, two seals, stagger at 12). A stage can `extend` another and change only what it lists, like the `first_smash_blood/mist/heart` test stages. |
-| `characters/` | Each character: level-2 numbers from the sheet and what the class adds at each level (`<name>.json`), subclass files (`subclasses/`), and the player's choices (`<name>.choices.json`). |
-| `parties/party_l2.json` … `party_l10.json` | The party at each level, written by `python3 build_parties.py`. Don't edit these; edit `characters/` and rebuild. |
+| `../party/` | The characters, build plans and built parties, shared with the other sims (see `../party/README.md`). `shared.py` puts it on the path; `party_file` and `--plan` names are looked up there. |
 | `golem_sim/settings.py` | Every default and constant: zones, heights, the golem's numbers, tactics, rules switches, strategy defaults. |
 | `golem_sim/fight.py` | The fight loop (setup, turn order, rounds, results) and `campaign()`. |
 | `golem_sim/characters.py` | Checks, saves, damage, healing, death saves, potions. |
@@ -56,7 +55,7 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 ## Levels
 
 ```bash
-python3 build_parties.py
+cd ../party && python3 build_parties.py
 ```
 Rebuilds `parties/party_l2.json` … `party_l10.json` from `characters/`. Each character file has the level-2 numbers from the sheet, plus what the class guarantees at each level: Hit Points by the house rule, proficiency bonus, features (true/false), pools with their size and what each use costs (ki, Lay on Hands, Bardic Inspiration, Flash of Genius), slots, and the class's golem-relevant spell options. A subclass file adds its own features by level. The choices file holds what players decide (subclass, ability score increases, spells, infusions); `null` means not chosen yet and changes nothing. Each feature's `about` note says whether the simulator models it. Every class feature to level 10 that matters against the golem is modeled, plus Thun's Sun Soul features (RULES.md section 15) and the useful features of the other subclasses once chosen (section 16); a party file is just numbers, so pointing a scenario at `party_l5.json` turns them on. Thun's checkless climbing at 9 is the rule `vertical_movement_checkless`, and the strategy `checkless_climb` gives it to anyone. A later stage points at its level with `"party_file": "parties/party_l6.json"`.
 
