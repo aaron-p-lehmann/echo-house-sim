@@ -37,6 +37,8 @@ EXTRA = {   # links the map doesn't draw, from the Room Directory
  "third-floor-stair": dict(stairs=["25"]), "25": dict(stairs=["third-floor-stair"]),
  "30": dict(stairs=["31"], note="The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map)."),
 }
+# door gaps whose far side isn't a room on the map: the second-floor stair's landing on the third floor is commented out
+DOOR_TO = {(3, (6.5, 8)): "second-floor-stair"}
 
 def dump(folder):
     src = os.path.join(folder, "echo_house_present_layout.scad")
@@ -71,7 +73,8 @@ def build(folder, out_dir):
         for p in sorted(pts):
             if not on_edge(p, r["corners"]): continue
             other = [o["id"] for o in floor if o is not r and on_edge(p, o["corners"])]
-            r["exits"].append(dict(to=other[0] if len(other) == 1 else other or "outside", at=list(p)))
+            to = other[0] if len(other) == 1 else other or DOOR_TO.get((r["floor"], p), "outside")
+            r["exits"].append(dict(to=to, at=list(p)))
         issues += [f"{r['id']}: door at {p} isn't on its own walls" for p in r["doors"] if not on_edge(p, r["corners"])]
     for r in rooms:
         xs, ys = [c[0] for c in r["corners"]], [c[1] for c in r["corners"]]
