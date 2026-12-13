@@ -1,10 +1,10 @@
 {
-  "_note": "Level 5, built by build_parties.py from characters/. Don't edit by hand.",
+  "_note": "Level 6, built by build_parties.py from characters/. Don't edit by hand.",
   "Thun": {
-    "hp": 50,
+    "hp": 60,
     "ac": 17,
     "init": 4,
-    "speed": 40,
+    "speed": 45,
     "fly": 0,
     "athletics": 0,
     "acrobatics": 7,
@@ -32,12 +32,12 @@
       "hit": 7,
       "dmg": "1d6+4"
     },
-    "ki": 5,
+    "ki": 6,
     "elf": true,
     "edition": "2014",
     "ki_dc": 14,
     "perception": 6,
-    "level": 5,
+    "level": 6,
     "class": "monk",
     "features": {
       "deflect_missiles": true,
@@ -45,17 +45,20 @@
       "asi_4": true,
       "extra_attack": true,
       "stunning_strike": true,
-      "radiant_sun_bolt": true
+      "ki_empowered_strikes": true,
+      "radiant_sun_bolt": true,
+      "searing_arc_strike": true
     },
     "pools": {
       "ki": {
-        "size": 5,
+        "size": 6,
         "costs": {
           "flurry_of_blows": 1,
           "patient_defense": 1,
           "step_of_the_wind": 1,
           "stunning_strike": 1,
-          "sun_bolt_bonus_action": 1
+          "sun_bolt_bonus_action": 1,
+          "searing_arc_strike": 2
         }
       }
     },
@@ -81,7 +84,7 @@
     }
   },
   "Blaze": {
-    "hp": 65,
+    "hp": 78,
     "ac": 19,
     "init": 2,
     "speed": 20,
@@ -110,14 +113,14 @@
     "fallback_ranged": {
       "name": "Fire Bolt",
       "hit": 5,
-      "dmg": "1d10",
+      "dmg": "2d10",
       "range": 120,
       "magic": true,
       "cantrip": true
     },
     "slots": 6,
     "free_smite": 0,
-    "lay_on_hands": 25,
+    "lay_on_hands": 30,
     "spell_mod": 2,
     "spells": [
       "divine_smite",
@@ -131,18 +134,19 @@
     "lay_on_hands_action": true,
     "edition": "2014",
     "spell_dc": 13,
-    "level": 5,
+    "level": 6,
     "class": "paladin",
     "features": {
       "divine_health": true,
       "channel_divinity": true,
       "hellish_rebuke": true,
       "asi_4": true,
-      "extra_attack": true
+      "extra_attack": true,
+      "aura_of_protection": true
     },
     "pools": {
       "lay_on_hands": {
-        "size": 25,
+        "size": 30,
         "costs": {
           "heal_per_point": 1,
           "cure_disease_or_poison": 5
@@ -184,7 +188,7 @@
     }
   },
   "Fauna": {
-    "hp": 50,
+    "hp": 60,
     "ac": 16,
     "init": 3,
     "speed": 30,
@@ -206,12 +210,12 @@
     "ranged": {
       "name": "Produce Flame",
       "hit": 7,
-      "dmg": "1d8",
+      "dmg": "2d8",
       "range": 60,
       "magic": true,
       "cantrip": true
     },
-    "slots": 9,
+    "slots": 10,
     "spell_dc": 15,
     "spell_mod": 4,
     "spells": [
@@ -228,7 +232,7 @@
       "fly": false,
       "swim": true
     },
-    "level": 5,
+    "level": 6,
     "class": "druid",
     "slots_2nd": 3,
     "features": {
@@ -236,12 +240,12 @@
     },
     "spells_always": [],
     "cantrips_known": 3,
-    "slots_3rd": 2,
+    "slots_3rd": 3,
     "subclass": null,
     "slot_levels": {
       "1": 4,
       "2": 3,
-      "3": 2
+      "3": 3
     },
     "proficiency_bonus": 3,
     "choices": {
@@ -260,7 +264,7 @@
     "abilities": {}
   },
   "G'Norma": {
-    "hp": 60,
+    "hp": 72,
     "ac": 14,
     "init": 3,
     "speed": 30,
@@ -282,12 +286,12 @@
     "ranged": {
       "name": "Starry Wisp",
       "hit": 6,
-      "dmg": "1d8",
+      "dmg": "2d8",
       "range": 60,
       "magic": true,
       "cantrip": true
     },
-    "slots": 9,
+    "slots": 10,
     "spell_dc": 14,
     "spell_mod": 3,
     "bardic_inspiration": 3,
@@ -303,18 +307,19 @@
     ],
     "edition": "2014",
     "inspiration_die": "1d8",
-    "level": 5,
+    "level": 6,
     "class": "bard",
     "slots_2nd": 3,
-    "spells_known": 8,
+    "spells_known": 9,
     "features": {
       "expertise": true,
       "asi_4": true,
-      "font_of_inspiration": true
+      "font_of_inspiration": true,
+      "countercharm": true
     },
     "spells_always": [],
     "cantrips_known": 4,
-    "slots_3rd": 2,
+    "slots_3rd": 3,
     "pools": {
       "bardic_inspiration": {
         "size": 3,
@@ -328,7 +333,7 @@
     "slot_levels": {
       "1": 4,
       "2": 3,
-      "3": 2
+      "3": 3
     },
     "proficiency_bonus": 3,
     "choices": {
@@ -356,7 +361,7 @@
     }
   },
   "Nokka": {
-    "hp": 55,
+    "hp": 66,
     "ac": 15,
     "init": 3,
     "speed": 20,
@@ -390,13 +395,14 @@
       "faerie_fire"
     ],
     "edition": "2014",
-    "infusions_known": 4,
-    "infused_items": 2,
-    "level": 5,
+    "infusions_known": 6,
+    "infused_items": 3,
+    "level": 6,
     "class": "artificer",
     "features": {
       "right_tool_for_the_job": true,
-      "asi_4": true
+      "asi_4": true,
+      "tool_expertise": true
     },
     "spells_always": [],
     "slots_2nd": 2,
@@ -431,7 +437,7 @@
     }
   },
   "Itet": {
-    "hp": 30,
+    "hp": 36,
     "ac": 11,
     "init": 1,
     "speed": 30,
@@ -453,15 +459,15 @@
     "ranged": {
       "name": "Sorcerous Burst",
       "hit": 6,
-      "dmg": "1d8",
+      "dmg": "2d8",
       "range": 120,
       "magic": true,
       "cantrip": true
     },
-    "slots": 9,
+    "slots": 10,
     "spell_dc": 14,
     "spell_mod": 3,
-    "spells_known": 6,
+    "spells_known": 7,
     "cantrips_known": 5,
     "spells": [
       "magic_missile",
@@ -469,8 +475,8 @@
       "feather_fall"
     ],
     "edition": "2014",
-    "sorcery_points": 5,
-    "level": 5,
+    "sorcery_points": 6,
+    "level": 6,
     "class": "sorcerer",
     "slots_2nd": 3,
     "features": {
@@ -479,18 +485,18 @@
     },
     "pools": {
       "sorcery_points": {
-        "size": 5,
+        "size": 6,
         "per": "long rest",
         "costs": {}
       }
     },
     "spells_always": [],
-    "slots_3rd": 2,
+    "slots_3rd": 3,
     "subclass": null,
     "slot_levels": {
       "1": 4,
       "2": 3,
-      "3": 2
+      "3": 3
     },
     "proficiency_bonus": 3,
     "choices": {

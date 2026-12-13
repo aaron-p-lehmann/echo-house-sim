@@ -4,6 +4,7 @@ D&D encounter simulator.
 Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests need pytest.
 
 - `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. Tests: `cd lib && python3 -m unittest test_statblock`
+- `party/`: the characters, shared by every sim: sheets, build plans, and the built party at each level (its own README).
 - `golem/`: the golem fights (its own README). Tests: `cd golem && ../.venv/bin/pytest`
 - `peryton/`: the brass peryton in the Foyer (its own README). Tests: `cd peryton && python3 -m unittest test_peryton`
 - Each sim has an `api.py` with one function, `simulate(request) -> dict`: a JSON-style request in, JSON-style results out, no printing or file writes, each run on its own random generator. The command-line scripts are thin wrappers around it, so a web page or REST API can call it directly later.

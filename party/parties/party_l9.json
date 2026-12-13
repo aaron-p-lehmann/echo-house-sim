@@ -1,43 +1,43 @@
 {
-  "_note": "Level 6, built by build_parties.py from characters/. Don't edit by hand.",
+  "_note": "Level 9, built by build_parties.py from characters/. Don't edit by hand.",
   "Thun": {
-    "hp": 60,
+    "hp": 90,
     "ac": 17,
     "init": 4,
     "speed": 45,
     "fly": 0,
     "athletics": 0,
-    "acrobatics": 7,
+    "acrobatics": 8,
     "saves": {
-      "str": 3,
-      "dex": 7,
+      "str": 4,
+      "dex": 8,
       "con": 2,
       "wis": 3
     },
     "str_mod": 0,
     "melee": {
       "name": "quarterstaff",
-      "hit": 7,
+      "hit": 8,
       "dmg": "1d6+4"
     },
     "ranged": {
       "name": "Radiant Sun Bolt",
-      "hit": 7,
+      "hit": 8,
       "dmg": "1d6+4",
       "range": 30,
       "magic": true
     },
     "bonus_attack": {
       "name": "unarmed strike",
-      "hit": 7,
+      "hit": 8,
       "dmg": "1d6+4"
     },
-    "ki": 6,
+    "ki": 9,
     "elf": true,
     "edition": "2014",
-    "ki_dc": 14,
-    "perception": 6,
-    "level": 6,
+    "ki_dc": 15,
+    "perception": 7,
+    "level": 9,
     "class": "monk",
     "features": {
       "deflect_missiles": true,
@@ -46,12 +46,16 @@
       "extra_attack": true,
       "stunning_strike": true,
       "ki_empowered_strikes": true,
+      "evasion": true,
+      "stillness_of_mind": true,
+      "asi_8": true,
+      "vertical_movement": true,
       "radiant_sun_bolt": true,
       "searing_arc_strike": true
     },
     "pools": {
       "ki": {
-        "size": 6,
+        "size": 9,
         "costs": {
           "flurry_of_blows": 1,
           "patient_defense": 1,
@@ -65,7 +69,7 @@
     "spells_always": [],
     "martial_arts_die": "1d6",
     "subclass": "sun_soul",
-    "proficiency_bonus": 3,
+    "proficiency_bonus": 4,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
       "asi": {
@@ -84,7 +88,7 @@
     }
   },
   "Blaze": {
-    "hp": 78,
+    "hp": 117,
     "ac": 19,
     "init": 2,
     "speed": 20,
@@ -95,32 +99,32 @@
       "str": 3,
       "dex": 2,
       "con": 3,
-      "wis": 3
+      "wis": 4
     },
     "str_mod": 3,
     "melee": {
       "name": "quarterstaff +1",
-      "hit": 7,
+      "hit": 8,
       "dmg": "1d6+4"
     },
     "ranged": {
       "name": "javelin",
-      "hit": 6,
+      "hit": 7,
       "dmg": "1d6+3",
       "range": 30,
       "ammo": 6
     },
     "fallback_ranged": {
       "name": "Fire Bolt",
-      "hit": 5,
-      "dmg": "1d10",
+      "hit": 6,
+      "dmg": "2d10",
       "range": 120,
       "magic": true,
       "cantrip": true
     },
-    "slots": 6,
+    "slots": 9,
     "free_smite": 0,
-    "lay_on_hands": 30,
+    "lay_on_hands": 45,
     "spell_mod": 2,
     "spells": [
       "divine_smite",
@@ -133,8 +137,8 @@
     "smite_bonus_action": false,
     "lay_on_hands_action": true,
     "edition": "2014",
-    "spell_dc": 13,
-    "level": 6,
+    "spell_dc": 14,
+    "level": 9,
     "class": "paladin",
     "features": {
       "divine_health": true,
@@ -142,11 +146,12 @@
       "hellish_rebuke": true,
       "asi_4": true,
       "extra_attack": true,
-      "aura_of_protection": true
+      "aura_of_protection": true,
+      "asi_8": true
     },
     "pools": {
       "lay_on_hands": {
-        "size": 30,
+        "size": 45,
         "costs": {
           "heal_per_point": 1,
           "cure_disease_or_poison": 5
@@ -159,14 +164,16 @@
       }
     },
     "spells_always": [],
-    "slots_2nd": 2,
-    "smite_max": "4d8",
+    "slots_2nd": 3,
+    "smite_max": "5d8",
+    "slots_3rd": 2,
     "subclass": null,
     "slot_levels": {
       "1": 4,
-      "2": 2
+      "2": 3,
+      "3": 2
     },
-    "proficiency_bonus": 3,
+    "proficiency_bonus": 4,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
       "asi": {
@@ -188,7 +195,7 @@
     }
   },
   "Fauna": {
-    "hp": 60,
+    "hp": 90,
     "ac": 16,
     "init": 3,
     "speed": 30,
@@ -199,24 +206,24 @@
       "str": 0,
       "dex": 3,
       "con": 2,
-      "wis": 7
+      "wis": 8
     },
     "str_mod": 0,
     "melee": {
       "name": "unarmed strike",
-      "hit": 3,
+      "hit": 4,
       "dmg": "1"
     },
     "ranged": {
       "name": "Produce Flame",
-      "hit": 7,
-      "dmg": "1d8",
+      "hit": 8,
+      "dmg": "2d8",
       "range": 60,
       "magic": true,
       "cantrip": true
     },
-    "slots": 10,
-    "spell_dc": 15,
+    "slots": 14,
+    "spell_dc": 16,
     "spell_mod": 4,
     "spells": [
       "healing_word",
@@ -228,26 +235,31 @@
     "wild_shape": {
       "uses": 2,
       "per": "short rest",
-      "max_cr": "1/2",
-      "fly": false,
+      "max_cr": "1",
+      "fly": true,
       "swim": true
     },
-    "level": 6,
+    "level": 9,
     "class": "druid",
     "slots_2nd": 3,
     "features": {
-      "asi_4": true
+      "asi_4": true,
+      "asi_8": true
     },
     "spells_always": [],
     "cantrips_known": 3,
     "slots_3rd": 3,
+    "slots_4th": 3,
+    "slots_5th": 1,
     "subclass": null,
     "slot_levels": {
       "1": 4,
       "2": 3,
-      "3": 3
+      "3": 3,
+      "4": 3,
+      "5": 1
     },
-    "proficiency_bonus": 3,
+    "proficiency_bonus": 4,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
       "asi": {
@@ -264,35 +276,35 @@
     "abilities": {}
   },
   "G'Norma": {
-    "hp": 72,
+    "hp": 108,
     "ac": 14,
     "init": 3,
     "speed": 30,
     "fly": 0,
-    "athletics": 0,
-    "acrobatics": 6,
+    "athletics": 1,
+    "acrobatics": 7,
     "saves": {
       "str": -1,
-      "dex": 6,
+      "dex": 7,
       "con": 4,
       "wis": 0
     },
     "str_mod": -1,
     "melee": {
       "name": "dagger",
-      "hit": 6,
+      "hit": 7,
       "dmg": "1d4+3"
     },
     "ranged": {
       "name": "Starry Wisp",
-      "hit": 6,
-      "dmg": "1d8",
+      "hit": 7,
+      "dmg": "2d8",
       "range": 60,
       "magic": true,
       "cantrip": true
     },
-    "slots": 10,
-    "spell_dc": 14,
+    "slots": 14,
+    "spell_dc": 15,
     "spell_mod": 3,
     "bardic_inspiration": 3,
     "spells": [
@@ -307,15 +319,16 @@
     ],
     "edition": "2014",
     "inspiration_die": "1d8",
-    "level": 6,
+    "level": 9,
     "class": "bard",
     "slots_2nd": 3,
-    "spells_known": 9,
+    "spells_known": 12,
     "features": {
       "expertise": true,
       "asi_4": true,
       "font_of_inspiration": true,
-      "countercharm": true
+      "countercharm": true,
+      "asi_8": true
     },
     "spells_always": [],
     "cantrips_known": 4,
@@ -329,13 +342,17 @@
         }
       }
     },
+    "slots_4th": 3,
+    "slots_5th": 1,
     "subclass": null,
     "slot_levels": {
       "1": 4,
       "2": 3,
-      "3": 3
+      "3": 3,
+      "4": 3,
+      "5": 1
     },
-    "proficiency_bonus": 3,
+    "proficiency_bonus": 4,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
       "asi": {
@@ -361,7 +378,7 @@
     }
   },
   "Nokka": {
-    "hp": 66,
+    "hp": 99,
     "ac": 15,
     "init": 3,
     "speed": 20,
@@ -371,24 +388,24 @@
     "saves": {
       "str": 1,
       "dex": 3,
-      "con": 6,
+      "con": 7,
       "wis": 2
     },
     "str_mod": 1,
     "melee": {
       "name": "light hammer",
-      "hit": 4,
+      "hit": 5,
       "dmg": "1d4+1"
     },
     "ranged": {
       "name": "antique rifle +1",
-      "hit": 7,
+      "hit": 8,
       "dmg": "1d10+4",
       "range": 30,
       "magic_weapon": true
     },
-    "slots": 6,
-    "spell_dc": 14,
+    "slots": 9,
+    "spell_dc": 15,
     "spell_mod": 3,
     "spells": [
       "cure_wounds",
@@ -397,21 +414,34 @@
     "edition": "2014",
     "infusions_known": 6,
     "infused_items": 3,
-    "level": 6,
+    "level": 9,
     "class": "artificer",
     "features": {
       "right_tool_for_the_job": true,
       "asi_4": true,
-      "tool_expertise": true
+      "tool_expertise": true,
+      "flash_of_genius": true,
+      "asi_8": true
     },
     "spells_always": [],
-    "slots_2nd": 2,
+    "slots_2nd": 3,
+    "pools": {
+      "flash_of_genius": {
+        "size": 3,
+        "per": "long rest",
+        "costs": {
+          "add_int_to_ally_check_or_save": 1
+        }
+      }
+    },
+    "slots_3rd": 2,
     "subclass": null,
     "slot_levels": {
       "1": 4,
-      "2": 2
+      "2": 3,
+      "3": 2
     },
-    "proficiency_bonus": 3,
+    "proficiency_bonus": 4,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
       "asi": {
@@ -437,7 +467,7 @@
     }
   },
   "Itet": {
-    "hp": 36,
+    "hp": 54,
     "ac": 11,
     "init": 1,
     "speed": 30,
@@ -447,27 +477,27 @@
     "saves": {
       "str": 0,
       "dex": 1,
-      "con": 3,
+      "con": 4,
       "wis": 4
     },
     "str_mod": 0,
     "melee": {
       "name": "dagger",
-      "hit": 4,
+      "hit": 5,
       "dmg": "1d4+1"
     },
     "ranged": {
       "name": "Sorcerous Burst",
-      "hit": 6,
-      "dmg": "1d8",
+      "hit": 7,
+      "dmg": "2d8",
       "range": 120,
       "magic": true,
       "cantrip": true
     },
-    "slots": 10,
-    "spell_dc": 14,
+    "slots": 14,
+    "spell_dc": 15,
     "spell_mod": 3,
-    "spells_known": 7,
+    "spells_known": 10,
     "cantrips_known": 5,
     "spells": [
       "magic_missile",
@@ -475,30 +505,35 @@
       "feather_fall"
     ],
     "edition": "2014",
-    "sorcery_points": 6,
-    "level": 6,
+    "sorcery_points": 9,
+    "level": 9,
     "class": "sorcerer",
     "slots_2nd": 3,
     "features": {
       "metamagic": true,
-      "asi_4": true
+      "asi_4": true,
+      "asi_8": true
     },
     "pools": {
       "sorcery_points": {
-        "size": 6,
+        "size": 9,
         "per": "long rest",
         "costs": {}
       }
     },
     "spells_always": [],
     "slots_3rd": 3,
+    "slots_4th": 3,
+    "slots_5th": 1,
     "subclass": null,
     "slot_levels": {
       "1": 4,
       "2": 3,
-      "3": 3
+      "3": 3,
+      "4": 3,
+      "5": 1
     },
-    "proficiency_bonus": 3,
+    "proficiency_bonus": 4,
     "choices": {
       "_note": "Choices for this character. null = not chosen yet (no effect). Change these as the player decides.",
       "asi": {

@@ -20,6 +20,7 @@ import statistics
 from multiprocessing import Pool
 from pathlib import Path
 
+import shared
 from build_parties import party
 from golem_sim.fight import campaign
 
@@ -54,7 +55,7 @@ def main():
         scenario["start"] = json.loads(Path(a.start).read_text())
     if a.rounds:
         scenario["rules"] = {**scenario.get("rules", {}), "max_rounds": a.rounds}
-    plan = {k: v for k, v in json.loads((ROOT / "plans" / f"{a.plan}.json").read_text()).items()
+    plan = {k: v for k, v in json.loads((shared.PARTY / "plans" / f"{a.plan}.json").read_text()).items()
             if not k.startswith("_")} if a.plan else {}
     P = party(a.level, plan)
     full = campaign(P, {**scenario, "start": {}, "rules": {**scenario.get("rules", {}), "max_rounds": 0}}, 0)[0]["start"]

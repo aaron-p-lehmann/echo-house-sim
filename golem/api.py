@@ -14,6 +14,7 @@ import re
 import statistics
 from pathlib import Path
 
+import shared
 from build_parties import party
 from golem_sim.fight import campaign
 
@@ -48,7 +49,8 @@ def plus_one(d, item):
 
 
 def _load(kind, x):
-    return json.loads((ROOT / kind / f"{x}.json").read_text()) if isinstance(x, str) else (x or {})
+    base = shared.PARTY if kind == "plans" else ROOT
+    return json.loads((base / kind / f"{x}.json").read_text()) if isinstance(x, str) else (x or {})
 
 
 def default_level(scenario):

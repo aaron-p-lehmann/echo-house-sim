@@ -3,10 +3,11 @@ import json
 import random
 from pathlib import Path
 
+import shared
 from golem_sim.fight import Fight
 
 ROOT = Path(__file__).parent.parent
-PARTY = json.loads((ROOT / "parties" / "party_l2.json").read_text())
+PARTY = json.loads((shared.PARTY / "parties" / "party_l2.json").read_text())
 
 
 class ScriptedRng(random.Random):
@@ -25,7 +26,7 @@ def make_fight(party=("Thun", "Blaze", "G'Norma", "Nokka"), strategies=None, sta
     # a fresh Fight on round 1 whose next dice rolls are `dice`
     sc = {"name": "test", "stage": stage, "party": list(party),
           "strategies": strategies or {}, "rules": rules or {}, "golem": golem or {}, "stats": stats or {}}
-    party_data = PARTY if level == 2 else json.loads((ROOT / "parties" / f"party_l{level}.json").read_text())
+    party_data = PARTY if level == 2 else json.loads((shared.PARTY / "parties" / f"party_l{level}.json").read_text())
     f = Fight(party_data, sc, 0)
     f.rng = ScriptedRng(*dice)
     f.round = 1
