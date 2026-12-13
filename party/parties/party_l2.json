@@ -366,9 +366,9 @@
     },
     "str_mod": 0,
     "melee": {
-      "name": "dagger",
-      "hit": 3,
-      "dmg": "1d4+1"
+      "name": "spear",
+      "hit": 2,
+      "dmg": "1d6"
     },
     "ranged": {
       "name": "Sorcerous Burst",

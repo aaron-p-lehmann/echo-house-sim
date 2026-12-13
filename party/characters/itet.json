@@ -40,9 +40,9 @@
     },
     "str_mod": 0,
     "melee": {
-      "name": "dagger",
-      "hit": 3,
-      "dmg": "1d4+1"
+      "name": "spear",
+      "hit": 2,
+      "dmg": "1d6"
     },
     "ranged": {
       "name": "Sorcerous Burst",
@@ -234,7 +234,8 @@
     "asi_8": "choices file.",
     "hp": "12 at level 2 is the house rule (max per Hit Die, Con +0): +6 a level.",
     "origins": "2014 origins and what they give by level 6: Draconic (13 + Dex AC, +1 HP a level; 6 Elemental Affinity), Divine Soul (Cure Wounds and the cleric list, Favored by the Gods +2d4 to a failed save or attack; 6 Empowered Healing), Clockwork Soul (Restore Balance cancels advantage or disadvantage, Cha-mod a day; 6 Bastion of Law, a ward of d8s on an ally), Storm (fly 10 ft after a 1st+ spell; 6 Heart of the Storm), Shadow (darkvision, Strength of the Grave; 6 Hound of Ill Omen), Aberrant Mind (telepathy, psionic spells; 6 Psionic Sorcery), Wild Magic (Tides of Chaos; 6 Bend Luck).",
-    "abilities": "Scores from the 2026-12-05 sheet. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them."
+    "abilities": "Scores from the 2026-12-05 sheet. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them.",
+    "melee": "Spear (Str +0, proficiency +2; 2024 sorcerers are proficient with simple weapons). He also carries a dagger (+3, 1d4+1) but prefers the spear (Joseph, 2026-12-13)."
   },
   "abilities": {
     "str": 10,
@@ -251,7 +252,6 @@
       "ranged.hit"
     ],
     "dex": [
-      "melee",
       "ac",
       "init",
       "saves.dex",
@@ -265,6 +265,7 @@
       "saves.wis"
     ],
     "str": [
+      "melee",
       "str_mod",
       "athletics",
       "saves.str"
