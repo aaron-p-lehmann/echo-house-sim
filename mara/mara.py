@@ -10,16 +10,13 @@ import engine, house
 SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here from the Solar (68), which is too small
              party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], level=2,
              guards=2,                      # Joseph: two, one each side of the hall door, inside (SRD guards for now)
-             first_in="Thun",               # *who steps through that door first, between the guards
              haste=None)                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
-    m = engine.monster("lady_mara_silva", brain=engine.fighter, killable=False)   # at her table, across the room
+    # Joseph: the party is all in the room by the time it starts, so nobody starts next to anybody
+    m = engine.monster("lady_mara_silva", brain=engine.fighter, killable=False)
     guards = [engine.monster("guard", killable=False, name=f"Guard {i + 1}") for i in range(cfg["guards"])]
-    first = next((p for p in pcs if p.name == cfg["first_in"]), None)
-    for g in guards:   # the guards flank the door, so whoever comes in first is between them
-        if first: g.next_to.add(first); first.next_to.add(g)
     return pcs + [m] + guards
 
 def setup(over=None):
