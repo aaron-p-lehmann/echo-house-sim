@@ -7,6 +7,8 @@ Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests nee
 - `party/`: the characters, shared by every sim: sheets, build plans, and the built party at each level (its own README).
 - `golem/`: the golem fights (its own README). Tests: `cd golem && ../.venv/bin/pytest`
 - `peryton/`: the brass peryton in the Foyer (its own README). Tests: `cd peryton && python3 -m unittest test_peryton`
+- `mara/`: Mara's echo in the Solar, on the general engine (its own README). Tests: `cd mara && python3 -m unittest test_mara`
+- `lib/engine.py`: a general fight engine for any combatants on two sides (PCs from `party/`, monsters from `lib/monsters/`). New sims should use it.
 - Each sim has an `api.py` with one function, `simulate(request) -> dict`: a JSON-style request in, JSON-style results out, no printing or file writes, each run on its own random generator. The command-line scripts are thin wrappers around it, so a web page or REST API can call it directly later.
 - A new monster gets its own folder next to these, its stat block in `lib/monsters/`, and an `api.py` the same way.
 

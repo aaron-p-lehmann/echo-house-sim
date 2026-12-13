@@ -26,8 +26,8 @@ class Unit:
         s.name, s.side, s.d, s.brain, s.killable = name, side, data, brain, killable
         s.hp = s.max = hp; s.ac, s.init, s.saves = ac, init, saves
         s.res = {k: res.get(k, 0) for k in RES}; s.start = dict(s.res)
-        s.fx = set()            # laughing, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
-        s.conc = None; s.ds = [0, 0]; s.dead = False; s.next_to = set(); s.target = None; s.turns = 0
+        s.fx = set()            # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
+        s.conc = None; s.ds = [0, 0]; s.dead = False; s.next_to = set(); s.target = None; s.turns = 0; s.reacted = False
     up = property(lambda s: s.hp > 0 and not s.dead)
     pc = property(lambda s: s.side == "party")
     melee_class = property(lambda s: s.d.get("class") in MELEE_CLASSES)
@@ -60,7 +60,7 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=False))
     names = " ".join(x["name"] for x in m.get("actions", []) + m.get("bonus_actions", []))
     res = dict(sup=m.get("superiority_dice", 0), second_wind=int("Second Wind" in names), action_surge=int("Action Surge" in names))
-    return Unit(name or m["name"], side, m["hp"], m["ac"], saves["dex"], saves, d, brain or brute, res, killable)
+    return Unit(name or m["name"], side, m["hp"], m["ac"], m.get("init", saves["dex"]), saves, d, brain or brute, res, killable)
 
 
 class Fight:
@@ -101,14 +101,20 @@ class Fight:
         """One attack roll. Returns True on a hit. extra(crit) -> bonus damage dice on a hit."""
         if w["melee"]: s.move_to(a, t) if not a.pc else s.step_next_to(a, t)
         elif s.engaged(a): adv -= 1
-        if "laughing" in t.fx: adv += 1 if w["melee"] else -1     # prone
+        if t.fx & {"laughing", "prone"}: adv += 1 if w["melee"] else -1
+        if "prone" in a.fx: adv -= 1
         if "faerie_fire" in t.fx: adv += 1
         if "mocked" in a.fx: a.fx.discard("mocked"); adv -= 1
         r = s.d20((adv > 0) - (adv < 0)); crit = r == 20
         tot = r + w["hit"] - (s.roll("1d4") if "bane" in a.fx else 0)
         if not crit and tot < t.ac and "inspired" in a.fx and tot + 6 >= t.ac:
             a.fx.discard("inspired"); tot += s.roll("1d6")
-        if r == 1 or not (crit or tot >= t.ac): s.log(f"   {a.name}'s {w['name']} misses {t.name}"); return False
+        if r == 1 or not (crit or tot >= t.ac + (2 if "hasted" in t.fx else 0)):
+            s.log(f"   {a.name}'s {w['name']} misses {t.name}")
+            if w["melee"] and t.up and t.d.get("riposte") and not t.reacted and t.res["sup"]:   # Riposte (reaction)
+                t.reacted = True; die = sup_die(t); t.res["sup"] -= 1; s.log(f"   {t.name} ripostes")
+                s.attack(t, a, t.d["weapon"], extra=die)
+            return False
         n = s.roll(w["dmg"], crit) + (s.roll(extra, crit) if extra else 0)
         s.hurt(t, n, f"{a.name}'s {w['name']}", magic=w["magic"]); return True
     def save(s, t, ab, dc, adv=0): return s.d20(adv) + t.saves.get(ab, 0) >= dc
@@ -122,7 +128,7 @@ class Fight:
         if t.conc and t.up and not s.save(t, "con", max(10, n // 2)): s.drop_conc(t)
         if t.hp > 0: return
         if t.pc and -t.hp >= t.max: t.dead = True; s.log(f"   {t.name} DIES (massive damage)")
-        t.hp = 0; s.drop_conc(t); t.fx.discard("laughing")
+        t.hp = 0; s.drop_conc(t); t.fx -= {"laughing", "hasted"}
         s.log(f"   {t.name} {'drops' if t.pc else 'is beaten' if t.killable else 'is overwhelmed by the pain'}")
     def heal(s, t, n, src):
         if t.dead: return
@@ -131,6 +137,7 @@ class Fight:
     def drop_conc(s, c):
         if not c.conc: return
         what, on = c.conc; c.conc = None; on.fx.discard(what); s.log(f"   {c.name} loses {what}")
+        if what == "hasted" and on.up: on.fx.add("lethargic"); s.log(f"   {on.name} is lethargic until after her next turn")
     def end_laughter(s, t, why):
         t.fx.discard("laughing"); s.log(f"   {why}")
         for c in s.units:
@@ -149,7 +156,9 @@ class Fight:
             if u.ds[1] >= 3: u.dead = True; s.log(f"  {u.name} DIES")
             elif u.ds[0] >= 3: u.ds = [0, 0]; s.log(f"  {u.name} is stable")
             return
-        u.turns += 1
+        u.turns += 1; u.reacted = False
+        if "prone" in u.fx: u.fx.discard("prone"); s.log(f"  {u.name} stands up")
+        if "lethargic" in u.fx: u.fx.discard("lethargic"); s.log(f"  {u.name} can't act (Haste's lethargy)"); return
         if "laughing" in u.fx:
             s.log(f"  {u.name} lies on the floor, laughing")
             if s.save(u, "wis", u.laughed_dc): s.end_laughter(u, f"{u.name} stops laughing")
@@ -189,18 +198,28 @@ def pick_target(f, me):
     if me.target in close: return me.target
     return min(close, key=lambda x: (x.ac, x.hp)) if close else f.rng.choice(foes)
 
+def sup_die(me): return me.d.get("superiority_die", "1d8") if me.res["sup"] > me.d.get("small_dice", 0) else me.d.get("small_die", "1d6")
+
 def fighter(f, me):
-    """A Battle Master: Second Wind when bloodied, Action Surge on her first turn, a superiority die (+1d8) on each hit
-    while they last. Her other maneuvers need an ally, so alone she doesn't use them."""
+    """A Battle Master: Second Wind when bloodied, Action Surge on her first turn, Extra Attack from level 5,
+    and one more attack if hasted. A superiority die on each hit: Trip Attack (Str save or prone) if she knows it and
+    the target is standing, else plain damage. With riposte she keeps a die back for Riposte (in Fight.attack)."""
+    if f.t.get("haste") and me.turns == 1:   # "always": the ring's haste never ends; "concentration": it works like the spell
+        f.concentrate(me, "hasted", me) if f.t["haste"] == "concentration" else me.fx.add("hasted"); f.log("   her ring: Haste")
     if me.res["second_wind"] and me.hp <= me.max // 2:
         me.res["second_wind"] -= 1; f.heal(me, f.roll(f"1d10+{me.d.get('fighter_level', 1)}"), "Second Wind")
     actions = 1
     if me.res["action_surge"]: me.res["action_surge"] -= 1; actions = 2; f.log("   Action Surge")
-    for _ in range(actions * (2 if me.d.get("fighter_level", 1) >= 5 else 1)):   # Extra Attack at level 5
+    swings = actions * (2 if me.d.get("fighter_level", 1) >= 5 else 1) + ("hasted" in me.fx)
+    for _ in range(swings):
         me.target = pick_target(f, me)
         if not me.target: return
-        die = me.d.get("superiority_die") if me.res["sup"] else None
-        if f.attack(me, me.target, me.d["weapon"], extra=die) and die: me.res["sup"] -= 1
+        t = me.target; spare = me.res["sup"] > (1 if me.d.get("riposte") else 0)
+        die = sup_die(me) if spare else None
+        if f.attack(me, t, me.d["weapon"], extra=die) and die:
+            me.res["sup"] -= 1
+            if me.d.get("trip") and t.up and "prone" not in t.fx and not f.save(t, "str", me.d["maneuver_dc"]):
+                t.fx.add("prone"); f.log(f"   Trip Attack: {t.name} falls prone")
 
 def pc_brain(f, me):
     """How each PC fights, from the sheet plus the table tactics (party-tactics in project memory)."""

@@ -1,0 +1,9 @@
+{
+ "name": "Guard", "size": "Medium", "type": "Humanoid", "alignment": "Any Alignment",
+ "ac": 16, "ac_type": "Chain Shirt, Shield", "hp": 18, "hit_dice": "2d8 + 2",
+ "speed": {"walk": 30}, "cr": "1/8",
+ "abilities": {"str": 13, "dex": 12, "con": 12, "int": 10, "wis": 11, "cha": 10},
+ "skills": "Perception +2", "passive": 12, "languages": "Common",
+ "actions": [{"name": "Spear", "to_hit": 3, "reach": 5, "damage": "1d6+1", "type": "piercing"}],
+ "notes": "SRD guard, standing in for Mara's guards until Joseph stats them. HP 18 = 2d8+2 at maximum (Joseph's rule; the SRD average is 11)."
+}
