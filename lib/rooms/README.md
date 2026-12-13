@@ -12,6 +12,6 @@ One JSON file per room, named by its id, built from Joseph's map (`map/echo_hous
   or `outside`. `at` is the door's spot on the grid.
 - `stairs`, `open_to`: links between floors the map doesn't draw (from the Room Directory). `open_to` is open air:
   the Foyer and the hall above it, and the SW tower's shaft.
-- `ceiling_ft`: 10 indoors (Joseph's ruling). `hearth_stack`: the chimney stack (Estate Metaphysics).
+- `ceiling_ft`: 10 indoors (Joseph's ruling); `outdoors`: porch, balcony, widow's walk. `ward`: a ward keeps monsters out (the Parlor). `hearth_stack`: the chimney stack (Estate Metaphysics).
 
 The home for everything else about a room is the Room Directory (Present Day) doc.

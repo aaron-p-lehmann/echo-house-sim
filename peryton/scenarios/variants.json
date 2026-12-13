@@ -40,7 +40,40 @@
   "tactics": {
    "booming_blade": true,
    "blaze_javelins": true,
-   "gnorma_table": true
+   "gnorma_table": true,
+   "itet_snuff": true
+  }
+ },
+ "Flees into the large guest room (14-east), not the tower": {
+  "tactics": {
+   "flee_to": "14-east"
+  }
+ },
+ "Guest room + table tactics": {
+  "tactics": {
+   "flee_to": "14-east",
+   "booming_blade": true,
+   "blaze_javelins": true,
+   "gnorma_table": true,
+   "itet_snuff": true
+  }
+ },
+ "As run on Dec 12: guest room, table tactics, AC 13, no Nokka": {
+  "peryton": {
+   "ac": 13
+  },
+  "tactics": {
+   "flee_to": "14-east",
+   "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Itet"
+   ],
+   "booming_blade": true,
+   "blaze_javelins": true,
+   "gnorma_table": true,
+   "itet_snuff": true
   }
  }
 }

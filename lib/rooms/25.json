@@ -4,6 +4,7 @@
  "floor": 4,
  "squares": [2, 7],
  "area": 13.0,
+ "outdoors": true,
  "stairs": ["third-floor-stair"],
  "exits": [],
  "corners": [[9, 10], [9, 13], [7, 13], [7, 6], [9, 6], [9, 9], [8, 9], [8, 10]]

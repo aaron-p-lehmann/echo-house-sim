@@ -62,6 +62,9 @@
       "burning_hands",
       "feather_fall"
     ],
+    "cantrips": [
+      "control_flames"
+    ],
     "edition": "2014"
   },
   "base_extra": {
@@ -232,6 +235,7 @@
     "metamagic": "two options at 3, a third at 10. The sheet picks Empowered and Subtle (choices file). For the golem, Twinned (Spider Climb, Enhance Ability or Haste on two allies) and Quickened matter most. Not modeled yet.",
     "asi_4": "choices file.",
     "asi_8": "choices file.",
+    "control_flames": "Joseph, 2026-12-13: Itet can snuff the brass peryton's Searing Plumage with control flame (the sheet's Elementalism, the 2024 cantrip that replaces Control Flames). An action; the peryton sim models it as the tactic itet_snuff.",
     "hp": "12 at level 2 is the house rule (max per Hit Die, Con +0): +6 a level.",
     "origins": "2014 origins and what they give by level 6: Draconic (13 + Dex AC, +1 HP a level; 6 Elemental Affinity), Divine Soul (Cure Wounds and the cleric list, Favored by the Gods +2d4 to a failed save or attack; 6 Empowered Healing), Clockwork Soul (Restore Balance cancels advantage or disadvantage, Cha-mod a day; 6 Bastion of Law, a ward of d8s on an ally), Storm (fly 10 ft after a 1st+ spell; 6 Heart of the Storm), Shadow (darkvision, Strength of the Grave; 6 Hound of Ill Omen), Aberrant Mind (telepathy, psionic spells; 6 Psionic Sorcery), Wild Magic (Tides of Chaos; 6 Bend Luck).",
     "abilities": "Scores from the 2026-12-05 sheet. ability_uses lists the numbers each modifier feeds, so an ability score increase (asi in the choices file or a plan) moves them.",

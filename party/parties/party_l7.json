@@ -494,6 +494,9 @@
       "burning_hands",
       "feather_fall"
     ],
+    "cantrips": [
+      "control_flames"
+    ],
     "edition": "2014",
     "sorcery_points": 7,
     "level": 7,

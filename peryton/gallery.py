@@ -69,6 +69,7 @@ class GalleryFight(Fight):
         s.wparts = [list(p) for p in WARDEN["parts"]] if s.warden else []   # party goes for the warden first
         s.w_body = 0; s.w_stag = False; s.staggers = 0
         saved = dict(s.p); s.p.update(resist_nonmagical=False); s.w_aim()
+        snuff = s.t["itet_snuff"]; s.t["itet_snuff"] = False   # the peryton is up in the tower
         real_hurt = s.hurt_peryton
         def hurt_head(who, n, magical):
             if s.wparts:   # seals in order, then the crystal; extra damage on a 3-hp seal is wasted
@@ -101,7 +102,7 @@ class GalleryFight(Fight):
                 else: s.pc_turn(c)
                 if not s.up() and s.result is None: s.result = "loss"
         s.gallery_rounds = s.round
-        s.hurt_peryton = real_hurt; s.p.clear(); s.p.update(saved)
+        s.hurt_peryton = real_hurt; s.p.clear(); s.p.update(saved); s.t["itet_snuff"] = snuff
         if s.result == "heads_dead": s.result = None
     def heads_turn(s):
         s.w_body = 0
