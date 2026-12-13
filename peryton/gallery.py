@@ -18,7 +18,7 @@ class GalleryFight(Fight):
     heads_awake = True
     rest = False            # party short-rests in the Foyer before entering the Gallery
     peryton_rests = False   # the peryton spends its Hit Dice (17d8+1 each) in the tower meanwhile
-    long_rest = False       # 2 short rests, a long rest (no HP, Estate Metaphysics), 2 short rests; homunculus joins
+    long_rest = False       # 2 short rests, a long rest (no HP, Estate Metaphysics), 2 short rests
     warden = False          # the first warden fights alongside the heads
     stagger = False         # party tactic: "always" = stagger it whenever it isn't; "crystal" = only once both seals are gone
     def w_aim(s):   # what the next attack is aimed at, and its AC
@@ -57,7 +57,7 @@ class GalleryFight(Fight):
             c.res = {**c.start, "potion": c.res["potion"]}; c.hd = 2; c.saves = [0, 0]
             c.hp = c.max if s.full_hp else max(c.hp, 1)   # a stable character is at 1 HP after 1d4 hours
         s.short_rest(); s.short_rest()
-        s.hp = s.p["hp"]; s.t["homunculus"] = True
+        s.hp = s.p["hp"]
         s.bane = s.ff = False
         for c in s.pcs: c.conc = None
     def gallery_run(s, order):
@@ -95,7 +95,7 @@ class GalleryFight(Fight):
             for _, c in order:
                 if s.result: break
                 if c is None: s.heads_turn()
-                else: s.pc_turn(c); s.servant(c)
+                else: s.pc_turn(c)
                 if not s.up() and s.result is None: s.result = "loss"
         s.gallery_rounds = s.round
         s.hurt_peryton = real_hurt; s.p.clear(); s.p.update(saved)
@@ -157,8 +157,8 @@ if __name__ == "__main__":
                      ("Heads awake in the Gallery", dict(awake=True)),
                      ("Short rest, then heads (default: peryton only recharges, Joseph 2026-12-12)", dict(awake=True, rest=True)),
                      ("Not used: peryton also spends Hit Dice", dict(awake=True, rest=True, peryton_rests=True)),
-                     ("Long rest (no HP back), peryton back to full, homunculus", dict(awake=True, long_rest=True)),
-                     ("24-hour Parlor rest (full HP), peryton back to full, homunculus", dict(awake=True, long_rest=True, full_hp=True)),
+                     ("Long rest (no HP back), peryton back to full", dict(awake=True, long_rest=True)),
+                     ("24-hour Parlor rest (full HP), peryton back to full", dict(awake=True, long_rest=True, full_hp=True)),
                      ("Heads awake + tower shove", dict(awake=True, shove=True)),
                      ("Long rest + tower shove", dict(awake=True, long_rest=True, shove=True))):   # the first warden (warden=True) is off until Joseph sims it later
         print(name, {k: round(v, 1) for k, v in run(n=n, **kw).items()})

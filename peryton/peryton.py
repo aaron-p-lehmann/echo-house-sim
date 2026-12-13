@@ -12,7 +12,7 @@ PERYTON = dict(  # numbers from lib/monsters/brass_peryton.json (the stat block)
     hp=SB["hp"], ac=SB["ac"], dex=statblock.mod(SB["abilities"]["dex"]), atk=statblock.attack(SB, "Gore")["to_hit"],
     gore=statblock.attack(SB, "Gore")["damage"], talons=statblock.attack(SB, "Talons")["damage"],
     dive="1d8", dive_ok=True, resist_nonmagical=True, heat_metal=None, plumage="1d8", plumage_rounds=2,
-    plumage_recharge=5, legendary=1, str_check=statblock.mod(SB["abilities"]["str"]), init=statblock.mod(SB["abilities"]["dex"]),
+    plumage_recharge=5, legendary=1, str_check=statblock.mod(SB["abilities"]["str"]), wis=statblock.mod(SB["abilities"]["wis"]), init=statblock.mod(SB["abilities"]["dex"]),
     breath="3d6", breath_dc=12, breath_recharge=5, breath_cone_max=3,
     flee_at=0.5, flee_with_legendary=False, fall="1d6", target="screen")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "party"))
@@ -40,15 +40,15 @@ def from_sheet(d):
 
 # This fight's departures from the shared sheets (Joseph, 2026-12-13: the sheets are correct otherwise).
 PARTY_OVERRIDES = {
-    "Nokka": dict(slots=0,   # both slots spent on Detect Magic before the fight
-                  # Homunculus Servant (TCE; from the ruby egg, from Nokka's next long rest on; not in the foyer fight)
-                  homunculus=dict(ac=13, hp=7, atk="+6", dmg="1d4+2")),
+    "Nokka": dict(slots=0),   # both slots spent on Detect Magic before the fight
 }
 PARTY = {n: {**from_sheet(d), **PARTY_OVERRIDES.get(n, {})} for n, d in load_party(2).items() if n != "Fauna"}
 
 TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=0.5, grappler=None,
                potions_each=1, heal_at=0.4, bane=True, faerie_fire=True, max_rounds=12, tower=True, upstairs_reach=True, retreat_at=0.25,
-               tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3, homunculus=False, tower_shove=False)
+               tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3, tower_shove=False,
+               # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
+               booming_blade=False, blaze_javelins=False, gnorma_table=False)
 
 RNG = contextvars.ContextVar("rng", default=random)   # each run sets its own Random, so runs can share a process
 
@@ -81,6 +81,7 @@ class Fight:
         s.plumage_ready = True; s.plumage_left = 0
         s.breath_ready = bool(s.p["breath"]); s.legendary = s.p["legendary"]; s.logon = log; s.lines = []
         s.round = 0; s.result = None; s.dmg_by = {}; s.melee_on_it = set(); s.p_turns = 0
+        s.bb_mark = s.laugh = s.mocked = False
     def log(s, *a):
         if s.logon: s.lines.append(" ".join(str(x) for x in a))
     def up(s): return [c for c in s.pcs if c.up and not c.away]
@@ -91,6 +92,7 @@ class Fight:
         s.hp -= n; s.dmg_by[who] = s.dmg_by.get(who, 0) + n
         s.log(f"   {who} deals {n} -> peryton {max(s.hp, 0)}/{s.p['hp']}")
         if s.hp <= 0 and not s.result: s.result = "win"
+        if s.laugh and n > 0 and d20(1) + s.p["wis"] >= s.gnorma_dc(): s.end_laugh("the pain snaps it out of the laughter")
     def hurt_pc(s, c, n, src):
         if not c.up:
             c.saves[1] += 1; s.log(f"   {c.name} (down) hit by {src}: failed death save"); s.check_dead(c); return
@@ -104,6 +106,7 @@ class Fight:
     def drop_conc(s, c):
         if c.conc == "bane": s.bane = False
         if c.conc == "ff": s.ff = False
+        if c.conc == "laugh": s.laugh = False
         if c.conc: s.log(f"   {c.name} loses {c.conc}")
         c.conc = None
     def check_dead(s, c):
@@ -119,7 +122,7 @@ class Fight:
         hit_any = False
         for i, (name, dmg) in enumerate((("gore", s.p["gore"]), ("talons", s.p["talons"]))):
             if not c.up: break
-            r = d20(adv); crit = r == 20
+            r = d20(-1 if s.mocked else adv); crit = r == 20; s.mocked = False
             tot = r + s.p["atk"] - (roll("1d4") if s.bane else 0)
             if crit or tot >= c.ac:
                 n = roll(dmg, crit) + (roll(s.p["plumage"], crit) if s.p["plumage"] and s.plumage_left else 0)
@@ -147,9 +150,22 @@ class Fight:
             if s.plumage_ready and not s.plumage_left:
                 s.plumage_ready = False; s.plumage_left = s.p["plumage_rounds"]; s.log("  peryton's plumage glows red-hot (bonus action)")
         s.p_turns += 1
-        s.p_turn()
+        if s.laugh:   # Tasha's Hideous Laughter: prone and incapacitated; saves at the end of its turn
+            s.log("  peryton lies on the floor, cackling")
+            s.legendary = 0
+            if d20() + s.p["wis"] >= s.gnorma_dc(): s.end_laugh("it stops laughing")
+        else:
+            s.p_turn()
+            if s.bb_mark and not s.result:   # it moved willingly: Booming Blade thunder
+                s.bb_mark = False; s.hurt_peryton("Thun (Booming Blade)", roll("1d8"), True)
         s.melee_on_it = set()
         if s.plumage_left: s.plumage_left -= 1
+    def gnorma_dc(s):
+        return next((c.d.get("spell_dc", 13) for c in s.pcs if c.name == "G'Norma"), 13)
+    def end_laugh(s, why):
+        s.laugh = False; s.log(f"   {why}")
+        for c in s.pcs:
+            if c.conc == "laugh": c.conc = None
     def p_turn(s):
         if s.p["breath"] and not s.breath_ready and RNG.get().randint(1, 6) >= s.p["breath_recharge"]:
             s.breath_ready = True
@@ -217,6 +233,8 @@ class Fight:
     def pc_attack(s, c, weapon, smite=False, adv=0):
         bonus, dmg, magical = weapon
         if weapon in (c.d["melee"], c.d.get("bonus")): s.melee_on_it.add(c.name)
+        melee = weapon in (c.d["melee"], c.d.get("bonus"))
+        if s.laugh: adv = 1 if melee else -1   # prone
         if s.ff: adv = max(adv, 0) + 1 if adv >= 0 else 0
         ac = s.p["ac"] - (s.p["dex"] if s.phase == "fallen" else 0)
         r = d20(adv); crit = r == 20; tot = r + int(bonus)
@@ -224,22 +242,21 @@ class Fight:
             c.has_bi = False; tot += roll("1d6")
         if not (crit or tot >= ac): s.log(f"   {c.name} misses"); return False
         s.hurt_peryton(c.name, roll(dmg, crit), magical)
+        if c.name == "Thun" and weapon is c.d["melee"] and s.t["booming_blade"]: s.bb_mark = True
         if smite and c.name == "Blaze" and not s.result:
             if c.res["free_smite"]: c.res["free_smite"] -= 1; s.hurt_peryton("Blaze (smite)", roll("2d8", crit), True)
             elif c.res["slots"]: c.res["slots"] -= 1; s.hurt_peryton("Blaze (smite)", roll("2d8", crit), True)
         return True
     def shoot(s, c):
+        if c.name == "G'Norma" and s.t["gnorma_table"] and (s.laugh or RNG.get().random() < 0.5):
+            s.log("   G'Norma: Vicious Mockery")
+            if d20() + s.p["wis"] < c.d["bane_dc"]: s.mocked = True; s.hurt_peryton("G'Norma", roll("1d4"), True)
+            return
         if c.name == "Itet" and (c.res["slots"] or c.res["sp"] >= 2):
             if c.res["slots"]: c.res["slots"] -= 1
             else: c.res["sp"] -= 2   # Flexible Casting: 2 sorcery points -> a 1st-level slot
             s.log(f"   Itet: Magic Missile"); s.hurt_peryton("Itet", roll("3d4+3"), True); return True
         return s.pc_attack(c, c.d["ranged"])
-    def servant(s, c):   # Nokka's bonus action: the homunculus's Force Strike. It is never targeted (simplification).
-        h = c.d.get("homunculus")
-        if not (s.t["homunculus"] and h and c.up and not c.away and not s.result): return
-        r = d20(1 if s.ff else 0); ac = s.p["ac"] - (s.p["dex"] if s.phase == "fallen" else 0)
-        if r == 20 or (r != 1 and r + int(h["atk"]) >= ac): s.hurt_peryton("Homunculus", roll(h["dmg"], r == 20), True)
-        else: s.log("   Homunculus misses")
     def pc_turn(s, c):
         if c.dead or c.away: return
         if not c.up:
@@ -252,6 +269,7 @@ class Fight:
             if c.saves[0] >= 3: c.saves = [0, 0]; c.dead = False
             return
         c.ready = False
+        if c.name == "Thun": s.bb_mark = False   # Booming Blade lasts until the start of his next turn
         down = [a for a in s.pcs if not a.up and not a.dead and not a.away]
         # healing first
         if c.name == "Blaze" and c.res["loh"]:
@@ -268,7 +286,14 @@ class Fight:
             c.away = True; s.drop_conc(c); s.log(f"  {c.name} retreats into the Parlor"); return   # rejoins for the tower
         # buffs
         if c.name == "G'Norma":
-            if s.t["bane"] and not s.bane and c.res["slots"] >= 2 and s.phase in ("air", "tower"):
+            if s.t["gnorma_table"] and not s.laugh and not c.conc and c.res["slots"] >= 2 and s.phase in ("air", "tower"):
+                c.res["slots"] -= 1
+                if d20() + s.p["wis"] < c.d["bane_dc"]:
+                    s.laugh = True; c.conc = "laugh"; s.log("  G'Norma: Tasha's Hideous Laughter, it collapses laughing")
+                    if s.phase == "air": s.hurt_peryton("the fall", roll("1d6"), True)   # 10 ft from the second story
+                else: s.log("  G'Norma: Tasha's Hideous Laughter fails")
+                return
+            if s.t["bane"] and not s.t["gnorma_table"] and not s.bane and c.res["slots"] >= 2 and s.phase in ("air", "tower"):
                 c.res["slots"] -= 1
                 if d20() + 0 < c.d["bane_dc"]: s.bane = True; c.conc = "bane"; s.log("  G'Norma: Bane takes hold")
                 else: s.log("  G'Norma: Bane fails")
@@ -300,6 +325,8 @@ class Fight:
             else: s.shoot(c)   # they step adjacent: prone adv and point-blank disadv cancel
             return
         # the peryton is in the air, up at the second story
+        if c.name == "Blaze" and s.t["blaze_javelins"] and c.res["javelins"] and not s.laugh:
+            c.res["javelins"] -= 1; s.log("  Blaze throws a javelin"); s.pc_attack(c, c.d["ranged"]); return
         if c.name in ("Thun", "Blaze"):
             if not s.t["upstairs_reach"]:
                 c.ready = True; s.log(f"  {c.name} readies an attack"); return
@@ -323,6 +350,8 @@ class Fight:
                     if s.feather_fall(): return False
                     s.hurt_pc(c, roll(s.t["tower_fall"]), "the fall"); return False
             return True
+        if c.name == "Blaze" and s.t["blaze_javelins"] and c.res["javelins"] and c.floor < 4:
+            c.res["javelins"] -= 1; s.log("  Blaze throws a javelin up the shaft"); s.pc_attack(c, c.d["ranged"]); return
         if c.name not in ("Thun", "Blaze"):
             s.log(f"  {c.name} shoots up the shaft"); s.shoot(c); return
         s.melee_turns += 1
@@ -362,7 +391,7 @@ class Fight:
                 if s.result: break
                 if c is None: s.log(" Peryton"); s.peryton_turn()
                 else:
-                    s.log(f" {c.name}"); s.pc_turn(c); s.servant(c); s.end_of_turn(c)
+                    s.log(f" {c.name}"); s.pc_turn(c); s.end_of_turn(c)
                 if not s.up() and s.result is None: s.result = "loss"
 
     def resources(s):
