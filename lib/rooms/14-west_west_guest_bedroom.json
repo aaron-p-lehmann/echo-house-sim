@@ -1,0 +1,12 @@
+{
+ "id": "14-west",
+ "name": "West guest bedroom",
+ "floor": 2,
+ "squares": [
+  4,
+  3
+ ],
+ "area": 11,
+ "hearth_stack": 1,
+ "ceiling_ft": 10
+}

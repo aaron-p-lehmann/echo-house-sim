@@ -1,0 +1,14 @@
+{
+ "id": "21-agatha",
+ "name": "Agatha's bedroom (north)",
+ "floor": 3,
+ "squares": [
+  2,
+  3
+ ],
+ "hearth_stack": 1,
+ "ceiling_ft": 10,
+ "exits": [
+  "24"
+ ]
+}

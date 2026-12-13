@@ -1,0 +1,12 @@
+{
+ "id": "28",
+ "name": "Storage",
+ "floor": 0,
+ "squares": [
+  8,
+  4
+ ],
+ "area": 24,
+ "ceiling_ft": 10,
+ "note": "Its wall with Room 29 is half of the harp ward."
+}

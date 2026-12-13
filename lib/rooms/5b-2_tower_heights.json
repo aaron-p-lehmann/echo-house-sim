@@ -1,0 +1,15 @@
+{
+ "id": "5b-2",
+ "name": "Tower Heights (second-floor level)",
+ "floor": 2,
+ "squares": [
+  4,
+  4
+ ],
+ "ceiling_ft": 10,
+ "open_to": [
+  "5a",
+  "5b-3",
+  "26"
+ ]
+}

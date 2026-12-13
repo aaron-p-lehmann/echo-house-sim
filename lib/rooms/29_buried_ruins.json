@@ -1,0 +1,11 @@
+{
+ "id": "29",
+ "name": "Buried Ruins",
+ "floor": 0,
+ "squares": [
+  5,
+  6
+ ],
+ "area": 16,
+ "ceiling_ft": 10
+}

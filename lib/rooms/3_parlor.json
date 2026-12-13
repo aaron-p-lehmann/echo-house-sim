@@ -1,0 +1,12 @@
+{
+ "id": "3",
+ "name": "Parlor",
+ "floor": 1,
+ "squares": [
+  3,
+  3
+ ],
+ "hearth_stack": 4,
+ "ceiling_ft": 10,
+ "note": "Warded Safe Place."
+}

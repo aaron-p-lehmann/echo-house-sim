@@ -1,0 +1,12 @@
+{
+ "id": "19",
+ "name": "Balcony",
+ "floor": 2,
+ "squares": [
+  11,
+  15
+ ],
+ "area": 45,
+ "outdoors": true,
+ "note": "Over the porch and grounds."
+}

@@ -1,0 +1,11 @@
+{
+ "id": "14-east",
+ "name": "East guest bedroom",
+ "floor": 2,
+ "squares": [
+  5,
+  3
+ ],
+ "hearth_stack": 5,
+ "ceiling_ft": 10
+}

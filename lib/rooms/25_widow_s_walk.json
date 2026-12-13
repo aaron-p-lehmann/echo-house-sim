@@ -1,0 +1,16 @@
+{
+ "id": "25",
+ "name": "Widow's Walk",
+ "floor": 4,
+ "squares": [
+  2,
+  7
+ ],
+ "area": 13,
+ "outdoors": true,
+ "stairs": [
+  {
+   "to": "20"
+  }
+ ]
+}

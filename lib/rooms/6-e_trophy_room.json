@@ -1,0 +1,11 @@
+{
+ "id": "6-e",
+ "name": "Trophy Room (East sitting room)",
+ "floor": 1,
+ "squares": [
+  2,
+  3
+ ],
+ "hearth_stack": 4,
+ "ceiling_ft": 10
+}

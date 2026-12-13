@@ -1,0 +1,11 @@
+{
+ "id": "6-nw",
+ "name": "Smoking Room (Northwest sitting room)",
+ "floor": 1,
+ "squares": [
+  3,
+  3
+ ],
+ "hearth_stack": 1,
+ "ceiling_ft": 10
+}

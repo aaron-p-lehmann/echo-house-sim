@@ -1,0 +1,15 @@
+{
+ "id": "23",
+ "name": "Children's Bedroom",
+ "floor": 3,
+ "squares": [
+  4,
+  7
+ ],
+ "area": 27,
+ "hearth_stack": 6,
+ "ceiling_ft": 10,
+ "exits": [
+  "24"
+ ]
+}

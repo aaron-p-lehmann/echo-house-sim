@@ -1,0 +1,21 @@
+{
+ "id": "20",
+ "name": "Third-Floor Hall",
+ "floor": 3,
+ "squares": [
+  4,
+  5
+ ],
+ "area": 10,
+ "ceiling_ft": 10,
+ "stairs": [
+  {
+   "to": "floor 2",
+   "note": "L-shaped"
+  },
+  {
+   "to": "25",
+   "note": "L-shaped"
+  }
+ ]
+}

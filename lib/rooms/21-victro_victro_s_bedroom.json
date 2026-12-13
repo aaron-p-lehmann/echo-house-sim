@@ -1,0 +1,11 @@
+{
+ "id": "21-victro",
+ "name": "Victro's bedroom (south)",
+ "floor": 3,
+ "squares": [
+  2,
+  3
+ ],
+ "hearth_stack": 1,
+ "ceiling_ft": 10
+}

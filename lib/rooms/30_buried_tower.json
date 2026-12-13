@@ -1,0 +1,17 @@
+{
+ "id": "30",
+ "name": "Buried Tower",
+ "floor": -1,
+ "squares": [
+  4,
+  4
+ ],
+ "ceiling_ft": 10,
+ "stairs": [
+  {
+   "to": "31",
+   "note": "the face-staircase"
+  }
+ ],
+ "note": "Under the warded floor of Room 5a."
+}
