@@ -51,7 +51,8 @@ TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=
                # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
                booming_blade=False, blaze_javelins=False, gnorma_table=False,
                itet_snuff=False,   # Joseph, 2026-12-13: Itet's control flame snuffs the Searing Plumage (his action)
-               flee_to="tower")   # or a room id: "14-east" = it flies up into the large guest room instead (the real fight)
+               flee_to="tower",   # or a room id: "14-east" = it flies up into the large guest room instead (the real fight)
+               barrier_tries=2)   # with flee_to a room: tries to leave the house this often first (Joseph, Dec 12: front door, then upstairs)
 
 # Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight goes:
 # 20 ft or more of open air lets the peryton hover out of melee reach and dive; a warded room next door is a refuge.
@@ -93,6 +94,7 @@ class Fight:
         s.breath_ready = bool(s.p["breath"]); s.legendary = s.p["legendary"]; s.logon = log; s.lines = []
         s.round = 0; s.result = None; s.dmg_by = {}; s.melee_on_it = set(); s.p_turns = 0
         s.bb_mark = s.laugh = s.mocked = False
+        s.barrier_left = s.t["barrier_tries"]
     def log(s, *a):
         if s.logon: s.lines.append(" ".join(str(x) for x in a))
     def up(s): return [c for c in s.pcs if c.up and not c.away]
@@ -195,9 +197,12 @@ class Fight:
                     s.log("  peryton breaks the grapple and flees toward the tower"); s.result = "escaped"
                 else: s.log("  peryton strains against the grapple and fails")
                 return
+            if s.t["flee_to"] != "tower":
+                if s.barrier_left: s.flee(); return
+                s.log(f"  peryton gives up on getting out and flies up into the {scene(s.t['flee_to'])['name']}"); s.result = "escaped"; return
             s.log("  peryton takes off and flees toward the tower"); s.result = "escaped"; return
         if s.hp <= s.p["hp"] * s.p["flee_at"] and s.phase == "air":
-            if s.t["flee_to"] == "tower": s.flee(); return
+            if s.t["flee_to"] == "tower" or s.barrier_left: s.flee(); return
             s.log(f"  peryton flees up through the second-floor hall into the {scene(s.t['flee_to'])['name']}"); s.result = "escaped"; return
         if s.hp <= s.p["hp"] * s.p["flee_at"] and s.phase == "room" and not s.cornered():
             s.log("  peryton slips past the party and flees deeper into the house"); s.result = "escaped"; return
@@ -245,6 +250,8 @@ class Fight:
         s.log("   Itet casts Feather Fall"); return True
     def flee(s):
         s.phase = "fallen"
+        if s.t["flee_to"] != "tower":   # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
+            s.barrier_left -= 1; s.log("  peryton tries to leave the house; the barrier rings like a bell and knocks it to the floor, prone"); return
         n = roll(s.p["fall"]) if s.p["fall"] else 0
         s.log("  peryton flees north and slams into the Parlor ward; it falls prone in the doorway")
         if n: s.hurt_peryton("fall", n, False)
@@ -313,8 +320,7 @@ class Fight:
                 c.res["slots"] -= 1
                 if d20() + s.p["wis"] < c.d["bane_dc"]:
                     s.laugh = True; c.conc = "laugh"; s.log("  G'Norma: Tasha's Hideous Laughter, it collapses laughing")
-                    if s.phase == "air" and s.here()["airborne"]:   # it falls from the open air: 10 ft from the second story
-                        s.hurt_peryton("the fall", roll(f"{s.here()['height'] // 10 - 1}d6"), True)
+                    # no fall damage: it hovers within reach of the stair, under 10 ft up (Joseph, Dec 12)
                 else: s.log("  G'Norma: Tasha's Hideous Laughter fails")
                 return
             if s.t["bane"] and not s.t["gnorma_table"] and not s.bane and c.res["slots"] >= 2 and s.phase in ("air", "tower", "room"):
