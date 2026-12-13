@@ -23,15 +23,17 @@ PARTY = {
  "G'Norma": dict(hp=24, ac=14, init=3, melee=("+5", "1d4+3", False), ranged=("+5", "1d8", True),
                  slots=3, bi=3, bane_dc=13, heal_mod=3, dex_save=5, con=1, ath=0),
  "Nokka":   dict(hp=22, ac=15, init=3, melee=("+5", "1d4+3", False), ranged=("+6", "1d10+4", True),
-                 slots=0, ff_dc=13, heal_mod=3, dex_save=3, con=3, ath=1),   # both slots spent on Detect Magic before the fight
+                 slots=0, ff_dc=13, heal_mod=3, dex_save=3, con=3, ath=1,   # both slots spent on Detect Magic before the fight
+                 # Homunculus Servant (TCE; from the ruby egg, from her next long rest on; Joseph: not in the foyer fight)
+                 homunculus=dict(ac=13, hp=7, atk="+6", dmg="1d4+2")),
 
- # Itet (golem sim numbers): Human Sorcerer 2, Draconic assumed (AC 14), max HP 12; Sorcerous Burst +5 1d8 (non-fire)
+ # Itet (golem-sim numbers): Human Sorcerer 2, Draconic assumed (AC 14), max HP 12; Sorcerous Burst +5 1d8 (non-fire)
  "Itet":    dict(hp=12, ac=14, init=1, melee=("+3", "1d4+1", False), ranged=("+5", "1d8", True),
                  slots=3, sp=2, dex_save=1, con=2, ath=0),
 }
 TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=0.5, grappler=None,
                potions_each=1, heal_at=0.4, bane=True, faerie_fire=True, max_rounds=12, tower=True, upstairs_reach=True, retreat_at=0.25,
-               tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3)
+               tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3, homunculus=False, tower_shove=False)
 
 RNG = contextvars.ContextVar("rng", default=random)   # each run sets its own Random, so runs can share a process
 
@@ -60,6 +62,7 @@ class Fight:
         pd = {k: {**PARTY[k], **cfg.get("party", {}).get(k, {})} for k in s.t["party"]}
         s.pcs = [PC(n, d, s.t["potions_each"]) for n, d in pd.items()]
         s.hp = s.p["hp"]; s.phase = "air"; s.grappled_by = None; s.bane = s.ff = False
+        s.melee_turns = s.climb_turns = s.shoves = s.shoved = 0
         s.plumage_ready = True; s.plumage_left = 0
         s.breath_ready = bool(s.p["breath"]); s.legendary = s.p["legendary"]; s.logon = log; s.lines = []
         s.round = 0; s.result = None; s.dmg_by = {}; s.melee_on_it = set(); s.p_turns = 0
@@ -158,6 +161,7 @@ class Fight:
                 if r < s.p["breath_dc"] and c.has_bi and r + roll("1d6") >= s.p["breath_dc"]: c.has_bi = False; r = 99
                 n = roll(s.p["breath"]); s.hurt_pc(c, n if r < s.p["breath_dc"] else n // 2, "fire breath")
             return
+        if s.phase == "tower" and s.t["tower_shove"] and s.shove(): return
         c = s.pick_target()
         s.log(f"  peryton dives at {c.name}")
         for r in s.pcs:   # readied melee attacks as it dives into reach
@@ -167,6 +171,23 @@ class Fight:
                 if s.result: return
         s.p_attack(c, s.p["dive"] if s.p["dive_ok"] else None)
         s.log("  peryton flies back up out of reach")
+    def shove(s):
+        """Variant: a melee character who has reached its perch (4th floor) gets shoved into the open shaft
+        (contested: its Athletics vs their Athletics or Acrobatics; a 30-ft fall, 3d6, unless Itet casts Feather Fall)."""
+        top = [c for c in s.up() if c.name in ("Thun", "Blaze") and c.floor == 4]
+        if not top: return False
+        c = min(top, key=lambda c: max(c.d["ath"], c.d["dex_save"]))
+        s.log(f"  peryton tries to shove {c.name} off the stairs"); s.shoves += 1
+        if d20() + s.p["str_check"] <= d20() + max(c.d["ath"], c.d["dex_save"]): s.log("   it holds on"); return True
+        c.floor = 1; c.ready = False; s.shoved += 1
+        if not s.feather_fall(): s.hurt_pc(c, roll("3d6"), "the fall")
+        return True
+    def feather_fall(s):
+        it = next((x for x in s.up() if x.name == "Itet" and (x.res["slots"] or x.res["sp"] >= 2)), None)
+        if not it: return False
+        if it.res["slots"]: it.res["slots"] -= 1
+        else: it.res["sp"] -= 2
+        s.log("   Itet casts Feather Fall"); return True
     def flee(s):
         s.phase = "fallen"
         n = roll(s.p["fall"]) if s.p["fall"] else 0
@@ -198,6 +219,12 @@ class Fight:
             else: c.res["sp"] -= 2   # Flexible Casting: 2 sorcery points -> a 1st-level slot
             s.log(f"   Itet: Magic Missile"); s.hurt_peryton("Itet", roll("3d4+3"), True); return True
         return s.pc_attack(c, c.d["ranged"])
+    def servant(s, c):   # Nokka's bonus action: the homunculus's Force Strike. It is never targeted (simplification).
+        h = c.d.get("homunculus")
+        if not (s.t["homunculus"] and h and c.up and not c.away and not s.result): return
+        r = d20(1 if s.ff else 0); ac = s.p["ac"] - (s.p["dex"] if s.phase == "fallen" else 0)
+        if r == 20 or (r != 1 and r + int(h["atk"]) >= ac): s.hurt_peryton("Homunculus", roll(h["dmg"], r == 20), True)
+        else: s.log("   Homunculus misses")
     def pc_turn(s, c):
         if c.dead or c.away: return
         if not c.up:
@@ -278,16 +305,14 @@ class Fight:
                 c.checked = True
                 if d20() + c.d["ath"] < s.t["tower_dc"]:
                     s.log(f"  {c.name} is pushed off the stairs"); c.floor = 1
-                    it = next((x for x in s.up() if x.name == "Itet" and (x.res["slots"] or x.res["sp"] >= 2)), None)
-                    if it:   # Feather Fall (reaction)
-                        if it.res["slots"]: it.res["slots"] -= 1
-                        else: it.res["sp"] -= 2
-                        s.log("   Itet casts Feather Fall"); return False
+                    if s.feather_fall(): return False
                     s.hurt_pc(c, roll(s.t["tower_fall"]), "the fall"); return False
             return True
         if c.name not in ("Thun", "Blaze"):
             s.log(f"  {c.name} shoots up the shaft"); s.shoot(c); return
+        s.melee_turns += 1
         if c.floor < 4:
+            s.climb_turns += 1
             if not step(): return
             if c.floor < 4:
                 step(); s.log(f"  {c.name} dashes up the stairs to floor {c.floor}")
@@ -302,6 +327,7 @@ class Fight:
     def tower_run(s, order):
         s.foyer_rounds, s.foyer_res = s.round, s.resources()
         for c in s.pcs: c.away = not c.up; c.floor = 1; c.checked = False; c.ready = False
+        s.melee_turns = s.climb_turns = s.shoves = s.shoved = 0
         s.phase, s.result, s.round = "tower", None, 0
         s.log("== The tower (downed characters stay behind in the Foyer)")
         s.loop(order)
@@ -321,7 +347,7 @@ class Fight:
                 if s.result: break
                 if c is None: s.log(" Peryton"); s.peryton_turn()
                 else:
-                    s.log(f" {c.name}"); s.pc_turn(c); s.end_of_turn(c)
+                    s.log(f" {c.name}"); s.pc_turn(c); s.servant(c); s.end_of_turn(c)
                 if not s.up() and s.result is None: s.result = "loss"
 
     def resources(s):

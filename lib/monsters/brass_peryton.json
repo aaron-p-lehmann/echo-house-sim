@@ -1,6 +1,6 @@
 {
  "name": "Brass Peryton", "size": "Medium", "type": "Monstrosity", "alignment": "Chaotic Evil",
- "ac": 15, "ac_type": "Natural Armor", "hp": 150, "hit_dice": "17d8 + 17 (153 at maximum; type 150 as the HP)",
+ "ac": 15, "ac_type": "Natural Armor", "hp": 153, "hit_dice": "17d8 + 17",
  "speed": {"walk": 20, "fly": 60}, "cr": "6",
  "abilities": {"str": 16, "dex": 12, "con": 13, "int": 9, "wis": 12, "cha": 10},
  "skills": "Perception +5", "senses": "", "passive": 15,

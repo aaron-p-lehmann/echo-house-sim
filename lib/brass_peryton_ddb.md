@@ -6,8 +6,8 @@
 - **Alignment:** Chaotic Evil
 - **Armor Class:** 15
 - **Armor Class Type:** Natural Armor
-- **Hit Points:** 150
-- **Hit Dice:** 17d8 + 17 (153 at maximum; type 150 as the HP)
+- **Hit Points:** 153
+- **Hit Dice:** 17d8 + 17
 - **Movement:** walk 20 ft., fly 60 ft.
 - **Challenge Rating:** 6
 - **STR:** 16 (+3)
