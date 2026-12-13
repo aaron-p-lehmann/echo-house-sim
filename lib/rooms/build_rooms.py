@@ -1,0 +1,93 @@
+"""Rebuild lib/rooms/*.json from Joseph's map, echo_house_present_layout.scad (needs openscad).
+python3 build_rooms.py "/path/to/Echo House"
+Geometry and doors come from the map; names, hearths and the links the map doesn't draw
+(stairs between floors, the open tower shaft) come from the Room Directory (Present Day) doc."""
+import json, os, re, subprocess, sys, tempfile
+
+FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
+# map name -> (id, name in the Room Directory, hearth stack)
+ROOMS = {
+ "porch": ("1", "Porch", None), "foyer": ("2", "Foyer", 3), "parlor": ("3", "Parlor", 4),
+ "gallery": ("4", "Gallery", 3), "tower base": ("5a", "Tower Base", None),
+ "northwest sitting room": ("6-nw", "Smoking Room", 1), "southwest sitting room": ("6-sw", "Billiard Room", 1),
+ "east sitting room": ("6-e", "Trophy Room", 4), "conservatory": ("7", "Conservatory", 2),
+ "ballroom": ("8", "Ballroom", 2), "first floor hall": ("9", "First-Floor Hall", 4),
+ "kitchen": ("10", "Kitchen", 6), "dining room": ("11", "Dining Room", 5), "music room": ("12", "Music Room", 5),
+ "tower heights a": ("5b-2", "Tower Heights (second-floor level)", None),
+ "second floor hall": ("13", "Second-Floor Hall", None),
+ "stair guest bedroom": ("14-stair", "Stair-side guest bedroom", 4),
+ "east guest bedroom": ("14-east", "East guest bedroom (the large guest room)", 5),
+ "west guest bedroom": ("14-west", "West guest bedroom", 1), "morning room": ("15", "Master's Library", 1),
+ "master bedroom": ("16", "Master Bedroom", 2), "master bathroom": ("17", "Master Bath", 6),
+ "office": ("18", "Office", 5), "exterior balcony": ("19", "Balcony", None), "solar": ("68", "Solar", 3),
+ "tower heights 2": ("5b-3", "Tower Heights (third-floor level)", None),
+ "third floor hall": ("20", "Third-Floor Hall", None), "agatha's bedroom": ("21-agatha", "Agatha's bedroom", 1),
+ "victro's bedroom": ("21-victro", "Victro's bedroom", 1), "family room": ("22", "Family Room", 5),
+ "children's bedroom": ("23", "Children's Bedroom", 6), "nursery": ("24", "Nursery", 2),
+ "widow's walk": ("25", "Widow's Walk", None), "tower chamber": ("26", "Tower Chamber", None),
+ "wine cellar": ("27", "Wine Cellar", None), "storage": ("28", "Storage", None),
+ "buried ruins": ("29", "Buried Ruins", None), "buried tower": ("30", "Buried Tower", None),
+}
+OUTDOORS = {"1", "19", "25"}
+SHAFT = ["5a", "5b-2", "5b-3", "26"]   # the SW tower's open stone shaft
+EXTRA = {   # links the map doesn't draw, from the Room Directory
+ "2": dict(open_to=["13"], stairs=["13"]), "13": dict(open_to=["2"], stairs=["2"]),
+ "back-stairway": dict(stairs=["27"]), "27": dict(stairs=["back-stairway"]),
+ "second-floor-stair": dict(stairs=["20"]),
+ "third-floor-stair": dict(stairs=["25"]), "25": dict(stairs=["third-floor-stair"]),
+ "30": dict(stairs=["31"], note="The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map)."),
+}
+
+def dump(folder):
+    src = os.path.join(folder, "echo_house_present_layout.scad")
+    with tempfile.TemporaryDirectory() as t:
+        scad = os.path.join(t, "dump.scad")
+        open(scad, "w").write(f'FLOOR="none";\ninclude <{src}>\n'
+            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],["third",third_floor],["attic",attic]]);\n')
+        out = os.path.join(t, "x.echo")
+        subprocess.run(["openscad", "-o", out, scad], check=True, capture_output=True, cwd=folder)
+        s = open(out).read().split("DUMP = ", 1)[1].strip()
+    return json.loads(re.sub(r"\b(nan|undef|-?inf)\b", "null", s))
+
+def on_edge(p, poly, eps=1e-6):
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        cross = (bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax)
+        if abs(cross) < eps and min(ax, bx) - eps <= p[0] <= max(ax, bx) + eps and min(ay, by) - eps <= p[1] <= max(ay, by) + eps:
+            return True
+    return False
+
+def build(folder, out_dir):
+    rooms = []
+    for floor, rs in dump(folder):
+        for r in rs:
+            name, corners, doors = r[0], [c[:2] for c in r[1]], r[3]
+            rid = ROOMS.get(name, (re.sub(r"[^a-z0-9]+", "-", name).strip("-"),))[0]
+            rooms.append(dict(id=rid, map_name=name, floor=FLOORS[floor], corners=corners, doors=[d[0][:2] for d in doors]))
+    issues = []
+    for r in rooms:   # a door joins every room on its floor whose wall it sits in, whichever room's list holds it
+        floor = [o for o in rooms if o["floor"] == r["floor"]]
+        pts = {tuple(p) for o in floor for p in o["doors"]}
+        r["exits"] = []
+        for p in sorted(pts):
+            if not on_edge(p, r["corners"]): continue
+            other = [o["id"] for o in floor if o is not r and on_edge(p, o["corners"])]
+            r["exits"].append(dict(to=other[0] if len(other) == 1 else other or "outside", at=list(p)))
+        issues += [f"{r['id']}: door at {p} isn't on its own walls" for p in r["doors"] if not on_edge(p, r["corners"])]
+    for r in rooms:
+        xs, ys = [c[0] for c in r["corners"]], [c[1] for c in r["corners"]]
+        a = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(r["corners"], r["corners"][1:] + r["corners"][:1]))) / 2
+        _, name, hearth = ROOMS.get(r["map_name"], (None, r["map_name"].capitalize(), None))
+        d = dict(id=r["id"], name=name, floor=r["floor"], squares=[max(xs) - min(xs), max(ys) - min(ys)], area=a)
+        if hearth: d["hearth_stack"] = hearth
+        if r["id"] not in OUTDOORS: d["ceiling_ft"] = 10
+        if r["id"] in SHAFT: d["open_to"] = [s for s in SHAFT if s != r["id"]]
+        d.update(EXTRA.get(r["id"], {}))
+        d["exits"], d["corners"] = r["exits"], r["corners"]
+        if r["map_name"] != name.lower(): d["map_name"] = r["map_name"]
+        path = os.path.join(out_dir, f"{r['id']}.json")
+        open(path, "w").write("{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v)}" for k, v in d.items()) + "\n}\n")
+    return rooms, issues
+
+if __name__ == "__main__":
+    rooms, issues = build(sys.argv[1], os.path.dirname(os.path.abspath(__file__)))
+    print(f"{len(rooms)} rooms"); print(*issues, sep="\n")

@@ -1,0 +1,11 @@
+{
+ "id": "21-victro",
+ "name": "Victro's bedroom",
+ "floor": 3,
+ "squares": [2, 3],
+ "area": 6.0,
+ "hearth_stack": 1,
+ "ceiling_ft": 10,
+ "exits": [{"to": "21-agatha", "at": [4, 10]}, {"to": "20", "at": [5, 7.5]}],
+ "corners": [[5, 10], [3, 10], [3, 7], [5, 7]]
+}

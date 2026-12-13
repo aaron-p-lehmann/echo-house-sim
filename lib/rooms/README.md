@@ -1,15 +1,17 @@
 # Rooms of Echo House (present day)
 
-One JSON file per room, for sims that need a room's shape. The home for rooms is the
-Room Directory (Present Day) doc; these files hold only what a fight needs from it, and
-the doc wins where they differ.
+One JSON file per room, named by its id, built from Joseph's map (`echo_house_present_layout.scad`) by
+`python3 build_rooms.py "/path/to/Echo House"` (needs openscad). Rerun it when the map changes. Nothing reads them yet.
 
-- `id`: the doc's room number. Rooms sharing a number get a suffix (`6-nw`, `14-east`); the tower shaft's
-  middle levels are `5b-2` and `5b-3`.
-- `floor`: 1-3 are the house floors, 4 the roof and tower top, 0 the cellars, -1 and -2 the buried tower and the cavity.
-- `squares`: width x depth in map squares, as the doc gives them. `area` (in squares) is only set for
-  irregular rooms, where `squares` is the overall size.
-- `ceiling_ft`: 10 for every indoor room (Joseph's ruling). `open_to` lists rooms that share open air with it
-  (the Foyer and the hall above; the tower shaft), so a flyer there has more height.
-- `exits`, `stairs`: only the connections the doc states. The rest are on the map and aren't filled in yet.
-- `hearth_stack`: the chimney stack (Estate Metaphysics).
+- `id`: the Room Directory's number. Rooms sharing a number get a suffix (`6-nw`, `14-east`). The tower shaft's
+  middle levels are `5b-2` and `5b-3`. Unnumbered spaces on the map (hallway, closets, stairways) use the map's name.
+- `name`: the Room Directory's name. `map_name` is set where the map calls it something else (Room 15 is "morning room" there).
+- `floor`: 0 basement, 1-3 the house floors, 4 the roof and tower top.
+- `squares`: overall width x depth in 5-ft squares. `area`: floor area in squares. `corners`: the outline on the map's grid.
+- `exits`: one per door gap in the room's walls: `to` is the room on the other side, a list if the gap meets several,
+  or `outside`. `at` is the door's spot on the grid.
+- `stairs`, `open_to`: links between floors the map doesn't draw (from the Room Directory). `open_to` is open air:
+  the Foyer and the hall above it, and the SW tower's shaft.
+- `ceiling_ft`: 10 indoors (Joseph's ruling). `hearth_stack`: the chimney stack (Estate Metaphysics).
+
+The home for everything else about a room is the Room Directory (Present Day) doc.

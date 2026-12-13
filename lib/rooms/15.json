@@ -1,0 +1,12 @@
+{
+ "id": "15",
+ "name": "Master's Library",
+ "floor": 2,
+ "squares": [4, 6],
+ "area": 23.5,
+ "hearth_stack": 1,
+ "ceiling_ft": 10,
+ "exits": [{"to": "14-west", "at": [2, 9]}, {"to": "13", "at": [5, 11.5]}, {"to": "16", "at": [5, 12.5]}],
+ "corners": [[1, 9], [5, 9], [5, 15], [2, 15], [1, 14]],
+ "map_name": "morning room"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "10",
+ "name": "Kitchen",
+ "floor": 1,
+ "squares": [3, 2],
+ "area": 6.0,
+ "hearth_stack": 6,
+ "ceiling_ft": 10,
+ "exits": [{"to": "9", "at": [10, 12.5]}, {"to": "kitchen-closet", "at": [10.3, 13]}, {"to": "11", "at": [10.7, 11]}, {"to": "back-stairway", "at": [11.2, 13]}, {"to": "outside", "at": [13, 11.5]}],
+ "corners": [[10, 11], [13, 11], [13, 13], [10, 13]]
+}

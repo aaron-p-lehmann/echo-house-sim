@@ -1,0 +1,11 @@
+{
+ "id": "third-floor-stair",
+ "name": "Third floor stair",
+ "floor": 3,
+ "squares": [2, 2],
+ "area": 3.0,
+ "ceiling_ft": 10,
+ "stairs": ["25"],
+ "exits": [{"to": "20", "at": [7.5, 8]}],
+ "corners": [[7, 8], [9, 8], [9, 10], [8, 10], [8, 9], [7, 9]]
+}
