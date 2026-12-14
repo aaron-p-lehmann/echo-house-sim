@@ -70,7 +70,7 @@ class Fight:
         s.units, s.grid, s.t = units, grid, {**TACTICS, **(tactics or {})}
         s.rng = rng or random.Random(seed); s.logon, s.lines = log, []
         s.round = 0; s.result = None
-        s.captive = next((u for u in units if u.side == "captive"), None); s.out = False   # someone the party came to free
+        s.captive = next((u for u in units if u.side == "captive"), None); s.out = s.leaving = False   # someone the party came to free
 
     # ---------- dice ----------
     def roll(s, expr, crit=False):
@@ -350,20 +350,30 @@ def pc_brain(f, me):
             if f.d20() + ab + d.get("prof", 2) >= cap.d["dc"]: cap.d["freed"] = True; f.log(f"  {me.name} frees {cap.name}")
             else: f.log(f"  {me.name} struggles with {cap.name}'s frame")
         return
-    # once Chamas is out (Joseph): with nobody down, they make for a door, cutting down a guard who blocks it
-    healer = me.res["loh"] or (me.res["slots"] and "cure_wounds" in d.get("spells", []))
-    last = not any(x.pc and x is not me and not x.gone and not x.dead for x in f.units)
-    if f.out and t.get("fight_out") and not f.downed(me) and (last or not healer):   # whoever can still heal goes last
-        prev = f.grid.paths(me.pos, f.walls(me)); doors = [c for c in f.grid.exits.values() if c in prev]
-        def can_go(u):   # an open door within u's move
-            pv = f.grid.paths(u.pos, f.walls(u)); return any(c in pv and len(f.grid.route(pv, c)) <= 6 for c in f.grid.exits.values())
-        together = all(can_go(x) for x in f.friends_of(me) if x is not me)   # they leave together, not one at a time
-        if doors and together:
-            f.walk(me, f.grid.route(prev, min(doors, key=lambda c: len(f.grid.route(prev, c)))))
-            if me.pos in doors and me.move > 0 and me.up: me.gone = True; f.log(f"  {me.name} gets out")
+    # once Chamas is out (Joseph): they fight their way to an open door, gather by it, then go together,
+    # dragging out anyone who falls (dragging halves speed)
+    if f.out and t.get("fight_out"):
+        open_ = [c for c in f.grid.exits.values() if c not in {x.pos for x in foes}]
+        near = lambda u: any(f.grid.dist(u.pos, c) <= 1 for c in open_)
+        down = f.downed(me)
+        carried = all(any(f.grid.dist(x.pos, y.pos) <= 1 for y in f.friends_of(me)) for x in down)   # someone can drag each fallen friend
+        if open_ and not f.leaving and carried and len(down) < len(f.friends_of(me)) and all(near(x) for x in f.friends_of(me)): f.leaving = True; f.log("  the party makes a break for it")
+        if f.leaving and open_:
+            drag = next((x for x in down if f.grid.dist(x.pos, me.pos) <= 1), None)
+            if down and not drag: f.approach(me, min(down, key=lambda x: f.dist(me, x)), 1); return   # back for a fallen friend
+            if drag: me.move //= 2
+            door = min(open_, key=lambda c: f.grid.dist(me.pos, c)); prev = f.grid.paths(me.pos, f.walls(me))
+            if door in prev:
+                route = f.grid.route(prev, door); f.walk(me, route)
+                if drag and me.pos in route and route.index(me.pos): drag.pos = route[route.index(me.pos) - 1]
+            if me.pos == door and me.move > 0 and me.up:
+                me.gone = True; f.log(f"  {me.name} gets out" + (f", dragging {drag.name}" if drag else ""))
+                if drag: drag.gone = True
             return
+        if open_ and not near(me): f.approach(me, types.SimpleNamespace(pos=min(open_, key=lambda c: f.grid.dist(me.pos, c))), 1)
+        if open_ and near(me): me.move = 0   # hold by the door and fight from there
         blockers = [x for x in foes if x.pos in f.grid.exits.values()]
-        if blockers: t = dict(t, focus=min(blockers, key=lambda x: (f.dist(me, x), x.hp)).name)
+        if not open_ and blockers: t = dict(t, focus=min(blockers, key=lambda x: (f.dist(me, x), x.hp)).name)
     # melee characters walk to their foe (around the screen if they must)
     if me.melee_class and not (me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me)):
         foe = choose(foes)
