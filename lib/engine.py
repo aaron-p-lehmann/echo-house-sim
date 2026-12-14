@@ -288,7 +288,9 @@ def fighter(f, me):
     actions = 1
     if me.res["action_surge"]: me.res["action_surge"] -= 1; actions = 2; f.log("   Action Surge")
     swings = actions * (2 if me.d.get("fighter_level", 1) >= 5 else 1) + ("hasted" in me.fx)
-    for _ in range(swings):
+    cs_used = skip = False
+    for done in range(swings):
+        if skip: skip = False; continue
         me.target = t = f.loose() or pick_target(f, me)   # Joseph: keeping Chamas in comes first
         if not t or not f.approach(me, t, f.reach(me)): return
         spare = me.res["sup"] > (1 if me.d.get("riposte") else 0)
@@ -297,6 +299,12 @@ def fighter(f, me):
             me.res["sup"] -= 1
             if me.d.get("trip") and t.up and "prone" not in t.fx and not f.save(t, "str", me.d["maneuver_dc"]):
                 t.fx.add("prone"); f.log(f"   Trip Attack: {t.name} falls prone")
+        if f.t.get("commanders_strike") and not cs_used and swings - done > 1 and t.up and "prone" in t.fx and me.res["sup"] > (1 if me.d.get("riposte") else 0):
+            g = next((g for g in sorted(f.friends_of(me), key=lambda g: bool(g.d.get("saves_reaction"))) if g is not me and f.able(g) and not g.reacted
+                      and melee_weapon(g) and f.within(g, t, f.reach(g))), None)
+            if g:   # Commander's Strike: she gives up her next attack and her bonus action; a guard swings at the prone target
+                cs_used = True; skip = True; die = sup_die(me); me.res["sup"] -= 1; g.reacted = True
+                f.log(f"   Commander's Strike: {g.name}"); f.attack(g, t, melee_weapon(g), extra=die)
 
 def bodyguard(f, me):
     """A guard (Joseph, 2026-12-13): keeps to the side of d["ward"] and swings a halberd (reach 10) at whoever is
