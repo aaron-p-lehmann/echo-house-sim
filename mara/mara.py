@@ -12,10 +12,10 @@ SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here fro
              guards=2,                      # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
              screen=True,                   # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
              haste=None,
-             # Joseph, 2026-12-13: the party fights to save Chamas, locked in a copper frame as her breakfast table, not to kill guards.
-             # The rest is a guess: he's beside her, freeing him is an action at DC 15 (Str or Dex + proficiency) by a PC next to him,
-             # then he limps 15 ft a round to the hall door; nobody attacks him. None = fight to drop her.
-             rescue=dict(name="Chamas", at=[2, 13], exit="13", dc=15, speed_sq=3, rescuers=["Thun", "Blaze"]),                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
+             # Joseph, 2026-12-13: the party fights to save Chamas, Mara's table, not to kill guards. Freeing him from the copper
+             # frame is an action next to him (d20 + Str or Dex + proficiency vs dc). The rest is a guess: his square, who goes for him,
+             # 58 max HP (a veteran's) at 1 left, AC 10. None = no Chamas: fight to drop her.
+             rescue=dict(at=[2, 13], exit="13", dc=15, rescuers=["Thun", "Blaze"], max_hp=58, hp=1, ac=10),                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
              # where everyone starts, in squares of Room 15 (the hall door is on its east wall at (5, 10.5)).
              # Joseph: the guards flank the door inside and the party is all in the room, on the door side of the screen.
              # The squares themselves are a guess.
@@ -29,6 +29,10 @@ def units(cfg):
     for i, g in enumerate(guards):   # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
         g.d.update(ward=m.name, **(dict(interception=True, saves_reaction=True) if i % 2 == 0 else dict(sentinel=True)))
     us = pcs + [m] + guards
+    r = cfg["rescue"]
+    if r:
+        c = engine.Unit("Chamas", "captive", r["max_hp"], r["ac"], 0, {}, dict(freed=False, exit=r["exit"], dc=r["dc"], rescuers=r["rescuers"]), engine.captive, {}, killable=False)
+        c.hp = r["hp"]; cfg["at"] = {**cfg["at"], "Chamas": r["at"]}; us.append(c)
     for u in us: u.pos = tuple(cfg["at"][u.name])
     g = grid.Grid(house.room(cfg["room"]))
     if not cfg["screen"]: g.furniture.pop("screen", None)
@@ -36,7 +40,7 @@ def units(cfg):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "haste": cfg["haste"], "rescue": cfg["rescue"]}
+    return cfg, {**cfg.get("tactics", {}), "haste": cfg["haste"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed)

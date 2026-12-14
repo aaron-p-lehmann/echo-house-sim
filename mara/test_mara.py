@@ -6,7 +6,7 @@ class Mara(unittest.TestCase):
     def test_counts_add_up_and_are_json(self):
         r = api.simulate({"fights": 200, "overrides": {"guards": 2}})
         json.dumps(r)
-        self.assertEqual(r["win"] + r["rescued"] + r["loss"] + r["withdrew"] + r["timeout"], 200)
+        self.assertEqual(r["win"] + r["loss"] + r["withdrew"] + r["timeout"], 200)
         self.assertLessEqual(r["used_potion"], r["had_potion"])
     def test_seeded_runs_repeat(self):
         self.assertEqual(mara.batch(n=100, seed=3), mara.batch(n=100, seed=3))
@@ -16,7 +16,7 @@ class Mara(unittest.TestCase):
     def test_sword_and_haste(self):
         cfg, _ = mara.setup()
         self.assertEqual(mara.units(cfg)[0][5].d["weapon"]["dmg"], "1d10+5")
-        self.assertEqual(len(mara.units(cfg)[0]), 8)
+        self.assertEqual(len(mara.units(cfg)[0]), 9)
         self.assertGreater(mara.batch({"haste": "always"}, 300)["loss"], mara.batch({}, 300)["loss"])
     def test_trip_and_riposte_happen(self):
         log = "\n".join(l for s in range(1, 30) for l in mara.one_fight(seed=s)["log"])
@@ -27,9 +27,10 @@ class Mara(unittest.TestCase):
         cfg, t = mara.setup(); us, g = mara.units(cfg); f = engine.Fight(us, g, t)
         us[5].hp = 0; f.check(); self.assertEqual(f.result, "win")   # Mara down, both guards standing
     def test_rescue(self):   # Joseph, 2026-12-13: they came to save Chamas
-        r = mara.batch(n=100); self.assertGreater(r["rescued"], 0)
-        self.assertEqual(mara.batch({"rescue": None}, 100)["rescued"], 0)
-        self.assertIn("Chamas gets out of the room", "\n".join(mara.one_fight(seed=3)["log"]))
+        r = mara.batch(n=100); self.assertGreater(r["captive_out"], 0)
+        self.assertNotIn("captive_out", mara.batch({"rescue": None}, 100))
+        log = "\n".join(mara.one_fight(seed=3)["log"])
+        self.assertIn("Chamas gets out of the room", log); self.assertIn("Guards, the doors!", log)
     def test_screen(self):   # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
         cfg, _ = mara.setup(); us, g = mara.units(cfg); at = {u.name: u.pos for u in us}
         self.assertFalse(g.sees(at["Itet"], at["Lady Mara Silva"])); self.assertTrue(g.sees(at["Itet"], at["Guard 1"]))
