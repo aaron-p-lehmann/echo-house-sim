@@ -322,12 +322,16 @@ def pc_brain(f, me):
     shots need a clear line; touch spells and melee need them to walk up first."""
     t, d, foes = f.t, me.d, f.foes_of(me)
     if not foes: return
+    if t.get("spare_laughing"):   # leave a laughing foe alone: damage gives it a save to stop (unless that's all there is)
+        foes = [x for x in foes if "laughing" not in x.fx] or foes
     cap = f.captive if f.captive and not f.captive.gone else None
     near_cap = lambda x: f.grid.dist(x.pos, cap.pos) if cap else 0   # with a captive, the party hits whoever is nearest him
     choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x)))
     down = f.downed(me)
     if not down and cap and cap.d["freed"] and (not cap.up or "restored" not in cap.fx): down = [cap]   # get Chamas on his feet
-    hurt = (down or sorted((a for a in f.friends_of(me) if a.hp <= a.max * t["heal_at"]), key=lambda a: a.hp / a.max))[:1]
+    lt = next((x for x in foes if x.name == t.get("laugh_at")), None)
+    if t.get("laugh_first") and me.name == "G'Norma" and lt and not me.conc and me.res["slots"] >= 2: down = []; hurt = []   # Laughter before healing
+    else: hurt = (down or sorted((a for a in f.friends_of(me) if a.hp <= a.max * t["heal_at"]), key=lambda a: a.hp / a.max))[:1]
     healers = [a for a in f.friends_of(me) if a.res["loh"] or (a.res["slots"] and "cure_wounds" in a.d.get("spells", []))]
     # healing: magic before potions (Joseph, 2026-12-13); all of it by touch
     if hurt and (me.res["loh"] or (me.res["slots"] and "cure_wounds" in d.get("spells", []))) and f.approach(me, hurt[0], 1):
@@ -389,6 +393,7 @@ def pc_brain(f, me):
             if f.grid.next_to(me.pos, "screen") and not any(f.sees(me, x) for x in foes):
                 return   # it takes the action next turn
     if not seen and not f.step_to_see(me, foes): return
+    if me.name == "G'Norma" and lt and not me.conc and me.res["slots"] >= 2: f.step_to_see(me, [lt])   # go where she can see her
     seen = [x for x in foes if f.sees(me, x)]
     foe = choose(seen)
     # openers: control and buffs, keeping a slot back for Cure Wounds
@@ -396,8 +401,9 @@ def pc_brain(f, me):
         if me.res["bi"]:
             ally = next((a for a in f.friends_of(me) if a is not me and "inspired" not in a.fx), None)
             if ally: me.res["bi"] -= 1; ally.fx.add("inspired")
-        if t["gnorma_table"] and not me.conc and me.res["slots"] >= 2 and not any("laughing" in x.fx for x in foes):
-            me.res["slots"] -= 1; foe = max(seen, key=lambda x: x.hp)
+        lt = next((x for x in seen if x.name == t["laugh_at"]), None) if t.get("laugh_at") else max(seen, key=lambda x: x.hp)
+        if lt and t["gnorma_table"] and not me.conc and me.res["slots"] >= 2 and not any("laughing" in x.fx for x in f.foes_of(me)):
+            me.res["slots"] -= 1; foe = lt
             if not f.save(foe, "wis", d["spell_dc"]):
                 foe.laughed_dc = d["spell_dc"]; f.concentrate(me, "laughing", foe); foe.fx.add("prone"); f.log(f"  G'Norma: Tasha's Hideous Laughter, {foe.name} collapses laughing")
             else: f.log(f"  G'Norma: Tasha's Hideous Laughter, {foe.name} shrugs it off")
