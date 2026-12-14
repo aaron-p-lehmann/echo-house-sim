@@ -40,7 +40,7 @@ def units(cfg):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "haste": cfg["haste"]}
+    return cfg, {"mindless": True, **cfg.get("tactics", {}), "haste": cfg["haste"]}   # Joseph: echoes can't be charmed or controlled
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed)

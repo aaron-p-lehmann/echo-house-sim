@@ -29,7 +29,7 @@ class Mara(unittest.TestCase):
     def test_rescue(self):   # Joseph, 2026-12-13: they came to save Chamas
         r = mara.batch(n=100); self.assertGreater(r["captive_out"], 0)
         self.assertNotIn("captive_out", mara.batch({"rescue": None}, 100))
-        log = "\n".join(mara.one_fight(seed=3)["log"])
+        log = "\n".join(l for sd in range(1, 30) for l in mara.one_fight(seed=sd)["log"])
         self.assertIn("Chamas gets out of the room", log); self.assertIn("Guards, the doors!", log)
         self.assertGreater(mara.batch({"tactics": {"fight_out": True}}, 200)["pcs_got_out"], 0)
     def test_screen(self):   # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over

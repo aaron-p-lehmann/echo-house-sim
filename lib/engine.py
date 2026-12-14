@@ -402,7 +402,7 @@ def pc_brain(f, me):
             ally = next((a for a in f.friends_of(me) if a is not me and "inspired" not in a.fx), None)
             if ally: me.res["bi"] -= 1; ally.fx.add("inspired")
         lt = next((x for x in seen if x.name == t["laugh_at"]), None) if t.get("laugh_at") else max(seen, key=lambda x: x.hp)
-        if lt and t["gnorma_table"] and not me.conc and me.res["slots"] >= 2 and not any("laughing" in x.fx for x in f.foes_of(me)):
+        if lt and t["gnorma_table"] and not t.get("mindless") and not me.conc and me.res["slots"] >= 2 and not any("laughing" in x.fx for x in f.foes_of(me)):
             me.res["slots"] -= 1; foe = lt
             if not f.save(foe, "wis", d["spell_dc"]):
                 foe.laughed_dc = d["spell_dc"]; f.concentrate(me, "laughing", foe); foe.fx.add("prone"); f.log(f"  G'Norma: Tasha's Hideous Laughter, {foe.name} collapses laughing")
