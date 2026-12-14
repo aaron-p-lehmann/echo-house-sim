@@ -15,7 +15,7 @@ class Mara(unittest.TestCase):
         self.assertEqual((m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"]), (65, 18, 6, 7, 6, 5))
     def test_sword_and_haste(self):
         cfg, _ = mara.setup()
-        self.assertEqual(mara.units(cfg)[5].d["weapon"]["dmg"], "1d8+5")
+        self.assertEqual(mara.units(cfg)[5].d["weapon"]["dmg"], "1d10+5")
         self.assertEqual(len(mara.units(cfg)), 8)
         self.assertGreater(mara.batch({"haste": "always"}, 300)["loss"], mara.batch({}, 300)["loss"])
     def test_trip_and_riposte_happen(self):

@@ -9,7 +9,7 @@ Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph mo
 
 ## Model (assumptions marked *)
 - Mara: Joseph's D&D Beyond sheet (Fighter 5, Battle Master), in `../lib/monsters/lady_mara_silva.json`: HP 65, AC 18 (splint mail + Defense; no shield at breakfast), Alert (+6 initiative).
-- Each turn: Second Wind once she's at half HP, Action Surge on her first turn, two attacks with her +1 longsword (+8, 1d8+5, magical). Each hit spends a superiority die on Trip Attack (DC 15 Str save or prone; the d8s first, then the d6), keeping one die back for Riposte when a melee attack misses her. *She doesn't use Commander's Strike: her own swing beats a guard's.
+- Each turn: Second Wind once she's at half HP, Action Surge on her first turn, two attacks with her +1 longsword (+8, 1d10+5 two-handed, magical). Each hit spends a superiority die on Trip Attack (DC 15 Str save or prone; the d8s first, then the d6), keeping one die back for Riposte when a melee attack misses her. *She doesn't use Commander's Strike: her own swing beats a guard's.
 - Targets: whoever is fighting her in melee, lowest AC first (Joseph's preference); otherwise a random standing PC. Nobody attacks a downed character.
 - Guards (Joseph): two, standing inside the hall door, one on each side, but the whole party is in the room before the fight starts (Joseph), so nobody starts in melee. *SRD guards at max HP (18) until Joseph stats them.
 - The door between Room 15 and the east guest bedroom is gone (Joseph, 2026-12-13; removed from the map). Room 15's other door leads to the Master Bedroom (16).
