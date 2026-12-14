@@ -24,8 +24,8 @@ SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here fro
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
-    m = engine.monster("lady_mara_silva", brain=engine.fighter, killable=False); m.d["leader"] = True   # her guards give up when she falls
-    guards = [engine.monster("mara_guard", brain=engine.bodyguard, killable=False, name=f"Guard {i + 1}") for i in range(cfg["guards"])]
+    m = engine.monster("lady_mara_silva", brain=engine.fighter); m.d["leader"] = True   # her guards give up when she falls
+    guards = [engine.monster("mara_guard", brain=engine.bodyguard, name=f"Guard {i + 1}") for i in range(cfg["guards"])]
     for i, g in enumerate(guards):   # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
         g.d.update(ward=m.name, **(dict(interception=True, saves_reaction=True) if i % 2 == 0 else dict(sentinel=True)))
     us = pcs + [m] + guards
