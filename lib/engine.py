@@ -170,7 +170,7 @@ class Fight:
     def save(s, t, ab, dc, adv=0): return s.d20(adv) + t.saves.get(ab, 0) >= dc
     def hurt(s, t, n, src, magic=False):
         if not t.up and t.pc:
-            t.ds[1] += 1; s.log(f"   {t.name} (down) hit by {src}: a failed death save")
+            t.ds[1] += 1; t.fx.discard("stable"); s.log(f"   {t.name} (down) hit by {src}: a failed death save")
             if t.ds[1] >= 3: t.dead = True; s.log(f"   {t.name} DIES")
             return
         t.hp -= n; s.log(f"   {src} deals {n} to {t.name} -> {max(t.hp, 0)}/{t.max}")
@@ -182,7 +182,7 @@ class Fight:
         s.log(f"   {t.name} {'drops' if t.pc or t.side == 'captive' else 'is beaten' if t.killable else 'is overwhelmed by the pain'}")
     def heal(s, t, n, src):
         if t.dead: return
-        if t.hp == 0: t.ds = [0, 0]
+        if t.hp == 0: t.ds = [0, 0]; t.fx.discard("stable")
         if t.side == "captive": t.fx.add("restored")   # Joseph: any healing and he can walk and dash normally
         t.hp = min(t.max, t.hp + n); s.log(f"   {src} heals {t.name} {n} -> {t.hp}/{t.max}")
     def drop_conc(s, c):
@@ -200,12 +200,12 @@ class Fight:
     def turn(s, u):
         if u.dead: return
         if not u.up:
-            if not u.pc: return
+            if not u.pc or "stable" in u.fx: return
             r = s.d20()
             if r == 20: u.hp = 1; u.ds = [0, 0]; s.log(f"  {u.name} rolls a 20 and gets up"); return
             u.ds[1] += 2 if r == 1 else 1 if r < 10 else 0; u.ds[0] += r >= 10
             if u.ds[1] >= 3: u.dead = True; s.log(f"  {u.name} DIES")
-            elif u.ds[0] >= 3: u.ds = [0, 0]; s.log(f"  {u.name} is stable")
+            elif u.ds[0] >= 3: u.ds = [0, 0]; u.fx.add("stable"); s.log(f"  {u.name} is stable")
             return
         u.turns += 1; u.reacted = False; u.move = u.d.get("speed_sq", 6)
         if "lethargic" in u.fx: u.fx.discard("lethargic"); s.log(f"  {u.name} can't act (Haste's lethargy)"); return
@@ -240,7 +240,7 @@ class Fight:
 def captive(f, me):
     """Chamas (Joseph, 2026-12-13): once freed he limps 3 squares a turn to his exit, or dashes 12 once he's had any healing.
     Leaving his keepers' reach draws their opportunity attacks. Out of the room, he's gone until the echo restarts;
-    then Mara fights to kill and her guards block the doors."""
+    then her guards block the doors."""
     if not me.d["freed"]: return
     me.move = 12 if "restored" in me.fx else 3
     door = f.grid.exits[me.d["exit"]]
@@ -289,12 +289,6 @@ def fighter(f, me):
     swings = actions * (2 if me.d.get("fighter_level", 1) >= 5 else 1) + ("hasted" in me.fx)
     for _ in range(swings):
         me.target = t = f.loose() or pick_target(f, me)   # Joseph: keeping Chamas in comes first
-        if f.out and not any(f.within(me, x, f.reach(me)) for x in f.foes_of(me)):   # then she fights to kill
-            down = [x for x in f.units if x.pc and not x.up and not x.dead and f.within(me, x, f.reach(me))]
-            if down:   # a hit on an unconscious creature next to her is a crit: two failed death saves
-                x = down[0]; x.ds[1] += 2; f.log(f"   she runs {x.name} through")
-                if x.ds[1] >= 3: x.dead = True; f.log(f"   {x.name} DIES")
-                continue
         if not t or not f.approach(me, t, f.reach(me)): return
         spare = me.res["sup"] > (1 if me.d.get("riposte") else 0)
         die = sup_die(me) if spare else None
