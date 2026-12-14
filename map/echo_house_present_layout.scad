@@ -283,7 +283,7 @@ second_floor_stair_corners = [stair_guest_bedroom_corners[3], stair_guest_bedroo
 // Joseph, 2026-12-13: no door between the east guest bedroom and the morning room (it was at east_guest_bedroom_corners[5] + [1,0])
 east_guest_bedroom_doors = [[east_guest_bedroom_corners[3] + [0,1], .2, false]]; // second floor hall
 morning_room_doors = [
-                      [master_bedroom_corners[0] + [0,-.5], .2, false], // second floor hall
+                      [master_bedroom_corners[0] + [0,-1.5], .2, false], // second floor hall (Joseph, 2026-12-13: moved one square down)
                       [master_bedroom_corners[0] + [0,.5], .2, false]]; // master bedroom
 master_bedroom_doors = [[master_bedroom_corners[0] + [2,0], .2, true], // second floor hall
                         [master_bedroom_corners[1] + [0,.5], .2, false], // master bath
@@ -620,6 +620,11 @@ at_stacks = [   // chimney piers on the roof sheet
     [small_guest_room_corners[0] + [-0.75,-1], 0, false, 0.5]   // above the small guest room
 ];
 
+// Furniture that matters in a fight: [lower-left, upper-right] in squares, drawn as a dark bar.
+// Joseph, 2026-12-13: a large decorative screen across most of the morning room, just below the master bedroom door;
+// it hides Mara's breakfast table from the hall door until it's knocked over. The gap at the far end is a guess.
+f2_furniture = [[morning_room_corners[0] + [1,2.8], morning_room_corners[0] + [4,3]]];
+
 // ---------------- Scene ------------------------------
 FLAT=true;
 flat = !is_undef(FLAT) && FLAT;
@@ -657,7 +662,8 @@ module show(which)
     else if (which == "first")
         show_floor(first_floor, f1_stacks, f1_stairs, f1_garderobes, f1_wall_rings, "blue", "white", "blue", windows=f1_windows, title="FIRST FLOOR");
     else if (which == "second")
-        show_floor(second_floor, f2_stacks, f2_stairs, f2_garderobes, f2_wall_rings, "green", "white", "green", windows=f2_windows, title="SECOND FLOOR");
+        { show_floor(second_floor, f2_stacks, f2_stairs, f2_garderobes, f2_wall_rings, "green", "white", "green", windows=f2_windows, title="SECOND FLOOR");
+          color("saddlebrown") for (b = f2_furniture) let(d = real_point(b[1]) - real_point(b[0])) translate(real_point(b[0])) cube([d[0], d[1], flat ? 0.01 : 25]); }
     else if (which == "third")
         show_floor(third_floor, f3_stacks, f3_stairs, f3_garderobes, f3_wall_rings, "yellow", "white", "yellow", windows=f3_windows, title="THIRD FLOOR");
     else if (which == "attic")

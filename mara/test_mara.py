@@ -26,5 +26,9 @@ class Mara(unittest.TestCase):
         self.assertIn("intercepts", log); self.assertIn("opportunity attack (Sentinel)", log)
         cfg, t = mara.setup(); us = mara.units(cfg); f = engine.Fight(us, t)
         us[5].hp = 0; f.check(); self.assertEqual(f.result, "win")   # Mara down, both guards standing
+    def test_screen(self):   # Joseph, 2026-12-13: it hides her from the hall door until she comes out or it's knocked over
+        log = "\n".join(l for s in range(1, 10) for l in mara.one_fight({"tactics": {"wait_behind_screen": True}}, seed=s)["log"])
+        self.assertIn("waits behind the screen", log); self.assertIn("knocks the screen over", log)
+        self.assertIn("comes around the screen", "\n".join(mara.one_fight(seed=5)["log"]))
 
 if __name__ == "__main__": unittest.main()

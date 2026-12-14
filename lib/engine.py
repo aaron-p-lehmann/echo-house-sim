@@ -98,6 +98,7 @@ class Fight:
     # ---------- attacks, saves, damage ----------
     def attack(s, a, t, w, adv=0, extra=None):
         """One attack roll. Returns True on a hit. extra(crit) -> bonus damage dice on a hit."""
+        if w["melee"] and "screened" in a.fx: a.fx.discard("screened"); s.log(f"   {a.name} comes around the screen")
         t = s.sentinel(a, t, w["melee"])
         if not t.up or not a.up: return False
         if w["melee"]:
@@ -225,6 +226,8 @@ def fighter(f, me):
     """A Battle Master: Second Wind when bloodied, Action Surge on her first turn, Extra Attack from level 5,
     and one more attack if hasted. A superiority die on each hit: Trip Attack (Str save or prone) if she knows it and
     the target is standing, else plain damage. With riposte she keeps a die back for Riposte (in Fight.attack)."""
+    if f.t.get("wait_behind_screen") and "screened" in me.fx and not f.engaged(me):
+        f.log("   waits behind the screen"); return
     if f.t.get("haste") and me.turns == 1:   # "always": the ring's haste never ends; "concentration": it works like the spell
         f.concentrate(me, "hasted", me) if f.t["haste"] == "concentration" else me.fx.add("hasted"); f.log("   her ring: Haste")
     if me.res["second_wind"] and me.hp <= me.max // 2:
@@ -263,7 +266,12 @@ def pc_brain(f, me):
     """How each PC fights, from the sheet plus the table tactics (party-tactics in project memory)."""
     t, d, foes = f.t, me.d, f.foes_of(me)
     if not foes: return
-    foe = next((x for x in foes if x.name == t.get("focus")), None) or min(foes, key=lambda x: x.hp)   # focus: a foe they gang up on
+    choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(pool, key=lambda x: x.hp)   # focus: a foe they gang up on
+    seen = [x for x in foes if "screened" not in x.fx]   # a foe behind a screen can't be seen, only walked around to
+    if len(seen) < len(foes) and (me.name == t.get("knock_screen") or not seen or (not me.melee_class and t.get("focus") not in [x.name for x in seen])):
+        for x in foes: x.fx.discard("screened")
+        f.log(f"  {me.name} knocks the screen over"); return
+    foe = choose(seen)
     down = f.downed(me)
     hurt = (down or sorted((a for a in f.friends_of(me) if a.hp <= a.max * t["heal_at"]), key=lambda a: a.hp / a.max))[:1]
     healers = [a for a in f.friends_of(me) if a.res["loh"] or (a.res["slots"] and "cure_wounds" in a.d.get("spells", []))]
@@ -282,7 +290,7 @@ def pc_brain(f, me):
             ally = next((a for a in f.friends_of(me) if a is not me and "inspired" not in a.fx), None)
             if ally: me.res["bi"] -= 1; ally.fx.add("inspired")
         if t["gnorma_table"] and not me.conc and me.res["slots"] >= 2 and not any("laughing" in x.fx for x in foes):
-            me.res["slots"] -= 1; foe = max(foes, key=lambda x: x.hp)
+            me.res["slots"] -= 1; foe = max(seen, key=lambda x: x.hp)
             if not f.save(foe, "wis", d["spell_dc"]):
                 foe.laughed_dc = d["spell_dc"]; f.concentrate(me, "laughing", foe); f.log(f"  G'Norma: Tasha's Hideous Laughter, {foe.name} collapses laughing")
             else: f.log(f"  G'Norma: Tasha's Hideous Laughter, {foe.name} shrugs it off")
@@ -308,6 +316,7 @@ def pc_brain(f, me):
     if me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me) and "laughing" not in foe.fx:
         me.res["javelins"] -= 1; f.attack(me, foe, weapon(d["ranged"], False)); return
     if me.melee_class:
+        foe = choose(foes)   # melee can walk around the screen
         if me.name == "Thun" and t["booming_blade"] and "booming_blade" in d.get("cantrips", []):
             if f.attack(me, foe, weapon(d["melee"], True)): foe.fx.add("bb_mark")
         else:
