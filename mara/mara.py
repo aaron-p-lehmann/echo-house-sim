@@ -5,22 +5,30 @@ python3 mara.py '{"guards": 0, "haste": "always"}' --fights 2000
 Fresh belladonna makes her echo solid (Estate Metaphysics). Her numbers: lib/monsters/lady_mara_silva.json."""
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, house
+import engine, grid, house
 
 SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
              party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], level=2,
              guards=2,                      # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
              screen=True,                   # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
-             haste=None)                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
+             haste=None,                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
+             # where everyone starts, in squares of Room 15 (the hall door is on its east wall at (5, 10.5)).
+             # Joseph: the guards flank the door inside and the party is all in the room, on the door side of the screen.
+             # The squares themselves are a guess.
+             at={"Lady Mara Silva": [3, 13], "Guard 1": [4, 9], "Guard 2": [4, 11],
+                 "Thun": [3, 10], "Blaze": [3, 11], "G'Norma": [2, 10], "Nokka": [2, 9], "Itet": [4, 10]})
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
-    # Joseph: the party is all in the room by the time it starts, so nobody starts next to anybody
     m = engine.monster("lady_mara_silva", brain=engine.fighter, killable=False); m.d["leader"] = True   # her guards give up when she falls
-    if cfg["screen"]: m.fx.add("screened")
     guards = [engine.monster("mara_guard", brain=engine.bodyguard, killable=False, name=f"Guard {i + 1}") for i in range(cfg["guards"])]
-    for i, g in enumerate(guards): g.d.update(ward=m.name, role=("intercept", "sentinel")[i % 2])
-    return pcs + [m] + guards
+    for i, g in enumerate(guards):   # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
+        g.d.update(ward=m.name, **(dict(interception=True, saves_reaction=True) if i % 2 == 0 else dict(sentinel=True)))
+    us = pcs + [m] + guards
+    for u in us: u.pos = tuple(cfg["at"][u.name])
+    g = grid.Grid(house.room(cfg["room"]))
+    if not cfg["screen"]: g.furniture.pop("screen", None)
+    return us, g
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
@@ -30,7 +38,7 @@ def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed)
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over); f = engine.Fight(units(cfg), t, seed=seed, log=True).run()
+    cfg, t = setup(over); f = engine.Fight(*units(cfg), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=[f"In the {house.room(cfg['room'])['name']}"] + f.lines)
 
 if __name__ == "__main__":

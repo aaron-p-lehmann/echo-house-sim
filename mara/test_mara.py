@@ -15,20 +15,25 @@ class Mara(unittest.TestCase):
         self.assertEqual((m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"]), (65, 18, 6, 7, 6, 5))
     def test_sword_and_haste(self):
         cfg, _ = mara.setup()
-        self.assertEqual(mara.units(cfg)[5].d["weapon"]["dmg"], "1d10+5")
-        self.assertEqual(len(mara.units(cfg)), 8)
+        self.assertEqual(mara.units(cfg)[0][5].d["weapon"]["dmg"], "1d10+5")
+        self.assertEqual(len(mara.units(cfg)[0]), 8)
         self.assertGreater(mara.batch({"haste": "always"}, 300)["loss"], mara.batch({}, 300)["loss"])
     def test_trip_and_riposte_happen(self):
         log = "\n".join(l for s in range(1, 30) for l in mara.one_fight(seed=s)["log"])
         self.assertIn("Trip Attack", log); self.assertIn("ripostes", log)
     def test_guards(self):   # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
         log = "\n".join(l for s in range(1, 30) for l in mara.one_fight({"tactics": {"focus": "Lady Mara Silva"}}, seed=s)["log"])
-        self.assertIn("intercepts", log); self.assertIn("opportunity attack (Sentinel)", log)
-        cfg, t = mara.setup(); us = mara.units(cfg); f = engine.Fight(us, t)
+        self.assertIn("intercepts", log); self.assertIn("is stopped (Sentinel)", log); self.assertIn(": Sentinel", log)
+        cfg, t = mara.setup(); us, g = mara.units(cfg); f = engine.Fight(us, g, t)
         us[5].hp = 0; f.check(); self.assertEqual(f.result, "win")   # Mara down, both guards standing
-    def test_screen(self):   # Joseph, 2026-12-13: it hides her from the hall door until she comes out or it's knocked over
+    def test_screen(self):   # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
+        cfg, _ = mara.setup(); us, g = mara.units(cfg); at = {u.name: u.pos for u in us}
+        self.assertFalse(g.sees(at["Itet"], at["Lady Mara Silva"])); self.assertTrue(g.sees(at["Itet"], at["Guard 1"]))
+        g.furniture.pop("screen"); self.assertTrue(g.sees(at["Itet"], at["Lady Mara Silva"]))
         log = "\n".join(l for s in range(1, 10) for l in mara.one_fight({"tactics": {"wait_behind_screen": True}}, seed=s)["log"])
-        self.assertIn("waits behind the screen", log); self.assertIn("knocks the screen over", log)
-        self.assertIn("comes around the screen", "\n".join(mara.one_fight(seed=5)["log"]))
+        self.assertIn("waits behind the screen", log)
+    def test_positions(self):
+        cfg, _ = mara.setup(); us, g = mara.units(cfg)
+        self.assertEqual(len({u.pos for u in us}), len(us)); self.assertTrue(all(u.pos in g.cells for u in us))
 
 if __name__ == "__main__": unittest.main()

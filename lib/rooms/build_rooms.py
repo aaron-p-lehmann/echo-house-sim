@@ -46,11 +46,13 @@ def dump(folder):
     with tempfile.TemporaryDirectory() as t:
         scad = os.path.join(t, "dump.scad")
         open(scad, "w").write(f'FLOOR="none";\ninclude <{src}>\n'
-            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],["third",third_floor],["attic",attic]]);\n')
+            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],["third",third_floor],["attic",attic]]);\n'
+            'echo(FURNITURE=[["second",f2_furniture]]);\n')
         out = os.path.join(t, "x.echo")
         subprocess.run(["openscad", "-o", out, scad], check=True, capture_output=True, cwd=folder)
-        s = open(out).read().split("DUMP = ", 1)[1].strip()
-    return json.loads(re.sub(r"\b(nan|undef|-?inf)\b", "null", s))
+        lines = open(out).read().split("ECHO: ")
+    val = lambda key: json.loads(re.sub(r"\b(nan|undef|-?inf)\b", "null", next(l for l in lines if l.startswith(key + " = ")).split(" = ", 1)[1].strip()))
+    return val("DUMP"), val("FURNITURE")
 
 def on_edge(p, poly, eps=1e-6):
     for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
@@ -59,9 +61,17 @@ def on_edge(p, poly, eps=1e-6):
             return True
     return False
 
+def inside(p, poly):   # ray casting
+    n, x, y, c = len(poly), p[0], p[1], False
+    for i in range(n):
+        (ax, ay), (bx, by) = poly[i], poly[i - 1]
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax: c = not c
+    return c
+
 def build(folder, out_dir):
     rooms = []
-    for floor, rs in dump(folder):
+    floors, furniture = dump(folder)
+    for floor, rs in floors:
         for r in rs:
             name, corners, doors = r[0], [c[:2] for c in r[1]], r[3]
             rid = ROOMS.get(name, (re.sub(r"[^a-z0-9]+", "-", name).strip("-"),))[0]
@@ -89,6 +99,9 @@ def build(folder, out_dir):
         d.update(EXTRA.get(r["id"], {}))
         d["exits"], d["corners"] = r["exits"], r["corners"]
         if r["map_name"] != name.lower(): d["map_name"] = r["map_name"]
+        mine = [dict(name=n, lo=lo[:2], hi=hi[:2]) for fl, fs in furniture if FLOORS[fl] == r["floor"] for n, lo, hi in fs
+                if inside([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], r["corners"])]
+        if mine: d["furniture"] = mine   # blocks sight and movement (lo, hi: corners in squares)
         path = os.path.join(out_dir, f"{r['id']}.json")
         open(path, "w").write("{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v)}" for k, v in d.items()) + "\n}\n")
     return rooms, issues

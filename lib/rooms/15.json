@@ -8,5 +8,6 @@
  "ceiling_ft": 10,
  "exits": [{"to": "13", "at": [5, 10.5]}, {"to": "16", "at": [5, 12.5]}],
  "corners": [[1, 9], [5, 9], [5, 15], [2, 15], [1, 14]],
- "map_name": "morning room"
+ "map_name": "morning room",
+ "furniture": [{"name": "screen", "lo": [2, 11.8], "hi": [5, 12]}]
 }
