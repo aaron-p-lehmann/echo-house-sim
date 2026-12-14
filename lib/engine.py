@@ -28,8 +28,8 @@ class Unit:
         s.hp = s.max = hp; s.ac, s.init, s.saves = ac, init, saves
         s.res = {k: res.get(k, 0) for k in RES}; s.start = dict(s.res)
         s.fx = set()            # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
-        s.conc = None; s.ds = [0, 0]; s.dead = False; s.pos = None; s.move = 0; s.target = None; s.turns = 0; s.reacted = False
-    up = property(lambda s: s.hp > 0 and not s.dead)
+        s.conc = None; s.ds = [0, 0]; s.dead = s.gone = False; s.pos = None; s.move = 0; s.target = None; s.turns = 0; s.reacted = False
+    up = property(lambda s: s.hp > 0 and not s.dead and not s.gone)
     pc = property(lambda s: s.side == "party")
     melee_class = property(lambda s: s.d.get("class") in MELEE_CLASSES)
 
@@ -91,7 +91,7 @@ class Fight:
         return [x for x in s.units if x.side not in (u.side, "captive") and x.up]
     def loose(s): c = s.captive; return c if c and c.d["freed"] and c.up else None
     def friends_of(s, u): return [x for x in s.units if x.side == u.side and x.up]
-    def downed(s, u): return [x for x in s.units if x.side == u.side and not x.up and not x.dead]
+    def downed(s, u): return [x for x in s.units if x.side == u.side and not x.up and not x.dead and not x.gone]
     def able(s, u): return u.up and not u.fx & {"laughing", "lethargic"}   # can take reactions
     def dist(s, a, b): return s.grid.dist(a.pos, b.pos)
     def sees(s, a, b): return s.grid.sees(a.pos, b.pos)
@@ -198,7 +198,7 @@ class Fight:
 
     # ---------- the loop ----------
     def turn(s, u):
-        if u.dead: return
+        if u.dead or u.gone: return
         if not u.up:
             if not u.pc or "stable" in u.fx: return
             r = s.d20()
@@ -219,7 +219,8 @@ class Fight:
         u.brain(s, u)
     def check(s):
         party = [x for x in s.units if x.pc]
-        if not any(x.up for x in party): s.result = "loss"
+        if not any(x.up for x in party):   # escaped: everyone still alive got out; anyone left lying in the room makes it a loss
+            s.result = "escaped" if any(x.gone for x in party) and not s.downed(party[0]) else "loss"
         elif any(x.d.get("leader") and not x.up for x in s.units if not x.pc): s.result = "win"   # her guards give up
         elif not any(x.up for x in s.units if x.side == "foes"): s.result = "win"
         elif s.t["withdraw_at"] and sum(not x.up for x in party) >= s.t["withdraw_at"]: s.result = "withdrew"
@@ -249,7 +250,7 @@ def captive(f, me):
         if door not in prev: f.log("   can't get past them"); return
         f.walk(me, f.grid.route(prev, door))
     if me.pos == door and me.move > 0 and me.up:
-        me.dead = True; f.out = True
+        me.gone = True; f.out = True
         f.log(f"  {me.name} gets out of the room and vanishes")
         f.log("  Lady Mara Silva: \"I'll have you back, traitor. Don't run far.\" Guards, the doors!")
 
@@ -321,7 +322,7 @@ def pc_brain(f, me):
     shots need a clear line; touch spells and melee need them to walk up first."""
     t, d, foes = f.t, me.d, f.foes_of(me)
     if not foes: return
-    cap = f.captive if f.captive and not f.captive.dead else None
+    cap = f.captive if f.captive and not f.captive.gone else None
     near_cap = lambda x: f.grid.dist(x.pos, cap.pos) if cap else 0   # with a captive, the party hits whoever is nearest him
     choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x)))
     down = f.downed(me)
@@ -345,6 +346,20 @@ def pc_brain(f, me):
             if f.d20() + ab + d.get("prof", 2) >= cap.d["dc"]: cap.d["freed"] = True; f.log(f"  {me.name} frees {cap.name}")
             else: f.log(f"  {me.name} struggles with {cap.name}'s frame")
         return
+    # once Chamas is out (Joseph): with nobody down, they make for a door, cutting down a guard who blocks it
+    healer = me.res["loh"] or (me.res["slots"] and "cure_wounds" in d.get("spells", []))
+    last = not any(x.pc and x is not me and not x.gone and not x.dead for x in f.units)
+    if f.out and t.get("fight_out") and not f.downed(me) and (last or not healer):   # whoever can still heal goes last
+        prev = f.grid.paths(me.pos, f.walls(me)); doors = [c for c in f.grid.exits.values() if c in prev]
+        def can_go(u):   # an open door within u's move
+            pv = f.grid.paths(u.pos, f.walls(u)); return any(c in pv and len(f.grid.route(pv, c)) <= 6 for c in f.grid.exits.values())
+        together = all(can_go(x) for x in f.friends_of(me) if x is not me)   # they leave together, not one at a time
+        if doors and together:
+            f.walk(me, f.grid.route(prev, min(doors, key=lambda c: len(f.grid.route(prev, c)))))
+            if me.pos in doors and me.move > 0 and me.up: me.gone = True; f.log(f"  {me.name} gets out")
+            return
+        blockers = [x for x in foes if x.pos in f.grid.exits.values()]
+        if blockers: t = dict(t, focus=min(blockers, key=lambda x: (f.dist(me, x), x.hp)).name)
     # melee characters walk to their foe (around the screen if they must)
     if me.melee_class and not (me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me)):
         foe = choose(foes)
@@ -424,12 +439,13 @@ def batch(make_units, tactics=None, n=2000, seed=1):
             tally("captive_freed", f.captive.d["freed"]); tally("captive_out", f.out); tally("captive_out_and_" + f.result, f.out)
         pcs = [u for u in f.units if u.pc]
         drops = sum(u.hp == 0 or u.dead for u in pcs)
+        tally("pcs_got_out", sum(u.gone for u in pcs))
         tally("fights_with_a_pc_down", drops > 0); tally("pcs_down_at_end", drops); tally("pc_deaths", sum(u.dead for u in pcs))
         tally("fights_a_potion_was_drunk", any(u.res["potion"] < u.start["potion"] for u in pcs))
         for k in ("potion", "slots", "ki", "loh", "bi", "javelins", "sp"):
             tally("used_" + k, sum(u.start[k] - u.res[k] for u in pcs)); out.setdefault("had_" + k, sum(u.start[k] for u in pcs) * n)
         tally("pc_hp_lost", sum(u.max - u.hp for u in pcs))
-    for k in ("win", "loss", "withdrew", "timeout"): out.setdefault(k, 0)
+    for k in ("win", "loss", "escaped", "withdrew", "timeout"): out.setdefault(k, 0)
     out["avg_rounds_to_win"] = round(sum(rounds) / len(rounds), 1) if rounds else None
     out["win_rounds"] = {r: rounds.count(r) for r in sorted(set(rounds))}
     out["avg_pc_hp_lost"] = round(out.pop("pc_hp_lost") / n, 1)
