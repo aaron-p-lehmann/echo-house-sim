@@ -155,9 +155,7 @@ class Fight:
             s.log(f"   {a.name}'s {w['name']} misses {t.name}")
             if w["melee"] and s.able(t) and t.d.get("riposte") and not t.reacted and t.res["sup"] and s.within(t, a, s.reach(t)):   # Riposte
                 t.reacted = True; die = sup_die(t); t.res["sup"] -= 1; s.log(f"   {t.name} ripostes")
-                if s.attack(t, a, t.d["weapon"], extra=die) and s.t.get("riposte_trip") and t.res["sup"] and a.up and "prone" not in a.fx:
-                    t.res["sup"] -= 1   # a second maneuver on the same attack: a house rule (RAW allows one per attack)
-                    if not s.save(a, "str", t.d["maneuver_dc"]): a.fx.add("prone"); s.log(f"   Trip Attack: {a.name} falls prone")
+                s.attack(t, a, t.d["weapon"], extra=die)
         else:
             n = s.roll(w["dmg"], crit) + (s.roll(extra, crit) if extra else 0)
             g = next((g for g in s.foes_of(a) if g is not t and g.d.get("interception") and s.able(g) and not g.reacted
