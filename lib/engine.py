@@ -57,7 +57,7 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     saves = {k: statblock.mod(v) for k, v in m["abilities"].items()}
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")): saves[ab.lower()] = int(b)
     a = next(x for x in m["actions"] if "to_hit" in x)
-    d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic"))))
+    d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic")), reach=a.get("reach", 5)))
     names = " ".join(x["name"] for x in m.get("actions", []) + m.get("bonus_actions", []))
     res = dict(sup=m.get("superiority_dice", 0), second_wind=int("Second Wind" in names), action_surge=int("Action Surge" in names))
     return Unit(name or m["name"], side, m["hp"], m["ac"], m.get("init", saves["dex"]), saves, d, brain or brute, res, killable)
@@ -86,12 +86,11 @@ class Fight:
     def foes_of(s, u): return [x for x in s.units if x.side != u.side and x.up]
     def friends_of(s, u): return [x for x in s.units if x.side == u.side and x.up]
     def downed(s, u): return [x for x in s.units if x.side == u.side and not x.up and not x.dead]
-    def engaged(s, u): return any(x.up for x in u.next_to)
+    def engaged(s, u): return any(x.up and x.side != u.side for x in u.next_to)
     def step_next_to(s, a, t): a.next_to.add(t); t.next_to.add(a)
-    def move_to(s, a, t):   # a walks over to t, leaving everyone else (Booming Blade goes off if a was marked)
+    def move_to(s, a, t):   # a walks over to t, leaving her enemies (her bodyguards keep up; Booming Blade goes off if a was marked)
         if t in a.next_to: return
-        for x in a.next_to: x.next_to.discard(a)
-        a.next_to = set()
+        for x in [x for x in a.next_to if x.side != a.side]: x.next_to.discard(a); a.next_to.discard(x)
         if "bb_mark" in a.fx:
             a.fx.discard("bb_mark"); s.log(f"   {a.name} moves: Booming Blade"); s.hurt(a, s.roll("1d8"), "Booming Blade", magic=True)
         s.step_next_to(a, t)
@@ -99,7 +98,11 @@ class Fight:
     # ---------- attacks, saves, damage ----------
     def attack(s, a, t, w, adv=0, extra=None):
         """One attack roll. Returns True on a hit. extra(crit) -> bonus damage dice on a hit."""
-        if w["melee"]: s.move_to(a, t) if not a.pc else s.step_next_to(a, t)
+        t = s.sentinel(a, t, w["melee"])
+        if not t.up or not a.up: return False
+        if w["melee"]:
+            if a.pc: s.step_next_to(a, t)
+            elif w.get("reach", 5) < 10: s.move_to(a, t)   # a reach weapon hits from where she stands
         elif s.engaged(a): adv -= 1
         if t.fx & {"laughing", "prone"}: adv += 1 if w["melee"] else -1
         if "prone" in a.fx: adv -= 1
@@ -116,7 +119,24 @@ class Fight:
                 s.attack(t, a, t.d["weapon"], extra=die)
             return False
         n = s.roll(w["dmg"], crit) + (s.roll(extra, crit) if extra else 0)
+        g = s.guard(t, "intercept")
+        if g and g in t.next_to:   # Interception (reaction): 1d10 + proficiency off the damage
+            g.reacted = True; cut = s.roll(f"1d10+{g.d.get('prof', 2)}"); n = max(0, n - cut); s.log(f"   {g.name} intercepts ({cut})")
         s.hurt(t, n, f"{a.name}'s {w['name']}", magic=w["magic"]); return True
+    def guard(s, t, role):   # a bodyguard of t with this role whose reaction is free
+        return next((g for g in s.units if g.up and not g.reacted and g is not t and g.d.get("ward") == t.name and g.d.get("role") == role), None)
+    def sentinel(s, a, t, melee):
+        """The Sentinel guard: an opportunity attack when a walks up to her ward past the guard (a hit stops a there:
+        it fights the guard instead), or an attack on a when a stands next to the guard and attacks one of the guard's
+        side. Returns a's target."""
+        g = next((g for g in s.units if g.up and not g.reacted and g.d.get("role") == "sentinel" and g.side == t.side and g is not t), None)
+        if not g or a.side == g.side: return t
+        if melee and t.name == g.d["ward"] and t not in a.next_to:
+            g.reacted = True; s.log(f"   {g.name}: opportunity attack (Sentinel)")
+            if s.attack(g, a, g.d["weapon"]) and a.up: s.log(f"   {a.name} is stopped short"); s.step_next_to(a, g); return g
+        elif a in g.next_to:
+            g.reacted = True; s.log(f"   {g.name}: Sentinel"); s.attack(g, a, g.d["weapon"])
+        return t
     def save(s, t, ab, dc, adv=0): return s.d20(adv) + t.saves.get(ab, 0) >= dc
     def hurt(s, t, n, src, magic=False):
         if not t.up and t.pc:
@@ -169,6 +189,7 @@ class Fight:
     def check(s):
         party = [x for x in s.units if x.pc]
         if not any(x.up for x in party): s.result = "loss"
+        elif any(x.d.get("leader") and not x.up for x in s.units if not x.pc): s.result = "win"   # her guards give up
         elif not any(x.up for x in s.units if not x.pc): s.result = "win"
         elif s.t["withdraw_at"] and sum(not x.up for x in party) >= s.t["withdraw_at"]: s.result = "withdrew"
     def run(s):
@@ -194,7 +215,7 @@ def brute(f, me):
 def pick_target(f, me):
     foes = f.foes_of(me)
     if not foes: return None
-    close = [x for x in me.next_to if x.up]
+    close = [x for x in me.next_to if x.up and x.side != me.side]
     if me.target in close: return me.target
     return min(close, key=lambda x: (x.ac, x.hp)) if close else f.rng.choice(foes)
 
@@ -221,11 +242,28 @@ def fighter(f, me):
             if me.d.get("trip") and t.up and "prone" not in t.fx and not f.save(t, "str", me.d["maneuver_dc"]):
                 t.fx.add("prone"); f.log(f"   Trip Attack: {t.name} falls prone")
 
+def bodyguard(f, me):
+    """A guard (Joseph, 2026-12-13): stays at the side of d["ward"] and swings a halberd (reach 10) at whoever is
+    closest to her. role "intercept" keeps the reaction for Interception; role "sentinel" steps up to the attacker
+    so Sentinel and opportunity attacks can stop them (Fight.sentinel). Second Wind when bloodied, Action Surge on turn 1."""
+    ward = next((x for x in f.units if x.name == me.d["ward"] and x.up), None)
+    if ward: f.step_next_to(me, ward)
+    if me.res["second_wind"] and me.hp <= me.max // 2:
+        me.res["second_wind"] -= 1; f.heal(me, f.roll(f"1d10+{me.d.get('fighter_level', 1)}"), "Second Wind")
+    actions = 1
+    if me.res["action_surge"]: me.res["action_surge"] -= 1; actions = 2; f.log("   Action Surge")
+    for _ in range(actions):
+        near = [x for x in (ward.next_to if ward else set()) | me.next_to if x.up and x.side != me.side]
+        t = min(near, key=lambda x: (x.ac, x.hp)) if near else pick_target(f, me)
+        if not t: return
+        f.attack(me, t, me.d["weapon"])
+        if me.d.get("role") == "sentinel" and t.up: f.step_next_to(me, t)
+
 def pc_brain(f, me):
     """How each PC fights, from the sheet plus the table tactics (party-tactics in project memory)."""
     t, d, foes = f.t, me.d, f.foes_of(me)
     if not foes: return
-    foe = min(foes, key=lambda x: x.hp)
+    foe = next((x for x in foes if x.name == t.get("focus")), None) or min(foes, key=lambda x: x.hp)   # focus: a foe they gang up on
     down = f.downed(me)
     hurt = (down or sorted((a for a in f.friends_of(me) if a.hp <= a.max * t["heal_at"]), key=lambda a: a.hp / a.max))[:1]
     healers = [a for a in f.friends_of(me) if a.res["loh"] or (a.res["slots"] and "cure_wounds" in a.d.get("spells", []))]

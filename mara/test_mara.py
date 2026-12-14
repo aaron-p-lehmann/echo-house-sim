@@ -21,5 +21,10 @@ class Mara(unittest.TestCase):
     def test_trip_and_riposte_happen(self):
         log = "\n".join(l for s in range(1, 30) for l in mara.one_fight(seed=s)["log"])
         self.assertIn("Trip Attack", log); self.assertIn("ripostes", log)
+    def test_guards(self):   # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
+        log = "\n".join(l for s in range(1, 30) for l in mara.one_fight({"tactics": {"focus": "Lady Mara Silva"}}, seed=s)["log"])
+        self.assertIn("intercepts", log); self.assertIn("opportunity attack (Sentinel)", log)
+        cfg, t = mara.setup(); us = mara.units(cfg); f = engine.Fight(us, t)
+        us[5].hp = 0; f.check(); self.assertEqual(f.result, "win")   # Mara down, both guards standing
 
 if __name__ == "__main__": unittest.main()
