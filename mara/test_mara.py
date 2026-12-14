@@ -6,7 +6,7 @@ class Mara(unittest.TestCase):
     def test_counts_add_up_and_are_json(self):
         r = api.simulate({"fights": 200, "overrides": {"guards": 2}})
         json.dumps(r)
-        self.assertEqual(r["win"] + r["loss"] + r["withdrew"] + r["timeout"], 200)
+        self.assertEqual(r["win"] + r["rescued"] + r["loss"] + r["withdrew"] + r["timeout"], 200)
         self.assertLessEqual(r["used_potion"], r["had_potion"])
     def test_seeded_runs_repeat(self):
         self.assertEqual(mara.batch(n=100, seed=3), mara.batch(n=100, seed=3))
@@ -26,6 +26,10 @@ class Mara(unittest.TestCase):
         self.assertIn("intercepts", log); self.assertIn("is stopped (Sentinel)", log); self.assertIn(": Sentinel", log)
         cfg, t = mara.setup(); us, g = mara.units(cfg); f = engine.Fight(us, g, t)
         us[5].hp = 0; f.check(); self.assertEqual(f.result, "win")   # Mara down, both guards standing
+    def test_rescue(self):   # Joseph, 2026-12-13: they came to save Chamas
+        r = mara.batch(n=100); self.assertGreater(r["rescued"], 0)
+        self.assertEqual(mara.batch({"rescue": None}, 100)["rescued"], 0)
+        self.assertIn("Chamas gets out of the room", "\n".join(mara.one_fight(seed=3)["log"]))
     def test_screen(self):   # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
         cfg, _ = mara.setup(); us, g = mara.units(cfg); at = {u.name: u.pos for u in us}
         self.assertFalse(g.sees(at["Itet"], at["Lady Mara Silva"])); self.assertTrue(g.sees(at["Itet"], at["Guard 1"]))

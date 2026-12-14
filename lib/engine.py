@@ -8,7 +8,7 @@ the brains and the tactics; the engine does initiative, attacks, saves, damage, 
 Positions are squares of one room (lib/grid.py; each unit's .pos). Everyone moves 30 ft (6 squares, half to stand up);
 leaving an enemy's reach draws an opportunity attack; spells and shots need a clear line (furniture blocks it); a
 ranged attack while an enemy stands next to you has disadvantage. No Dash, no Disengage, no flanking."""
-import os, random, re, sys
+import os, random, re, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "party"))
@@ -70,6 +70,8 @@ class Fight:
         s.units, s.grid, s.t = units, grid, {**TACTICS, **(tactics or {})}
         s.rng = rng or random.Random(seed); s.logon, s.lines = log, []
         s.round = 0; s.result = None
+        r = s.t.get("rescue")   # a captive the party came to free: {"name", "at", "exit", "dc", "speed_sq", "rescuers"}
+        s.captive = r and dict(r, pos=tuple(r["at"]), up=True, freed=False, out=False)
 
     # ---------- dice ----------
     def roll(s, expr, crit=False):
@@ -131,6 +133,17 @@ class Fight:
         if not ends: return False
         s.walk(a, s.grid.route(prev, min(ends, key=lambda c: len(s.grid.route(prev, c)))))
         return any(s.sees(a, x) for x in foes)
+
+    def flee(s, c):
+        """A freed captive limps toward his exit and out of the room; enemies' squares block him."""
+        door = s.grid.exits[c["exit"]]
+        prev = s.grid.paths(c["pos"], {x.pos for x in s.units if x.up and not x.pc})
+        if door not in prev: s.log(f"  {c['name']} can't get past them"); return
+        route = s.grid.route(prev, door)[1:] + ["out"]
+        for step in route[:c["speed_sq"]]:
+            if step == "out": c["out"] = True; s.log(f"  {c['name']} gets out of the room"); return
+            c["pos"] = step
+        s.log(f"  {c['name']} limps to {c['pos']}")
 
     # ---------- attacks, saves, damage ----------
     def attack(s, a, t, w, adv=0, extra=None):
@@ -215,6 +228,7 @@ class Fight:
     def check(s):
         party = [x for x in s.units if x.pc]
         if not any(x.up for x in party): s.result = "loss"
+        elif s.captive and s.captive["out"]: s.result = "rescued"
         elif any(x.d.get("leader") and not x.up for x in s.units if not x.pc): s.result = "win"   # her guards give up
         elif not any(x.up for x in s.units if not x.pc): s.result = "win"
         elif s.t["withdraw_at"] and sum(not x.up for x in party) >= s.t["withdraw_at"]: s.result = "withdrew"
@@ -227,6 +241,7 @@ class Fight:
             for u in order:
                 s.log(f" {u.name}"); s.turn(u); s.check()
                 if s.result: break
+            if not s.result and s.captive and s.captive["freed"]: s.flee(s.captive); s.check()
         s.log(f"== {s.result} after {s.round} rounds")
         return s
 
@@ -297,7 +312,9 @@ def pc_brain(f, me):
     shots need a clear line; touch spells and melee need them to walk up first."""
     t, d, foes = f.t, me.d, f.foes_of(me)
     if not foes: return
-    choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(pool, key=lambda x: (x.hp, f.dist(me, x)))
+    cap = f.captive
+    near_cap = lambda x: f.grid.dist(x.pos, cap["pos"]) if cap else 0   # with a captive, the party hits whoever is nearest him
+    choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x)))
     down = f.downed(me)
     hurt = (down or sorted((a for a in f.friends_of(me) if a.hp <= a.max * t["heal_at"]), key=lambda a: a.hp / a.max))[:1]
     healers = [a for a in f.friends_of(me) if a.res["loh"] or (a.res["slots"] and "cure_wounds" in a.d.get("spells", []))]
@@ -311,6 +328,13 @@ def pc_brain(f, me):
         me.res["potion"] -= 1; f.heal(down[0], f.roll("2d4+2"), f"{me.name}'s potion"); return
     if me.hp <= me.max * t["heal_at"] and me.res["potion"] and not healers:
         me.res["potion"] -= 1; f.heal(me, f.roll("2d4+2"), f"{me.name}'s potion"); return
+    # a rescuer goes to the captive and spends an action on his chains: d20 + Str or Dex (forcing or picking) + proficiency
+    if cap and not cap["freed"] and me.name in cap["rescuers"]:
+        if f.approach(me, types.SimpleNamespace(pos=cap["pos"]), 1):
+            ab = max(statblock.mod(d["abilities"]["str"]), statblock.mod(d["abilities"]["dex"]))
+            if f.d20() + ab + d.get("prof", 2) >= cap["dc"]: cap["freed"] = True; f.log(f"  {me.name} frees {cap['name']}")
+            else: f.log(f"  {me.name} struggles with {cap['name']}'s frame")
+        return
     # melee characters walk to their foe (around the screen if they must)
     if me.melee_class and not (me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me)):
         foe = choose(foes)
@@ -385,7 +409,7 @@ def batch(make_units, tactics=None, n=2000, seed=1):
         units, grid = make_units()
         f = Fight(units, grid, tactics, rng=rng).run()
         tally(f.result)
-        if f.result == "win": rounds.append(f.round)
+        if f.result in ("win", "rescued"): rounds.append(f.round)
         pcs = [u for u in f.units if u.pc]
         drops = sum(u.hp == 0 or u.dead for u in pcs)
         tally("fights_with_a_pc_down", drops > 0); tally("pcs_down_at_end", drops); tally("pc_deaths", sum(u.dead for u in pcs))
@@ -393,7 +417,7 @@ def batch(make_units, tactics=None, n=2000, seed=1):
         for k in ("potion", "slots", "ki", "loh", "bi", "javelins", "sp"):
             tally("used_" + k, sum(u.start[k] - u.res[k] for u in pcs)); out.setdefault("had_" + k, sum(u.start[k] for u in pcs) * n)
         tally("pc_hp_lost", sum(u.max - u.hp for u in pcs))
-    for k in ("win", "loss", "withdrew", "timeout"): out.setdefault(k, 0)
+    for k in ("win", "rescued", "loss", "withdrew", "timeout"): out.setdefault(k, 0)
     out["avg_rounds_to_win"] = round(sum(rounds) / len(rounds), 1) if rounds else None
     out["win_rounds"] = {r: rounds.count(r) for r in sorted(set(rounds))}
     out["avg_pc_hp_lost"] = round(out.pop("pc_hp_lost") / n, 1)

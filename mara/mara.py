@@ -11,7 +11,11 @@ SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here fro
              party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], level=2,
              guards=2,                      # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
              screen=True,                   # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
-             haste=None,                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
+             haste=None,
+             # Joseph, 2026-12-13: the party fights to save Chamas, locked in a copper frame as her breakfast table, not to kill guards.
+             # The rest is a guess: he's beside her, freeing him is an action at DC 15 (Str or Dex + proficiency) by a PC next to him,
+             # then he limps 15 ft a round to the hall door; nobody attacks him. None = fight to drop her.
+             rescue=dict(name="Chamas", at=[2, 13], exit="13", dc=15, speed_sq=3, rescuers=["Thun", "Blaze"]),                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
              # where everyone starts, in squares of Room 15 (the hall door is on its east wall at (5, 10.5)).
              # Joseph: the guards flank the door inside and the party is all in the room, on the door side of the screen.
              # The squares themselves are a guess.
@@ -32,7 +36,7 @@ def units(cfg):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "haste": cfg["haste"]}
+    return cfg, {**cfg.get("tactics", {}), "haste": cfg["haste"], "rescue": cfg["rescue"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed)

@@ -34,6 +34,7 @@ class Grid:
         s.cells = {(x, y) for x in range(int(min(xs)), int(max(xs))) for y in range(int(min(ys)), int(max(ys)))
                    if _inside((x + .5, y + .5), room["corners"])}
         s.furniture = {f["name"]: f for f in room.get("furniture", [])}
+        s.exits = {e["to"]: min(s.cells, key=lambda c: abs(c[0] + .5 - e["at"][0]) + abs(c[1] + .5 - e["at"][1])) for e in room.get("exits", [])}   # the square inside each door
 
     @staticmethod
     def dist(a, b): return max(abs(a[0] - b[0]), abs(a[1] - b[1]))   # squares; diagonals count 5 ft
