@@ -169,7 +169,7 @@ class Fight:
         return hit
     def save(s, t, ab, dc, adv=0): return s.d20(adv) + t.saves.get(ab, 0) >= dc
     def hurt(s, t, n, src, magic=False):
-        if not t.up and t.pc:
+        if not t.up and (t.pc or t.side == "captive"):
             t.ds[1] += 1; t.fx.discard("stable"); s.log(f"   {t.name} (down) hit by {src}: a failed death save")
             if t.ds[1] >= 3: t.dead = True; s.log(f"   {t.name} DIES")
             return
@@ -177,7 +177,7 @@ class Fight:
         if "laughing" in t.fx and n > 0 and t.up and s.save(t, "wis", t.laughed_dc, 1): s.end_laughter(t, "the pain snaps it out")
         if t.conc and t.up and not s.save(t, "con", max(10, n // 2)): s.drop_conc(t)
         if t.hp > 0: return
-        if t.pc and -t.hp >= t.max: t.dead = True; s.log(f"   {t.name} DIES (massive damage)")
+        if (t.pc or t.side == "captive") and -t.hp >= t.max: t.dead = True; s.log(f"   {t.name} DIES (massive damage)")
         t.hp = 0; s.drop_conc(t); t.fx -= {"laughing", "hasted"}
         s.log(f"   {t.name} {'drops' if t.pc or t.side == 'captive' else 'is beaten' if t.killable else 'is overwhelmed by the pain'}")
     def heal(s, t, n, src):
@@ -200,7 +200,7 @@ class Fight:
     def turn(s, u):
         if u.dead or u.gone: return
         if not u.up:
-            if not u.pc or "stable" in u.fx: return
+            if not (u.pc or u.side == "captive") or "stable" in u.fx: return   # Joseph: Chamas makes death saves too
             r = s.d20()
             if r == 20: u.hp = 1; u.ds = [0, 0]; s.log(f"  {u.name} rolls a 20 and gets up"); return
             u.ds[1] += 2 if r == 1 else 1 if r < 10 else 0; u.ds[0] += r >= 10
@@ -324,7 +324,7 @@ def pc_brain(f, me):
     if not foes: return
     if t.get("spare_laughing"):   # leave a laughing foe alone: damage gives it a save to stop (unless that's all there is)
         foes = [x for x in foes if "laughing" not in x.fx] or foes
-    cap = f.captive if f.captive and not f.captive.gone else None
+    cap = f.captive if f.captive and not f.captive.gone and not f.captive.dead else None
     near_cap = lambda x: f.grid.dist(x.pos, cap.pos) if cap else 0   # with a captive, the party hits whoever is nearest him
     choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x)))
     down = f.downed(me)
@@ -442,7 +442,7 @@ def batch(make_units, tactics=None, n=2000, seed=1):
         tally(f.result)
         if f.result == "win": rounds.append(f.round)
         if f.captive:
-            tally("captive_freed", f.captive.d["freed"]); tally("captive_out", f.out); tally("captive_out_and_" + f.result, f.out)
+            tally("captive_freed", f.captive.d["freed"]); tally("captive_out", f.out); tally("captive_died", f.captive.dead); tally("captive_out_and_" + f.result, f.out)
         pcs = [u for u in f.units if u.pc]
         drops = sum(u.hp == 0 or u.dead for u in pcs)
         tally("pcs_got_out", sum(u.gone for u in pcs))
