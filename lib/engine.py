@@ -333,13 +333,16 @@ def pc_brain(f, me):
     if t.get("spare_laughing"):   # leave a laughing foe alone: damage gives it a save to stop (unless that's all there is)
         foes = [x for x in foes if "laughing" not in x.fx] or foes
     cap = f.captive if f.captive and not f.captive.gone and not f.captive.dead else None
-    near_cap = lambda x: f.grid.dist(x.pos, cap.pos) if cap else 0   # with a captive, the party hits whoever is nearest him
+    rescuers = [x for x in f.friends_of(me) if cap and x.name in cap.d["rescuers"]]
+    screen = t.get("screen") and cap and not cap.d["freed"] and rescuers   # screening: everyone hits whoever is nearest the rescuer
+    near_cap = lambda x: (min(f.dist(x, r) for r in rescuers) if screen else f.grid.dist(x.pos, cap.pos)) if cap else 0   # else whoever is nearest him
     choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x)))
     down = f.downed(me)
     if not down and cap and cap.d["freed"] and (not cap.up or "restored" not in cap.fx): down = [cap]   # get Chamas on his feet
     lt = next((x for x in foes if x.name == t.get("laugh_at")), None)
     if t.get("laugh_first") and me.name == "G'Norma" and lt and not me.conc and me.res["slots"] >= 2: down = []; hurt = []   # Laughter before healing
     else: hurt = (down or sorted((a for a in f.friends_of(me) if a.hp <= a.max * t["heal_at"]), key=lambda a: a.hp / a.max))[:1]
+    if screen and me in rescuers: down = hurt = []   # the rescuer goes straight for him
     healers = [a for a in f.friends_of(me) if a.res["loh"] or (a.res["slots"] and "cure_wounds" in a.d.get("spells", []))]
     # healing: magic before potions (Joseph, 2026-12-13); all of it by touch
     if hurt and (me.res["loh"] or (me.res["slots"] and "cure_wounds" in d.get("spells", []))) and f.approach(me, hurt[0], 1):
@@ -349,7 +352,7 @@ def pc_brain(f, me):
         me.res["slots"] -= 1; f.heal(h, f.roll(f"1d8+{d['spell_mod']}"), f"{me.name}'s Cure Wounds"); return
     if down and me.res["potion"] and not healers and f.approach(me, down[0], 1):
         me.res["potion"] -= 1; f.heal(down[0], f.roll("2d4+2"), f"{me.name}'s potion"); return
-    if me.hp <= me.max * t["heal_at"] and me.res["potion"] and not healers:
+    if me.hp <= me.max * t["heal_at"] and me.res["potion"] and not healers and not (screen and me in rescuers):
         me.res["potion"] -= 1; f.heal(me, f.roll("2d4+2"), f"{me.name}'s potion"); return
     # a rescuer goes to the captive and spends an action on his chains: d20 + Str or Dex (forcing or picking) + proficiency
     if cap and not cap.d["freed"] and me.name in cap.d["rescuers"]:
