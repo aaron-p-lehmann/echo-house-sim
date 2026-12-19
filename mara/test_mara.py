@@ -34,8 +34,8 @@ class Mara(unittest.TestCase):
         self.assertGreater(mara.batch({"tactics": {"fight_out": True}}, 200)["pcs_got_out"], 0)
     def test_screen(self):   # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
         cfg, _ = mara.setup(); us, g = mara.units(cfg); at = {u.name: u.pos for u in us}
-        self.assertFalse(g.sees(at["Itet"], at["Lady Mara Silva"])); self.assertTrue(g.sees(at["Itet"], at["Guard 1"]))
-        g.furniture.pop("screen"); self.assertTrue(g.sees(at["Itet"], at["Lady Mara Silva"]))
+        self.assertFalse(g.sees(at["Iver"], at["Lady Mara Silva"])); self.assertTrue(g.sees(at["Iver"], at["Guard 1"]))
+        g.furniture.pop("screen"); self.assertTrue(g.sees(at["Iver"], at["Lady Mara Silva"]))
         log = "\n".join(l for s in range(1, 10) for l in mara.one_fight({"tactics": {"wait_behind_screen": True}}, seed=s)["log"])
         self.assertIn("waits behind the screen", log)
     def test_positions(self):

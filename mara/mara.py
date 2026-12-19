@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import engine, grid, house
 
 SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
-             party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], level=2,
+             party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,
              guards=2,                      # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
              screen=True,                   # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
              haste=None,                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
@@ -21,7 +21,7 @@ SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here fro
              # Joseph: the guards flank the door inside and the party is all in the room, on the door side of the screen.
              # The squares themselves are a guess.
              at={"Lady Mara Silva": [3, 13], "Guard 1": [4, 9], "Guard 2": [4, 11],
-                 "Thun": [3, 10], "Blaze": [3, 11], "G'Norma": [2, 10], "Nokka": [2, 9], "Itet": [4, 10]})
+                 "Thun": [3, 10], "Blaze": [3, 11], "G'Norma": [2, 10], "Nokka": [2, 9], "Iver": [4, 10]})
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])

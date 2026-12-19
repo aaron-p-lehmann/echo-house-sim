@@ -1,13 +1,13 @@
 {
   "name": "mordent_thun_climbs",
-  "note": "Mordent smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open. Itet (Paul, joined 2026-12-05) shoots from the open and can take up the stake. (Copied for Mordent 2026-12-06.) G'Norma carries a belladonna cutting (the doc: the party brings belladonna from Tepest; who carries it is my pick).",
+  "note": "Mordent smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open. Iver (Paul, joined 2026-12-05) shoots from the open and can take up the stake. (Copied for Mordent 2026-12-06.) G'Norma carries a belladonna cutting (the doc: the party brings belladonna from Tepest; who carries it is my pick).",
   "stage": "mordent",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Thun": {
@@ -28,7 +28,7 @@
       "area": "open",
       "belladonna": true
     },
-    "Itet": {
+    "Iver": {
       "role": "seals",
       "area": "open",
       "stake_backup": true,

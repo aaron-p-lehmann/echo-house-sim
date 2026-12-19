@@ -1,13 +1,13 @@
 {
-  "name": "heart_itet_climbs",
-  "note": "Heart smash: Itet climbs (Con-save climbing, test 2026-12-06); Thun fights from the ground.",
+  "name": "heart_iver_climbs",
+  "note": "Heart smash: Iver climbs (Con-save climbing, test 2026-12-06); Thun fights from the ground.",
   "stage": "heart",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Thun": {
@@ -26,7 +26,7 @@
       "role": "support",
       "area": "open"
     },
-    "Itet": {
+    "Iver": {
       "role": "climb"
     }
   }

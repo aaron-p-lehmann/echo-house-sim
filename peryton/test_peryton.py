@@ -31,7 +31,7 @@ class Rules(unittest.TestCase):
         for c in f.pcs: c.floor = 2; c.checked = False
         thun = next(c for c in f.pcs if c.name == "Thun"); thun.d = {**thun.d, "ath": -99}
         f.tower_pc(thun); self.assertEqual(thun.floor, 1)
-        itet = next(c for c in f.pcs if c.name == "Itet"); self.assertEqual(itet.res["slots"], 2)
+        iver = next(c for c in f.pcs if c.name == "Iver"); self.assertEqual(iver.res["slots"], 2)
     def test_dive_adds_damage_once(self):
         f = fight(gore="0", talons="0", plumage=None, dive="1d8", heat_metal=None)
         c = f.pcs[0]; c.ac = -99; c.hp = c.max = 999; f.p_attack(c, f.p["dive"])
@@ -54,12 +54,12 @@ class Healing(unittest.TestCase):   # Joseph, 2026-12-13: healing magic before p
         thun = self.by["Thun"]; thun.hp = 3; hp = self.f.hp; self.f.pc_turn(self.by["Blaze"])
         self.assertGreater(thun.hp, 3); self.assertEqual(self.f.hp, hp)
 
-class ControlFlame(unittest.TestCase):   # Joseph, 2026-12-13: Itet can snuff the Searing Plumage
-    def test_itet_snuffs_glowing_plumage_with_his_action(self):
-        f = Fight({"tactics": {"itet_snuff": True}}); f.plumage_left = 2
-        itet = next(c for c in f.pcs if c.name == "Itet"); slots = itet.res["slots"]; hp = f.hp
-        f.pc_turn(itet); self.assertEqual(f.plumage_left, 0)
-        self.assertEqual((itet.res["slots"], f.hp), (slots, hp))   # that was his whole action
+class ControlFlame(unittest.TestCase):   # Joseph, 2026-12-13: Iver can snuff the Searing Plumage
+    def test_iver_snuffs_glowing_plumage_with_his_action(self):
+        f = Fight({"tactics": {"iver_snuff": True}}); f.plumage_left = 2
+        iver = next(c for c in f.pcs if c.name == "Iver"); slots = iver.res["slots"]; hp = f.hp
+        f.pc_turn(iver); self.assertEqual(f.plumage_left, 0)
+        self.assertEqual((iver.res["slots"], f.hp), (slots, hp))   # that was his whole action
     def test_recharges_on_a_5_or_6(self):
         random.seed(5); f = Fight({}); back = 0
         for _ in range(3000):

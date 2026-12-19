@@ -1,13 +1,13 @@
 {
   "name": "first_smash_thun_duck9",
-  "note": "Thun climbs; others duck under cover at 9 HP. Itet (Paul) added 2026-12-06, placed like Nokka.",
+  "note": "Thun climbs; others duck under cover at 9 HP. Iver (Paul) added 2026-12-06, placed like Nokka.",
   "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Thun": {
@@ -29,7 +29,7 @@
       "cover_at": 9,
       "area": "open"
     },
-    "Itet": {
+    "Iver": {
       "cover_at": 9,
       "area": "open",
       "role": "seals"

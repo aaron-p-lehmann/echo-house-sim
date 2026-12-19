@@ -7,7 +7,7 @@
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Thun": {
@@ -26,7 +26,7 @@
       "role": "support",
       "area": "open"
     },
-    "Itet": {
+    "Iver": {
       "role": "seals",
       "area": "open"
     }

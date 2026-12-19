@@ -26,7 +26,7 @@
    "legendary": 0
   }
  },
- "Final without Itet": {
+ "Final without Iver": {
   "tactics": {
    "party": [
     "Thun",
@@ -41,7 +41,7 @@
    "booming_blade": true,
    "blaze_javelins": true,
    "gnorma_table": true,
-   "itet_snuff": true
+   "iver_snuff": true
   }
  },
  "Flees into the large guest room (14-west), not the tower": {
@@ -55,7 +55,7 @@
    "booming_blade": true,
    "blaze_javelins": true,
    "gnorma_table": true,
-   "itet_snuff": true
+   "iver_snuff": true
   }
  },
  "As run on Dec 12: guest room, table tactics, AC 13, no Nokka": {
@@ -68,12 +68,12 @@
     "Thun",
     "Blaze",
     "G'Norma",
-    "Itet"
+    "Iver"
    ],
    "booming_blade": true,
    "blaze_javelins": true,
    "gnorma_table": true,
-   "itet_snuff": true
+   "iver_snuff": true
   }
  }
 }

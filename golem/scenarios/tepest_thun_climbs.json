@@ -1,13 +1,13 @@
 {
   "name": "tepest_thun_climbs",
-  "note": "Tepest smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open. Itet (Paul, joined 2026-12-05) shoots from the open and can take up the stake.",
+  "note": "Tepest smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open. Iver (Paul, joined 2026-12-05) shoots from the open and can take up the stake.",
   "stage": "tepest",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Thun": {
@@ -28,7 +28,7 @@
       "role": "support",
       "area": "open"
     },
-    "Itet": {
+    "Iver": {
       "role": "seals",
       "area": "open",
       "stake_backup": true,

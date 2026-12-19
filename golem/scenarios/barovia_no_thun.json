@@ -6,7 +6,7 @@
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Blaze": {
@@ -31,7 +31,7 @@
       "stake_pickup": "ground",
       "stake_focus": true
     },
-    "Itet": {
+    "Iver": {
       "area": "open",
       "role": "seals",
       "stake_backup": true,
