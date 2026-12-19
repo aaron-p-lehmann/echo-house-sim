@@ -11,11 +11,12 @@ SCENE = dict(room="15",                     # Joseph, 2026-12-13: moved here fro
              party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], level=2,
              guards=2,                      # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
              screen=True,                   # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
-             haste=None,
+             haste=None,                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
              # Joseph, 2026-12-13: the party fights to save Chamas, Mara's table, not to kill guards. Freeing him from the copper
-             # frame is an action next to him (d20 + Str or Dex + proficiency vs dc). The rest is a guess: his square, who goes for him,
+             # frame is an action next to him (d20 + Str or Dex + proficiency vs dc). Joseph, 2026-12-19: the melee fighters cover
+             # whoever frees him (Nokka did best of the casters). The rest is a guess: his square,
              # 58 max HP (a veteran's) at 1 left, AC 10. None = no Chamas: fight to drop her.
-             rescue=dict(at=[2, 13], exit="13", dc=15, rescuers=["Thun", "Blaze"], max_hp=58, hp=1, ac=10),                    # a ring of haste (Joseph left it off): None, "always", or "concentration"
+             rescue=dict(at=[2, 13], exit="13", dc=15, rescuers=["Nokka"], max_hp=58, hp=1, ac=10),
              # where everyone starts, in squares of Room 15 (the hall door is on its east wall at (5, 10.5)).
              # Joseph: the guards flank the door inside and the party is all in the room, on the door side of the screen.
              # The squares themselves are a guess.
