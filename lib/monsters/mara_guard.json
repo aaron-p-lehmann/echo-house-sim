@@ -1,9 +1,9 @@
 {
  "name": "Mara's Guard", "size": "Medium", "type": "Humanoid (Variant Human)", "alignment": "Lawful Evil",
- "ac": 16, "ac_type": "Chain Mail", "hp": 24, "hit_dice": "2d10 + 4",
+ "ac": 16, "ac_type": "Chain Mail", "hp": 20, "hit_dice": "2d10",
  "speed": {"walk": 30}, "cr": "1",
- "abilities": {"str": 16, "dex": 12, "con": 15, "int": 10, "wis": 13, "cha": 8},
- "saves": "Str +5, Con +4", "skills": "Athletics +5, Perception +3", "passive": 13, "languages": "Common",
+ "abilities": {"str": 16, "dex": 12, "con": 11, "int": 10, "wis": 13, "cha": 8},
+ "saves": "Str +5, Con +2", "skills": "Athletics +5, Perception +3", "passive": 13, "languages": "Common",
  "fighter_level": 2, "prof": 2,
  "traits": [
   {"name": "Fighting Style: Interception", "text": "When a creature the guard can see hits a target other than the guard within 5 feet, the guard can use a reaction to reduce the damage by 1d10 + 2."},

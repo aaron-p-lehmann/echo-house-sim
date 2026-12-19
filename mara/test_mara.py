@@ -12,7 +12,7 @@ class Mara(unittest.TestCase):
         self.assertEqual(mara.batch(n=100, seed=3), mara.batch(n=100, seed=3))
     def test_sheet_numbers(self):
         m = engine.monster("lady_mara_silva")
-        self.assertEqual((m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"]), (65, 18, 6, 7, 6, 5))
+        self.assertEqual((m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"]), (60, 18, 6, 7, 5, 5))
     def test_sword_and_haste(self):
         cfg, _ = mara.setup()
         self.assertEqual(mara.units(cfg)[0][5].d["weapon"]["dmg"], "1d10+5")

@@ -5,8 +5,8 @@
  "alignment": "",
  "ac": 18,
  "ac_type": "Splint Mail, Defense (no shield at breakfast)",
- "hp": 65,
- "hit_dice": "5d10 + 15",
+ "hp": 60,
+ "hit_dice": "5d10 + 10",
  "speed": {
   "walk": 30
  },
@@ -15,12 +15,12 @@
  "abilities": {
   "str": 18,
   "dex": 13,
-  "con": 16,
+  "con": 15,
   "int": 12,
   "wis": 13,
   "cha": 16
  },
- "saves": "Str +7, Con +6",
+ "saves": "Str +7, Con +5",
  "skills": "Athletics +7, History +4, Intimidation +6, Persuasion +6, Animal Handling +4",
  "passive": 11,
  "languages": "Abyssal, Common, Elvish",
