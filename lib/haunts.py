@@ -80,6 +80,62 @@ class HauntFight(engine.Fight):
         return s
 
 
+class EdgeFight(HauntFight):
+    """A boss beside a drop (the face-stairs, the tower top), with Joseph's ideas from Dec 20 as tactics:
+    legendary (actions a round): Quake (costs 2: everyone the boss can shake, DC quake_dc Dex save or prone; failing by
+    5 or more goes over the edge) when three or more foes still stand on their feet, else Kick (costs 1: the foe beside
+    the boss, DC kick_dc Str save or over the edge). fortitude: Undead Fortitude, as a zombie's (Con save DC 5 + the
+    damage to drop to 1 instead of 0; radiant stops it). Going over the edge: a Dex save against catch_dc (None = nothing
+    to catch) leaves them prone where they were; else they fall (fall_dice) to one of `landing` squares, prone and out of
+    reach. feather_fall: Iver's reaction spell saves a faller the damage (if he's up, unreacted, with a slot or 2 sorcery points)."""
+    boss_name = None
+    def boss(s): return next((x for x in s.units if x.name == s.boss_name and x.up), None)
+    def turn(s, u):
+        b = s.boss()
+        if u is b: b.d["la_left"] = s.t.get("legendary", 0)   # the pool refills at the start of the boss's turn
+        super().turn(u)
+        if b and u is not b and b.up and not s.result: s.legendary(b)
+    def over_edge(s, x, why):
+        if s.t.get("catch_dc") is None and not s.t.get("landing"): x.fx.add("prone"); s.log(f"   {x.name} is knocked prone ({why})"); return
+        if s.t.get("catch_dc") is not None and s.save(x, "dex", s.t["catch_dc"]):
+            x.fx.add("prone"); s.log(f"   {x.name} goes over the edge ({why}) but catches a hand in the wall"); return
+        s.fall(x, why)
+    def fall(s, x, why):
+        landing = [tuple(c) for c in s.t["landing"]]
+        free = [c for c in landing if c not in {u.pos for u in s.units if u is not x}]
+        s.log(f"   {x.name} goes over the edge ({why}) and falls")
+        x.pos = free[0] if free else landing[0]; x.fx.add("prone"); x.d = dict(x.d, fallen=True)
+        iver = next((u for u in s.units if u.name == "Iver" and u.side == x.side and u.up and not u.reacted), None)
+        if s.t.get("feather_fall") and iver and (iver.res["slots"] or iver.res["sp"] >= 2):
+            iver.reacted = True
+            if iver.res["slots"]: iver.res["slots"] -= 1
+            else: iver.res["sp"] -= 2
+            s.log(f"   Iver: Feather Fall, {x.name} floats down unhurt"); return
+        s.hurt(x, s.roll(s.t.get("fall_dice", "2d6")), "the fall")
+    def legendary(s, b):
+        if not b.d.get("la_left"): return
+        foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen")]
+        standing = [x for x in foes if "prone" not in x.fx]
+        if b.d["la_left"] >= 2 and len(standing) >= 3:
+            b.d["la_left"] -= 2; s.log("  (legendary) Quake")
+            for x in foes:
+                r = s.d20() + x.saves.get("dex", 0); dc = s.t.get("quake_dc", 13)
+                if r >= dc: continue
+                if dc - r >= 5: s.over_edge(x, "the quake")
+                else: x.fx.add("prone"); s.log(f"   {x.name} is knocked prone (the quake)")
+            return
+        near = [x for x in foes if s.dist(b, x) <= 1]
+        if near:
+            b.d["la_left"] -= 1; x = near[0]; s.log(f"  (legendary) Kick at {x.name}")
+            if not s.save(x, "str", s.t.get("kick_dc", 13)): s.over_edge(x, "a kick")
+    def hurt(s, t, n, src, magic=False):
+        if t.name == s.boss_name and t.up and s.t.get("fortitude") and n >= t.hp:
+            radiant = any(w in src for w in ("smite", "Starry Wisp"))
+            if not radiant and s.save(t, "con", 5 + n):   # Undead Fortitude; crits aren't seen here, so they don't stop it
+                s.log(f"   {src} would finish {t.name}, but she clings on (Undead Fortitude)"); t.hp = 1; return
+        super().hurt(t, n, src, magic)
+
+
 def in_range(f, a, t, sq): return f.dist(a, t) <= sq
 
 

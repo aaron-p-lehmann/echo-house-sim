@@ -18,69 +18,30 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              dampen_wail=False,         # his Scream Dampener works on her Wail too (the docs only give it for Agonized Scream)
              muffled=[],                # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
              wail_recharge=False,       # her Wail recharges on a 5-6 at the start of her turn (the book: once a day)
-             legendary=2,               # legendary actions a round (Joseph's idea, Dec 20): Kick (1), Quake (2); 0 = the plain banshee
-             fortitude=True,            # Undead Fortitude, as a zombie's: a Con save to drop to 1 HP instead of 0
+             legendary=0,               # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the banshee
+             fortitude=False,           # Undead Fortitude: likewise Mara in the tower's
              no_potion=["Thun"],        # Thun drank his potion in the peryton fight (Joseph, Dec 20)
              # on the face-stairs, single file, front to back (Joseph: nobody can move around on the trapped stairs)
              file=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
              party_at=[[1, 1], [2, 1], [1, 2], [3, 1], [2, 2]], iago_at=[3, 2], banshee_at=[5, 5])
 
-STAIR_DC = 13       # Kick (Str save) and Quake (Dex save): the golem's first-smash quake DC
 CATCH_DC = 12       # Puzzles & Secrets: catch a hand coming out of the wall as you go over
 LANDING = [(-5, 0), (-4, 0), (-3, 0)]   # the turn of the stair below her: 10-20 ft down, out of reach, no way back up mid-fight
 
 def stairs_room(n):
-    """The face-stairs as a line of steps: her step at x=0, the party's from x=1 up, and the landing below, cut off."""
-    cells = [[x, 0] for x in range(1, n + 1)] + [[0, 0]] + [list(c) for c in LANDING]
+    """The face-stairs as a line of steps: her step at x=0, the party's from x=1 up, and the landing below, cut off.
+    Beside the steps (y=1) is the open shaft, air only a flier can use."""
+    cells = [[x, 0] for x in range(1, n + 1)] + [[0, 0]] + [list(c) for c in LANDING] + [[x, 1] for x in range(0, n + 2)]
     return cells
 
-class BansheeFight(haunts.HauntFight):
-    def banshee(s): return next((x for x in s.units if x.name == "Mara's Banshee" and x.up), None)
+class BansheeFight(haunts.EdgeFight):
+    boss_name = "Mara's Banshee"
     def turn(s, u):
         if u.name == "Iago Drastrom" and u.up and not u.d.get("dampener_ready") and s.rng.randint(1, 6) == 1:
             u.d["dampener_ready"] = True   # recharges on a 1 at the start of his turn
-        b = s.banshee()
-        if u is b: b.d["la_left"] = s.t.get("legendary", 0)   # her pool refills at the start of her turn
         super().turn(u)
-        if b and u is not b and b.up and not s.result: s.legendary(b)
-    def off_the_stairs(s, x, why):
-        """x goes over the edge: a hand in the wall may catch them; else they land on the turn below, 2d6 and prone."""
-        if not s.t.get("on_stairs"): x.fx.add("prone"); s.log(f"   {x.name} is knocked prone ({why})"); return
-        if s.save(x, "dex", CATCH_DC):
-            x.fx.add("prone"); s.log(f"   {x.name} goes over the edge ({why}) but catches a hand in the wall"); return
-        s.fall(x, why)
-    def fall(s, x, why):
-        """Down to the turn of the stair below her: 2d6 (a failed death save if they're already down), prone, out of the fight's reach."""
-        free = [c for c in LANDING if c not in {u.pos for u in s.units if u is not x}]
-        s.log(f"   {x.name} falls off the stairs ({why}) to the turn below")
-        x.pos = free[0] if free else LANDING[0]; x.fx.add("prone"); x.d = dict(x.d, fallen=True)
-        s.hurt(x, s.roll("2d6"), "the fall")
-    def legendary(s, b):
-        """Joseph's ideas (Dec 20): Quake (2): each character on the stairs, DC 13 Dex save or prone; failing by 5 or more
-        slips off their step. Kick (1): the character beside her, DC 13 Str save or kicked off the stairs. She spends a
-        Quake when three or more characters are still on the steps and standing, else kicks."""
-        if not b.d.get("la_left"): return
-        pcs = [x for x in s.foes_of(b) if x.up]
-        on_steps = [x for x in pcs if not x.d.get("fallen")]
-        standing = [x for x in on_steps if "prone" not in x.fx]
-        if b.d["la_left"] >= 2 and len(standing) >= 3:
-            b.d["la_left"] -= 2; s.log("  (legendary) Quake")
-            for x in on_steps:
-                r = s.d20() + x.saves.get("dex", 0)
-                if r >= STAIR_DC: continue
-                if STAIR_DC - r >= 5: s.off_the_stairs(x, "the quake")
-                else: x.fx.add("prone"); s.log(f"   {x.name} is knocked prone (the quake)")
-            return
-        near = [x for x in on_steps if s.dist(b, x) <= 1]
-        if near:
-            b.d["la_left"] -= 1; x = near[0]; s.log(f"  (legendary) Kick at {x.name}")
-            if not s.save(x, "str", STAIR_DC): s.off_the_stairs(x, "a kick")
-    def hurt(s, t, n, src, magic=False):
-        if t.name == "Mara's Banshee" and t.up and s.t.get("fortitude") and n >= t.hp:
-            radiant = any(w in src for w in ("smite", "Starry Wisp"))
-            if not radiant and s.save(t, "con", 5 + n):   # Undead Fortitude (zombie); crits aren't seen here, so they don't stop it
-                s.log(f"   {src} would finish her, but she clings on (Undead Fortitude)"); t.hp = 1; return
-        super().hurt(t, n, src, magic)
+    def walls(s, me):   # incorporeal, she flies through people
+        return set() if me.d.get("incorporeal") else super().walls(me)
 
 def wail_hook(f):
     """Wrap hurt so Iago's dampener can cut the Wail when dampen_wail is on."""
@@ -99,8 +60,9 @@ def units(cfg):
         if u.name in cfg["muffled"]: u.fx.add("muffled")
         if u.name in cfg["no_potion"]: u.res["potion"] = 0; u.start["potion"] = 0
     b = engine.monster("mara_banshee", brain=haunts.banshee)
-    if not cfg["belladonna"]:
+    if not cfg["belladonna"]:   # incorporeal: she flies (40 ft) through people and the open shaft, and resists
         b.d["resist_nonmagical"] = True; b.d["resist_words"] = ("Booming Blade",)   # thunder; nobody here deals acid, fire or lightning to her
+        b.d["incorporeal"] = True; b.d["speed_sq"] = 8
     else:
         b.d["speed_sq"] = 0 if cfg["immobile"] else 6
     b.d["immune_words"] = ()
@@ -116,7 +78,7 @@ def units(cfg):
         g.cells = {tuple(c) for c in stairs_room(len(order))}
         for u in us:
             if u.name in order: u.pos = (order.index(u.name) + 1, 0); u.d = dict(u.d, speed_sq=0)   # Joseph: no mobility at all
-        b.pos = (0, 0)
+        b.pos = (0, 0) if cfg["belladonna"] else (0, 1)   # solid, she lies on the step below; else she hangs in the shaft below them
         return us, g
     return us, grid.Grid(haunts.box(8, 8, "Amethyst Cavity"))
 
@@ -124,6 +86,7 @@ def setup(over=None):
     cfg = {**SCENE, **(over or {})}
     return cfg, {**cfg.get("tactics", {}), "on_stairs": cfg["place"] == "stairs", "visage": cfg["visage"],
                  "wail_at": cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"],
+                 "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"]}
 
 class Hooked(BansheeFight):

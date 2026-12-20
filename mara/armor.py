@@ -11,11 +11,18 @@ import engine, grid, haunts, house
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,
              held=True,     # the candles are down but the pentagram holds her body: she can't step out of it
              iago=False,    # Iago on the party's side
+             # Joseph's ideas (Dec 20) for her: legendary actions a round (Kick, costs 1; Quake, costs 2; haunts.EdgeFight),
+             # Undead Fortitude, and kicking or shaking people off the platform down the open shaft (30 ft, 3d6)
+             legendary=2, fortitude=True, fall_dice="3d6", kick_dc=15, quake_dc=13,   # Kick uses her maneuver DC, 15
+             no_potion=["Thun"],   # Thun drank his potion in the peryton fight
              # Room 26 is 4 x 4; the pentagram is drawn around the armor in the middle (a guess: the middle 2 x 2)
              pentagram=[[0, 3], [1, 3], [0, 4], [1, 4]], mara_at=[0, 4],
              party_at=[[-1, 2], [2, 2], [-1, 5], [2, 5], [2, 3]], iago_at=[-1, 3])
 
-class TowerFight(haunts.HauntFight):
+SHAFT = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]   # the bottom of the tower shaft (5a): out of reach, no way back mid-fight
+
+class TowerFight(haunts.EdgeFight):
+    boss_name = "Lady Mara Silva"
     def lair(s):
         """Initiative 20 (she loses ties; here, the start of each round): never the same one twice running.
         1. Agonized Scream: one creature within 60 ft, 1d10 psychic per Hit Die she's missing (12 HP each), DC 13 Wis half.
@@ -42,16 +49,21 @@ def units(cfg):
     xb = next(a for a in m.d["actions"] if a["name"] == "Light Crossbow")
     m.d["crossbow"] = dict(name="light crossbow", hit=xb["to_hit"], dmg=xb["damage"], melee=False, magic=False, reach=5)
     if cfg["held"]: m.d["held_to"] = {tuple(c) for c in cfg["pentagram"]}
+    for u in pcs:
+        if u.name in cfg["no_potion"]: u.res["potion"] = 0; u.start["potion"] = 0
     us = pcs + [m]
     if cfg["iago"]:
         i = engine.monster("iago_drastrom", side="party", brain=haunts.ally); i.res["slots"] = i.d["slots"]; i.d["dampener_ready"] = True
         i.pos = tuple(cfg["iago_at"]); us.append(i)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
     m.pos = tuple(cfg["mara_at"])
-    return us, grid.Grid(house.room("26"))
+    g = grid.Grid(house.room("26")); g.cells |= {tuple(c) for c in SHAFT}
+    return us, g
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, dict(cfg.get("tactics", {}))
+    cfg = {**SCENE, **(over or {})}
+    return cfg, {**cfg.get("tactics", {}), "legendary": cfg["legendary"], "fortitude": cfg["fortitude"], "fall_dice": cfg["fall_dice"],
+                 "kick_dc": cfg["kick_dc"], "quake_dc": cfg["quake_dc"], "landing": SHAFT, "catch_dc": None, "feather_fall": True}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=TowerFight)
