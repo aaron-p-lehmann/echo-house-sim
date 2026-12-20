@@ -1,0 +1,18 @@
+{
+ "name": "Mara's Banshee", "size": "Medium", "type": "Undead", "alignment": "Chaotic Evil",
+ "ac": 12, "ac_type": "", "hp": 104, "hit_dice": "13d8",
+ "speed": {"walk": 0, "fly": 40}, "cr": "4",
+ "abilities": {"str": 1, "dex": 14, "con": 10, "int": 12, "wis": 11, "cha": 17},
+ "saves": "Wis +2, Cha +5", "passive": 10, "languages": "Common, Elvish",
+ "resist": "Acid, Fire, Lightning, Thunder; Bludgeoning, Piercing, and Slashing from Nonmagical Attacks",
+ "immune": "Cold, Necrotic, Poison",
+ "traits": [
+  {"name": "Detect Life", "text": "She can magically sense the presence of living creatures up to 5 miles away that aren't undead or constructs."},
+  {"name": "Incorporeal Movement", "text": "She can move through other creatures and objects as if they were difficult terrain. She takes 5 (1d10) force damage if she ends her turn inside an object."},
+  {"name": "Belladonna (Estate Metaphysics)", "text": "Fresh belladonna near her makes her solid: she drops to the ground, walks at 30 ft, and loses her resistances. She can still wail."}],
+ "actions": [
+  {"name": "Corrupting Touch", "to_hit": 4, "reach": 5, "damage": "3d6", "type": "necrotic", "magic": true},
+  {"name": "Horrifying Visage", "text": "Each non-undead creature within 60 ft that can see her makes a DC 13 Wisdom save or is frightened for 1 minute (save at the end of each of its turns)."},
+  {"name": "Wail (1/Day)", "text": "Not in sunlight. Each creature within 30 ft that can hear her (not constructs or undead) makes a DC 13 Constitution save: on a failure it drops to 0 hit points; on a success it takes 10 (3d6) psychic damage."}],
+ "notes": "The Monster Manual banshee at maximum HP (104 = 13d8 max), per NPCs & Entities. Horrifying Visage's aging effect isn't modelled."
+}

@@ -1,0 +1,12 @@
+# iago
+
+Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren (an 8 x 8 patch of the grounds*). Plain Python 3, stdlib only. Runs on `../lib/engine.py` through `../lib/haunts.py`.
+
+- `python3 iago.py --log --seed 7`, `python3 iago.py '{"gasping": true}' --fights 2000`
+- Tests: `python3 -m unittest test_iago`
+
+## Model (assumptions marked *)
+- Stats: NPCs & Entities (Level 3 Paladin (Blackguard), AC 18, HP 39, one weapon attack a turn), in `../lib/monsters/iago_drastrom.json`. *His other ability scores, his greataxe (+5, 1d12+3) and three first-level slots for smites (2d8) are a guess.
+- He swings at whoever he can reach (lowest AC first), else walks to the nearest character, and smites on every hit while he has slots.
+- `gasping`: he's still half-suffocated and starts at half HP.
+- He comes back at the next moonrise wherever his axe is, so a win here only buys a day.

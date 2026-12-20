@@ -1,0 +1,67 @@
+"""Mara's physical form (reunited with her body, "Mara the armor") vs the level-2 party in the Tower Chamber (Room 26),
+with her lair actions. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py.
+python3 armor.py --log --seed 7                   one fight, blow by blow
+python3 armor.py '{"held": false}' --fights 2000  freed from the pentagram (the cat walked it again)
+python3 armor.py '{"iago": true}' --fights 2000   Iago fights beside the party (his Scream Dampener)
+Her numbers: ../lib/monsters/lady_mara_silva.json; lair actions from NPCs & Entities."""
+import json, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import engine, grid, haunts, house
+
+SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,
+             held=True,     # the candles are down but the pentagram holds her body: she can't step out of it
+             iago=False,    # Iago on the party's side
+             # Room 26 is 4 x 4; the pentagram is drawn around the armor in the middle (a guess: the middle 2 x 2)
+             pentagram=[[0, 3], [1, 3], [0, 4], [1, 4]], mara_at=[0, 4],
+             party_at=[[-1, 2], [2, 2], [-1, 5], [2, 5], [2, 3]], iago_at=[-1, 3])
+
+class TowerFight(haunts.HauntFight):
+    def lair(s):
+        """Initiative 20 (she loses ties; here, the start of each round): never the same one twice running.
+        1. Agonized Scream: one creature within 60 ft, 1d10 psychic per Hit Die she's missing (12 HP each), DC 13 Wis half.
+        2. Phantom Tactical Shift: she moves without provoking (no effect while held; the sim skips it then).
+        (Warlord's Command needs an ally echo or guard; she has none here.)"""
+        m = next((x for x in s.units if x.name == "Lady Mara Silva" and x.up), None)
+        if not m: return
+        for x in s.units:
+            if x.name == "Iago Drastrom" and x.up and not x.d.get("dampener_ready") and s.rng.randint(1, 6) == 1: x.d["dampener_ready"] = True
+        missing = (m.max - m.hp) // (m.max // 5)
+        if s.last_lair == "scream" or not missing: s.last_lair = "shift"; s.log(" (lair) Phantom Tactical Shift"); return
+        s.last_lair = "scream"
+        foes = s.foes_of(m)
+        t = min(foes, key=lambda x: x.hp)
+        made = s.save(t, "wis", 13); n = s.roll(f"{missing}d10"); n = n // 2 if made else n
+        damp = haunts.dampener(s, t)
+        if damp: n = int(n * (damp[1] if made else damp[0]))
+        s.log(f" (lair) Agonized Scream at {t.name} ({missing}d10)"); s.hurt(t, n, "Agonized Scream", magic=True)
+    last_lair = None
+
+def units(cfg):
+    pcs = engine.party(cfg["level"], cfg["party"])
+    m = engine.monster("lady_mara_silva", brain=haunts.warlord); m.d["leader"] = True
+    xb = next(a for a in m.d["actions"] if a["name"] == "Light Crossbow")
+    m.d["crossbow"] = dict(name="light crossbow", hit=xb["to_hit"], dmg=xb["damage"], melee=False, magic=False, reach=5)
+    if cfg["held"]: m.d["held_to"] = {tuple(c) for c in cfg["pentagram"]}
+    us = pcs + [m]
+    if cfg["iago"]:
+        i = engine.monster("iago_drastrom", side="party", brain=haunts.ally); i.res["slots"] = i.d["slots"]; i.d["dampener_ready"] = True
+        i.pos = tuple(cfg["iago_at"]); us.append(i)
+    for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
+    m.pos = tuple(cfg["mara_at"])
+    return us, grid.Grid(house.room("26"))
+
+def setup(over=None):
+    cfg = {**SCENE, **(over or {})}; return cfg, dict(cfg.get("tactics", {}))
+
+def batch(over=None, n=2000, seed=1):
+    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=TowerFight)
+
+def one_fight(over=None, seed=1):
+    cfg, t = setup(over); f = TowerFight(*units(cfg), t, seed=seed, log=True).run()
+    return dict(result=f.result, rounds=f.round, log=["In the Tower Chamber"] + f.lines)
+
+if __name__ == "__main__":
+    a = sys.argv[1:]; over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+    if "--log" in a: print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
+    else: print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

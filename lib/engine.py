@@ -452,14 +452,15 @@ def pc_brain(f, me):
 
 
 # ---------- many fights ----------
-def batch(make_units, tactics=None, n=2000, seed=1):
-    """Run n fights; counts, not percentages. make_units() -> (a fresh list of placed Units, a fresh Grid)."""
+def batch(make_units, tactics=None, n=2000, seed=1, fight=None):
+    """Run n fights; counts, not percentages. make_units() -> (a fresh list of placed Units, a fresh Grid).
+    fight: the Fight class to use (a subclass such as haunts.HauntFight), Fight by default."""
     rng = random.Random(seed); out = {"fights": n}
     tally = lambda k, v=1: out.__setitem__(k, out.get(k, 0) + v)
     rounds = []
     for _ in range(n):
         units, grid = make_units()
-        f = Fight(units, grid, tactics, rng=rng).run()
+        f = (fight or Fight)(units, grid, tactics, rng=rng).run()
         tally(f.result)
         if f.result == "win": rounds.append(f.round)
         if f.captive:

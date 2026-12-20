@@ -29,3 +29,10 @@ Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph mo
 - Positions (`../lib/grid.py`): Room 15 as 5-ft squares from the map; distance counts diagonals as 5 ft. Everyone moves 6 squares (30 ft); standing up from prone costs half. Opportunity attacks only when leaving a foe's reach (rules as written, so walking from 10 ft to 5 ft of a halberd doesn't provoke). Nobody ends in a friend's square. A ranged attack with a foe next to you has disadvantage; a prone target gives melee attackers advantage.
 - *Start squares (a guess; option `at` in SCENE): Mara at her table (3,13) behind the screen, guards at (4,9) and (4,11) either side of the door at (5,10.5), the party between the door and the screen.
 - Results are counts out of the fights run (`used_potion` of `had_potion` and so on).
+
+## armor.py: Mara's physical form in the Tower Chamber (Room 26)
+
+If the candle ward comes down she reconstitutes in her body, inside the pentagram. `python3 armor.py --log --seed 7`; `python3 armor.py '{"held": false, "iago": true}' --fights 2000`.
+- Her sheet as above (60 HP, AC 18, Battle Master, Action Surge, Second Wind), plus her lair actions from NPCs & Entities: Agonized Scream (one creature, 1d10 psychic per Hit Die she's missing, 12 HP each; DC 13 Wis half) and Phantom Tactical Shift, alternating; she screams at the most hurt character*. Warlord's Command needs an ally, and she has none here.
+- `held` (on): the pentagram holds her body (*the middle 2 x 2 squares of the 4 x 4 chamber): she swings at whoever comes into reach, else shoots her light crossbow twice. Off: freed (a cat walked the lines again), she walks.
+- `iago`: Iago fights beside the party, and his Scream Dampener halves an Agonized Scream within 30 ft of him (none on a save); it recharges on a 1 on a d6 each round.

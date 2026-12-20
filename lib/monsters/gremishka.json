@@ -1,0 +1,12 @@
+{
+ "name": "Gremlin (Gremishka)", "size": "Tiny", "type": "Monstrosity", "alignment": "Chaotic Evil",
+ "ac": 12, "ac_type": "", "hp": 15, "hit_dice": "3d4 + 3",
+ "speed": {"walk": 30}, "cr": "1/8",
+ "abilities": {"str": 4, "dex": 14, "con": 12, "int": 8, "wis": 10, "cha": 6},
+ "senses": "Darkvision 30 ft.", "passive": 10, "languages": "understands Common but can't speak",
+ "traits": [
+  {"name": "Magic Allergy (1/Day, reaction)", "text": "Right after a creature within 30 ft casts a spell, roll a d6. 1-2: each creature within 30 ft makes a DC 10 Con save or takes 3 (1d6) force damage. 3-4: it regains 3 (1d6) hit points. 5-6: it explodes and dies, and a swarm of gremlins appears in its space on its initiative."},
+  {"name": "Echo House: they come back", "text": "Killed normally, they dissolve into goo and reform after a long rest, stronger. Only cold iron kills them for good (Room Directory, Room 27)."}],
+ "actions": [{"name": "Bite", "to_hit": 4, "reach": 5, "damage": "1d4+2", "type": "piercing"}],
+ "notes": "UNCHECKED: the CR 1/8, AC 12, 10 HP (3d4+3; 15 at maximum), 30 ft and Magic Allergy match D&D Beyond's preview and a wiki pointer to VRGtR p.235; the ability scores and the Bite's numbers are a guess. Check them against the book."
+}
