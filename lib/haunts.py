@@ -108,15 +108,18 @@ def banshee(f, me):
     t = f.t
     pcs = [x for x in f.foes_of(me) if x.pc]
     hearing = [x for x in pcs if "deaf" not in x.fx and f.dist(me, x) <= 6]
+    if me.d.get("wailed") and t.get("wail_recharge") and f.rng.randint(1, 6) >= 5:
+        me.d["wailed"] = False; f.log("   her Wail recharges")
     if not me.d.get("wailed") and len(hearing) >= t.get("wail_at", 2):
         me.d["wailed"] = True; f.log("   she WAILS")
         for x in hearing:
-            if f.save(x, "con", 13):
+            if f.save(x, "con", 13, 1 if "muffled" in x.fx else 0):   # wax in the ears: advantage, not immunity
                 f.hurt(x, f.roll("3d6"), "the Wail", magic=True)
             else:
                 f.log(f"   {x.name} fails and drops"); f.hurt(x, x.hp, "the Wail", magic=True)
                 if t.get("on_stairs"):   # Puzzles & Secrets: a creature that drops to 0 on the face-stairs also falls
-                    f.hurt(x, f.roll("2d6"), "the fall down the face-stairs")
+                    if hasattr(f, "fall"): f.fall(x, "the Wail")
+                    else: f.hurt(x, f.roll("2d6"), "the fall down the face-stairs")
         return
     if t.get("visage") and not me.d.get("visaged"):
         me.d["visaged"] = True; f.log("   Horrifying Visage")
