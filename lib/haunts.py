@@ -177,12 +177,32 @@ def banshee(f, me):
                     if hasattr(f, "fall"): f.fall(x, "the Wail")
                     else: f.hurt(x, f.roll("2d6"), "the fall down the face-stairs")
         return
+    if t.get("scream") and agonized_scream(f, me, hearing): return
     if t.get("visage") and not me.d.get("visaged"):
         me.d["visaged"] = True; f.log("   Horrifying Visage")
         for x in pcs:
             if f.sees(me, x) and not f.save(x, "wis", 13): x.fx.add("frightened"); f.log(f"   {x.name} is frightened")
         return
     engine.brute(f, me)
+
+def agonized_scream(f, me, hearing):
+    """The banshee's Agonized Scream (Joseph, Dec 21): recharge 6. Everyone within 30 ft who can hear her makes a
+    DC 13 Wis save (advantage with wax), taking 1d10 psychic per 20 HP she has lost (up to 5d10), half on a save.
+    She uses it once she has lost at least 40 HP. Returns True if she screamed this turn."""
+    if not me.d.get("scream_ready", True) and f.rng.randint(1, 6) == 6:
+        me.d["scream_ready"] = True; f.log("   her Agonized Scream recharges")
+    dice = min(5, (me.max - me.hp) // 20)
+    if not me.d.get("scream_ready", True) or dice < 2 or not hearing: return False
+    me.d["scream_ready"] = False; f.log(f"   AGONIZED SCREAM ({dice}d10)")
+    for x in [x for x in hearing if x.up]:
+        made = f.save(x, "wis", 13, 1 if "muffled" in x.fx else 0)
+        n = f.roll(f"{dice}d10")
+        damp = dampener(f, x)
+        n = int(n * (damp[1] if made else damp[0])) if damp else (n // 2 if made else n)
+        f.hurt(x, n, "Agonized Scream", magic=True)
+        if not x.up and f.t.get("on_stairs"):
+            if hasattr(f, "fall"): f.fall(x, "Agonized Scream")
+    return True
 
 def gremlin(f, me):
     """A gremlin or a swarm: bites the nearest character (lowest AC first if several are in reach). A swarm at half HP

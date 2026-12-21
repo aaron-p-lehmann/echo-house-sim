@@ -17,7 +17,8 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              iago=False,                # Iago fights beside the party (if he climbed out of his grave and threw in with them)
              dampen_wail=False,         # his Scream Dampener works on her Wail too (the docs only give it for Agonized Scream)
              muffled=[],                # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
-             wail_recharge=False,       # her Wail recharges on a 5-6 at the start of her turn (the book: once a day)
+             wail_recharge=False,       # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so off)
+             scream=True,               # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
              legendary=0,               # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the banshee
              fortitude=False,           # Undead Fortitude: likewise Mara in the tower's
              no_potion=["Thun"],        # Thun drank his potion in the peryton fight (Joseph, Dec 20)
@@ -85,7 +86,7 @@ def units(cfg):
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
     return cfg, {**cfg.get("tactics", {}), "on_stairs": cfg["place"] == "stairs", "visage": cfg["visage"],
-                 "wail_at": cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"],
+                 "wail_at": cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"],
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"]}
 
