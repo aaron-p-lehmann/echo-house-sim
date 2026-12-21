@@ -19,6 +19,9 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              muffled=[],                # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
              wail_recharge=False,       # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so off)
              scream=True,               # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
+             scream_once=False,         # softer option: her Agonized Scream never recharges (once a fight)
+             wail_dc=13,                # softer option: a lower DC for the Wail's Con save
+             hp=None,                   # softer option: her hit points (None = the stat block's 104)
              legendary=0,               # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the banshee
              fortitude=False,           # Undead Fortitude: likewise Mara in the tower's
              no_potion=["Thun"],        # Thun drank his potion in the peryton fight (Joseph, Dec 20)
@@ -67,6 +70,7 @@ def units(cfg):
     else:
         b.d["speed_sq"] = 0 if cfg["immobile"] else 6
     b.d["immune_words"] = ()
+    if cfg["hp"]: b.hp = b.max = cfg["hp"]
     us = pcs + [b]
     if cfg["iago"]:
         i = engine.monster("iago_drastrom", side="party", brain=haunts.ally); i.res["slots"] = i.d["slots"]; i.d["dampener_ready"] = True
@@ -86,7 +90,7 @@ def units(cfg):
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
     return cfg, {**cfg.get("tactics", {}), "on_stairs": cfg["place"] == "stairs", "visage": cfg["visage"],
-                 "wail_at": cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"],
+                 "wail_at": cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"],
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"]}
 

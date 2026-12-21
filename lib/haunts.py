@@ -169,7 +169,7 @@ def banshee(f, me):
     if not me.d.get("wailed") and len(hearing) >= t.get("wail_at", 2):
         me.d["wailed"] = True; f.log("   she WAILS")
         for x in hearing:
-            if f.save(x, "con", 13, 1 if "muffled" in x.fx else 0):   # wax in the ears: advantage, not immunity
+            if f.save(x, "con", t.get("wail_dc", 13), 1 if "muffled" in x.fx else 0):   # wax in the ears: advantage, not immunity
                 f.hurt(x, f.roll("3d6"), "the Wail", magic=True)
             else:
                 f.log(f"   {x.name} fails and drops"); f.hurt(x, x.hp, "the Wail", magic=True)
@@ -189,7 +189,7 @@ def agonized_scream(f, me, hearing):
     """The banshee's Agonized Scream (Joseph, Dec 21): recharge 6. Everyone within 30 ft who can hear her makes a
     DC 13 Wis save (advantage with wax), taking 1d10 psychic per 20 HP she has lost (up to 5d10), half on a save.
     She uses it once she has lost at least 40 HP. Returns True if she screamed this turn."""
-    if not me.d.get("scream_ready", True) and f.rng.randint(1, 6) == 6:
+    if not me.d.get("scream_ready", True) and not f.t.get("scream_once") and f.rng.randint(1, 6) == 6:
         me.d["scream_ready"] = True; f.log("   her Agonized Scream recharges")
     dice = min(5, (me.max - me.hp) // 20)
     if not me.d.get("scream_ready", True) or dice < 2 or not hearing: return False
