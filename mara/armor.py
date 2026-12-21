@@ -25,7 +25,8 @@ class TowerFight(haunts.EdgeFight):
     boss_name = "Lady Mara Silva"
     def lair(s):
         """Initiative 20 (she loses ties; here, the start of each round): never the same one twice running.
-        1. Agonized Scream: one creature within 60 ft, 1d10 psychic per Hit Die she's missing (12 HP each), DC 13 Wis half.
+        1. Agonized Scream (Joseph, Dec 21): everyone within 30 ft, 1d10 psychic per Hit Die she's missing (12 HP each),
+           DC 13 Wis half.
         2. Phantom Tactical Shift: she moves without provoking (no effect while held; the sim skips it then).
         (Warlord's Command needs an ally echo or guard; she has none here.)"""
         m = next((x for x in s.units if x.name == "Lady Mara Silva" and x.up), None)
@@ -35,12 +36,13 @@ class TowerFight(haunts.EdgeFight):
         missing = (m.max - m.hp) // (m.max // 5)
         if s.last_lair == "scream" or not missing: s.last_lair = "shift"; s.log(" (lair) Phantom Tactical Shift"); return
         s.last_lair = "scream"
-        foes = s.foes_of(m)
-        t = min(foes, key=lambda x: x.hp)
-        made = s.save(t, "wis", 13); n = s.roll(f"{missing}d10"); n = n // 2 if made else n
-        damp = haunts.dampener(s, t)
-        if damp: n = int(n * (damp[1] if made else damp[0]))
-        s.log(f" (lair) Agonized Scream at {t.name} ({missing}d10)"); s.hurt(t, n, "Agonized Scream", magic=True)
+        hit = [x for x in s.foes_of(m) if x.up and s.dist(m, x) <= 6]
+        s.log(f" (lair) Agonized Scream ({missing}d10) at {len(hit)} within 30 ft")
+        for t in hit:
+            made = s.save(t, "wis", 13); n = s.roll(f"{missing}d10"); n = n // 2 if made else n
+            damp = haunts.dampener(s, t)
+            if damp: n = int(n * (damp[1] if made else damp[0]))
+            s.hurt(t, n, "Agonized Scream", magic=True)
     last_lair = None
 
 def units(cfg):
