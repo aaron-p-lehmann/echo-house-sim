@@ -21,6 +21,8 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              scream=True,               # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
              scream_once=False,         # softer option: her Agonized Scream never recharges (once a fight)
              wail_dc=13,                # softer option: a lower DC for the Wail's Con save
+             descend=False,             # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into the well
+                                        # (their whole turn, with the descent check: DC 12, a failure falls the rest of the way, 2d6)
              chase_fallen=False,        # she also goes after characters who fell into the well (off: Joseph, Dec 22)
              scream_min_dice=2,         # she holds the Scream until it would roll this many d10 (2 = 40 HP lost)
              hp=None,                   # softer option: her hit points (None = the stat block's 104)
@@ -67,7 +69,7 @@ class BansheeFight(haunts.EdgeFight):
         for x in s.units:   # the fear lasts 10 rounds
             if "frightened" in x.fx and s.round >= x.d.get("fear_until", 99): x.fx.discard("frightened"); s.log(f"   {x.name}'s fear wears off")
         if not s.t.get("pattern"): return
-        foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen") and not x.d.get("flying")]
+        foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen") and not x.d.get("flying") and not x.d.get("in_well")]
         standing = [x for x in foes if "prone" not in x.fx]
         if s.round == 1 or (s.round >= 3 and len(standing) >= 3):
             s.log("  (lair) Quake")
@@ -83,7 +85,7 @@ class BansheeFight(haunts.EdgeFight):
     def fall(s, x, why):
         """Joseph, Dec 22: the characters on the steps above and below each get an Athletics check (their reaction) to catch
         the faller and lay them on their own step: no fall, no damage, still in reach."""
-        if x.d.get("fallen"): return   # already down the well
+        if x.d.get("fallen") or x.d.get("in_well"): return   # already down the well
         if s.t.get("catch") and x.pos and x.pos[1] == 0:
             for dx in (1, -1):
                 c = next((u for u in s.units if u.side == x.side and u.up and not u.reacted and not u.d.get("fallen")
@@ -136,9 +138,56 @@ def patterned(f, me):
                 x.reacted = True; f.log(f"   {x.name} swings as she pulls away"); f.attack(x, me, engine.weapon(x.d["melee"], True))
             me.pos = tuple(home)
 
+def can_heal(u): return u.res["loh"] or (u.res["slots"] and "cure_wounds" in u.d.get("spells", []))
+
+def descending(orig):
+    """Joseph, Dec 22: when a friend has fallen into the well and lies there downed, someone who can heal goes down the
+    steps to them: a healer first, else someone with a potion if no healer is left on the steps. One goes at a time, and
+    nobody goes while a friend who can heal is already down there.
+    The way down*: the bottom is 10 ft below the front of the line, and each place up the line is 5 ft more; going past
+    another character on the steps costs half your speed (Joseph). If their speed gets them there, they move and heal in
+    the same turn; else they Dash, and heal on the turn after they arrive. The descent check (DC 12, the better of
+    Acrobatics and Athletics) is made once, when they start: a failure falls the rest of the way (2d6)."""
+    def brain(f, me):
+        t = f.t
+        if not t.get("descend") or not me.pos or me.d.get("flying") or me.d.get("in_well") or me.d.get("fallen"):
+            return orig(f, me)
+        if me.fx & {"laughing", "lethargic"}: return orig(f, me)
+        low = [x for x in f.downed(me) if x.d.get("fallen") and not x.dead]
+        goal = me.d.get("going_to")
+        if goal is not None and goal not in low: me.d = dict(me.d, going_to=None, to_go=None); goal = None   # no longer needed
+        if goal is None:
+            below = [x for x in f.friends_of(me) if x.d.get("fallen") or x.d.get("in_well")]
+            helped = any(can_heal(x) or x.res["potion"] for x in below)
+            steps = [x for x in f.units if x.side == me.side and x.pc and x.pos and x.pos[1] == 0 and x is not me]
+            beside = [x for x in f.downed(me) if not x.d.get("fallen") and f.dist(me, x) <= 1]
+            going = any(x.d.get("going_to") for x in steps)
+            go = can_heal(me) or (me.res["potion"] and not any(can_heal(x) and x.up for x in steps))
+            if not (low and not helped and not beside and not going and go): return orig(f, me)
+            speed = me.d.get("speed", 30)
+            passes = len([x for x in steps if x.pos[0] < me.pos[0]])
+            cost = 5 * me.pos[0] + 5 + passes * speed // 2
+            me.d = dict(me.d, going_to=low[0], to_go=cost); goal = low[0]
+            bonus = max(me.d.get("athletics", 0), me.d.get("acrobatics", 0))
+            if f.d20() + bonus < 12:   # the descent check
+                f.log(f"  {me.name} starts down, steps on a false face and falls the rest of the way")
+                arrive(f, me, goal); me.fx.add("prone"); f.hurt(me, f.roll("2d6"), "the fall"); return
+            f.log(f"  {me.name} starts down the steps toward {goal.name} ({cost} ft, past {passes})")
+        speed = me.d.get("speed", 30); left = me.d["to_go"]
+        if left <= speed: arrive(f, me, goal); return orig(f, me)            # there with an action to spare
+        if left <= 2 * speed: arrive(f, me, goal); f.log("   (dashing)"); return
+        me.d = dict(me.d, to_go=left - 2 * speed); f.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
+    return brain
+
+def arrive(f, me, goal):
+    to = goal.pos; spots = [c for c in [(to[0] + d, to[1]) for d in (-1, 1)] if c in f.grid.cells and c not in f.taken(me)]
+    me.pos = spots[0] if spots else to; me.d = dict(me.d, in_well=True, going_to=None, to_go=None)
+    f.log(f"  {me.name} reaches the bottom beside {goal.name}")
+
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     for u in pcs:
+        u.brain = descending(u.brain)
         if u.name in cfg["deaf"]: u.fx.add("deaf")
         if u.name in cfg["muffled"]: u.fx.add("muffled")
         if u.name in cfg["no_potion"]: u.res["potion"] = 0; u.start["potion"] = 0
@@ -171,7 +220,7 @@ def units(cfg):
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
     return cfg, {**cfg.get("tactics", {}), "on_stairs": cfg["place"] == "stairs", "visage": cfg["visage"],
-                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"], "scream_min_dice": cfg["scream_min_dice"], "chase_fallen": cfg["chase_fallen"],
+                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"], "scream_min_dice": cfg["scream_min_dice"], "chase_fallen": cfg["chase_fallen"], "descend": cfg["descend"],
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"], "pattern": cfg["pattern"], "quake_dc": cfg["quake_dc"],
                  "catch": cfg["catch"], "catch_check_dc": cfg["catch_check_dc"],
