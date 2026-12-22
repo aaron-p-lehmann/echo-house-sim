@@ -14,10 +14,11 @@ The angry spirits that wake when the nursery ward breaks, fought in the Children
 - The docs (NPCs & Entities, Room Directory) put the spirits behind the nursery ward in Room 24; Joseph places this fight in Room 23.
 
 ## Harder versions (Joseph, Dec 22: a near-certain win that uses up more)
-Settings: `needle_dc` (12), `claw_dc` (11), `scarecrow` (how many, 1), `scarecrow2_hp` (the second one's HP), `carrionettes` (2, up to 4).
+Monsters are at full HP unless Joseph says otherwise. Settings: `needle_dc` (12), `claw_dc` (11), `scarecrow` (how many, 1), `scarecrow_hp` (every scarecrow's HP, default the full 64), `scarecrow2_hp`, `scarecrow2_wakes` (the round the second scarecrow joins), `carrionettes` (2, up to 4).
 Level 2, 3000 runs, scarecrow claws first and glares only when it reaches nobody:
 - printed: 100% wins, 19 HP, 4.1 Lay on Hands, 0.26 potions
 - needle 16, claws 15: 100%, 22 HP, 4.1 Lay on Hands, 0.32 potions
-- second scarecrow at 32 HP: 97%, 0.02 deaths, 39 HP, 5.2 Lay on Hands, 0.81 potions
-- second full scarecrow: 85%, 0.33 deaths, 48 HP, 9.4 Lay on Hands, 3.4 potions
+- two scarecrows at 48 HP (Joseph's 75%): 92%, 0.17 deaths, 40 HP, 9.0 Lay on Hands, 2.8 potions
+- two at 48 HP, the second waking on round 3: 97%, 0.06 deaths, 28 HP, 8.2 Lay on Hands, 1.7 potions
+- two full scarecrows: 85%, 0.33 deaths; the second waking on round 5: 97%, 0.07 deaths, 28 HP, 7.8 Lay on Hands, 1.7 potions
 - third carrionette: 91%, 0.05 deaths, 40 HP, 6.2 Lay on Hands, 1.1 potions

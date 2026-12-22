@@ -25,7 +25,9 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
              carrionettes_at=[[11, 12], [12, 11], [11, 13], [12, 12]], scarecrow_at=[12, 9], scarecrow2_at=[12, 7],
-             scarecrow2_hp=None)      # the second scarecrow's HP, if it's weaker than the printed 64
+             scarecrow_hp=None,       # every scarecrow's HP, only if Joseph says they're hurt (monsters are at full HP, 64)
+             scarecrow2_hp=None,      # the second scarecrow's HP, only if Joseph says it's hurt (monsters are at full HP)
+             scarecrow2_wakes=1)      # the round the second scarecrow wakes and joins (1: there from the start)      
 
 class SpiritFight(haunts.HauntFight):
     """Cursed (the needle): -1d4 on attack rolls. Scared (the scarecrow): disadvantage on attack rolls until the end of
@@ -112,6 +114,7 @@ def scarecrow(f, me):
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     foes = []
+    late = []   # toys still waking up; they join on their round
     for i in range(cfg["carrionettes"]):
         c = engine.monster("carrionette", brain=carrionette, name=f"Carrionette {i + 1}")
         b = c.d["actions"][0]; c.d["weapon"] = dict(c.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
@@ -122,11 +125,19 @@ def units(cfg):
         sc = engine.monster("scarecrow", brain=scarecrow, name="Scarecrow" if n == 1 else f"Scarecrow {i + 1}")
         sc.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
         sc.pos = tuple(cfg["scarecrow_at"] if i == 0 else cfg["scarecrow2_at"]); foes.append(sc)
+        if cfg["scarecrow_hp"]: sc.hp = sc.max = cfg["scarecrow_hp"]
         if i and cfg["scarecrow2_hp"]: sc.hp = sc.max = cfg["scarecrow2_hp"]
+        if i and cfg["scarecrow2_wakes"] > 1: sc.d.update(wakes=cfg["scarecrow2_wakes"]); late.append(sc); foes.remove(sc)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
-    return pcs + foes, grid.Grid(house.room("23"))
+    g = grid.Grid(house.room("23")); g.late = late
+    return pcs + foes, g
 
 class _Fight(SpiritFight):
+    def lair(s):
+        for u in list(getattr(s.grid, "late", [])):
+            if s.round >= u.d["wakes"]:
+                s.grid.late.remove(u); s.log(f"   {u.name} wakes up"); s.join(u, s.order[-1])
+        super().lair()
     def hurt(s, t, n, src, magic=False):
         if t.up and any(w in src for w in t.d.get("vulnerable_words", ())): n *= 2   # the scarecrow burns
         super().hurt(t, n, src, magic)
