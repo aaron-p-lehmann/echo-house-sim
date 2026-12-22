@@ -168,14 +168,16 @@ def banshee(f, me):
         me.d["wailed"] = False; f.log("   her Wail recharges")
     if not me.d.get("wailed") and len(hearing) >= t.get("wail_at", 2):
         me.d["wailed"] = True; f.log("   she WAILS")
-        for x in hearing:
+        dropped = []
+        for x in hearing:   # everyone saves at once; the falls come after
             if f.save(x, "con", t.get("wail_dc", 13), 1 if "muffled" in x.fx else 0):   # wax in the ears: advantage, not immunity
                 f.hurt(x, f.roll("3d6"), "the Wail", magic=True)
             else:
-                f.log(f"   {x.name} fails and drops"); f.hurt(x, x.hp, "the Wail", magic=True)
-                if t.get("on_stairs"):   # Puzzles & Secrets: a creature that drops to 0 on the face-stairs also falls
-                    if hasattr(f, "fall"): f.fall(x, "the Wail")
-                    else: f.hurt(x, f.roll("2d6"), "the fall down the face-stairs")
+                f.log(f"   {x.name} fails and drops"); f.hurt(x, x.hp, "the Wail", magic=True); dropped.append(x)
+        if t.get("on_stairs"):   # Puzzles & Secrets: a creature that drops to 0 on the face-stairs also falls
+            for x in dropped:
+                if hasattr(f, "fall"): f.fall(x, "the Wail")
+                else: f.hurt(x, f.roll("2d6"), "the fall down the face-stairs")
         return
     if t.get("scream") and agonized_scream(f, me, hearing): return
     if t.get("visage") and not me.d.get("visaged"):
@@ -193,14 +195,16 @@ def agonized_scream(f, me, hearing):
         me.d["scream_ready"] = True; f.log("   her Agonized Scream recharges")
     dice = min(5, (me.max - me.hp) // 20)
     if not me.d.get("scream_ready", True) or dice < 2 or not hearing: return False
-    me.d["scream_ready"] = False; f.log(f"   AGONIZED SCREAM ({dice}d10)")
+    me.d["scream_ready"] = False; f.log(f"   AGONIZED SCREAM ({dice}d10)"); dropped = []
     for x in [x for x in hearing if x.up]:
         made = f.save(x, "wis", 13, 1 if "muffled" in x.fx else 0)
         n = f.roll(f"{dice}d10")
         damp = dampener(f, x)
         n = int(n * (damp[1] if made else damp[0])) if damp else (n // 2 if made else n)
         f.hurt(x, n, "Agonized Scream", magic=True)
-        if not x.up and f.t.get("on_stairs"):
+        if not x.up: dropped.append(x)
+    if f.t.get("on_stairs"):   # everyone takes it at once; the falls come after
+        for x in dropped:
             if hasattr(f, "fall"): f.fall(x, "Agonized Scream")
     return True
 
