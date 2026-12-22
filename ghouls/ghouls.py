@@ -3,7 +3,8 @@
 through ../lib/haunts.py. Stat block: ../lib/monsters/ghoul_poison.json.
 python3 ghouls.py --log --seed 7          one fight, blow by blow
 python3 ghouls.py --fights 2000           counts over many fights
-python3 ghouls.py '{"waves": "trickle"}'  a fresh ghoul comes in each time one drops, instead of a pair at a time"""
+python3 ghouls.py '{"waves": "trickle"}'  a fresh ghoul comes in each time one drops, instead of a pair at a time
+python3 ghouls.py '{"effect": "frightened"}'  their claws frighten instead of poisoning (never paralysis: Joseph)"""
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
@@ -11,7 +12,8 @@ import engine, grid, haunts, house
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
              count=4, at_once=2,
              waves="pairs",     # "pairs": the next two come in once both are down; "trickle": one comes in as each drops
-             poison_dc=10,      # the ghoul's paralysis DC, kept for the poison (a guess)
+             poison_dc=10,      # the ghoul's paralysis DC, kept for its claws' effect (a guess)
+             effect="poisoned", # Joseph, 2026-12-22: never paralysis. "poisoned" (default) or "frightened"
              # the party comes in from the third-floor hall door (8, 6); the ghouls start, and the rest come in,
              # at the far east end* (where they come from isn't written down)
              party_at=[[8, 6], [9, 6], [8, 5], [9, 5], [7, 5]],
@@ -23,8 +25,9 @@ class GhoulFight(haunts.HauntFight):
     def attack(s, a, t, w, adv=0, extra=None):
         if "poisoned" in a.fx: adv -= 1   # poisoned: disadvantage on attack rolls
         hit = super().attack(a, t, w, adv, extra)
-        if hit and a.d.get("ghoul") and t.up and "poisoned" not in t.fx and not s.save(t, "con", s.t["poison_dc"]):
-            t.fx.add("poisoned"); s.log(f"   {t.name} is poisoned")
+        fx = s.t["effect"]
+        if hit and a.d.get("ghoul") and t.up and fx not in t.fx and not s.save(t, "con" if fx == "poisoned" else "wis", s.t["poison_dc"]):
+            t.fx.add(fx); t.d = dict(t.d, fear_dc=s.t["poison_dc"]); s.log(f"   {t.name} is {fx}")   # frightened: haunts gives the save each turn
         return hit
     def turn(s, u):
         super().turn(u)
@@ -57,7 +60,7 @@ def units(cfg):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "waves": cfg["waves"], "at_once": cfg["at_once"], "poison_dc": cfg["poison_dc"],
+    return cfg, {**cfg.get("tactics", {}), "waves": cfg["waves"], "at_once": cfg["at_once"], "poison_dc": cfg["poison_dc"], "effect": cfg["effect"],
                  "entry": [tuple(c) for c in cfg["ghouls_at"]]}
 
 class _Batch:   # engine.batch makes units() -> (units, grid); the reserves ride along on the Fight class

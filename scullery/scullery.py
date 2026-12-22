@@ -2,16 +2,18 @@
 hearth) and the First-Floor Hall (Room 9) outside it*. Runs on ../lib/engine.py through ../lib/haunts.py.
 python3 scullery.py --log --seed 7           one fight, blow by blow
 python3 scullery.py --fights 2000            counts over many fights
-python3 scullery.py '{"flee_at": 0.5}'       she takes Flue Stride up the chimney at half HP (counted as "fled")
+python3 scullery.py '{"flee_at": null}'      she never leaves (by default she ducks up the chimney at half HP, counted as "fled")
 Stat block: ../lib/monsters/mother_scullery.json."""
 import json, math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
-             flee_at=None,    # fraction of her HP at which she leaves by Flue Stride (if it's recharged); None = fights on
+             flee_at=0.5,     # Joseph, 2026-12-22: she doesn't fight to the end. At this fraction of her HP she steps into the
+                              # hearth and smoke-rides away (Smoke Ride needs no recharge); None = she fights on*
+             hearth=[12, 12], # the kitchen hearth on stack 6 (the map's f1_stacks); she never strays more than a step from it
              # she comes out of the kitchen hearth (stack 6)*; the party comes from the hall
-             scullery_at=[12, 12], party_at=[[10, 12], [10, 11], [9, 12], [9, 11], [9, 10]])
+             scullery_at=[12, 11], party_at=[[10, 12], [10, 11], [9, 12], [9, 11], [9, 10]])
 
 FIRE = ("skillet's fire", "Cinders", "Grease", "Soot")
 
@@ -40,17 +42,24 @@ def cone(f, me, t):
     return out
 
 def scullery(f, me):
-    """Each turn: recharge rolls; flee by Flue Stride if hurt enough (option); a cone (Grease first, then Soot) when it
-    would catch two or more; otherwise her Multiattack: the skillet at someone in reach (lowest AC) plus Scorching Cinders
-    at the same target*."""
-    d = me.d
-    for k, lo in (("grease", 5), ("soot", 5), ("stride", 4)):
-        if not d.get(k + "_ready", True) and f.rng.randint(1, 6) >= lo: d[k + "_ready"] = True
-    if f.t.get("flee_at") and me.hp <= me.max * f.t["flee_at"] and d.get("stride_ready", True):
-        me.gone = True; f.log("   Flue Stride: she vanishes up the chimney"); return
-    me.target = engine.pick_target(f, me)
-    if not me.target: return
-    t = me.target
+    """Joseph, 2026-12-22: she stays within reach of the chimney so she can duck out whenever she wants. Each turn:
+    recharge rolls; at flee_at she steps into the hearth and is gone; else she takes the square beside the hearth that
+    puts the most characters in her reach, then a cone (Grease first, then Soot) if it would catch two or more, else
+    her Multiattack: the skillet at someone beside her (lowest AC) plus Scorching Cinders (at the same target, or the
+    nearest character she can see if nobody is beside her)."""
+    d = me.d; hearth = tuple(f.t["hearth"])
+    for k in ("grease", "soot"):
+        if not d.get(k + "_ready", True) and f.rng.randint(1, 6) >= 5: d[k + "_ready"] = True
+    if f.t.get("flee_at") and me.hp <= me.max * f.t["flee_at"]:
+        me.gone = True; f.log("   she steps into the hearth and rides the smoke away"); return
+    foes = f.foes_of(me)
+    if not foes: return
+    taken = f.taken(me)
+    spots = [c for c in f.grid.cells if f.grid.dist(c, hearth) <= 1 and c not in taken]
+    if spots:   # *she moves freely between these squares (no opportunity attacks counted)
+        me.pos = max(spots, key=lambda c: (sum(f.grid.dist(c, x.pos) <= 1 for x in foes), -min(f.grid.dist(c, x.pos) for x in foes), c == me.pos))
+    close = [x for x in foes if f.within(me, x, 1)]
+    t = min(close, key=lambda x: (x.ac, x.hp)) if close else min(foes, key=lambda x: f.dist(me, x))
     for k, dc, ab, dmg, fx, name in (("grease", 13, "dex", "3d6", "prone", "Scorching Grease"), ("soot", 12, "con", "2d6", "blinded", "Soot and Cinder Cloud")):
         if d.get(k + "_ready", True) and f.dist(me, t) <= 3:
             hit = cone(f, me, t)
@@ -61,9 +70,8 @@ def scullery(f, me):
                         x.fx.add(fx); f.hurt(x, f.roll(dmg), name, magic=True)
                         if x.up: f.log(f"   {x.name} is {fx}")
                 return
-    if f.approach(me, t, 1):
-        if f.attack(me, t, d["weapon"]) and t.up: f.hurt(t, f.roll("1d6"), "Mother Scullery's skillet's fire", magic=True)
-    if t.up and f.sees(me, t): f.attack(me, t, d["cinders"])
+    if close and f.attack(me, t, d["weapon"]) and t.up: f.hurt(t, f.roll("1d6"), "Mother Scullery's skillet's fire", magic=True)
+    if t.up and f.sees(me, t) and f.dist(me, t) <= 6: f.attack(me, t, d["cinders"])
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
@@ -76,7 +84,7 @@ def units(cfg):
     return pcs + [m], g
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "flee_at": cfg["flee_at"]}
+    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "flee_at": cfg["flee_at"], "hearth": cfg["hearth"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=KitchenFight)

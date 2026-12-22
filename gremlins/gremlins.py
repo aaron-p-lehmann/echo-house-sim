@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import engine, grid, haunts, house
 
 SCENE = dict(room="27", party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna: Heather wanders off
-             count=6,          # a guess: the docs don't say how many
+             count=3,          # Joseph, 2026-12-22: three
              returns=1,        # times they've reformed since being killed (once, in the October 24 fight)
              stronger=dict(hp=5, to_hit=1, damage=1),   # a guess at "come back stronger", per return
              allergy=True,     # Magic Allergy: each gremlin reacts once to a spell cast within 30 ft
@@ -17,6 +17,8 @@ SCENE = dict(room="27", party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], lev
              # the party comes down the stairs at the west end; the meowing comes from the back (east) corner
              party_at=[[4, 12], [4, 13], [4, 11], [5, 12], [5, 13]],
              gremlins_at=[[11, 14], [11, 13], [10, 14], [11, 12], [10, 13], [10, 12], [9, 14], [9, 13], [11, 11], [10, 11]])
+
+SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")   # the party's spell attack rolls
 
 class CellarFight(haunts.HauntFight):
     def on_cast(s, caster):
@@ -35,12 +37,21 @@ class CellarFight(haunts.HauntFight):
                 sw = engine.monster("gremishka_swarm", brain=haunts.gremlin, name=f"Swarm from {g.name}")
                 sw.d["resist_physical"] = True     # a swarm: weapons do half (handled in hurt below)
                 sw.d["speed_sq"] = 5
+                sw.d["half_damage"] = sw.d["actions"][0]["half_damage"]   # 1d6+2 piercing (plus the force) at half HP or less
                 for ab in ("wis", "dex", "cha"): sw.saves[ab] = 30   # Limited Spell Immunity: it passes saves against spells
                 sw.pos = g.pos; s.join(sw, g)
+    def attack(s, a, t, w, adv=0, extra=None):
+        if t.d.get("resist_physical") and t.up and any(x in w["name"] for x in SPELL_ATTACKS):
+            s.log(f"   {a.name}'s {w['name']} misses the swarm (Limited Spell Immunity)")
+            if not t.reacted:   # Spell Redirection: the spell hits another creature of its choice within 30 ft
+                others = [x for x in s.units if x.side == "party" and x.up and s.dist(t, x) <= 6 and s.sees(t, x)]
+                if others:
+                    t.reacted = True; v = min(others, key=lambda x: x.hp)
+                    s.log(f"   {t.name} turns it on {v.name}"); s.hurt(v, s.roll(w["dmg"]), f"{a.name}'s {w['name']} (turned by the swarm)", magic=True)
+            return False
+        return super().attack(a, t, w, adv, extra)
     def hurt(s, t, n, src, magic=False):
         if t.d.get("resist_physical") and t.up:
-            if any(w in src for w in ("Starry Wisp", "Sorcerous Burst")):   # spell attacks always miss it
-                s.log(f"   {src} misses the swarm (Limited Spell Immunity)"); return
             if not any(w in src for w in haunts.SPELL_WORDS + ("smite", "burst")): n //= 2   # weapons do half
         super().hurt(t, n, src, magic)
 
@@ -55,7 +66,8 @@ def units(cfg):
     for i in range(cfg["count"]):
         g = engine.monster("gremishka", brain=haunts.gremlin, name=f"Gremlin {i + 1}")
         g.hp = g.max = g.max + up["hp"] * k
-        w = g.d["weapon"]; g.d["weapon"] = dict(w, hit=w["hit"] + up["to_hit"] * k, dmg=f"{w['dmg']}+{up['damage'] * k}")
+        w = g.d["weapon"]; force = g.d["actions"][0]["extra"]   # Bite: 1d4+2 piercing plus 1d6 force
+        g.d["weapon"] = dict(w, hit=w["hit"] + up["to_hit"] * k, dmg=f"{w['dmg']}+{force}" + (f"+{up['damage'] * k}" if k else ""))
         g.d["allergy_left"] = True; gs.append(g)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
     for u, at in zip(gs, cfg["gremlins_at"]): u.pos = tuple(at)

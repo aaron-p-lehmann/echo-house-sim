@@ -1,49 +1,121 @@
-"""The angry spirits that wake when the nursery ward breaks, in the Children's Bedroom (Room 23; Joseph, 2026-12-22)
-vs the party. The docs give them no stats, so they're Monster Manual specters for now (a guess: see
-../lib/monsters/angry_spirit.json). Runs on ../lib/engine.py through ../lib/haunts.py.
-python3 spirits.py --log --seed 7             one fight, blow by blow
-python3 spirits.py --fights 2000              counts over many fights
-python3 spirits.py '{"count": 3, "level": 2}'"""
+"""The angry spirits that wake when the nursery ward breaks, in the Children's Bedroom (Room 23) vs the party.
+Joseph, 2026-12-22: two carrionettes and a scarecrow. Runs on ../lib/engine.py through ../lib/haunts.py.
+Stat blocks: ../lib/monsters/carrionette.json (VRGtR), scarecrow.json (Monster Manual).
+python3 spirits.py --log --seed 7                one fight, blow by blow
+python3 spirits.py --fights 2000                 counts over many fights
+python3 spirits.py '{"level": 2}'                the level-2 party
+python3 spirits.py '{"glare_paralyzes": true}'   the scarecrow's Terrifying Glare paralyzes, as printed
+python3 spirits.py '{"soul_swap": false}'        the carrionettes only use their needles"""
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out, as in the other sims
-             level=3,      # the ward breaks after the first smash, before the children's burial in Mordent 1 (level 3)*
-             count=4,      # a guess: the docs say "many"
-             # *the party has just opened the nursery door (Room 23's south door); the spirits come up through it and the walls
+             level=3,       # *the ward breaks after the first smash, before the children's burial in Mordent 1
+             carrionettes=2, scarecrow=True,
+             soul_swap=True,          # the carrionettes swap souls with characters their needles have cursed
+             glare_paralyzes=False,   # Joseph, Dec 22: paralysis makes boring fights, so by default the Glare only frightens*
+             # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
-             spirits_at=[[10, 13], [11, 13], [11, 12], [12, 12], [12, 11], [11, 11]])
+             carrionettes_at=[[11, 12], [12, 11]], scarecrow_at=[12, 9])
 
 class SpiritFight(haunts.HauntFight):
+    """Cursed (the needle): -1d4 on attack rolls. Scared (the scarecrow): disadvantage on attack rolls until the end of
+    the scarecrow's next turn. A swapped character fights for the spirits with their own weapon and no class
+    features until they drop; the party then has them back once someone pricks them with the needle (after the fight)."""
     def attack(s, a, t, w, adv=0, extra=None):
-        hp0 = t.hp
+        if a.d.get("scared_until") is not None: adv -= 1
+        if "cursed" in a.fx: w = dict(w, hit=w["hit"] - s.roll("1d4"))
+        if "paralyzed" in t.fx: adv += 1
         hit = super().attack(a, t, w, adv, extra)
-        if hit and a.d.get("drain") and t.pc:   # Life Drain: Con save or the damage comes off its maximum
-            n = max(0, hp0 - max(t.hp, 0)) if hp0 > 0 else 0
-            if n and not s.save(t, "con", 10):
-                t.max = max(0, t.max - n); t.hp = min(t.hp, t.max); s.log(f"   {t.name}'s maximum drops by {n} -> {t.max}")
-                if t.max == 0: t.dead = True; s.log(f"   {t.name} DIES (drained)")
+        if hit and t.up and t.pc:
+            if a.d.get("needle") and "cursed" not in t.fx and not s.save(t, "cha", 12):
+                t.fx.add("cursed"); s.log(f"   {t.name} is cursed by the needle")
+            if a.d.get("scarecrow") and not s.save(t, "wis", 11): s.scare(t, a, "the scarecrow's claws")
         return hit
+    def scare(s, t, src, why, paralyze=False):
+        t.d = dict(t.d, scared_until=src.name); s.log(f"   {t.name} is frightened ({why})")
+        if paralyze: t.fx.add("paralyzed"); s.log(f"   {t.name} is paralyzed")
+    def turn(s, u):
+        if "paralyzed" in u.fx: s.log(f"  {u.name} is paralyzed"); u.turns += 1; return
+        super().turn(u)
+        if u.d.get("scarecrow"):   # its fear (and paralysis) ends at the end of its next turn
+            for x in s.units:
+                if x.d.get("scared_until") == u.name and x.d.get("scared_on") != s.round:
+                    x.d = dict(x.d, scared_until=None); x.fx.discard("paralyzed")
+            for x in s.units:
+                if x.d.get("scared_until") == u.name: x.d = dict(x.d, scared_on=s.round)
+    def check(s):
+        super().check()
+
+def carrionette(f, me):
+    """Soul Swap on a cursed character within 15 ft (if the tactic is on), else the Silver Needle at the nearest."""
+    if f.t.get("soul_swap"):
+        cursed = [x for x in f.foes_of(me) if x.pc and "cursed" in x.fx and f.dist(me, x) <= 3 and f.sees(me, x)]
+        if cursed:
+            t = cursed[0]
+            if not f.save(t, "cha", 12):
+                f.log(f"   SOUL SWAP: {me.name} takes {t.name}'s body; {t.name} lies unconscious in the doll")
+                me.gone = True; t.side = "foes"; t.fx.discard("cursed"); t.brain = possessed
+                m = t.d["melee"]   # the body's own weapon, no magic of its own beyond the weapon's
+                t.d = dict(t.d, swapped=True, weapon=dict(name=m["name"], hit=m["hit"], dmg=m["dmg"], melee=True, reach=m.get("reach", 5),
+                                                          magic=bool(m.get("magic") or "+1" in m["name"])))
+                f.swaps = getattr(f, "swaps", 0) + 1
+            else: f.log(f"   {t.name} resists the Soul Swap")
+            return
+    engine.brute(f, me)
+
+def possessed(f, me):
+    """The carrionette in a character's body: the body's own weapon, no class features or spells."""
+    w = me.d["weapon"]
+    foes = f.foes_of(me)
+    if not foes: return
+    t = min(foes, key=lambda x: (f.dist(me, x), x.hp))
+    if f.approach(me, t, 1): f.attack(me, t, w)
+
+def scarecrow(f, me):
+    """Two claws at whoever it can reach; if it reaches nobody, its Terrifying Glare at the nearest character it sees
+    within 30 ft (DC 11 Wis or frightened, and paralyzed if glare_paralyzes)."""
+    me.target = engine.pick_target(f, me)
+    if not me.target: return
+    if f.approach(me, me.target, 1):
+        f.attack(me, me.target, me.d["weapon"]); f.attack(me, me.target, me.d["weapon"])
+        return
+    seen = [x for x in f.foes_of(me) if x.pc and f.sees(me, x) and f.dist(me, x) <= 6 and x.d.get("scared_until") is None]
+    if seen:
+        t = min(seen, key=lambda x: f.dist(me, x))
+        if not f.save(t, "wis", 11): f.scare(t, me, "Terrifying Glare", paralyze=f.t.get("glare_paralyzes"))
+        else: f.log(f"   {t.name} meets the scarecrow's glare")
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
-    sp = []
-    for i in range(cfg["count"]):
-        g = engine.monster("angry_spirit", brain=engine.brute, name=f"Spirit {i + 1}")
-        g.d.update(drain=True, resist_nonmagical=True, resist_words=("Booming Blade", "Fire Bolt"))
-        g.pos = tuple(cfg["spirits_at"][i]); sp.append(g)
+    foes = []
+    for i in range(cfg["carrionettes"]):
+        c = engine.monster("carrionette", brain=carrionette, name=f"Carrionette {i + 1}")
+        b = c.d["actions"][0]; c.d["weapon"] = dict(c.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
+        c.d.update(needle=True, resist_words=("Vicious Mockery",))   # resists psychic
+        c.pos = tuple(cfg["carrionettes_at"][i]); foes.append(c)
+    if cfg["scarecrow"]:
+        sc = engine.monster("scarecrow", brain=scarecrow, name="Scarecrow")
+        sc.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
+        sc.pos = tuple(cfg["scarecrow_at"]); foes.append(sc)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
-    return pcs + sp, grid.Grid(house.room("23"))
+    return pcs + foes, grid.Grid(house.room("23"))
+
+class _Fight(SpiritFight):
+    def hurt(s, t, n, src, magic=False):
+        if t.up and any(w in src for w in t.d.get("vulnerable_words", ())): n *= 2   # the scarecrow burns
+        super().hurt(t, n, src, magic)
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, dict(cfg.get("tactics", {}))
+    cfg = {**SCENE, **(over or {})}
+    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "glare_paralyzes": cfg["glare_paralyzes"]}
 
 def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=SpiritFight)
+    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over); f = SpiritFight(*units(cfg), t, seed=seed, log=True).run()
+    cfg, t = setup(over); f = _Fight(*units(cfg), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=["In the Children's Bedroom"] + f.lines)
 
 if __name__ == "__main__":

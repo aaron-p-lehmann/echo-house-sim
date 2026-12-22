@@ -1,23 +1,23 @@
 {
- "name": "Swarm of Gremlins",
+ "name": "Swarm of Gremlins (gremishkas)",
  "size": "Medium",
  "type": "Swarm of Tiny Monstrosities",
  "alignment": "Chaotic Evil",
  "ac": 12,
  "ac_type": "",
- "hp": 24,
- "hit_dice": "unknown",
+ "hp": 42,
+ "hit_dice": "7d6",
  "speed": {
   "walk": 25
  },
  "cr": "2",
  "abilities": {
-  "str": 6,
+  "str": 12,
   "dex": 14,
   "con": 10,
-  "int": 8,
-  "wis": 10,
-  "cha": 6
+  "int": 12,
+  "wis": 14,
+  "cha": 4
  },
  "resist": "Bludgeoning, Piercing, Slashing",
  "traits": [
@@ -40,7 +40,8 @@
    "half_damage": "1d6+2+2d6"
   }
  ],
- "notes": "UNCHECKED, from two web previews of VRGtR: AC 12, 24 HP (printed; its Hit Dice weren't shown, so this isn't Joseph's maximum-HP figure yet), speed 25 ft., CR 2, Limited Spell Immunity, Spell Redirection, and Bites of 3d6+2 piercing plus 2d6 force (the piercing drops a lot at half HP; 1d6+2 here is a guess). The to-hit (+4) and ability scores are a guess. Check against the book.",
+ "notes": "Van Richten's Guide to Ravenloft, read from D&D Beyond's preview of the swarm (its stat block picture), 2026-12-22: AC 12, 24 HP (7d6; 42 at maximum, Joseph's rule), 25 ft, resists bludgeoning, piercing and slashing, Bites +4 (reach 0, a target in its space), 3d6+2 piercing (1d6+2 at half HP or less) plus 2d6 force, Limited Spell Immunity, Spell Redirection, can't regain HP. The sim reaches 5 ft (no shared squares).",
  "passive": 14,
- "senses": "Darkvision 30 ft."
+ "senses": "Darkvision 30 ft.",
+ "condition_immune": "Charmed, Frightened, Grappled, Paralyzed, Petrified, Prone, Restrained, Stunned"
 }

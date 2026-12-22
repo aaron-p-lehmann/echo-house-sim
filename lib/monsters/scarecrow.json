@@ -1,0 +1,49 @@
+{
+ "name": "Scarecrow",
+ "size": "Medium",
+ "type": "Construct",
+ "alignment": "Chaotic Evil",
+ "ac": 11,
+ "ac_type": "",
+ "hp": 64,
+ "hit_dice": "8d8",
+ "speed": {
+  "walk": 30
+ },
+ "cr": "1",
+ "abilities": {
+  "str": 11,
+  "dex": 13,
+  "con": 11,
+  "int": 10,
+  "wis": 10,
+  "cha": 13
+ },
+ "vulnerable": "Fire",
+ "resist": "Bludgeoning, Piercing, and Slashing from Nonmagical Attacks",
+ "immune": "Poison",
+ "condition_immune": "Charmed, Exhaustion, Frightened, Paralyzed, Poisoned, Unconscious",
+ "senses": "Darkvision 60 ft.",
+ "passive": 10,
+ "traits": [
+  {
+   "name": "False Appearance",
+   "text": "While motionless, it looks like an ordinary scarecrow."
+  }
+ ],
+ "actions": [
+  {
+   "name": "Claw",
+   "to_hit": 3,
+   "reach": 5,
+   "damage": "2d4+1",
+   "type": "slashing",
+   "text": "Multiattack: two claws. A creature hit makes a DC 11 Wis save or is frightened until the end of the scarecrow's next turn."
+  },
+  {
+   "name": "Terrifying Glare",
+   "text": "One creature it can see within 30 ft that can see it: DC 11 Wis save or magically frightened until the end of the scarecrow's next turn, and paralyzed while frightened this way."
+  }
+ ],
+ "notes": "Monster Manual (2014), read from aidedd.org, 2026-12-22. 36 HP (8d8) printed; 64 at maximum, Joseph's rule. Joseph: one of the angry spirits in the Children's Bedroom."
+}
