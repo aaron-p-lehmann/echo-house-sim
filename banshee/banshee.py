@@ -23,6 +23,8 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              wail_dc=13,                # softer option: a lower DC for the Wail's Con save
              descend=False,             # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into the well
                                         # (their whole turn, with the descent check: DC 12, a failure falls the rest of the way, 2d6)
+             last_flight=0,             # Joseph, Dec 22 (asked): this many places at the front of the line are on the last flight;
+                                        # from there a jump or a fall into the well does no damage, and a healer jumps down in no time
              chase_fallen=False,        # she also goes after characters who fell into the well (off: Joseph, Dec 22)
              scream_min_dice=2,         # she holds the Scream until it would roll this many d10 (2 = 40 HP lost)
              hp=None,                   # softer option: her hit points (None = the stat block's 104)
@@ -96,6 +98,11 @@ class BansheeFight(haunts.EdgeFight):
                 if s.d20(-1 if "frightened" in c.fx else 0) + c.d.get("athletics", 0) >= s.t.get("catch_check_dc", 12):   # fear: disadvantage on checks
                     x.fx.add("prone"); s.log(f"   {c.name} catches {x.name} ({why}) and lays them on their step"); return
                 s.log(f"   {c.name} grabs for {x.name} and misses")
+        if x.pos and x.pos[1] == 0 and x.pos[0] <= s.t.get("last_flight", 0):   # off the last flight: no damage
+            landing = [tuple(c) for c in s.t["landing"]]
+            free = [c for c in landing if c not in {u.pos for u in s.units if u is not x}]
+            s.log(f"   {x.name} goes over the edge ({why}) from the last flight and drops safely to the bottom")
+            x.pos = free[0] if free else landing[0]; x.fx.add("prone"); x.d = dict(x.d, fallen=True); return
         super().fall(x, why)
     def walls(s, me):   # incorporeal, she flies through people
         return set() if me.d.get("incorporeal") else super().walls(me)
@@ -164,6 +171,8 @@ def descending(orig):
             going = any(x.d.get("going_to") for x in steps)
             go = can_heal(me) or (me.res["potion"] and not any(can_heal(x) and x.up for x in steps))
             if not (low and not helped and not beside and not going and go): return orig(f, me)
+            if me.pos[0] <= t.get("last_flight", 0):   # on the last flight: jump down, no damage, no check
+                f.log(f"  {me.name} jumps off the last flight"); arrive(f, me, low[0]); return orig(f, me)
             speed = me.d.get("speed", 30)
             passes = len([x for x in steps if x.pos[0] < me.pos[0]])
             cost = 5 * me.pos[0] + 5 + passes * speed // 2
@@ -220,7 +229,7 @@ def units(cfg):
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
     return cfg, {**cfg.get("tactics", {}), "on_stairs": cfg["place"] == "stairs", "visage": cfg["visage"],
-                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"], "scream_min_dice": cfg["scream_min_dice"], "chase_fallen": cfg["chase_fallen"], "descend": cfg["descend"],
+                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"], "scream_min_dice": cfg["scream_min_dice"], "chase_fallen": cfg["chase_fallen"], "descend": cfg["descend"], "last_flight": cfg["last_flight"],
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"], "pattern": cfg["pattern"], "quake_dc": cfg["quake_dc"],
                  "catch": cfg["catch"], "catch_check_dc": cfg["catch_check_dc"],
