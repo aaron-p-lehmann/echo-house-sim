@@ -4,9 +4,10 @@ Stat blocks: ../lib/monsters/carrionette.json (VRGtR), scarecrow.json (Monster M
 python3 spirits.py --log --seed 7                one fight, blow by blow
 python3 spirits.py --fights 2000                 counts over many fights
 python3 spirits.py '{"level": 2}'                the level-2 party
-python3 spirits.py '{"glare_paralyzes": true}'   the scarecrow's Terrifying Glare paralyzes, as printed
+python3 spirits.py '{"glare_paralyzes": false}'  the scarecrow's Terrifying Glare only frightens
+python3 spirits.py '{"glare_first": false}'      it claws whoever it can reach, and glares only when it reaches nobody
 python3 spirits.py '{"soul_swap": false}'        the carrionettes only use their needles"""
-import json, os, sys
+import json, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
 
@@ -14,7 +15,8 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              level=3,       # *the ward breaks after the first smash, before the children's burial in Mordent 1
              carrionettes=2, scarecrow=True,
              soul_swap=True,          # the carrionettes swap souls with characters their needles have cursed
-             glare_paralyzes=False,   # Joseph, Dec 22: paralysis makes boring fights, so by default the Glare only frightens*
+             glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
+             glare_first=True,        # it glares every turn it has someone to glare at, and claws only when it hasn't*
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
              carrionettes_at=[[11, 12], [12, 11]], scarecrow_at=[12, 9])
@@ -27,7 +29,11 @@ class SpiritFight(haunts.HauntFight):
         if a.d.get("scared_until") is not None: adv -= 1
         if "cursed" in a.fx: w = dict(w, hit=w["hit"] - s.roll("1d4"))
         if "paralyzed" in t.fx: adv += 1
+        hp0 = t.hp
         hit = super().attack(a, t, w, adv, extra)
+        if hit and "paralyzed" in t.fx and w.get("melee") and s.dist(a, t) <= 1 and t.up:   # a hit within 5 ft is a critical
+            dice = "+".join(re.findall(r"\d*d\d+", w["dmg"]))
+            if dice: s.hurt(t, s.roll(dice), f"{a.name}'s critical on the paralyzed {t.name}", magic=w.get("magic", False))
         if hit and t.up and t.pc:
             if a.d.get("needle") and "cursed" not in t.fx and not s.save(t, "cha", 12):
                 t.fx.add("cursed"); s.log(f"   {t.name} is cursed by the needle")
@@ -74,8 +80,15 @@ def possessed(f, me):
     if f.approach(me, t, 1): f.attack(me, t, w)
 
 def scarecrow(f, me):
-    """Two claws at whoever it can reach; if it reaches nobody, its Terrifying Glare at the nearest character it sees
-    within 30 ft (DC 11 Wis or frightened, and paralyzed if glare_paralyzes)."""
+    """glare_first: its Terrifying Glare at the nearest character it can see within 30 ft who isn't already frightened
+    of it (DC 11 Wis or frightened, and paralyzed if glare_paralyzes, until the end of its next turn); otherwise two
+    claws at whoever it can reach, or the Glare if it reaches nobody."""
+    seen = [x for x in f.foes_of(me) if x.pc and f.sees(me, x) and f.dist(me, x) <= 6 and x.d.get("scared_until") is None]
+    if f.t.get("glare_first") and seen:
+        t = min(seen, key=lambda x: f.dist(me, x))
+        if not f.save(t, "wis", 11): f.scare(t, me, "Terrifying Glare", paralyze=f.t.get("glare_paralyzes"))
+        else: f.log(f"   {t.name} meets the scarecrow's glare")
+        return
     me.target = engine.pick_target(f, me)
     if not me.target: return
     if f.approach(me, me.target, 1):
@@ -109,7 +122,7 @@ class _Fight(SpiritFight):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "glare_paralyzes": cfg["glare_paralyzes"]}
+    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
