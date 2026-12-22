@@ -7,7 +7,7 @@ Mara's banshee vs the level-2 party, in the Amethyst Cavity (Room 31, an 8 x 8 c
 - Tests: `python3 -m unittest test_banshee`
 
 ## Model (assumptions marked *)
-- Stats: the Monster Manual banshee at maximum HP (104), per NPCs & Entities, in `../lib/monsters/mara_banshee.json`.
+- Stats: the Monster Manual banshee with 80 HP (NPCs & Entities, Joseph's Dec 22 pick; it was 104), and she holds Agonized Scream until it rolls 3d10, in `../lib/monsters/mara_banshee.json`.
 - She wails once (DC 13 Con: drop to 0, or 3d6 psychic on a save), as soon as `wail_at` (2) characters who can hear her are within 30 ft; otherwise Corrupting Touch (+4, 3d6 necrotic) on the nearest character. `visage`: she spends an action on Horrifying Visage first (frightened: disadvantage on attacks, Wis save at the end of each turn).
 - Without belladonna (`belladonna: false`; Joseph, Dec 20: they put it away so G'Norma can play the harp): she's incorporeal, flies 40 ft through people and the open shaft beside the steps, so she can reach anyone on the stairs, and resists nonmagical weapons and thunder.
 - `belladonna` (on): G'Norma's flower is out, so she's solid and loses her resistances (Estate Metaphysics). `immobile` (on, Joseph, Dec 20): solid, she can't move at all, because her legs are horribly broken. Off: she resists nonmagical weapon damage and Booming Blade's thunder, and flies.

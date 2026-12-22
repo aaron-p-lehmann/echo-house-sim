@@ -26,8 +26,8 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              last_flight=0,             # Joseph, Dec 22 (asked): this many places at the front of the line are on the last flight;
                                         # from there a jump or a fall into the well does no damage, and a healer jumps down in no time
              chase_fallen=False,        # she also goes after characters who fell into the well (off: Joseph, Dec 22)
-             scream_min_dice=2,         # she holds the Scream until it would roll this many d10 (2 = 40 HP lost)
-             hp=None,                   # softer option: her hit points (None = the stat block's 104)
+             scream_min_dice=3,         # she holds the Scream until it would roll this many d10 (3 = 60 HP lost; NPCs & Entities, Dec 22)
+             hp=None,                   # softer option: her hit points (None = the stat block's 80)
              pattern=False,             # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she wails;
                                         # after that she touches, screams when it's ready, and Quakes when three or more still stand
              quake_dc=13,               # the Quake's Dex save (NPCs & Entities, tower Mara's Quake)
