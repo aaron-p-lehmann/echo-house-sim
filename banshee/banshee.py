@@ -21,6 +21,7 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              scream=True,               # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
              scream_once=False,         # softer option: her Agonized Scream never recharges (once a fight)
              wail_dc=13,                # softer option: a lower DC for the Wail's Con save
+             chase_fallen=False,        # she also goes after characters who fell into the well (off: Joseph, Dec 22)
              scream_min_dice=2,         # she holds the Scream until it would roll this many d10 (2 = 40 HP lost)
              hp=None,                   # softer option: her hit points (None = the stat block's 104)
              pattern=False,             # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she wails;
@@ -121,7 +122,8 @@ def patterned(f, me):
         if f.t.get("scream") and haunts.agonized_scream(f, me, hearing): return
         # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee fighters, and Blaze
         # while he has javelins); her last target first, then lowest AC
-        alive = [x for x in pcs if x.up]   # she flies, so she can reach anyone, down in the well too
+        # Joseph, Dec 22: she leaves the fallen alone (the DM's choice, so the game isn't wrecked); chase_fallen turns it off
+        alive = [x for x in pcs if x.up and (f.t.get("chase_fallen") or not x.d.get("fallen"))]
         ranged = [x for x in alive if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])]
         pool = ranged or alive
         me.target = me.target if me.target in pool else (min(pool, key=lambda x: (x.ac, x.hp)) if pool else None)
@@ -169,7 +171,7 @@ def units(cfg):
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
     return cfg, {**cfg.get("tactics", {}), "on_stairs": cfg["place"] == "stairs", "visage": cfg["visage"],
-                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"], "scream_min_dice": cfg["scream_min_dice"],
+                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"], "scream_min_dice": cfg["scream_min_dice"], "chase_fallen": cfg["chase_fallen"],
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"], "pattern": cfg["pattern"], "quake_dc": cfg["quake_dc"],
                  "catch": cfg["catch"], "catch_check_dc": cfg["catch_check_dc"],
