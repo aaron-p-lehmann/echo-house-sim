@@ -21,12 +21,18 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              scream=True,               # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
              scream_once=False,         # softer option: her Agonized Scream never recharges (once a fight)
              wail_dc=13,                # softer option: a lower DC for the Wail's Con save
+             scream_min_dice=2,         # she holds the Scream until it would roll this many d10 (2 = 40 HP lost)
              hp=None,                   # softer option: her hit points (None = the stat block's 104)
              pattern=False,             # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she wails;
                                         # after that she touches, screams when it's ready, and Quakes when three or more still stand
              quake_dc=13,               # the Quake's Dex save (NPCs & Entities, tower Mara's Quake)
              catch=False,               # Joseph, Dec 22: when someone falls, the characters above and below get an Athletics check to catch them
              catch_check_dc=12,         # *my pick: the descent check's DC (Puzzles & Secrets)
+             flier=None,                # Joseph, Dec 22: "Nokka" flies down first and hangs in the well, off the steps
+             hover=False,               # she hangs in the middle of the well, out of reach, flies in to touch and back out
+                                        # (her target gets an opportunity attack as she leaves)
+             visage_start=False,        # Joseph, Dec 22: coming down, everyone beholds her Horrifying Visage (DC 13 Wis or
+                                        # frightened for 10 rounds, a save at the end of each of their turns)
              legendary=0,               # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the banshee
              fortitude=False,           # Undead Fortitude: likewise Mara in the tower's
              no_potion=["Thun"],        # Thun drank his potion in the peryton fight (Joseph, Dec 20)
@@ -35,7 +41,7 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
              party_at=[[1, 1], [2, 1], [1, 2], [3, 1], [2, 2]], iago_at=[3, 2], banshee_at=[5, 5])
 
 CATCH_DC = None     # Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
-LANDING = [(-5, 0), (-4, 0), (-3, 0)]   # the turn of the stair below her: 10-20 ft down, out of reach, no way back up mid-fight
+LANDING = [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3)]   # the bottom of the open well (Puzzles & Secrets, Dec 22), still in her 30 ft
 
 def stairs_room(n):
     """The face-stairs as a line of steps: her step at x=0, the party's from x=1 up, and the landing below, cut off.
@@ -51,10 +57,16 @@ class BansheeFight(haunts.EdgeFight):
         super().turn(u)
     def lair(s):
         """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3 whenever three or more still stand."""
-        if not s.t.get("pattern"): return
         b = s.boss()
         if not b: return
-        foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen")]
+        if s.t.get("visage_start") and s.round == 1:
+            s.log("  they behold her Horrifying Visage")
+            for x in [x for x in s.foes_of(b) if x.pc]:
+                if not s.save(x, "wis", 13): x.fx.add("frightened"); x.d = dict(x.d, fear_until=11); s.log(f"   {x.name} is frightened")
+        for x in s.units:   # the fear lasts 10 rounds
+            if "frightened" in x.fx and s.round >= x.d.get("fear_until", 99): x.fx.discard("frightened"); s.log(f"   {x.name}'s fear wears off")
+        if not s.t.get("pattern"): return
+        foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen") and not x.d.get("flying")]
         standing = [x for x in foes if "prone" not in x.fx]
         if s.round == 1 or (s.round >= 3 and len(standing) >= 3):
             s.log("  (lair) Quake")
@@ -78,7 +90,7 @@ class BansheeFight(haunts.EdgeFight):
                           and u.pos == (x.pos[0] + dx, 0)), None)
                 if not c: continue
                 c.reacted = True
-                if s.d20() + c.d.get("athletics", 0) >= s.t.get("catch_check_dc", 12):
+                if s.d20(-1 if "frightened" in c.fx else 0) + c.d.get("athletics", 0) >= s.t.get("catch_check_dc", 12):   # fear: disadvantage on checks
                     x.fx.add("prone"); s.log(f"   {c.name} catches {x.name} ({why}) and lays them on their step"); return
                 s.log(f"   {c.name} grabs for {x.name} and misses")
         super().fall(x, why)
@@ -101,7 +113,7 @@ def patterned(f, me):
     pcs = [x for x in f.foes_of(me) if x.pc]
     on_steps = [x for x in pcs if x.up and not x.d.get("fallen")]
     if me.turns == 1:
-        front = sorted(on_steps, key=lambda x: x.pos[0])[:1]
+        front = sorted([x for x in on_steps if not x.d.get("flying")], key=lambda x: x.pos[0])[:1] or on_steps[:1]   # the front of the line on the steps
         me.target = front[0] if front else None
     else:
         if not me.d.get("wailed"): haunts.banshee(f, me); return   # with wail_at 1 (see setup), this is the Wail
@@ -109,10 +121,18 @@ def patterned(f, me):
         if f.t.get("scream") and haunts.agonized_scream(f, me, hearing): return
         # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee fighters, and Blaze
         # while he has javelins); her last target first, then lowest AC
-        ranged = [x for x in on_steps if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])]
-        pool = ranged or on_steps
+        alive = [x for x in pcs if x.up]   # she flies, so she can reach anyone, down in the well too
+        ranged = [x for x in alive if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])]
+        pool = ranged or alive
         me.target = me.target if me.target in pool else (min(pool, key=lambda x: (x.ac, x.hp)) if pool else None)
-    if me.target and f.approach(me, me.target, f.reach(me)): f.attack(me, me.target, me.d["weapon"])
+    if me.target and f.approach(me, me.target, f.reach(me)):
+        f.attack(me, me.target, me.d["weapon"])
+        home = f.t.get("home")
+        if home and me.up:   # back out over the well; a melee target who can react takes a swing as she goes
+            x = me.target
+            if x.up and x.melee_class and f.able(x) and not x.reacted and f.within(x, me, f.reach(x)):
+                x.reacted = True; f.log(f"   {x.name} swings as she pulls away"); f.attack(x, me, engine.weapon(x.d["melee"], True))
+            me.pos = tuple(home)
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
@@ -135,22 +155,27 @@ def units(cfg):
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
     b.pos = tuple(cfg["banshee_at"])
     if cfg["place"] == "stairs":   # single file down the face-stairs; she lies on the step below the first of them
-        order = [n for n in cfg["file"] if n in [u.name for u in us]]
+        order = [n for n in cfg["file"] if n in [u.name for u in us] and n != cfg["flier"]]
         g = grid.Grid(haunts.box(1, 1, "the face-stairs"))
-        g.cells = {tuple(c) for c in stairs_room(len(order))}
+        g.cells = {tuple(c) for c in stairs_room(len(order))} | {(x, 2) for x in range(-1, len(order) + 2)}
         for u in us:
             if u.name in order: u.pos = (order.index(u.name) + 1, 0); u.d = dict(u.d, speed_sq=0)   # Joseph: no mobility at all
+            if u.name == cfg["flier"]: u.pos = (-1, 2); u.d = dict(u.d, speed_sq=0, flying=True)   # hangs in the well
         b.pos = (0, 0) if cfg["belladonna"] else (0, 1)   # solid, she lies on the step below; else she hangs in the shaft below them
+        if cfg["hover"] and not cfg["belladonna"]: b.pos = ((len(order) + 1) // 2, 2)   # the middle of the well, 10 ft off the steps
         return us, g
     return us, grid.Grid(haunts.box(8, 8, "Amethyst Cavity"))
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
     return cfg, {**cfg.get("tactics", {}), "on_stairs": cfg["place"] == "stairs", "visage": cfg["visage"],
-                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"],
+                 "wail_at": 1 if cfg["pattern"] else cfg["wail_at"], "dampen_wail": cfg["dampen_wail"], "legendary": cfg["legendary"], "wail_recharge": cfg["wail_recharge"], "scream": cfg["scream"], "scream_once": cfg["scream_once"], "wail_dc": cfg["wail_dc"], "scream_min_dice": cfg["scream_min_dice"],
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"], "pattern": cfg["pattern"], "quake_dc": cfg["quake_dc"],
-                 "catch": cfg["catch"], "catch_check_dc": cfg["catch_check_dc"]}
+                 "catch": cfg["catch"], "catch_check_dc": cfg["catch_check_dc"],
+                 "visage_start": cfg["visage_start"], "melee_throw": cfg["hover"],
+                 "home": ((len([n for n in cfg["file"] if n in cfg["party"] and n != cfg["flier"]]) + 1) // 2, 2)
+                         if cfg["hover"] and cfg["place"] == "stairs" and not cfg["belladonna"] else None}
 
 class Hooked(BansheeFight):
     def __init__(s, *a, **k): super().__init__(*a, **k); wail_hook(s)

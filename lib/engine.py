@@ -386,7 +386,10 @@ def pc_brain(f, me):
         blockers = [x for x in foes if x.pos in f.grid.exits.values()]
         if not open_ and blockers: t = dict(t, focus=min(blockers, key=lambda x: (f.dist(me, x), x.hp)).name)
     # melee characters walk to their foe (around the screen if they must)
-    if me.melee_class and not (me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me)):
+    # melee_throw: with nobody in reach and no way to get there, a melee character throws (darts, javelins) instead
+    in_reach = lambda: any(f.within(me, x, f.reach(me)) for x in foes)
+    throw = t.get("melee_throw") and me.melee_class and not in_reach() and not f.approach(me, choose(foes), f.reach(me)) and not in_reach()
+    if me.melee_class and not throw and not (me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me)):
         foe = choose(foes)
         if not f.approach(me, foe, f.reach(me)):
             near = [x for x in foes if f.within(me, x, f.reach(me))]
@@ -448,6 +451,7 @@ def pc_brain(f, me):
         f.log(f"  {me.name}: Magic Missile"); f.hurt(foe, f.roll("3d4+3"), "Magic Missile", magic=True); return
     if me.name == "Blaze" and me.res["javelins"]:
         me.res["javelins"] -= 1; f.attack(me, foe, weapon(d["ranged"], False)); return
+    if d["ranged"].get("ammo") and not me.res["javelins"]: return   # out of javelins (melee_throw)
     f.attack(me, foe, weapon(d["ranged"], False))
 
 

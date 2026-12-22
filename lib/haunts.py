@@ -194,7 +194,7 @@ def agonized_scream(f, me, hearing):
     if not me.d.get("scream_ready", True) and not f.t.get("scream_once") and f.rng.randint(1, 6) == 6:
         me.d["scream_ready"] = True; f.log("   her Agonized Scream recharges")
     dice = min(5, (me.max - me.hp) // 20)
-    if not me.d.get("scream_ready", True) or dice < 2 or not hearing: return False
+    if not me.d.get("scream_ready", True) or dice < f.t.get("scream_min_dice", 2) or not hearing: return False
     me.d["scream_ready"] = False; f.log(f"   AGONIZED SCREAM ({dice}d10)"); dropped = []
     for x in [x for x in hearing if x.up]:
         made = f.save(x, "wis", 13, 1 if "muffled" in x.fx else 0)
