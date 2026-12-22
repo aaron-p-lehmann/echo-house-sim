@@ -20,7 +20,7 @@ FIGHTS = [("Gallery: warden + 4 death's heads", "gallery", "gallery", {}),
           ("Kitchen: Mother Scullery", "scullery", "scullery", {}),
           ("Amethyst Cavity: banshee, belladonna out", "banshee", "banshee", {"place": "cavity", "belladonna": True}),
           ("Amethyst Cavity: banshee, belladonna put away", "banshee", "banshee", {"place": "cavity", "belladonna": False}),
-          ("Children's Bedroom: 4 angry spirits (specters, a guess), level 3", "spirits", "spirits", {}),
+          ("Children's Bedroom: 4 angry spirits (specters, a guess), level 3", "spirits", "spirits", {"level": 3}),
           ("Children's Bedroom: 4 angry spirits (specters, a guess), level 2", "spirits", "spirits", {"level": 2}),
           ("Grounds: Iago at full HP", "iago", "iago", {}),
           ("Grounds: Iago gasping (half HP)", "iago", "iago", {"gasping": True})]
