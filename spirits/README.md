@@ -12,3 +12,12 @@ The angry spirits that wake when the nursery ward breaks, fought in the Children
 - *Positions: the party has just opened the nursery door on Room 23's south side; the spirits are among the toys.
 - Joseph's story, Dec 22: Earl the Conqueror holds Gustav's soul (a carrionette swapped with him and was killed in his body). Not modelled until he says whether Earl takes part.
 - The docs (NPCs & Entities, Room Directory) put the spirits behind the nursery ward in Room 24; Joseph places this fight in Room 23.
+
+## Harder versions (Joseph, Dec 22: a near-certain win that uses up more)
+Settings: `needle_dc` (12), `claw_dc` (11), `scarecrow` (how many, 1), `scarecrow2_hp` (the second one's HP), `carrionettes` (2, up to 4).
+Level 2, 3000 runs, scarecrow claws first and glares only when it reaches nobody:
+- printed: 100% wins, 19 HP, 4.1 Lay on Hands, 0.26 potions
+- needle 16, claws 15: 100%, 22 HP, 4.1 Lay on Hands, 0.32 potions
+- second scarecrow at 32 HP: 97%, 0.02 deaths, 39 HP, 5.2 Lay on Hands, 0.81 potions
+- second full scarecrow: 85%, 0.33 deaths, 48 HP, 9.4 Lay on Hands, 3.4 potions
+- third carrionette: 91%, 0.05 deaths, 40 HP, 6.2 Lay on Hands, 1.1 potions
