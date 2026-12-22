@@ -6,6 +6,7 @@ python3 spirits.py --fights 2000                 counts over many fights
 python3 spirits.py '{"level": 2}'                the level-2 party
 python3 spirits.py '{"glare_paralyzes": false}'  the scarecrow's Terrifying Glare only frightens
 python3 spirits.py '{"glare_first": false}'      it claws whoever it can reach, and glares only when it reaches nobody
+python3 spirits.py '{"glare_first": false, "no_glare": true, "claw_unfrightened": true}'   no glare; it claws the nearest character it has not frightened yet
 python3 spirits.py '{"soul_swap": false}'        the carrionettes only use their needles"""
 import json, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
@@ -16,6 +17,8 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              carrionettes=2, scarecrow=True,
              soul_swap=True,          # the carrionettes swap souls with characters their needles have cursed
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
+             no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
+             claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
              glare_first=True,        # it glares every turn it has someone to glare at, and claws only when it hasn't*
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
@@ -90,12 +93,15 @@ def scarecrow(f, me):
         else: f.log(f"   {t.name} meets the scarecrow's glare")
         return
     me.target = engine.pick_target(f, me)
+    if f.t.get("claw_unfrightened"):    # goes for the nearest character it hasn't frightened yet
+        calm = [x for x in f.foes_of(me) if x.up and x.d.get("scared_until") is None]
+        if calm: me.target = min(calm, key=lambda x: f.dist(me, x))
     if not me.target: return
     if f.approach(me, me.target, 1):
         f.attack(me, me.target, me.d["weapon"]); f.attack(me, me.target, me.d["weapon"])
         return
     seen = [x for x in f.foes_of(me) if x.pc and f.sees(me, x) and f.dist(me, x) <= 6 and x.d.get("scared_until") is None]
-    if seen:
+    if seen and not f.t.get("no_glare"):
         t = min(seen, key=lambda x: f.dist(me, x))
         if not f.save(t, "wis", 11): f.scare(t, me, "Terrifying Glare", paralyze=f.t.get("glare_paralyzes"))
         else: f.log(f"   {t.name} meets the scarecrow's glare")
@@ -122,7 +128,7 @@ class _Fight(SpiritFight):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"]}
+    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
