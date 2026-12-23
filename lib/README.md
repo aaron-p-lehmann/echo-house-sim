@@ -7,3 +7,14 @@ Shared code for Joseph's encounter sims (peryton/ and golem/). Plain Python 3, n
 - `brass_peryton_ddb.md`: the peryton, ready to type into D&D Beyond.
 
 To use it from another sim, add `../lib` to `sys.path` and `import statblock`.
+
+## Settings (`settings.py`, `configs/`)
+
+Checked settings, built from plain data (Joseph, Dec 23). Each set of settings has a defaults file and a schema file, both JSON:
+
+- `configs/monster.schema.json`: the settings every monster has (`description`, what it is in the game fiction; `source`, a web address of the source monster).
+- `configs/monsters/<monster>.defaults.json` and `.schema.json`: one monster type's own settings, e.g. the scarecrow's AC, HP, glare and claws. A fight can change any of them for its own monsters, and the change is checked the same way.
+- In code: `settings.monster("scarecrow", {"ac": 13, "hp": 48})` gives the checked settings, or raises `settings.SettingError` naming the setting, the value and what's allowed. `settings.load(defaults_file, schema_file)` does the same for any pair of files; a file that isn't JSON or a schema the checker doesn't understand raises `settings.SchemaError`.
+- A schema uses a small part of JSON Schema: `type`, `enum`, `minimum`, `maximum`, `items`, `minItems`, `maxItems`, `format: "uri"` and `description` (what the setting is for, and Joseph's ruling).
+- Tests: `test_settings.py` (the checker) and `test_monster_settings.py`, where each monster's settings get their tests from one table of good and bad values (`CASES`). A new monster type with settings files needs its line in `MONSTERS` there, with its labels, and its settings in `CASES` (`./run_tests.sh settings`, or `./run_tests.sh scarecrow`).
+- The fights don't read these files yet; they still use the settings in their own code, and switch over one at a time.
