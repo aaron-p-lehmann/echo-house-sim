@@ -17,7 +17,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              warden_parts_hp=[12, 12, 17],  # Joseph, Dec 23: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
              deflect_first=True,  # Joseph, Dec 22: the seals turn aside the first hit, which is how the party learns they protect it
              harp=True,   # Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck playing it
-             harp_save_dc=14, harp_perform_dc=16, perform_bonus=7, pull_dc=12, pull_harper=True,   # a character beside her may spend an action
+             harp_save_dc=14, harp_perform_dc=16, perform_bonus=7, pull_dc=12, pull_harper="if_cut",   # a character beside her may spend an action
                                                                                   # on a DC 12 Str check to pull her away
              party_targets="threat",  # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
                                       # nearest; "weakest" = the engine's old rule (fewest hit points)
