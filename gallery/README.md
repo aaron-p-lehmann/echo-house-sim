@@ -14,4 +14,5 @@ The first warden and the four gnashing death's heads in the Gallery (Room 4) vs 
 - Death's heads can fly through and stop in a character's square (Joseph, Dec 22: Tiny, in a tiny room). Option `heads_share_squares` (on). Engine: a unit with `shares_squares` passes and stops in enemy squares.
 - Heads bite whoever is closest, but a character next to them (or in their square) who has cast a spell this fight comes first (Joseph, Dec 22).
 - A Divine Smite on a hit that breaks a seal is wasted, so Blaze doesn't spend it (the smite is part of the same hit).
+- False Object (Joseph, Dec 22, as in the bedroom fight): the heads and the warden have advantage on initiative and the party doesn't target one until it acts. The party is surprised (2014 rules, as in the bedroom fight: no turn in round 1). Options `hidden`, `surprise` ("2014", "2024" or null).
 - Party tactics: the engine's table tactics; each PC goes for the weakest foe, which makes the warden (14 hp in parts) the first target.

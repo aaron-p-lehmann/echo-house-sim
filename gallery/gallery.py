@@ -11,6 +11,9 @@ import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
              heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
+             hidden=True,      # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
+                               # doesn't target one until it acts, and it has advantage on initiative
+             surprise="2014",  # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative; None)
              # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the room is full
              # (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four squares, Iver in the
              # hallway at the door*
@@ -37,23 +40,43 @@ def units(cfg):
         if cfg["warden_ray"]:   # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
             r = next(a for a in w.d["actions"] if a["name"] == "Crystal Ray")
             w.d["ray"] = dict(name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5)
+        w.d["hidden"] = cfg["hidden"]
         w.pos = tuple(cfg["warden_at"]); foes.append(w)
     for i in range(cfg["heads"]):
         h = engine.monster("gnashing_deaths_head", brain=haunts.head, name=f"Death's head {i + 1}")
         b = h.d["actions"][0]; h.d["weapon"] = dict(h.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
         h.d["shares_squares"] = cfg["heads_share_squares"]   # Tiny, in a tiny room: fly through and stop in a foe's square
+        h.d["hidden"] = cfg["hidden"]
         h.pos = tuple(cfg["heads_at"][i]); foes.append(h)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
     return pcs + foes, room()
 
+class GalleryFight(haunts.HauntFight):
+    def run(s):   # False Object: a head or the warden still sitting still has advantage on initiative
+        sur = s.t.get("surprise")
+        adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
+        order = {id(u): -(s.d20(adv(u)) + u.init + u.init / 100) for u in s.units}
+        s.units.sort(key=lambda u: order[id(u)])
+        return s.run_sorted()
+    def turn(s, u):
+        if s.t.get("surprise") == "2014" and s.round == 1 and u.pc:   # a surprised character can't move, act or react
+            u.reacted = True; s.log(f"   {u.name} is surprised"); return
+        if s.round == 2 and u.pc and s.t.get("surprise") == "2014": u.reacted = False
+        if not u.pc and u.d.get("hidden") and u.up:   # False Object ends when it acts
+            u.d["hidden"] = False; s.log(f"   {u.name} was no {'statue' if u.name == 'the warden' else 'bust'}")
+        return super().turn(u)
+    def foes_of(s, u):   # False Object: the party takes them for busts and a statue until they move
+        foes = super().foes_of(u)
+        return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
+
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, dict(cfg.get("tactics", {}))
+    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"]}
 
 def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=haunts.HauntFight)
+    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over); f = haunts.HauntFight(*units(cfg), t, seed=seed, log=True).run()
+    cfg, t = setup(over); f = GalleryFight(*units(cfg), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=["In the Gallery"] + f.lines)
 
 if __name__ == "__main__":
