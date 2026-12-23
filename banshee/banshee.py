@@ -40,6 +40,15 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
                                         # frightened for 10 rounds, a save at the end of each of their turns)
              legendary=0,               # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the banshee
              fortitude=False,           # Undead Fortitude: likewise Mara in the tower's
+             belladonna_when="after drop",   # Joseph, Dec 23: on the stairs, when G'Norma pulls out her belladonna: "first turn",
+                                        # "after wail", "after drop" (on her first turn after any character has dropped to 0)
+                                        # or "never". It's a free object interaction on her turn, if the banshee is within its
+                                        # 10 ft: she turns solid, falls to the base of the stairs, takes the fall and fights
+                                        # there (still Room 30)
+             drop_fall="2d6",           # *the docs' fall into the well (Puzzles & Secrets, The descent check)
+             quake_after_drop=True,     # *the stairs still quake as her lair action once she lies at the base
+             go_down="melee",           # *after the drop, who goes down to fight her at the base: "melee" (Thun, Blaze),
+                                        # "all", or "none" (healers still go down to a fallen friend, as before)
              no_potion=["Thun"],        # Thun drank his potion in the peryton fight (Joseph, Dec 20)
              # on the face-stairs, single file, front to back (Joseph: nobody can move around on the trapped stairs)
              file=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
@@ -57,9 +66,29 @@ def stairs_room(n):
 class BansheeFight(haunts.EdgeFight):
     boss_name = "Mara's Banshee"
     def turn(s, u):
+        when = s.t.get("belladonna_when") or "never"
+        if u.name == "G'Norma" and when != "never" and s.able(u):
+            b = s.boss()
+            ready = {"first turn": True, "after wail": bool(b and b.d.get("wailed")),
+                     "after drop": getattr(s, "someone_dropped", False)}[when]
+            if ready and b and b.d.get("incorporeal") and s.dist(u, b) <= 2: s.drop(b, u)
         if u.name == "Iago Drastrom" and u.up and not u.d.get("dampener_ready") and s.rng.randint(1, 6) == 1:
             u.d["dampener_ready"] = True   # recharges on a 1 at the start of his turn
         super().turn(u)
+    def hurt(s, t, n, src, magic=False):
+        r = super().hurt(t, n, src, magic)
+        if t.pc and not t.up: s.someone_dropped = True   # for belladonna_when "after drop"
+        return r
+    def drop(s, b, by):
+        """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid and loses her
+        resistances (Estate Metaphysics), falls to the base of the stairs and takes the fall; there she can't move at all,
+        her legs horribly broken (NPCs & Entities), but she can still touch whoever is beside her, wail and scream."""
+        s.log(f"  {by.name} pulls out her belladonna: Mara's Banshee turns solid and falls")
+        b.d.update(incorporeal=False, resist_nonmagical=False, resist_words=(), speed_sq=0, solid=True)
+        landing = [tuple(c) for c in s.t["landing"]]
+        free = [c for c in landing if c not in s.taken(b)] or landing
+        b.pos = min(free, key=lambda c: (abs(c[0] - b.pos[0]), c[0])); b.move = 0
+        s.hurt(b, s.roll(s.t.get("drop_fall", "2d6")), "the fall")
     def lair(s):
         """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3 whenever three or more still stand."""
         b = s.boss()
@@ -71,6 +100,7 @@ class BansheeFight(haunts.EdgeFight):
         for x in s.units:   # the fear lasts 10 rounds
             if "frightened" in x.fx and s.round >= x.d.get("fear_until", 99): x.fx.discard("frightened"); s.log(f"   {x.name}'s fear wears off")
         if not s.t.get("pattern"): return
+        if b.d.get("solid") and not s.t.get("quake_after_drop", True): return
         foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen") and not x.d.get("flying") and not x.d.get("in_well")]
         standing = [x for x in foes if "prone" not in x.fx]
         if s.round == 1 or (s.round >= 3 and len(standing) >= 3):
@@ -136,9 +166,14 @@ def patterned(f, me):
         ranged = [x for x in alive if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])]
         pool = ranged or alive
         me.target = me.target if me.target in pool else (min(pool, key=lambda x: (x.ac, x.hp)) if pool else None)
+    if me.d.get("solid"):   # at the base of the stairs she can't move: she touches whoever is beside her
+        alive = [x for x in pcs if x.up and (f.t.get("chase_fallen") or not x.d.get("fallen")) and f.within(me, x, f.reach(me))]
+        ranged = [x for x in alive if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])]
+        pool = ranged or alive
+        me.target = me.target if me.target in pool else (min(pool, key=lambda x: (x.ac, x.hp)) if pool else None)
     if me.target and f.approach(me, me.target, f.reach(me)):
         f.attack(me, me.target, me.d["weapon"])
-        home = f.t.get("home")
+        home = None if me.d.get("solid") else f.t.get("home")
         if home and me.up:   # back out over the well; a melee target who can react takes a swing as she goes
             x = me.target
             if x.up and x.melee_class and f.able(x) and not x.reacted and f.within(x, me, f.reach(x)):
@@ -188,6 +223,42 @@ def descending(orig):
         me.d = dict(me.d, to_go=left - 2 * speed); f.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
     return brain
 
+def going_down(orig):
+    """Joseph, Dec 23: once the banshee has fallen to the base of the stairs, the fight is there. *Who goes down: go_down
+    "melee" (the characters who fight in melee), "all", or "none". The way down is the one in descending(): a jump with
+    no damage or check from the last flight; else the steps (5 ft a place up the line, 10 ft to the first, half your
+    speed to pass someone), the descent check once at the start (a failure falls the rest of the way, 2d6), and a Dash
+    for each turn it takes. They land on the base of the stairs as close to her as they can."""
+    def brain(f, me):
+        t = f.t; b = next((x for x in f.units if x.name == "Mara's Banshee" and x.up and x.d.get("solid")), None)
+        who = t.get("go_down", "melee")
+        if (not b or who == "none" or (who == "melee" and not me.melee_class) or not me.pos or me.pos[1] != 0
+                or me.d.get("flying") or me.d.get("in_well") or me.d.get("fallen") or me.d.get("going_to")
+                or me.fx & {"laughing", "lethargic"}):
+            return orig(f, me)
+        left = me.d.get("down_to_go")
+        if left is None:
+            if me.pos[0] <= t.get("last_flight", 0):
+                f.log(f"  {me.name} jumps off the last flight to the base"); land(f, me, b); return orig(f, me)
+            speed = me.d.get("speed", 30)
+            steps = [x for x in f.units if x.side == me.side and x.pc and x.pos and x.pos[1] == 0 and x is not me]
+            left = 5 * me.pos[0] + 5 + len([x for x in steps if x.pos[0] < me.pos[0]]) * speed // 2
+            if f.d20() + max(me.d.get("athletics", 0), me.d.get("acrobatics", 0)) < 12:   # the descent check
+                f.log(f"  {me.name} starts down, steps on a false face and falls the rest of the way")
+                land(f, me, b); me.fx.add("prone"); f.hurt(me, f.roll("2d6"), "the fall"); return
+            f.log(f"  {me.name} starts down the steps to the base ({left} ft)")
+        speed = me.d.get("speed", 30)
+        if left <= speed: land(f, me, b); return orig(f, me)
+        if left <= 2 * speed: land(f, me, b); f.log("   (dashing)"); return
+        me.d = dict(me.d, down_to_go=left - 2 * speed); f.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
+    return brain
+
+def land(f, me, goal):
+    free = [c for c in [tuple(c) for c in f.t["landing"]] if c not in f.taken(me)]
+    if free: me.pos = min(free, key=lambda c: (f.grid.dist(c, goal.pos), c[0]))
+    me.d = dict(me.d, in_well=True, down_to_go=None)
+    f.log(f"  {me.name} reaches the base of the stairs at {me.pos}")
+
 def arrive(f, me, goal):
     to = goal.pos; spots = [c for c in [(to[0] + d, to[1]) for d in (-1, 1)] if c in f.grid.cells and c not in f.taken(me)]
     me.pos = spots[0] if spots else to; me.d = dict(me.d, in_well=True, going_to=None, to_go=None)
@@ -196,7 +267,7 @@ def arrive(f, me, goal):
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     for u in pcs:
-        u.brain = descending(u.brain)
+        u.brain = going_down(descending(u.brain))
         if u.name in cfg["deaf"]: u.fx.add("deaf")
         if u.name in cfg["muffled"]: u.fx.add("muffled")
         if u.name in cfg["no_potion"]: u.res["potion"] = 0; u.start["potion"] = 0
@@ -233,6 +304,8 @@ def setup(over=None):
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"], "pattern": cfg["pattern"], "quake_dc": cfg["quake_dc"],
                  "catch": cfg["catch"], "catch_check_dc": cfg["catch_check_dc"],
+                 "belladonna_when": cfg["belladonna_when"] if cfg["place"] == "stairs" and not cfg["belladonna"] else "never",
+                 "drop_fall": cfg["drop_fall"], "quake_after_drop": cfg["quake_after_drop"], "go_down": cfg["go_down"],
                  "visage_start": cfg["visage_start"], "melee_throw": cfg["hover"],
                  "home": ((len([n for n in cfg["file"] if n in cfg["party"] and n != cfg["flier"]]) + 1) // 2, 2)
                          if cfg["hover"] and cfg["place"] == "stairs" and not cfg["belladonna"] else None}

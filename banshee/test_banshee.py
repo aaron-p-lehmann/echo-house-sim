@@ -83,9 +83,90 @@ class Fallen(unittest.TestCase):   # Joseph, Dec 22
         self.assertTrue(any("Blaze jumps off the last flight" in l for l in f.lines))
         self.assertEqual(blaze.hp, hp); self.assertTrue(blaze.d["in_well"]); self.assertGreater(thun.hp, 0)   # and heals him
 
-class Standard(unittest.TestCase):   # Joseph, Dec 22 pick: about 61% wins in about 6 rounds
+class Standard(unittest.TestCase):   # Joseph, Dec 22 pick, with his Dec 23 default (belladonna after someone drops): about 68% in about 5 rounds
     def test_close_to_the_standard(self):
         r = banshee.batch(STAIRS, n=1000, seed=11)
+        self.assertTrue(610 <= r["win"] <= 750, r["win"]); self.assertTrue(4 <= r["avg_rounds_to_win"] <= 6)
+    def test_without_the_belladonna_it_is_the_dec_22_fight(self):   # about 61% in about 6 rounds
+        r = banshee.batch({**STAIRS, "belladonna_when": "never"}, n=1000, seed=11)
         self.assertTrue(540 <= r["win"] <= 680, r["win"]); self.assertTrue(5 <= r["avg_rounds_to_win"] <= 7)
+
+class BelladonnaDrop(unittest.TestCase):
+    STAIRS = {"place": "stairs", "belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
+              "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2, "belladonna_when": "first turn"}
+    def test_she_falls_and_the_fight_moves_to_the_base(self):
+        log = "\n".join(banshee.one_fight(self.STAIRS, seed=3)["log"])
+        self.assertIn("pulls out her belladonna", log); self.assertIn("reaches the base of the stairs", log)
+    def test_drop_helps(self):
+        off = {**self.STAIRS, "belladonna_when": "never"}
+        self.assertGreater(banshee.batch(self.STAIRS, 300, 1)["win"], banshee.batch(off, 300, 1)["win"])
+
+class DropRulings(unittest.TestCase):
+    """Joseph's Dec 23 ruling, checked one rule at a time on a fight that's set up but not run."""
+    def fight(self, **over):
+        cfg, t = banshee.setup({**BelladonnaDrop.STAIRS, **over})
+        f = banshee.Hooked(*banshee.units(cfg), t, seed=5, log=True)
+        by = {u.name: u for u in f.units}
+        return f, by["Mara's Banshee"], by
+    def test_belladonna_makes_her_solid_and_drops_her_to_the_base(self):
+        f, b, by = self.fight()
+        self.assertTrue(b.d["incorporeal"])
+        f.drop(b, by["G'Norma"])
+        self.assertFalse(b.d["incorporeal"]); self.assertFalse(b.d["resist_nonmagical"]); self.assertEqual(b.d["resist_words"], ())
+        self.assertIn(list(b.pos), [list(c) for c in banshee.LANDING])   # the base of the stairs, still Room 30
+        self.assertLess(b.hp, 80); self.assertGreaterEqual(b.hp, 80 - 12)  # the fall: 2d6
+        self.assertEqual(b.d["speed_sq"], 0)                               # her legs are broken: she can't move
+    def test_no_resistance_once_solid(self):
+        f, b, by = self.fight(drop_fall="0")
+        f.drop(b, by["G'Norma"]); hp = b.hp
+        f.hurt(b, 10, "Thun's quarterstaff"); self.assertEqual(b.hp, hp - 10)
+    def test_without_the_flower_she_still_resists(self):
+        f, b, by = self.fight()
+        f.hurt(b, 10, "Thun's quarterstaff"); self.assertEqual(b.hp, 75)
+    def test_she_only_touches_whoever_is_beside_her(self):
+        f, b, by = self.fight(drop_fall="0")
+        f.drop(b, by["G'Norma"]); b.turns = 3; b.d["wailed"] = True; b.recharge = {}
+        f.t = dict(f.t, scream=False)
+        hp = {u.name: u.hp for u in f.units if u.pc}
+        banshee.patterned(f, b)
+        self.assertEqual(hp, {u.name: u.hp for u in f.units if u.pc})   # nobody beside her yet: no touch
+        self.assertIsNone(b.target)
+    def test_she_leaves_the_fallen_alone_and_touches_who_came_down(self):
+        f, b, by = self.fight(drop_fall="0")
+        f.drop(b, by["G'Norma"]); b.turns = 3; b.d["wailed"] = True; f.t = dict(f.t, scream=False)
+        fell, came = by["Iver"], by["Thun"]
+        spots = [c for c in [(b.pos[0] - 1, 3), (b.pos[0] + 1, 3)]]
+        fell.pos, came.pos = spots; fell.d = dict(fell.d, fallen=True); came.d = dict(came.d, in_well=True)
+        banshee.patterned(f, b); self.assertIs(b.target, came)
+    def test_melee_jump_down_from_the_last_flight_unhurt(self):
+        f, b, by = self.fight(drop_fall="0")
+        f.drop(b, by["G'Norma"]); thun = by["Thun"]; hp = thun.hp
+        thun.move = 0; thun.brain(f, thun)
+        self.assertTrue(thun.d.get("in_well")); self.assertLessEqual(f.dist(thun, b), 1); self.assertEqual(thun.hp, hp)
+    def test_ranged_stay_on_the_steps(self):
+        f, b, by = self.fight(drop_fall="0")
+        f.drop(b, by["G'Norma"]); iver = by["Iver"]; at = iver.pos
+        iver.brain(f, iver); self.assertEqual(iver.pos, at)
+    def test_first_turn(self):
+        f, b, by = self.fight(belladonna_when="first turn")
+        f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d.get("solid"))
+    def test_after_wail(self):
+        f, b, by = self.fight(belladonna_when="after wail")
+        f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
+        b.d["wailed"] = True; f.turn(by["G'Norma"]); self.assertTrue(b.d.get("solid"))
+    def test_after_someone_drops_is_the_default(self):
+        self.assertEqual(banshee.SCENE["belladonna_when"], "after drop"); self.assertNotIn("belladonna_when", STAIRS)
+        f, b, by = self.fight(belladonna_when="after drop")
+        f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
+        b.d["wailed"] = True; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])   # a Wail alone isn't enough
+        f.hurt(by["Iver"], 99, "Corrupting Touch"); self.assertFalse(by["Iver"].up)
+        f.turn(by["G'Norma"]); self.assertTrue(b.d.get("solid"))
+    def test_never(self):
+        f, b, by = self.fight(belladonna_when="never")
+        f.hurt(by["Iver"], 99, "Corrupting Touch"); b.d["wailed"] = True
+        f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
+    def test_the_drop_needs_her_within_10_ft(self):
+        f, b, by = self.fight(belladonna_when="first turn")
+        b.pos = (b.pos[0] + 6, b.pos[1]); f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
 
 if __name__ == "__main__": unittest.main()

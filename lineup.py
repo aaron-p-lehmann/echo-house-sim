@@ -38,7 +38,7 @@ FIGHTS = {
     "spirits":          ("spirits", "spirits", {}, "_Fight", "Children's Bedroom: 2 hidden carrionettes and 2 hidden scarecrows (75% HP), one pair at each end, party surprised"),
     "iago":             ("iago", "iago", {}, None, "The grounds: Iago"),
     "banshee cavity":   ("banshee", "banshee", {"place": "cavity", "belladonna": True}, "Hooked", "Amethyst Cavity: the banshee"),
-    "banshee stairs":   ("banshee", "banshee", BANSHEE_STAIRS, "Hooked", "Face-stairs: the banshee (Dec 22 version)"),
+    "banshee stairs":   ("banshee", "banshee", BANSHEE_STAIRS, "Hooked", "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone drops)"),
     "breakfast":        ("mara", "mara", {}, "-", "Master's Library: Mara's echo and her guards"),
     "tower":            ("mara", "armor", {}, "TowerFight", "Tower Chamber: Mara's body"),
     "golem":            (None, None, {}, None, "Amethyst Cavity: the golem's first smash"),
