@@ -28,6 +28,10 @@ class Unit:
         s.hp = s.max = hp; s.ac, s.init, s.saves = ac, init, saves
         s.res = {k: res.get(k, 0) for k in RES}; s.start = dict(s.res)
         s.fx = set()            # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
+        # TODO (Joseph, Dec 23, PR #3): one place for conditions and other status effects (prone, frightened, paralyzed,
+        # poisoned, restrained, grappled, incapacitated...) with their rules (advantage, speed, saves, how they end), so every
+        # fight uses the same ones. Today fx is a set of tags whose effects are written where they come up (attack(), the
+        # turn start), and peryton/, golem/ and the haunts keep their own prone and fear handling.
         s.conc = None; s.ds = [0, 0]; s.dead = s.gone = False; s.pos = None; s.move = 0; s.target = None; s.turns = 0; s.reacted = False
     up = property(lambda s: s.hp > 0 and not s.dead and not s.gone)
     pc = property(lambda s: s.side == "party")
