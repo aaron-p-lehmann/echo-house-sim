@@ -59,6 +59,9 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")): saves[ab.lower()] = int(b)
     a = next(x for x in m["actions"] if "to_hit" in x)
     d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic")), reach=a.get("reach", 5)))
+    sp = m.get("speed")   # its fastest way of moving, in squares (it used to be 6, 30 ft, for every monster)
+    feet = [int(v) for v in (sp.values() if isinstance(sp, dict) else re.findall(r"\d+", str(sp or ""))) if str(v).isdigit()]
+    if feet and max(feet) > 0 and "speed_sq" not in d: d["speed_sq"] = max(feet) // 5
     names = " ".join(x["name"] for x in m.get("actions", []) + m.get("bonus_actions", []))
     res = dict(sup=m.get("superiority_dice", 0), second_wind=int("Second Wind" in names), action_surge=int("Action Surge" in names))
     return Unit(name or m["name"], side, m["hp"], m["ac"], m.get("init", saves["dex"]), saves, d, brain or brute, res, killable)

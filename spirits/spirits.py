@@ -18,6 +18,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              needle_dc=15,            # Cha save against the Silver Needle's curse (printed 12; Joseph, Dec 22: higher)
              claw_dc=11,              # Wis save against the scarecrow's claws (printed 11; the Glare stays 11)
              soul_swap=False,         # Joseph, Dec 22: never in a fight; a carrionette taking a body would be a major plot point
+             start_cursed=False,      # every character starts the fight cursed (to see the most the curse can do)
              first_target="Thun",     # the first carrionette goes for him
              nimble_escape=True,      # Joseph, Dec 22: yes. A homebrew bonus-action Disengage, so falling back draws no opportunity attacks
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
@@ -177,6 +178,8 @@ def units(cfg):
         if i and cfg["scarecrow2_hp"]: sc.hp = sc.max = cfg["scarecrow2_hp"]
         if i and cfg["scarecrow2_wakes"] > 1: sc.d.update(wakes=cfg["scarecrow2_wakes"]); late.append(sc); foes.remove(sc)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
+    if cfg["start_cursed"]:
+        for u in pcs: u.fx.add("cursed"); u.d = dict(u.d, speed_sq=max(1, u.d.get("speed_sq", 6) - 2))
     g = grid.Grid(house.room("23")); g.late = late
     return pcs + foes, g
 
