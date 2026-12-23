@@ -24,3 +24,5 @@ jobs:
           file: coverage.xml
           language: Python
           label: code-coverage/pytest
+          # This account can't upload yet (HTTP 404), so a failed upload warns instead of failing the check.
+          fail-on-error: false
