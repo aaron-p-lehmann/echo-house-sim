@@ -11,9 +11,10 @@ import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
              heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
-             # the Gallery is 5 squares, so the party fights from the hallway too*; the warden stands at the tower door
+             # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares), so the party fights from the hallway too*; the
+             # warden stands at the tower door (west wall), sharing its corner with a head (Tiny)
              party_at=[[4, 6], [5, 6], [4, 7], [4, 8], [4, 9]], warden_at=[3, 4],
-             heads_at=[[3, 5], [4, 4], [4, 5], [5, 5], [4, 10]])
+             heads_at=[[3, 4], [4, 4], [3, 5], [4, 5]])   # one in each corner of the main room (Joseph, Dec 22)
 
 def room():
     g = grid.Grid(house.room("4")); g.cells |= grid.Grid(house.room("hallway")).cells
