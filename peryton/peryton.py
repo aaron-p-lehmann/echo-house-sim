@@ -45,13 +45,13 @@ PARTY_OVERRIDES = {
 }
 PARTY = {n: {**from_sheet(d), **PARTY_OVERRIDES.get(n, {})} for n, d in load_party(2).items() if n != "Fauna"}
 
-TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Itet"], ready_reach=0.5, grappler=None,
+TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], ready_reach=0.5, grappler=None,
                potions_each=1, heal_at=0.4, bane=True, faerie_fire=True, max_rounds=12, tower=True, upstairs_reach=True, retreat_at=0.25,
                tower_dc=12, tower_fall="2d6", tower_ready_reach=0.3, tower_shove=False,
                # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
                booming_blade=False, blaze_javelins=False, gnorma_table=False,
-               itet_snuff=False,   # Joseph, 2026-12-13: Itet's control flame snuffs the Searing Plumage (his action)
-               flee_to="tower",   # or a room id: "14-east" = it flies up into the large guest room instead (the real fight)
+               iver_snuff=False,   # Joseph, 2026-12-13: Iver's control flame snuffs the Searing Plumage (his action)
+               flee_to="tower",   # or a room id: "14-west" = it flies up into the large guest room instead (the real fight)
                barrier_tries=2)   # with flee_to a room: tries to leave the house this often first (Joseph, Dec 12: front door, then upstairs)
 
 # Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight goes:
@@ -233,7 +233,7 @@ class Fight:
         return not ways or any(c.name in ("Thun", "Blaze") for c in s.up())
     def shove(s):
         """Variant: a melee character who has reached its perch (4th floor) gets shoved into the open shaft
-        (contested: its Athletics vs their Athletics or Acrobatics; a 30-ft fall, 3d6, unless Itet casts Feather Fall)."""
+        (contested: its Athletics vs their Athletics or Acrobatics; a 30-ft fall, 3d6, unless Iver casts Feather Fall)."""
         top = [c for c in s.up() if c.name in ("Thun", "Blaze") and c.floor == s.perch()]
         if not top: return False
         c = min(top, key=lambda c: max(c.d["ath"], c.d["dex_save"]))
@@ -243,17 +243,17 @@ class Fight:
         if not s.feather_fall(): s.hurt_pc(c, roll(f"{s.perch() - 1}d6"), "the fall")
         return True
     def feather_fall(s):
-        it = next((x for x in s.up() if x.name == "Itet" and (x.res["slots"] or x.res["sp"] >= 2)), None)
+        it = next((x for x in s.up() if x.name == "Iver" and (x.res["slots"] or x.res["sp"] >= 2)), None)
         if not it: return False
         if it.res["slots"]: it.res["slots"] -= 1
         else: it.res["sp"] -= 2
-        s.log("   Itet casts Feather Fall"); return True
+        s.log("   Iver casts Feather Fall"); return True
     def flee(s):
         s.phase = "fallen"
         if s.t["flee_to"] != "tower":   # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
             s.barrier_left -= 1; s.log("  peryton tries to leave the house; the barrier rings like a bell and knocks it to the floor, prone"); return
         n = roll(s.p["fall"]) if s.p["fall"] else 0
-        s.log("  peryton flees north and slams into the Parlor ward; it falls prone in the doorway")
+        s.log("  peryton flees south and slams into the Parlor ward; it falls prone in the doorway")
         if n: s.hurt_peryton("fall", n, False)
     def end_of_turn(s, who):  # legendary Dash
         if s.result or s.phase != "air" or s.legendary <= 0: return
@@ -283,10 +283,10 @@ class Fight:
             s.log("   G'Norma: Vicious Mockery")
             if d20() + s.p["wis"] < c.d["bane_dc"]: s.mocked = True; s.hurt_peryton("G'Norma", roll("1d4"), True)
             return
-        if c.name == "Itet" and (c.res["slots"] or c.res["sp"] >= 2):
+        if c.name == "Iver" and (c.res["slots"] or c.res["sp"] >= 2):
             if c.res["slots"]: c.res["slots"] -= 1
             else: c.res["sp"] -= 2   # Flexible Casting: 2 sorcery points -> a 1st-level slot
-            s.log(f"   Itet: Magic Missile"); s.hurt_peryton("Itet", roll("3d4+3"), True); return True
+            s.log(f"   Iver: Magic Missile"); s.hurt_peryton("Iver", roll("3d4+3"), True); return True
         return s.pc_attack(c, c.d["ranged"])
     def pc_turn(s, c):
         if c.dead or c.away: return
@@ -336,8 +336,8 @@ class Fight:
             if d20() + s.p["dex"] < c.d["ff_dc"]: s.ff = True; c.conc = "ff"; s.log("  Nokka: Faerie Fire outlines it")
             else: s.log("  Nokka: Faerie Fire misses")
             return
-        if c.name == "Itet" and s.t["itet_snuff"] and c.d.get("control_flames") and s.plumage_left:
-            s.plumage_left = 0; s.log("  Itet: control flame snuffs the searing plumage"); return
+        if c.name == "Iver" and s.t["iver_snuff"] and c.d.get("control_flames") and s.plumage_left:
+            s.plumage_left = 0; s.log("  Iver: control flame snuffs the searing plumage"); return
         if s.phase == "tower": s.tower_pc(c); return
         if s.phase == "room":   # cornered in a 10-ft room: everyone can reach it
             if c.name == "Blaze" and s.t["blaze_javelins"] and c.res["javelins"] and not s.laugh:

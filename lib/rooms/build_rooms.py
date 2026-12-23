@@ -9,17 +9,17 @@ FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
 ROOMS = {
  "porch": ("1", "Porch", None), "foyer": ("2", "Foyer", 3), "parlor": ("3", "Parlor", 4),
  "gallery": ("4", "Gallery", 3), "tower base": ("5a", "Tower Base", None),
- "northwest sitting room": ("6-nw", "Smoking Room", 1), "southwest sitting room": ("6-sw", "Billiard Room", 1),
- "east sitting room": ("6-e", "Trophy Room", 4), "conservatory": ("7", "Conservatory", 2),
+ "southeast sitting room": ("6-se", "Smoking Room", 1), "northeast sitting room": ("6-ne", "Billiard Room", 1),
+ "west sitting room": ("6-w", "Trophy Room", 4), "conservatory": ("7", "Conservatory", 2),
  "ballroom": ("8", "Ballroom", 2), "first floor hall": ("9", "First-Floor Hall", 4),
  "kitchen": ("10", "Kitchen", 6), "dining room": ("11", "Dining Room", 5), "music room": ("12", "Music Room", 5),
  "tower heights a": ("5b-2", "Tower Heights (second-floor level)", None),
  "second floor hall": ("13", "Second-Floor Hall", None),
  "stair guest bedroom": ("14-stair", "Stair-side guest bedroom", 4),
- "east guest bedroom": ("14-east", "East guest bedroom (the large guest room)", 5),
- "west guest bedroom": ("14-west", "West guest bedroom", 1), "morning room": ("15", "Master's Library", 1),
+ "west guest bedroom": ("14-west", "West guest bedroom (the large guest room)", 5),
+ "east guest bedroom": ("14-east", "East guest bedroom", 1), "morning room": ("15", "Master's Library", 1),
  "master bedroom": ("16", "Master Bedroom", 2), "master bathroom": ("17", "Master Bath", 6),
- "office": ("18", "Office", 5), "exterior balcony": ("19", "Balcony", None), "solar": ("68", "Solar", 3),
+ "office": ("18", "Office", 5), "exterior balcony": ("19", "Balcony", None), "small guest room": ("68", "Small guest room", 3),
  "tower heights 2": ("5b-3", "Tower Heights (third-floor level)", None),
  "third floor hall": ("20", "Third-Floor Hall", None), "agatha's bedroom": ("21-agatha", "Agatha's bedroom", 1),
  "victro's bedroom": ("21-victro", "Victro's bedroom", 1), "family room": ("22", "Family Room", 5),
@@ -29,7 +29,7 @@ ROOMS = {
  "buried ruins": ("29", "Buried Ruins", None), "buried tower": ("30", "Buried Tower", None),
 }
 OUTDOORS = {"1", "19", "25"}
-SHAFT = ["5a", "5b-2", "5b-3", "26"]   # the SW tower's open stone shaft
+SHAFT = ["5a", "5b-2", "5b-3", "26"]   # the NE tower's open stone shaft
 EXTRA = {   # links the map doesn't draw, from the Room Directory
  "2": dict(open_to=["13"], stairs=["13"]), "13": dict(open_to=["2"], stairs=["2"]),
  "back-stairway": dict(stairs=["27"]), "27": dict(stairs=["back-stairway"]),
@@ -46,11 +46,13 @@ def dump(folder):
     with tempfile.TemporaryDirectory() as t:
         scad = os.path.join(t, "dump.scad")
         open(scad, "w").write(f'FLOOR="none";\ninclude <{src}>\n'
-            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],["third",third_floor],["attic",attic]]);\n')
+            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],["third",third_floor],["attic",attic]]);\n'
+            'echo(FURNITURE=[["second",f2_furniture]]);\n')
         out = os.path.join(t, "x.echo")
         subprocess.run(["openscad", "-o", out, scad], check=True, capture_output=True, cwd=folder)
-        s = open(out).read().split("DUMP = ", 1)[1].strip()
-    return json.loads(re.sub(r"\b(nan|undef|-?inf)\b", "null", s))
+        lines = open(out).read().split("ECHO: ")
+    val = lambda key: json.loads(re.sub(r"\b(nan|undef|-?inf)\b", "null", next(l for l in lines if l.startswith(key + " = ")).split(" = ", 1)[1].strip()))
+    return val("DUMP"), val("FURNITURE")
 
 def on_edge(p, poly, eps=1e-6):
     for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
@@ -59,9 +61,17 @@ def on_edge(p, poly, eps=1e-6):
             return True
     return False
 
+def inside(p, poly):   # ray casting
+    n, x, y, c = len(poly), p[0], p[1], False
+    for i in range(n):
+        (ax, ay), (bx, by) = poly[i], poly[i - 1]
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax: c = not c
+    return c
+
 def build(folder, out_dir):
     rooms = []
-    for floor, rs in dump(folder):
+    floors, furniture = dump(folder)
+    for floor, rs in floors:
         for r in rs:
             name, corners, doors = r[0], [c[:2] for c in r[1]], r[3]
             rid = ROOMS.get(name, (re.sub(r"[^a-z0-9]+", "-", name).strip("-"),))[0]
@@ -89,6 +99,9 @@ def build(folder, out_dir):
         d.update(EXTRA.get(r["id"], {}))
         d["exits"], d["corners"] = r["exits"], r["corners"]
         if r["map_name"] != name.lower(): d["map_name"] = r["map_name"]
+        mine = [dict(name=n, lo=lo[:2], hi=hi[:2]) for fl, fs in furniture if FLOORS[fl] == r["floor"] for n, lo, hi in fs
+                if inside([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], r["corners"])]
+        if mine: d["furniture"] = mine   # blocks sight and movement (lo, hi: corners in squares)
         path = os.path.join(out_dir, f"{r['id']}.json")
         open(path, "w").write("{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v)}" for k, v in d.items()) + "\n}\n")
     return rooms, issues

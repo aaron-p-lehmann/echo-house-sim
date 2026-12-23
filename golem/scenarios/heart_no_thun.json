@@ -6,7 +6,7 @@
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Blaze": {
@@ -21,7 +21,7 @@
       "role": "support",
       "area": "open"
     },
-    "Itet": {
+    "Iver": {
       "role": "seals",
       "area": "open"
     }

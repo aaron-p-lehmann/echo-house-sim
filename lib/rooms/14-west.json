@@ -1,11 +1,12 @@
 {
  "id": "14-west",
- "name": "West guest bedroom",
+ "name": "West guest bedroom (the large guest room)",
  "floor": 2,
- "squares": [4, 3],
- "area": 11.0,
- "hearth_stack": 1,
+ "squares": [5, 3],
+ "area": 15.0,
+ "hearth_stack": 5,
  "ceiling_ft": 10,
- "exits": [{"to": "15", "at": [2, 9]}, {"to": "13", "at": [5, 8]}],
- "corners": [[1, 6], [4, 6], [4, 7], [5, 7], [5, 9], [1, 9]]
+ "exits": [{"to": "13", "at": [8.5, 7]}, {"to": "19", "at": [10, 4]}],
+ "corners": [[8, 4], [13, 4], [13, 7], [8, 7]],
+ "map_name": "west guest bedroom"
 }

@@ -31,7 +31,7 @@ class Rules(unittest.TestCase):
         for c in f.pcs: c.floor = 2; c.checked = False
         thun = next(c for c in f.pcs if c.name == "Thun"); thun.d = {**thun.d, "ath": -99}
         f.tower_pc(thun); self.assertEqual(thun.floor, 1)
-        itet = next(c for c in f.pcs if c.name == "Itet"); self.assertEqual(itet.res["slots"], 2)
+        iver = next(c for c in f.pcs if c.name == "Iver"); self.assertEqual(iver.res["slots"], 2)
     def test_dive_adds_damage_once(self):
         f = fight(gore="0", talons="0", plumage=None, dive="1d8", heat_metal=None)
         c = f.pcs[0]; c.ac = -99; c.hp = c.max = 999; f.p_attack(c, f.p["dive"])
@@ -54,12 +54,12 @@ class Healing(unittest.TestCase):   # Joseph, 2026-12-13: healing magic before p
         thun = self.by["Thun"]; thun.hp = 3; hp = self.f.hp; self.f.pc_turn(self.by["Blaze"])
         self.assertGreater(thun.hp, 3); self.assertEqual(self.f.hp, hp)
 
-class ControlFlame(unittest.TestCase):   # Joseph, 2026-12-13: Itet can snuff the Searing Plumage
-    def test_itet_snuffs_glowing_plumage_with_his_action(self):
-        f = Fight({"tactics": {"itet_snuff": True}}); f.plumage_left = 2
-        itet = next(c for c in f.pcs if c.name == "Itet"); slots = itet.res["slots"]; hp = f.hp
-        f.pc_turn(itet); self.assertEqual(f.plumage_left, 0)
-        self.assertEqual((itet.res["slots"], f.hp), (slots, hp))   # that was his whole action
+class ControlFlame(unittest.TestCase):   # Joseph, 2026-12-13: Iver can snuff the Searing Plumage
+    def test_iver_snuffs_glowing_plumage_with_his_action(self):
+        f = Fight({"tactics": {"iver_snuff": True}}); f.plumage_left = 2
+        iver = next(c for c in f.pcs if c.name == "Iver"); slots = iver.res["slots"]; hp = f.hp
+        f.pc_turn(iver); self.assertEqual(f.plumage_left, 0)
+        self.assertEqual((iver.res["slots"], f.hp), (slots, hp))   # that was his whole action
     def test_recharges_on_a_5_or_6(self):
         random.seed(5); f = Fight({}); back = 0
         for _ in range(3000):
@@ -70,7 +70,7 @@ class ControlFlame(unittest.TestCase):   # Joseph, 2026-12-13: Itet can snuff th
 
 class Barrier(unittest.TestCase):   # Joseph, Dec 12: it can't leave the house; the barrier drops it prone, unhurt
     def test_two_tries_then_the_guest_room(self):
-        f = Fight({"tactics": {"flee_to": "14-east"}}); f.p_turns = 2; f.hp = 70
+        f = Fight({"tactics": {"flee_to": "14-west"}}); f.p_turns = 2; f.hp = 70
         f.peryton_turn(); self.assertEqual((f.phase, f.hp, f.result), ("fallen", 70, None))
         f.peryton_turn(); self.assertEqual((f.phase, f.hp, f.result), ("fallen", 70, None))
         f.peryton_turn(); self.assertEqual(f.result, "escaped")
@@ -82,11 +82,11 @@ class Rooms(unittest.TestCase):   # the fight's terrain comes from lib/rooms (Jo
     def test_scenes(self):
         from peryton import scene
         self.assertEqual((scene("2")["airborne"], scene("2")["refuge"]), (True, "Parlor"))
-        self.assertEqual((scene("5a")["height"], scene("14-east")["airborne"], scene("14-east")["refuge"]), (40, False, None))
+        self.assertEqual((scene("5a")["height"], scene("14-west")["airborne"], scene("14-west")["refuge"]), (40, False, None))
 
-class GuestRoom(unittest.TestCase):   # the real fight: it fled into the large guest room (14-east) and was cornered
+class GuestRoom(unittest.TestCase):   # the real fight: it fled into the large guest room (14-west) and was cornered
     def room(self, **p):
-        f = Fight({"peryton": p, "tactics": {"flee_to": "14-east", "barrier_tries": 0}}); f.p_turns = 2; return f
+        f = Fight({"peryton": p, "tactics": {"flee_to": "14-west", "barrier_tries": 0}}); f.p_turns = 2; return f
     def test_flees_into_the_guest_room_not_the_ward(self):
         f = self.room(); f.hp = 75; f.peryton_turn()
         self.assertEqual(f.result, "escaped"); self.assertEqual(f.phase, "air")   # no slam into the Parlor ward
@@ -105,8 +105,8 @@ class GuestRoom(unittest.TestCase):   # the real fight: it fled into the large g
         f.t["gnorma_table"] = True; g.d = {**g.d, "bane_dc": 99}; hp = f.hp; f.pc_turn(g)
         self.assertTrue(f.laugh); self.assertEqual(f.hp, hp)
     def test_whole_fight_moves_to_the_room(self):
-        random.seed(3); f = Fight({"tactics": {"flee_to": "14-east", "barrier_tries": 0}}, log=True).run()
-        self.assertTrue(any("== The East guest bedroom" in l for l in f.lines))
+        random.seed(3); f = Fight({"tactics": {"flee_to": "14-west", "barrier_tries": 0}}, log=True).run()
+        self.assertTrue(any("== The West guest bedroom" in l for l in f.lines))
         self.assertFalse(any("tower" in l.lower() for l in f.lines if l.startswith("=="))) 
 
 if __name__ == "__main__": unittest.main()

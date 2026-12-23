@@ -25,8 +25,8 @@ stair_treads     = 4;      // treads per square of run
 
 // ---------- chimney stack ---------------------------------------------
 // A chimney breast built against a wall.  `c` is the grid square it stands
-// in; `angle` is the way the hearth faces (0 = north, -90 = east, 180 = south,
-// 90 = west) and the wall it backs onto is on the opposite side of the square.
+// in; `angle` is the way the hearth faces (0 = south, -90 = west, 180 = north,
+// 90 = east) and the wall it backs onto is on the opposite side of the square.
 //
 //   depth   - how far it projects from the wall, in squares.  0.5 is the
 //             normal case (2.5 ft); 1 is a full square (the great hall).
@@ -55,8 +55,8 @@ module chimney_stack(c, angle = 0, hearth = true, roof = false, depth = 0.5)
 
 // ---------- corner hearth ----------------------------------------------
 // A hearth set diagonally in a room corner.  `c` is the grid square that holds
-// the corner, `angle` is the way the hearth faces: 45 = north-west (corner is
-// the square's south-east), 135 = south-west, -135 = south-east, -45 = north-east.
+// the corner, `angle` is the way the hearth faces: 45 = south-east (corner is
+// the square's north-west), 135 = north-east, -135 = north-west, -45 = south-west.
 // `leg` is how far the breast runs along each wall, in squares.  It is a
 // triangular breast with the same courses and corbels as the flat one.
 module corner_hearth(c, angle, hearth = true, leg = 0.75)
@@ -173,7 +173,7 @@ module hearth_opening(w, h, depth)
 // ---------- arched chimney base ------------------------------------------
 // A solid block spanning a tunnel, carrying a chimney above it, with a round-topped
 // passage through it so the tunnel stays open.  `a` and `b` are opposite corners of the
-// block in grid squares; the passage runs the long way (north-south when the block is
+// block in grid squares; the passage runs the long way (south-north when the block is
 // taller than wide) and is `arch_w` squares wide.
 module tunnel_arch_base(a, b, arch_w = 0.8)
 {

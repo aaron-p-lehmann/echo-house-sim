@@ -1,12 +1,12 @@
 {
   "name": "mordent_no_thun",
-  "note": "Mordent smash with no climber (Joseph, 2026-12-05): Nokka holds the stake and fires it while flying (area air); his poppet flies after him; Blaze and G'Norma pick it up if it drops. Itet (Paul, joined 2026-12-05) shoots from the open and can take up the stake. (Copied for Mordent 2026-12-06.) G'Norma carries a belladonna cutting (the doc: the party brings belladonna from Tepest; who carries it is my pick).",
+  "note": "Mordent smash with no climber (Joseph, 2026-12-05): Nokka holds the stake and fires it while flying (area air); his poppet flies after him; Blaze and G'Norma pick it up if it drops. Iver (Paul, joined 2026-12-05) shoots from the open and can take up the stake. (Copied for Mordent 2026-12-06.) G'Norma carries a belladonna cutting (the doc: the party brings belladonna from Tepest; who carries it is my pick).",
   "stage": "mordent",
   "party": [
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Blaze": {
@@ -32,7 +32,7 @@
       "stake_focus": true,
       "belladonna": true
     },
-    "Itet": {
+    "Iver": {
       "role": "seals",
       "area": "open",
       "stake_backup": true,

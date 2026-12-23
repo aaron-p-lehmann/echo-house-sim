@@ -1,0 +1,88 @@
+{
+ "name": "Lady Mara Silva",
+ "size": "Medium",
+ "type": "Humanoid (Variant Human)",
+ "alignment": "",
+ "ac": 18,
+ "ac_type": "Splint Mail, Defense (no shield at breakfast)",
+ "hp": 60,
+ "hit_dice": "5d10 + 10",
+ "speed": {
+  "walk": 30
+ },
+ "cr": "",
+ "init": 6,
+ "abilities": {
+  "str": 18,
+  "dex": 13,
+  "con": 15,
+  "int": 12,
+  "wis": 13,
+  "cha": 16
+ },
+ "saves": "Str +7, Con +5",
+ "skills": "Athletics +7, History +4, Intimidation +6, Persuasion +6, Animal Handling +4",
+ "passive": 11,
+ "languages": "Abyssal, Common, Elvish",
+ "fighter_level": 5,
+ "superiority_dice": 5,
+ "superiority_die": "1d8",
+ "small_die": "1d6",
+ "small_dice": 1,
+ "maneuver_dc": 15,
+ "riposte": true,
+ "trip": true,
+ "traits": [
+  {
+   "name": "Alert",
+   "text": "+5 initiative; she can't be surprised while conscious, and unseen creatures don't gain advantage on attack rolls against her."
+  },
+  {
+   "name": "Combat Superiority",
+   "text": "4d8 superiority dice plus 1d6 (Superior Technique) per short rest. Maneuver save DC 15."
+  },
+  {
+   "name": "Fighting Style: Defense",
+   "text": "+1 AC while wearing armor (Fighting Initiate)."
+  }
+ ],
+ "actions": [
+  {
+   "name": "Longsword, +1",
+   "to_hit": 8,
+   "reach": 5,
+   "damage": "1d10+5",
+   "type": "slashing",
+   "magic": true,
+   "text": "She attacks twice (Extra Attack). Trip Attack: on a hit she can spend a superiority die to add it to the damage; a Large or smaller target makes a DC 15 Strength save or falls prone."
+  },
+  {
+   "name": "Light Crossbow",
+   "to_hit": 4,
+   "range": 80,
+   "damage": "1d8+1",
+   "type": "piercing"
+  },
+  {
+   "name": "Action Surge (1/Short Rest)",
+   "text": "She takes one more action on her turn."
+  }
+ ],
+ "bonus_actions": [
+  {
+   "name": "Second Wind (1/Short Rest)",
+   "text": "She regains 1d10 + 5 hit points."
+  },
+  {
+   "name": "Commander's Strike",
+   "text": "When she takes the Attack action, she forgoes one attack; an ally who can see or hear her uses its reaction to make a weapon attack, adding a superiority die to the damage."
+  }
+ ],
+ "reactions": [
+  {
+   "name": "Riposte",
+   "text": "When a creature misses her with a melee attack, she spends a superiority die to make a melee weapon attack against it, adding the die to the damage."
+  }
+ ],
+ "notes": "From Joseph's D&D Beyond sheet (Fighter 5, Battle Master), fixed version 2026-12-13: HP 65 (5d10+15, maximum), AC 18 (splint mail, her anchor, + Defense; she has no shield at breakfast), +1 longsword (really a holy avenger that shows an evil wielder only its +1). No ring of haste (Joseph left it off; the sim keeps it as an option). The sim doesn't use Commander's Strike: trading her +8 1d8+5 swing for a guard's +3 1d6+1+1d8 loses damage. Her lair actions belong to her physical form, so the echo sim leaves them out."
+}

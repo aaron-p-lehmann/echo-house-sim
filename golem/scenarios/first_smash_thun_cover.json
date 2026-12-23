@@ -1,13 +1,13 @@
 {
   "name": "first_smash_thun_cover",
-  "note": "Thun climbs; Blaze on the knee; Nokka and G'Norma under cover all fight. Itet (Paul) added 2026-12-06, placed like Nokka.",
+  "note": "Thun climbs; Blaze on the knee; Nokka and G'Norma under cover all fight. Iver (Paul) added 2026-12-06, placed like Nokka.",
   "stage": "first_smash",
   "party": [
     "Thun",
     "Blaze",
     "G'Norma",
     "Nokka",
-    "Itet"
+    "Iver"
   ],
   "strategies": {
     "Thun": {
@@ -26,7 +26,7 @@
       "role": "support",
       "area": "ceiling"
     },
-    "Itet": {
+    "Iver": {
       "area": "ceiling",
       "role": "seals"
     }
