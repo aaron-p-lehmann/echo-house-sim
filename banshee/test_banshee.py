@@ -3,7 +3,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import banshee, haunts, labels, lineup
 
-pytestmark = labels.marks(*labels.FIGHTS["banshee stairs"])
+pytestmark = labels.marks("banshee", "room-30", "present")
 
 STAIRS = lineup.BANSHEE_STAIRS   # the tuned stairs fight (Dec 22)
 

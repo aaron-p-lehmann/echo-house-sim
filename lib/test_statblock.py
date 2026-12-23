@@ -27,9 +27,29 @@ HP_RULINGS = {
     "crystal_golem_first_smash": "its life is its seals and crystal, so it has no hit dice",
 }
 
-# every stat block in lib/monsters, marked with its monster's label
-BLOCKS = [pytest.param(k, id=k, marks=labels.marks(labels.MONSTER_FILES[k]) if k in labels.MONSTER_FILES else ())
-          for k in sorted(os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(statblock.MONSTERS, "*.json")))]
+# every stat block in lib/monsters, with its monster's label written out
+BLOCKS = [
+    pytest.param("angry_spirit", marks=labels.marks("angry-spirit")),
+    pytest.param("brass_peryton", marks=labels.marks("peryton")),
+    pytest.param("carrionette", marks=labels.marks("carrionette")),
+    pytest.param("crystal_golem_first_smash", marks=labels.marks("golem")),
+    pytest.param("first_warden", marks=labels.marks("warden")),
+    pytest.param("ghoul_poison", marks=labels.marks("ghoul")),
+    pytest.param("gnashing_deaths_head", marks=labels.marks("deaths-head")),
+    pytest.param("gremishka", marks=labels.marks("gremlin")),
+    pytest.param("gremishka_swarm", marks=labels.marks("gremlin")),
+    pytest.param("iago_drastrom", marks=labels.marks("iago")),
+    pytest.param("lady_mara_silva", marks=labels.marks("mara")),
+    pytest.param("mara_banshee", marks=labels.marks("banshee")),
+    pytest.param("mara_guard", marks=labels.marks("mara-guard")),
+    pytest.param("mother_scullery", marks=labels.marks("mother-scullery")),
+    pytest.param("scarecrow", marks=labels.marks("scarecrow")),
+]
+
+
+def test_every_stat_block_is_listed_once():
+    files = sorted(os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(statblock.MONSTERS, "*.json")))
+    assert sorted(p.values[0] for p in BLOCKS) == files
 
 
 @pytest.mark.parametrize("key", BLOCKS)
@@ -40,8 +60,3 @@ def test_hp_is_the_maximum_of_its_hit_dice(key):
               for s, n, d, k in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", m["hit_dice"].replace(" ", "")))
     assert m["hp"] == top, f"{m['name']}: {m['hit_dice']}"
 
-
-@pytest.mark.parametrize("key", BLOCKS)
-def test_has_a_label(key):
-    assert key in labels.MONSTER_FILES
-    assert labels.MONSTER_FILES[key] in labels.MONSTERS

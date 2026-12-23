@@ -1,6 +1,6 @@
 """python3 -m pytest test_fights.py   (one fight: -m ghouls; the checks for all of them: -m shared)
 Checks every fight in lineup.py gets, set up the way lineup.py runs it. A new fight gets them all by being added to
-lineup.FIGHTS (and its labels to lib/labels.FIGHTS); nothing here needs copying.
+lineup.FIGHTS and a line with its labels to FIGHTS below; nothing here needs copying.
 
 Every fight, through lineup.py (so the golem and the peryton too, on their own engines):
 - seeded lineup runs repeat, and every fight is counted under exactly one result
@@ -58,9 +58,26 @@ def everyone(f):
     return list(f.units) + list(getattr(f, "reserves", [])) + list(getattr(f.grid, "late", []))
 
 
+# every lineup fight, with its labels written out (so -m ghouls picks its checks)
+FIGHTS = [
+    pytest.param("gallery", marks=labels.marks("shared", "gallery", "warden", "deaths-head", "room-4", "present")),
+    pytest.param("gremlins", marks=labels.marks("shared", "gremlins", "gremlin", "room-27", "present")),
+    pytest.param("gremlins stronger", marks=labels.marks("shared", "gremlins", "gremlin", "room-27", "present")),
+    pytest.param("ghouls", marks=labels.marks("shared", "ghouls", "ghoul", "room-22", "present")),
+    pytest.param("scullery", marks=labels.marks("shared", "scullery", "mother-scullery", "room-10", "present")),
+    pytest.param("spirits", marks=labels.marks("shared", "spirits", "carrionette", "scarecrow", "room-23", "present")),
+    pytest.param("iago", marks=labels.marks("shared", "iago", "grounds", "present")),
+    pytest.param("banshee stairs", marks=labels.marks("shared", "banshee", "room-30", "present")),
+    pytest.param("breakfast", marks=labels.marks("shared", "breakfast", "mara", "mara-guard", "room-15", "present")),
+    pytest.param("tower", marks=labels.marks("shared", "tower", "mara", "room-26", "present")),
+    pytest.param("golem", marks=labels.marks("shared", "golem", "room-31", "present")),
+    pytest.param("peryton foyer", marks=labels.marks("shared", "peryton", "room-2", "present")),
+    pytest.param("peryton tower", marks=labels.marks("shared", "peryton", "room-5a", "present")),
+]
+
 def each(names):
-    """The fights as pytest parameters, each marked shared and with its own labels (so -m ghouls picks its checks)."""
-    return [pytest.param(n, id=n, marks=labels.marks("shared", *labels.FIGHTS[n])) for n in names]
+    """The fights in names, as their pytest parameters from FIGHTS."""
+    return [p for p in FIGHTS if p.values[0] in names]
 
 
 @pytest.fixture
@@ -168,11 +185,9 @@ def test_near_the_standard(fight):
 
 class TestRegistry:
     pytestmark = labels.marks("shared", "lineup")
-    def test_every_lineup_fight_has_labels(self):
-        assert set(lineup.FIGHTS) == set(labels.FIGHTS)
-    def test_every_label_is_known(self):
-        for name, tags in labels.FIGHTS.items():
-            assert not set(tags) - labels.KNOWN, name
+    def test_every_lineup_fight_is_listed_once(self):
+        names = [p.values[0] for p in FIGHTS]
+        assert sorted(names) == sorted(lineup.FIGHTS)
     def test_rulings_and_standards_name_real_fights(self):
         assert not {f for f, _ in HP_RULINGS} - set(RUNS); assert not set(STANDARDS) - set(RUNS)
 

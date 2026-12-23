@@ -3,7 +3,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import armor, labels
 
-pytestmark = labels.marks(*labels.FIGHTS["tower"])
+pytestmark = labels.marks("tower", "mara", "room-26", "present")
 
 class TestVariants:
     def test_freed_and_iago(self):

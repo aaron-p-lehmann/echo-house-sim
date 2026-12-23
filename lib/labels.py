@@ -4,9 +4,8 @@
     ./run_tests.sh --labels            every label, and what it covers
     ./run_tests.sh                     everything (what GitHub runs)
 
-A test module marks its tests with `pytestmark = labels.marks("engine")` (a class can do the same, and a single test
-takes @pytest.mark.<label>). The labels for each fight are in FIGHTS below, so a fight's own tests and the shared checks
-in test_fights.py agree. Rooms go by number only (room-10, not kitchen). The root conftest.py registers every label as
+A test module marks its tests with `pytestmark = labels.marks("banshee", "room-30", "present")`, every label written
+out (a class can do the same, and a single test takes @pytest.mark.<label>). Rooms go by number only (room-10, not kitchen). The root conftest.py registers every label as
 a marker, so a misspelt one is an error."""
 import pytest
 
@@ -28,14 +27,6 @@ MONSTERS = {
     "mara-guard": "Mara's guards", "peryton": "the brass peryton", "golem": "the crystal golem",
     "angry-spirit": "the angry spirit stat block",
 }
-# lib/monsters/<file>.json -> its monster label
-MONSTER_FILES = {
-    "angry_spirit": "angry-spirit", "brass_peryton": "peryton", "carrionette": "carrionette",
-    "crystal_golem_first_smash": "golem", "first_warden": "warden", "ghoul_poison": "ghoul",
-    "gnashing_deaths_head": "deaths-head", "gremishka": "gremlin", "gremishka_swarm": "gremlin",
-    "iago_drastrom": "iago", "lady_mara_silva": "mara", "mara_banshee": "banshee", "mara_guard": "mara-guard",
-    "mother_scullery": "mother-scullery", "scarecrow": "scarecrow",
-}
 ROOMS = {   # by number only (Joseph, Dec 23: a room is used for different things in different eras); the names are today's use
     "room-2": "the Foyer", "room-4": "the Gallery", "room-5a": "the tower shaft", "room-10": "the Kitchen",
     "room-15": "the Master's Library", "room-22": "the Family Room", "room-23": "the Children's Bedroom",
@@ -48,24 +39,15 @@ ERAS = {   # Joseph, Dec 23: which era of the house a fight belongs to (Mara's b
     "antiquity": "Mara's fortress (Room Directory (Antiquity))",
 }
 
-# lineup.py's fights -> their labels: the fight's name, its monsters and its room.
-FIGHTS = {
-    "gallery": ("gallery", "warden", "deaths-head", "room-4", "present"),
-    "gremlins": ("gremlins", "gremlin", "room-27", "present"),
-    "gremlins stronger": ("gremlins", "gremlin", "room-27", "present"),
-    "ghouls": ("ghouls", "ghoul", "room-22", "present"),
-    "scullery": ("scullery", "mother-scullery", "room-10", "present"),
-    "spirits": ("spirits", "carrionette", "scarecrow", "room-23", "present"),
-    "iago": ("iago", "grounds", "present"),
-    "banshee stairs": ("banshee", "room-30", "present"),
-    "breakfast": ("breakfast", "mara", "mara-guard", "room-15", "present"),
-    "tower": ("tower", "mara", "room-26", "present"),
-    "golem": ("golem", "room-31", "present"),
-    "peryton foyer": ("peryton", "room-2", "present"),
-    "peryton tower": ("peryton", "room-5a", "present"),
+FIGHTS = {   # a test lists its own labels in full (Joseph, Dec 23: explicit, not looked up from a table)
+    "gallery": "the Gallery fight (gallery/)", "gremlins": "the Wine Cellar gremlins (gremlins/)",
+    "ghouls": "the Family Room ghouls (ghouls/)", "scullery": "Mother Scullery in the Kitchen (scullery/)",
+    "spirits": "the angry spirits in the Children's Bedroom (spirits/)", "iago": "Iago on the grounds (iago/)",
+    "banshee": "the banshee on the face-stairs (banshee/)", "breakfast": "Mara's breakfast echo (mara/mara.py)",
+    "tower": "Mara's body in the Tower Chamber (mara/armor.py)", "golem": "the golem's first smash (golem/)",
+    "peryton": "the brass peryton, Foyer and tower (peryton/)",
 }
-FIGHT_NAMES = {n for labels in FIGHTS.values() for n in labels[:1]}
-KNOWN = set(ENGINE) | set(MONSTERS) | set(ROOMS) | set(ERAS) | FIGHT_NAMES
+KNOWN = set(ENGINE) | set(MONSTERS) | set(ROOMS) | set(ERAS) | set(FIGHTS)
 
 
 
@@ -78,7 +60,7 @@ def marks(*names):
 
 def described():
     """Every label with what it covers, for registering the markers."""
-    out = {**ENGINE, **MONSTERS, **ROOMS, **ERAS, **{n: "the " + n + " fight" for n in FIGHT_NAMES - set(ENGINE) - set(MONSTERS) - set(ROOMS)}}
+    out = {**FIGHTS, **ENGINE, **MONSTERS, **ROOMS, **ERAS}
     return out
 
 
@@ -86,7 +68,7 @@ def listing():
     lines = ["Labels (./run_tests.sh LABEL ... runs every test with any of them):"]
     for title, group in (("The engine and shared code", ENGINE), ("Monsters", MONSTERS), ("Rooms, by number (what each is used for today)", ROOMS), ("Eras", ERAS)):
         lines.append(f"  {title}:"); lines += [f"    {k:18} {v}" for k, v in group.items()]
-    lines.append("  Fights: " + ", ".join(sorted(FIGHT_NAMES)))
+    lines.append("  Fights:"); lines += [f"    {k:18} {v}" for k, v in FIGHTS.items()]
     return "\n".join(lines)
 
 

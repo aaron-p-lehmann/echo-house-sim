@@ -2,7 +2,7 @@
 import spirits, haunts, labels
 from testkit import d20s
 
-pytestmark = labels.marks(*labels.FIGHTS["spirits"])
+pytestmark = labels.marks("spirits", "carrionette", "scarecrow", "room-23", "present")
 
 def fight(over=None, seed=1):
     """A bedroom fight set up as it starts, ready for single turns (round 1, nobody has acted yet)."""
