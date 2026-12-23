@@ -28,6 +28,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
              carrionettes_at=[[12, 10], [12, 8], [12, 11], [12, 12]], scarecrow_at=[12, 9], scarecrow2_at=[12, 7],
+             scarecrow_ac=None,       # every scarecrow's AC, if Joseph raises it (printed 11)
              scarecrow_hp=None,       # every scarecrow's HP, only if Joseph says they're hurt (monsters are at full HP, 64)
              scarecrow2_hp=None,      # the second scarecrow's HP, only if Joseph says it's hurt (monsters are at full HP)
              scarecrow2_wakes=5)      # the round the second scarecrow wakes and joins (1: there from the start)      
@@ -174,6 +175,7 @@ def units(cfg):
         sc = engine.monster("scarecrow", brain=scarecrow, name="Scarecrow" if n == 1 else f"Scarecrow {i + 1}")
         sc.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
         sc.pos = tuple(cfg["scarecrow_at"] if i == 0 else cfg["scarecrow2_at"]); foes.append(sc)
+        if cfg["scarecrow_ac"]: sc.ac = cfg["scarecrow_ac"]
         if cfg["scarecrow_hp"]: sc.hp = sc.max = cfg["scarecrow_hp"]
         if i and cfg["scarecrow2_hp"]: sc.hp = sc.max = cfg["scarecrow2_hp"]
         if i and cfg["scarecrow2_wakes"] > 1: sc.d.update(wakes=cfg["scarecrow2_wakes"]); late.append(sc); foes.remove(sc)
