@@ -24,6 +24,7 @@ CASES = {
         "glare": (['first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'], [("sometimes", "glare: 'sometimes' should be one of: \'first turn and out of reach\', \'first turn only\', \'out of reach only\', \'every turn\', \'never\'"), (True, "glare: True should be text")]),
         "glare_paralyzes": ([True, False], [(0, "glare_paralyzes: 0 should be true or false"), ("false", "glare_paralyzes: 'false' should be true or false")]),
         "claw_dc": ([1, 11, 15, 30], [(0, "claw_dc: 0 is under the minimum of 1"), (31, "claw_dc: 31 is over the maximum of 30"), (None, "claw_dc: None should be a whole number"), (11.0, "claw_dc: 11.0 should be a whole number")]),
+        "claw_target": (["last target, then lowest AC in reach", "nearest not yet frightened"], [("nearest", "claw_target: 'nearest' should be one of: 'last target, then lowest AC in reach', 'nearest not yet frightened'"), (None, "claw_target: None should be text")]),
     },
 }
 

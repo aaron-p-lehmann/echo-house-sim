@@ -43,6 +43,14 @@
    "minimum": 1,
    "maximum": 30,
    "description": "The Wis save against being frightened by its claws (printed 11)."
+  },
+  "claw_target": {
+   "type": "string",
+   "enum": [
+    "last target, then lowest AC in reach",
+    "nearest not yet frightened"
+   ],
+   "description": "Who its claws go for. The first is how every monster picks (lib/engine.py pick_target); the second was the old claw_unfrightened."
   }
  }
 }

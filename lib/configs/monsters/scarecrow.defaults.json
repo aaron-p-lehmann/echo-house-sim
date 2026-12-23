@@ -6,5 +6,6 @@
  "hidden": true,
  "glare": "first turn and out of reach",
  "glare_paralyzes": true,
- "claw_dc": 11
+ "claw_dc": 11,
+ "claw_target": "last target, then lowest AC in reach"
 }
