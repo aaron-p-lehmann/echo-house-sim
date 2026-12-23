@@ -13,6 +13,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
              hidden=True,      # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
                                # doesn't target one until it acts, and it has advantage on initiative
+             warden_parts_hp=None,  # e.g. [6, 6, 12] for the palm seal, forehead seal and crystal; None = the stat block's 3, 3, 8
              caster_first=False,  # heads: the character in their own square first, a caster first among equals
              surprise="2014",  # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative; None)
              # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the room is full
@@ -35,6 +36,7 @@ def units(cfg):
     if cfg["warden"]:
         w = engine.monster("first_warden", brain=haunts.warden, name="the warden")
         w.d["parts_left"] = [dict(p) for p in w.d["parts"]]
+        for p, hp in zip(w.d["parts_left"], cfg["warden_parts_hp"] or []): p["hp"] = hp   # palm, forehead, crystal
         w.hp = w.max = sum(p["hp"] for p in w.d["parts_left"]); w.ac = w.d["parts_left"][0]["ac"]
         w.d["two_handed"] = w.d["actions"][1]["damage"]
         w.d["immune_words"] = ("Vicious Mockery",)   # immune to psychic
