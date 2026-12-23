@@ -24,6 +24,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
              claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
+             surprise=None,           # "2014": the party loses its first turn; "2024": the party rolls initiative with disadvantage
              hidden_scarecrows=True,  # Joseph, Dec 22: False Appearance, run like the carrionettes' False Object: unseen until they act, advantage on initiative
              glare_if_first=True,     # Joseph, Dec 22: it glares if it acts before any character, else it claws
              glare_first=False,       # True: it glares every turn it has someone to glare at, and claws only when it hasn't*
@@ -202,10 +203,17 @@ class _Fight(SpiritFight):
     def run(s):   # False Object: a carrionette still sitting still has advantage on initiative
         roll = s.d20
         s.d20 = lambda adv=0: roll(adv)
-        order = {id(u): -(roll(1 if u.d.get("hidden") else 0) + u.init + u.init / 100) for u in s.units}
+        sur = s.t.get("surprise")
+        adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)   # 2024 rules: surprised means disadvantage on initiative
+        order = {id(u): -(roll(adv(u)) + u.init + u.init / 100) for u in s.units}
         s.d20 = roll
         s.units.sort(key=lambda u: order[id(u)])
         return super().run_sorted()
+    def turn(s, u):   # 2014 rules: a surprised character can't move, act or react on its first turn
+        if s.t.get("surprise") == "2014" and s.round == 1 and u.pc:
+            u.reacted = True; s.log(f"   {u.name} is surprised"); return
+        if s.round == 2 and u.pc and s.t.get("surprise") == "2014": u.reacted = False
+        return super().turn(u)
     def foes_of(s, u):   # False Object: the party takes a carrionette for a toy until it moves
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
@@ -220,7 +228,7 @@ class _Fight(SpiritFight):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "first_target": cfg["first_target"], "nimble_escape": cfg["nimble_escape"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "glare_if_first": cfg["glare_if_first"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
+    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "first_target": cfg["first_target"], "nimble_escape": cfg["nimble_escape"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "glare_if_first": cfg["glare_if_first"], "surprise": cfg["surprise"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
