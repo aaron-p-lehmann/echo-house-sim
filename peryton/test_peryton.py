@@ -21,7 +21,7 @@ class TestRules:
         f = fight(breath=None); f.plumage_ready = True
         f.peryton_turn(); assert f.plumage_left == 1
         f.peryton_turn(); assert f.plumage_left == 0
-    def test_flees_at_half_and_falls_prone(self):
+    def test_at_half_hp_it_flees_hits_the_parlor_ward_and_falls_prone_then_escapes(self):
         f = fight(fall=None); f.hp = 75; f.peryton_turn()
         assert f.phase == "fallen"
         f.peryton_turn(); assert f.result == "escaped"
