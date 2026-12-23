@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
-             heads=4, warden=True,
+             heads=4, warden=True, heads_share_squares=True,   # Joseph, Dec 22
              # the Gallery is 5 squares, so the party fights from the hallway too*; the warden stands at the tower door
              party_at=[[4, 6], [5, 6], [4, 7], [4, 8], [4, 9]], warden_at=[3, 4],
              heads_at=[[3, 5], [4, 4], [4, 5], [5, 5], [4, 10]])
@@ -32,6 +32,7 @@ def units(cfg):
     for i in range(cfg["heads"]):
         h = engine.monster("gnashing_deaths_head", brain=haunts.biter, name=f"Death's head {i + 1}")
         b = h.d["actions"][0]; h.d["weapon"] = dict(h.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
+        h.d["shares_squares"] = cfg["heads_share_squares"]   # Tiny, in a tiny room: fly through and stop in a foe's square
         h.pos = tuple(cfg["heads_at"][i]); foes.append(h)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
     return pcs + foes, room()

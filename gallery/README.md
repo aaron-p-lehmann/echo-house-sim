@@ -10,4 +10,5 @@ The first warden and the four gnashing death's heads in the Gallery (Room 4) vs 
 - *Not modelled: staggering (10 damage to its body in a round); the party aims at the seals, not the body.
 - Death's heads (`../lib/monsters/gnashing_deaths_head.json`): 25 HP (max), AC 16, Gnashing Bite +3, 1d6+1 plus 2d6 necrotic, fly 30 ft. All four are awake from round 1*.
 - *Positions: the Gallery is only 5 squares, so the party fights from the hallway outside as well; the warden stands at the tower door (3,4), the heads in the other Gallery squares (one in the hall). Nobody shares a square, even the Tiny heads*.
+- Death's heads can fly through and stop in a character's square (Joseph, Dec 22: Tiny, in a tiny room). Option `heads_share_squares` (on). Engine: a unit with `shares_squares` passes and stops in enemy squares.
 - Party tactics: the engine's table tactics; each PC goes for the weakest foe, which makes the warden (14 hp in parts) the first target.

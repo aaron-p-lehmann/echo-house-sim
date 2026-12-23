@@ -102,8 +102,10 @@ class Fight:
         w = melee_weapon(u); return w["reach"] // 5 if w else 0
     def within(s, a, t, sq): return s.dist(a, t) <= sq and s.sees(a, t)
     def engaged(s, u): return any(s.able(x) and s.within(x, u, 1) for x in s.foes_of(u))
-    def taken(s, me): return {x.pos for x in s.units if x is not me and x.up}
-    def walls(s, me): return {x.pos for x in s.foes_of(me)}   # you can pass allies and the fallen, not enemies
+    def taken(s, me):   # squares you can't stop in; a unit with "shares_squares" may stop in an enemy's square
+        return {x.pos for x in s.units if x is not me and x.up and not (me.d.get("shares_squares") and x.side != me.side)}
+    def walls(s, me):   # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
+        return set() if me.d.get("shares_squares") else {x.pos for x in s.foes_of(me)}
     def approach(s, a, goal, sq=1):
         """a walks toward goal (a unit) until it's within sq squares with a clear line, as far as a's movement goes.
         Leaving an enemy's reach draws an opportunity attack. True if a ends within sq of goal."""
