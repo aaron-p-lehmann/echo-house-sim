@@ -7,7 +7,7 @@ Plain Python 3, standard library only, same style as golem/.
 - `python3 peryton.py --log --seed 7` : one fight, blow by blow (add a scenario .json first to change settings)
 - `python3 sweep.py scenarios/variants.json --fights 4000` : table of variants (results.md is the last run)
 - Settings: `PERYTON` (defaults = the final build in NPCs & Entities), `PARTY` (level 2) and `TACTICS` at the top of peryton.py; a scenario JSON overrides any of them, e.g. `{"party": {"Thun": {"hp": 33}}}` for a higher-level rematch.
-- Tests: `python3 -m unittest test_peryton test_golden`. test_golden pins seeded output; after a change you meant to make, `python3 test_golden.py --update`
+- Tests: `./run_tests.sh peryton` from the top folder (or `python3 -m pytest peryton`). test_golden pins seeded output; after a change you meant to make, `python3 test_golden.py --update`
 - The peryton's HP, AC, attack bonus and damage come from `../lib/monsters/brass_peryton.json`, the same file that prints the D&D Beyond form (`python3 ../lib/statblock.py ../lib/monsters/brass_peryton.json`).
 
 ## Model (assumptions marked *)

@@ -1,12 +1,11 @@
-"""python3 -m unittest test_armor   (Mara's body in the Tower Chamber; the checks every fight gets are in ../test_fights.py)"""
-import os, sys, unittest
+"""python3 -m pytest test_armor.py   (Mara's body in the Tower Chamber; the checks every fight gets are in ../test_fights.py)"""
+import pytest
+import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import armor, labels
+import armor
 
-LABELS = labels.FIGHTS["tower"]
+pytestmark = [pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]
 
-class Variants(unittest.TestCase):
+class TestVariants:
     def test_freed_and_iago(self):
-        self.assertEqual(armor.batch({"held": False, "iago": True}, n=20)["fights"], 20)
-
-if __name__ == "__main__": unittest.main()
+        assert armor.batch({"held": False, "iago": True}, n=20)["fights"] == 20

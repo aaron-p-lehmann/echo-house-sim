@@ -3,7 +3,7 @@
 The first warden and the four gnashing death's heads in the Gallery (Room 4) vs the level-2 party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out), on the general engine (`../lib/engine.py` through `../lib/haunts.py`). The older `../peryton/gallery.py` ran the heads as part of the peryton chase; this is the Gallery fight on its own.
 
 - `python3 gallery.py --log --seed 7`, `python3 gallery.py --fights 2000`, `python3 gallery.py '{"heads": 0}'` (the warden alone)
-- Tests: `python3 -m unittest test_gallery`
+- Tests: `./run_tests.sh gallery` from the top folder (or `python3 -m pytest gallery`)
 
 ## Model (assumptions marked *)
 - Warden (The Golem doc; `../lib/monsters/first_warden.json`): a longsword (Joseph, Dec 22), +3, 1d8+3 slashing, or 1d10+3 two-handed once the palm seal breaks. Its life is its parts, one at a time: palm seal (AC 13, 3 hp), forehead seal (AC 13, 3 hp), then the crystal (AC 12, 8 hp). Immune to psychic (Vicious Mockery does nothing). *Its ability scores are a guess (only saves and initiative use them).
