@@ -21,8 +21,9 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              surprise="2014",  # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative; None)
              # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the room is full
              # (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four squares, Iver in the
-             # hallway at the door*
-             party_at=[[4, 4], [3, 5], [4, 5], [5, 5], [5, 6]], warden_at=[3, 4],
+             # hallway at the door*. They've come to play the harp for the tower ward, so G'Norma and the harp are beside
+             # the warden at (3,5) (Joseph, Dec 22)
+             party_at=[[4, 4], [4, 5], [3, 5], [5, 5], [5, 6]], warden_at=[3, 4],   # Thun, Blaze, G'Norma, Nokka, Iver
              heads_at=[[3, 4], [4, 4], [3, 5], [4, 5]])   # one in each corner of the main room (Joseph, Dec 22)
 
 def room():
