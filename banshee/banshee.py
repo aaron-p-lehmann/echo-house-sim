@@ -285,7 +285,9 @@ def units(cfg):
         i.pos = tuple(cfg["iago_at"]); us.append(i)
     for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
     b.pos = tuple(cfg["banshee_at"])
-    if cfg["place"] == "stairs":   # single file down the face-stairs; she lies on the step below the first of them
+    if cfg["place"] == "stairs":   # single file down the face-stairs; she lies on the step below the first of them.
+        # Joseph, Dec 23: she waits until the characters are all on the stairs (Nokka hanging in the well counts), so the
+        # fight starts with every one of them in place; the docs' "more than one creature" is out of date
         order = [n for n in cfg["file"] if n in [u.name for u in us] and n != cfg["flier"]]
         g = grid.Grid(haunts.box(1, 1, "the face-stairs"))
         g.cells = {tuple(c) for c in stairs_room(len(order))} | {(x, 2) for x in range(-1, len(order) + 2)}
