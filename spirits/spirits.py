@@ -24,6 +24,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
              claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
+             hidden_scarecrows=True,  # Joseph, Dec 22: False Appearance: the party takes them for scarecrows until they act, so they get the first move (a Glare)
              glare_if_first=True,     # Joseph, Dec 22: it glares if it acts before any character, else it claws
              glare_first=False,       # True: it glares every turn it has someone to glare at, and claws only when it hasn't*
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
@@ -148,7 +149,8 @@ def scarecrow(f, me):
     of it (DC 11 Wis or frightened, and paralyzed if glare_paralyzes, until the end of its next turn); otherwise two
     claws at whoever it can reach, or the Glare if it reaches nobody."""
     seen = [x for x in f.foes_of(me) if x.pc and f.sees(me, x) and f.dist(me, x) <= 6 and x.d.get("scared_until") is None]
-    first = f.t.get("glare_if_first") and f.round == 1 and all(x.turns == 0 for x in f.units if x.pc)
+    first = f.t.get("glare_if_first") and (me.d.get("hidden") or (f.round == 1 and all(x.turns == 0 for x in f.units if x.pc)))
+    if me.d.get("hidden"): me.d = dict(me.d, hidden=False); f.log(f"   {me.name} was no scarecrow")   # False Appearance ends
     if (f.t.get("glare_first") or first) and seen:
         t = min(seen, key=lambda x: f.dist(me, x))
         if not f.save(t, "wis", 11): f.scare(t, me, "Terrifying Glare", paralyze=f.t.get("glare_paralyzes"))
@@ -183,6 +185,7 @@ def units(cfg):
     n = int(cfg["scarecrow"])
     for i in range(n):
         sc = engine.monster("scarecrow", brain=scarecrow, name="Scarecrow" if n == 1 else f"Scarecrow {i + 1}")
+        if cfg["hidden_scarecrows"]: sc.d.update(hidden=True)
         sc.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
         sc.pos = tuple(cfg["scarecrow_at"] if i == 0 else cfg["scarecrow2_at"]); foes.append(sc)
         if cfg["scarecrow_ac"]: sc.ac = cfg["scarecrow_ac"]

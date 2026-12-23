@@ -3,7 +3,7 @@ Wine Cellar: 3 gremlins: reached 100% of runs; of those, won 96%, lost 3%, still
 Wine Cellar: 3 gremlins, back stronger once: reached 100% of runs; of those, won 94%, lost 5%, still going after 20 rounds 0%; 0.48 deaths, 5.2 rounds to win, HP lost 26, slots 6.5, Lay on Hands 6.5, potions 0.96
 Family Room: 4 ghouls, two at a time: reached 100% of runs; of those, won 100%, lost 0%; 0.00 deaths, 4.9 rounds to win, HP lost 10, slots 7.9, Lay on Hands 2.8, potions 0.03
 Kitchen: Mother Scullery: reached 100% of runs; of those, won 39%, she fled 61%, lost 0%; 0.00 deaths, 2.0 rounds to win, HP lost 6, slots 4.5, Lay on Hands 0.7, potions 0.00
-Children's Bedroom: 2 carrionettes (hidden, full HP) and 2 scarecrows at 75% HP, one pair at each end: reached 100% of runs; of those, won 99%, lost 1%, still going after 20 rounds 0%; 0.09 deaths, 10.0 rounds to win, HP lost 34, slots 9.1, Lay on Hands 9.2, potions 2.51
+Children's Bedroom: 2 carrionettes (hidden, full HP) and 2 scarecrows at 75% HP, one pair at each end: reached 100% of runs; of those, won 99%, lost 1%, still going after 20 rounds 0%; 0.07 deaths, 9.9 rounds to win, HP lost 32, slots 9.0, Lay on Hands 8.8, potions 2.10
 The grounds: Iago: reached 100% of runs; of those, won 100%, lost 0%; 0.00 deaths, 2.0 rounds to win, HP lost 4, slots 4.1, Lay on Hands 1.3, potions 0.00
 Amethyst Cavity: the banshee: reached 100% of runs; of those, won 89%, lost 11%; 0.15 deaths, 4.0 rounds to win, HP lost 65, slots 6.1, Lay on Hands 7.5, potions 1.09
 Face-stairs: the banshee (Dec 22 version): reached 100% of runs; of those, won 64%, lost 35%, still going after 20 rounds 1%; 0.62 deaths, 6.0 rounds to win, HP lost 88, slots 6.4, Lay on Hands 6.0, potions 1.02
