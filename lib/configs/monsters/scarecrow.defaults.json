@@ -3,6 +3,14 @@
  "source": "https://www.dndbeyond.com/monsters/17200-scarecrow",
  "ac": 11,
  "hp": 64,
+ "abilities": {
+  "str": 11,
+  "dex": 13,
+  "con": 11,
+  "int": 10,
+  "wis": 10,
+  "cha": 13
+ },
  "hidden": true,
  "glare": "first turn and out of reach",
  "glare_paralyzes": true,

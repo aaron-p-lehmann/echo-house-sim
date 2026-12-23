@@ -12,7 +12,7 @@ To use it from another sim, add `../lib` to `sys.path` and `import statblock`.
 
 Checked settings, built from plain data (Joseph, Dec 23). Each set of settings has a defaults file and a schema file, both JSON:
 
-- `configs/monster.schema.json`: the settings every monster has (`description`, what it is in the game fiction; `source`, a web address of the source monster).
+- `configs/monster.schema.json`: the settings every monster has: `description` (what it is in the game fiction), `source` (a web address of the source monster), `ac`, `hp` (the maximum of its hit dice) and `abilities` (all six scores). Their tests are in `COMMON` in `test_monster_settings.py`, and every monster type gets them.
 - `configs/monsters/<monster>.defaults.json` and `.schema.json`: one monster type's own settings, e.g. the scarecrow's AC, HP, glare and claws. A fight can change any of them for its own monsters, and the change is checked the same way.
 - In code: `settings.monster("scarecrow", {"ac": 13, "hp": 48})` gives the checked settings, or raises `settings.SettingError` naming the setting, the value and what's allowed. `settings.load(defaults_file, schema_file)` does the same for any pair of files; a file that isn't JSON or a schema the checker doesn't understand raises `settings.SchemaError`.
 - A schema uses a small part of JSON Schema: `type`, `enum`, `minimum`, `maximum`, `items`, `minItems`, `maxItems`, `format: "uri"` and `description` (what the setting is for, and Joseph's ruling).

@@ -2,17 +2,6 @@
  "title": "The scarecrow's settings (stat block: lib/monsters/scarecrow.json)",
  "type": "object",
  "properties": {
-  "ac": {
-   "type": "integer",
-   "minimum": 1,
-   "maximum": 30,
-   "description": "Its AC: 11, from its monster entry (source). Joseph, Dec 22: the bedroom's scarecrows are AC 13 (that fight sets it)."
-  },
-  "hp": {
-   "type": "integer",
-   "minimum": 1,
-   "description": "Its HP: 64, the maximum of its 8d8 (monsters are at full HP unless Joseph says otherwise; 36 printed). Joseph, Dec 22: the bedroom's scarecrows are at 48 (that fight sets it)."
-  },
   "hidden": {
    "type": "boolean",
    "description": "False Appearance: unseen until it acts, with advantage on initiative (Joseph, Dec 22: run like the carrionettes' False Object)."
