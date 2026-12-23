@@ -1,0 +1,11 @@
+# Settings for the coverage report that run_tests.sh makes when COVERAGE=1.
+[run]
+branch = False
+parallel = True
+omit =
+    */test_*.py
+    test_*.py
+    */conftest.py
+
+[report]
+show_missing = False
