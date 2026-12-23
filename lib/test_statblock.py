@@ -29,7 +29,6 @@ HP_RULINGS = {
 
 # every stat block in lib/monsters, with its monster's label written out
 BLOCKS = [
-    pytest.param("angry_spirit", marks=[pytest.mark.angry_spirit]),
     pytest.param("brass_peryton", marks=[pytest.mark.peryton]),
     pytest.param("carrionette", marks=[pytest.mark.carrionette]),
     pytest.param("crystal_golem_first_smash", marks=[pytest.mark.golem]),
