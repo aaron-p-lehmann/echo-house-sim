@@ -28,6 +28,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
              carrionettes_at=[[12, 8], [12, 12], [12, 11], [12, 10]], scarecrow_at=[11, 7], scarecrow2_at=[11, 13],   # split: one pair at each end (Joseph, Dec 22)
+             hidden_toys=False,       # False Object: the party doesn't target a carrionette until it moves
              carrionette_hp=31,       # Joseph, Dec 22: 75% of the full 42
              scarecrow_ac=15,         # Joseph, Dec 22: AC 15 (printed 11)
              scarecrow_hp=48,         # Joseph, Dec 22: 75% of the full 64
@@ -126,6 +127,8 @@ def carrionette(f, me):
     free = [x for x in calm if x.name not in claimed and x.name != first] or [x for x in calm if x.name not in claimed] or calm
     order = mine + sorted(free, key=lambda x: f.dist(me, x))
     t = next((x for x in order if reach_this_turn(f, me, x)), None)
+    if t and me.d.get("hidden"):
+        me.d = dict(me.d, hidden=False); f.log(f"   {me.name} was no toy")
     if t:
         me.claim = t.name; me.target = t
         if f.approach(me, t, 1): f.attack(me, t, me.d["weapon"])
@@ -173,6 +176,7 @@ def units(cfg):
         c.d.update(needle=True, resist_words=("Vicious Mockery",), speed_sq=5)   # resists psychic; 25 ft
         c.pos = tuple(cfg["carrionettes_at"][i]); foes.append(c)
         if cfg["carrionette_hp"]: c.hp = c.max = cfg["carrionette_hp"]
+        if cfg["hidden_toys"]: c.d.update(hidden=True)
         if i == 1 and cfg["carrionette2_wakes"] > 1: c.d.update(wakes=cfg["carrionette2_wakes"]); late.append(c); foes.remove(c)
     n = int(cfg["scarecrow"])
     for i in range(n):
@@ -190,6 +194,9 @@ def units(cfg):
     return pcs + foes, g
 
 class _Fight(SpiritFight):
+    def foes_of(s, u):   # False Object: the party takes a carrionette for a toy until it moves
+        foes = super().foes_of(u)
+        return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
     def lair(s):
         for u in list(getattr(s.grid, "late", [])):
             if s.round >= u.d["wakes"]:
