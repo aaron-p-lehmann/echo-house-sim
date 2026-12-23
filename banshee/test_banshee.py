@@ -108,7 +108,7 @@ class Standard(unittest.TestCase):   # Joseph, Dec 22 pick, with his Dec 23 defa
         self.assertTrue(540 <= r["win"] <= 680, r["win"]); self.assertTrue(5 <= r["avg_rounds_to_win"] <= 7)
 
 class BelladonnaDrop(unittest.TestCase):
-    STAIRS = {"place": "stairs", "belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
+    STAIRS = {"belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
               "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2, "belladonna_when": "first turn"}
     def test_she_falls_and_the_fight_moves_to_the_base(self):
         log = "\n".join(banshee.one_fight(self.STAIRS, seed=3)["log"])
