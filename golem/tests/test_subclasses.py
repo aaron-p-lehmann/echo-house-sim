@@ -9,7 +9,9 @@ from golem_sim.fight import Fight
 from golem_sim.settings import ZONES
 from tests.helpers import ScriptedRng, pc
 
-LABELS = ("golem", "golem-engine", "room-31")   # see ../../lib/labels.py
+import labels  # noqa: E402  (../lib, put on the path by conftest)
+
+pytestmark = labels.marks('golem', 'golem-engine', 'room-31', 'present')   # see ../../lib/labels.py
 
 Z = ZONES.index
 

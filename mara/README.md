@@ -5,7 +5,7 @@ Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph mo
 
 - `python3 mara.py --log --seed 7`: one fight, blow by blow
 - `python3 mara.py '{"guards": 3, "haste": "always"}' --fights 2000`: counts over many fights
-- Tests: `python3 -m unittest test_mara`
+- Tests: `./run_tests.sh breakfast` and `./run_tests.sh tower` from the top folder (or `python3 -m pytest mara`)
 
 ## Model (assumptions marked *)
 - Mara: Joseph's D&D Beyond sheet (Fighter 5, Battle Master), in `../lib/monsters/lady_mara_silva.json`: HP 60 (Con 15; Joseph, 2026-12-19), AC 18 (splint mail + Defense; no shield at breakfast), Alert (+6 initiative).

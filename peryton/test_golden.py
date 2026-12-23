@@ -1,10 +1,11 @@
 """Pins the sim's seeded output, so a refactor that should change nothing provably changes nothing.
-python3 -m unittest test_golden            check
+python3 -m pytest test_golden.py           check
 python3 test_golden.py --update            rewrite golden.json after a change you meant to make"""
-import json, os, sys, unittest
+import json, os, sys
+import labels
 import peryton
 
-LABELS = ("peryton", "room-2", "room-5a")
+pytestmark = labels.marks("peryton", "room-2", "room-5a", "present")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")
@@ -23,13 +24,13 @@ def current():
                                    ("shove", EXTRA["tower shove"])) for s in (1, 2, 3, 4, 5)}}
     return json.loads(json.dumps(out))
 
-class Golden(unittest.TestCase):
+class TestGolden:
     def test_unchanged(self):
         want, got = json.load(open(GOLDEN)), current()
         for part in want:
             for k in want[part]:
-                self.assertEqual(want[part][k], got[part][k], f"{part}: {k}")
+                assert want[part][k] == got[part][k], f"{part}: {k}"
 
 if __name__ == "__main__":
     if "--update" in sys.argv: json.dump(current(), open(GOLDEN, "w"), indent=0); print("golden.json written")
-    else: unittest.main()
+    else: print(__doc__)

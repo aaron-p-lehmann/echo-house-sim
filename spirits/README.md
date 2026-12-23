@@ -3,7 +3,7 @@
 The angry spirits that wake when the nursery ward breaks, fought in the Children's Bedroom (Room 23) vs the party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out). Joseph, 2026-12-22: two carrionettes and a scarecrow. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
 - `python3 spirits.py --log --seed 7`, `python3 spirits.py --fights 2000`, `python3 spirits.py '{"level": 2}'`
-- Tests: `python3 -m unittest test_spirits`
+- Tests: `./run_tests.sh spirits` from the top folder (or `python3 -m pytest spirits`)
 
 ## Model (assumptions marked *)
 - Carrionettes (VRGtR, read from D&D Beyond's preview; `../lib/monsters/carrionette.json`): AC 15, 42 HP (6d6+6 at maximum), 25 ft, resist poison and psychic. Silver Needle +4: 1 piercing plus 1d6 necrotic, and a DC 12 Cha save or cursed (-1d4 on attack rolls; the 10-ft speed loss isn't modelled). Soul Swap (`soul_swap`, on): on a cursed character within 15 ft, a DC 12 Cha save or the carrionette takes their body. The body then fights for the spirits with its own weapon and no class features until it drops; the doll lies still. *After the fight the party pricks the body with the needle, which undoes the swap (the stat block's own rule).

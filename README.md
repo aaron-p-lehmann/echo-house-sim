@@ -3,21 +3,21 @@ D&D encounter simulator.
 
 Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests need pytest.
 
-- `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. Tests: `cd lib && python3 -m unittest test_statblock`
+- `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. Tests: `python3 -m pytest lib/test_statblock.py`
 - `party/`: the characters, shared by every sim: sheets, build plans, and the built party at each level (its own README).
-- `golem/`: the golem fights (its own README). Tests: `cd golem && ../.venv/bin/pytest`
-- `peryton/`: the brass peryton (its own README and engine): a Foyer fight and a tower fight, `peryton foyer` and `peryton tower` in `lineup.py`. There's no peryton fight in the Gallery (Joseph, Dec 23). Tests: `cd peryton && python3 -m unittest test_peryton`
-- `mara/`: Mara's echo in Room 15, on the general engine (its own README). Tests: `cd mara && python3 -m unittest test_mara`
+- `golem/`: the golem fights (its own README). Tests: `python3 -m pytest golem` (or `./run_tests.sh golem`)
+- `peryton/`: the brass peryton (its own README and engine): a Foyer fight and a tower fight, `peryton foyer` and `peryton tower` in `lineup.py`. There's no peryton fight in the Gallery (Joseph, Dec 23). Tests: `./run_tests.sh peryton`
+- `mara/`: Mara's echo in Room 15, on the general engine (its own README). Tests: `./run_tests.sh breakfast` and `./run_tests.sh tower`
 - `lib/engine.py`: a general fight engine for any combatants on two sides (PCs from `party/`, monsters from `lib/monsters/`). New sims should use it.
 - `gremlins/`, `banshee/`, `iago/` and `mara/armor.py`: the Wine Cellar gremlins, Mara's banshee, Iago, and Mara's physical form. They run on `lib/engine.py` through `lib/haunts.py` (resistances, parts, Magic Allergy, fear, deafness, lair actions).
-- `gallery/`, `ghouls/`, `scullery/`, `spirits/`: the Gallery warden and death's heads (Room 4), Joseph's poison ghouls in the Family Room (Room 22), Mother Scullery in the Kitchen (Room 10), and the angry spirits from the nursery ward in the Children's Bedroom (Room 23), on `lib/engine.py`. Tests that check Joseph's rulings for the tuned fights: `cd gallery && python3 -m unittest test_gallery`, likewise `spirits` (`test_spirits`) and `banshee` (`test_banshee`, the face-stairs fight as `lineup.py` runs it).
+- `gallery/`, `ghouls/`, `scullery/`, `spirits/`: the Gallery warden and death's heads (Room 4), Joseph's poison ghouls in the Family Room (Room 22), Mother Scullery in the Kitchen (Room 10), and the angry spirits from the nursery ward in the Children's Bedroom (Room 23), on `lib/engine.py`. Tests that check Joseph's rulings for the tuned fights: `./run_tests.sh gallery`, likewise `spirits` and `banshee` (the face-stairs fight as `lineup.py` runs it).
 - `lineup.py`: fights in any order, back to back or with rests, carrying HP, slots, Lay on Hands, potions and deaths from one to the next: `python3 lineup.py "gallery, gremlins, short rest, ghouls" --runs 2000` (run it with no arguments for the fight and rest names). `house_fights.py` runs each lineup fight on its own.
 - Each sim has an `api.py` with one function, `simulate(request) -> dict`: a JSON-style request in, JSON-style results out, no printing or file writes, each run on its own random generator. The command-line scripts are thin wrappers around it, so a web page or REST API can call it directly later.
 - A new monster gets its own folder next to these, its stat block in `lib/monsters/`, and an `api.py` the same way.
 
 Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
 
-All the tests at once: `./run_tests.sh` (needs pytest for the golem). GitHub runs it on every push (`.github/workflows/tests.yml`).
+All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder. Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Tests
 
@@ -25,16 +25,18 @@ All the tests at once: `./run_tests.sh` (needs pytest for the golem). GitHub run
 - `test_fights.py`: the checks every fight in `lineup.py` gets. Every fight, the golem and peryton included, is run through `lineup.py` (repeatable, one result each, the party within bounds, one character missing). The fights on `lib/engine.py` also get: seeded runs repeat, every fight has one result, the log, monsters at full HP (the stat block's maximum, unless Joseph said otherwise: `HP_RULINGS`), a fresh party, nothing below 0, the round cap, `api.py`, and the tuned fights' standards (`STANDARDS`). A new fight gets all of them by being added to `lineup.FIGHTS` and its labels to `lib/labels.py`.
 - `lib/test_statblock.py` checks every stat block in `lib/monsters/` the same way (HP is its hit dice's maximum).
 - Each fight's folder keeps only the tests of Joseph's rulings for that fight.
+- `lib/testkit.py`: what the tests share: small fights to test one rule in (`foe`, `hero`, `room`, `fight`) and fixed dice (`d20s`, `damage`). Tests that only differ by their values are parametrized (`@pytest.mark.parametrize`), and pytest's own fixtures (`monkeypatch`, and `ready` in `test_fights.py`) do the setting up.
 
 ## Running only some tests (labels)
 
-Every test has labels: the engine, a monster, a room or a fight. `./run_tests.sh` with labels runs only the tests that have any of them:
+Every test has labels, which are pytest markers: the engine, a monster, a room (by number only: rooms are used for different things in different eras), an era or a fight. `./run_tests.sh` with labels runs only the tests that have any of them:
 
 - `./run_tests.sh ghoul`: everything about the ghouls (their shared fight checks and their stat block)
-- `./run_tests.sh room-4`: everything in the Gallery; room names work too (`./run_tests.sh kitchen`)
+- `./run_tests.sh room-4`: everything in Room 4 (today the Gallery)
+- `./run_tests.sh present` or `antiquity`: every fight in that era of the house (all of them are present so far)
 - `./run_tests.sh engine`: the engine's rule tests (after changing `lib/engine.py`, run everything, since every fight uses it)
 - `./run_tests.sh warden deaths-head`: more than one label runs the tests with any of them
 - `./run_tests.sh --labels`: every label and what it covers
-- `TEST_LABELS=ghoul ./run_tests.sh` does the same as `./run_tests.sh ghoul`.
+- `./run_tests.sh ghoul -- -x -v`: anything after `--` goes to pytest as it is. `python3 -m pytest -m "ghoul and not shared"` works too.
 
-The labels live in `lib/labels.py`: `ENGINE`, `MONSTERS` and `ROOMS` say what each means, `FIGHTS` gives each lineup fight's labels and `MONSTER_FILES` each stat block's. A test module sets `LABELS = (...)`, a test class can add `labels = (...)` and a single test `@labels.tag(...)`. The golem's pytest suite reads the same `LABELS` (`golem/conftest.py`). With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.
+The labels live in `lib/labels.py`: `ENGINE`, `MONSTERS`, `ROOMS` and `ERAS` say what each means, `FIGHTS` gives each lineup fight's labels and `MONSTER_FILES` each stat block's. A test module sets `pytestmark = labels.marks(...)`, a test class can set its own `pytestmark`, and a single test takes `@pytest.mark.<label>`. The root `conftest.py` registers every label, so a misspelt one, on a test or after `-m`, is an error. With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.

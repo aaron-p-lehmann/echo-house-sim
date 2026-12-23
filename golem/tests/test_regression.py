@@ -7,7 +7,9 @@ import json
 
 from tests.update_golden import GOLDEN, fingerprints
 
-LABELS = ("golem", "room-31")   # see ../../lib/labels.py
+import labels  # noqa: E402  (../lib, put on the path by conftest)
+
+pytestmark = labels.marks('golem', 'room-31', 'present')   # see ../../lib/labels.py
 
 
 def test_all_scenarios_unchanged():

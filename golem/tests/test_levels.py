@@ -5,7 +5,9 @@ import pytest
 
 from build_parties import ROOT, build
 
-LABELS = ("golem", "room-31")   # see ../../lib/labels.py
+import labels  # noqa: E402  (../lib, put on the path by conftest)
+
+pytestmark = labels.marks('golem', 'room-31', 'present')   # see ../../lib/labels.py
 
 
 def char(name):
