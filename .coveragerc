@@ -9,3 +9,5 @@ omit =
 
 [report]
 show_missing = False
+# The tests check fails if the whole repo's line coverage is under this (Joseph, Dec 23).
+fail_under = 90
