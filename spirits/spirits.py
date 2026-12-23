@@ -24,6 +24,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
              claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
+             team_up=True,            # Joseph, Dec 22: when a scarecrow frightens someone, its side's carrionette tries to curse them
              surprise="2014",         # Joseph, Dec 22: 2014 rules. "2014": the party loses its first turn; "2024": the party rolls initiative with disadvantage
              hidden_scarecrows=True,  # Joseph, Dec 22: False Appearance, run like the carrionettes' False Object: unseen until they act, advantage on initiative
              glare_if_first=True,     # Joseph, Dec 22: it glares if it acts before any character, else it claws
@@ -33,7 +34,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              carrionettes_at=[[12, 8], [12, 12], [12, 11], [12, 10]], scarecrow_at=[11, 7], scarecrow2_at=[11, 13],   # split: one pair at each end (Joseph, Dec 22)
              hidden_toys=True,        # Joseph, Dec 22: False Object: the party doesn't target a carrionette until it moves, and it has advantage on initiative
              carrionette_hp=None,     # Joseph, Dec 22: full HP (42)
-             scarecrow_ac=15,         # Joseph, Dec 22: AC 15 (printed 11)
+             scarecrow_ac=13,         # Joseph, Dec 22: AC 13 (printed 11)
              scarecrow_hp=48,         # Joseph, Dec 22: 75% of the full 64
              scarecrow2_hp=None,      # the second scarecrow's HP, only if Joseph says it's hurt (monsters are at full HP)
              scarecrow2_wakes=1,      # the round the second scarecrow wakes and joins (Joseph, Dec 22: all four awake at once)
@@ -63,17 +64,18 @@ class SpiritFight(haunts.HauntFight):
         if "cursed" in t.fx: return s.d20(adv) + t.saves.get(ab, 0) - s.roll("1d4") >= dc
         return super().save(t, ab, dc, adv)
     def scare(s, t, src, why, paralyze=False):
-        t.d = dict(t.d, scared_until=src.name); s.log(f"   {t.name} is frightened ({why})")
+        t.d = dict(t.d, scared_until=src.name, scared_on=s.round); s.log(f"   {t.name} is frightened ({why})")
         if paralyze: t.fx.add("paralyzed"); s.log(f"   {t.name} is paralyzed")
+        if s.t.get("team_up") and src.d.get("scarecrow"):   # Joseph, Dec 22: that side's carrionette goes for whoever it scared
+            mate = next((u for u in s.units if u.name == "Carrionette " + (src.name.split()[-1] if src.name[-1].isdigit() else "1")), None)
+            if mate and mate.up: mate.d = dict(mate.d, mark=t.name)
     def turn(s, u):
         if "paralyzed" in u.fx: s.log(f"  {u.name} is paralyzed"); u.turns += 1; return
         super().turn(u)
         if u.d.get("scarecrow"):   # its fear (and paralysis) ends at the end of its next turn
-            for x in s.units:
-                if x.d.get("scared_until") == u.name and x.d.get("scared_on") != s.round:
+            for x in s.units:   # (fixed Dec 22: a fright it set this turn used to end right here)
+                if x.d.get("scared_until") == u.name and x.d.get("scared_on", s.round) < s.round:
                     x.d = dict(x.d, scared_until=None); x.fx.discard("paralyzed")
-            for x in s.units:
-                if x.d.get("scared_until") == u.name: x.d = dict(x.d, scared_on=s.round)
     def check(s):
         super().check()
 
@@ -128,7 +130,8 @@ def carrionette(f, me):
     first = f.t.get("first_target")
     mine = [x for x in calm if x.name == first] if me.name.endswith(" 1") else []
     free = [x for x in calm if x.name not in claimed and x.name != first] or [x for x in calm if x.name not in claimed] or calm
-    order = mine + sorted(free, key=lambda x: f.dist(me, x))
+    mark = [x for x in pcs if x.name == me.d.get("mark") and "cursed" not in x.fx]
+    order = mark + mine + sorted(free, key=lambda x: f.dist(me, x))
     t = next((x for x in order if reach_this_turn(f, me, x)), None)
     if t and me.d.get("hidden"):
         me.d = dict(me.d, hidden=False); f.log(f"   {me.name} was no toy")
@@ -228,7 +231,7 @@ class _Fight(SpiritFight):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "first_target": cfg["first_target"], "nimble_escape": cfg["nimble_escape"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "glare_if_first": cfg["glare_if_first"], "surprise": cfg["surprise"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
+    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "first_target": cfg["first_target"], "nimble_escape": cfg["nimble_escape"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "glare_if_first": cfg["glare_if_first"], "surprise": cfg["surprise"], "team_up": cfg["team_up"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
