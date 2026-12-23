@@ -14,10 +14,13 @@ import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out, as in the other sims
              level=2,       # Joseph, Dec 22: the nursery ward ran its course on December 12, so the toys are waking now
-             carrionettes=2, scarecrow=1,   # scarecrow: how many (True counts as 1)
+             carrionettes=2, scarecrow=2,   # how many scarecrows (Joseph, Dec 22: two, the second waking on round 5)
              needle_dc=12,            # Cha save against the Silver Needle's curse (printed 12)
              claw_dc=11,              # Wis save against the scarecrow's claws (printed 11; the Glare stays 11)
-             soul_swap=True,          # the carrionettes swap souls with characters their needles have cursed
+             soul_swap=True,
+             curse_first=True,        # Joseph, Dec 22: the carrionettes curse someone, then move on to the next
+             swap_first=False,        # True: Soul Swap a cursed character in reach before going after a new one
+             first_target="Thun",     # the first carrionette goes for him          # the carrionettes swap souls with characters their needles have cursed
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
              claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
@@ -27,7 +30,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              carrionettes_at=[[11, 12], [12, 11], [11, 13], [12, 12]], scarecrow_at=[12, 9], scarecrow2_at=[12, 7],
              scarecrow_hp=None,       # every scarecrow's HP, only if Joseph says they're hurt (monsters are at full HP, 64)
              scarecrow2_hp=None,      # the second scarecrow's HP, only if Joseph says it's hurt (monsters are at full HP)
-             scarecrow2_wakes=1)      # the round the second scarecrow wakes and joins (1: there from the start)      
+             scarecrow2_wakes=5)      # the round the second scarecrow wakes and joins (1: there from the start)      
 
 class SpiritFight(haunts.HauntFight):
     """Cursed (the needle): -1d4 on attack rolls. Scared (the scarecrow): disadvantage on attack rolls until the end of
@@ -63,7 +66,23 @@ class SpiritFight(haunts.HauntFight):
         super().check()
 
 def carrionette(f, me):
-    """Soul Swap on a cursed character within 15 ft (if the tactic is on), else the Silver Needle at the nearest."""
+    """curse_first (Joseph, Dec 22: scary little debuffers): needle a character who isn't cursed yet, then move on to the
+    next. The first carrionette goes for Thun (first_target); the others go for the nearest uncursed character a fellow
+    carrionette isn't already after. Once everyone in reach is cursed: Soul Swap on a cursed character within 15 ft (if the
+    tactic is on), else the Silver Needle at the nearest."""
+    if f.t.get("curse_first") and not (f.t.get("swap_first") and f.t.get("soul_swap") and any(
+            x.pc and "cursed" in x.fx and f.dist(me, x) <= 3 and f.sees(me, x) for x in f.foes_of(me))):
+        calm = [x for x in f.foes_of(me) if x.pc and x.up and "cursed" not in x.fx]
+        if calm:
+            mates = [o for o in f.units if o is not me and o.d.get("needle") and o.up and not getattr(o, "gone", False)]
+            claimed = {getattr(o, "claim", None) for o in mates}
+            first = f.t.get("first_target")
+            mine = [x for x in calm if x.name == first] if me.name.endswith(" 1") else []
+            free = [x for x in calm if x.name not in claimed and x.name != first] or [x for x in calm if x.name not in claimed] or calm
+            t = mine[0] if mine else min(free, key=lambda x: f.dist(me, x))
+            me.claim = t.name; me.target = t
+            if f.approach(me, t, 1): f.attack(me, t, me.d["weapon"])
+            return
     if f.t.get("soul_swap"):
         cursed = [x for x in f.foes_of(me) if x.pc and "cursed" in x.fx and f.dist(me, x) <= 3 and f.sees(me, x)]
         if cursed:
@@ -144,7 +163,7 @@ class _Fight(SpiritFight):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
+    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "curse_first": cfg["curse_first"], "first_target": cfg["first_target"], "swap_first": cfg["swap_first"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
