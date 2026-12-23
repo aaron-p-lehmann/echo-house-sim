@@ -4,5 +4,6 @@
  "ac": null,
  "hp": null,
  "hidden": true,
- "glare": "first turn and out of reach"
+ "glare": "first turn and out of reach",
+ "glare_paralyzes": true
 }

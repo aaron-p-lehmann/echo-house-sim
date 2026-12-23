@@ -22,6 +22,7 @@ CASES = {
         "hp": ([None, 1, 48, 64, 200], [(0, "hp: 0 is under the minimum of 1"), (-5, "hp: -5 is under the minimum of 1"), (True, "hp: True should be a whole number or null (none)")]),
         "hidden": ([True, False], [(1, "hidden: 1 should be true or false"), ("yes", "hidden: 'yes' should be true or false"), (None, "hidden: None should be true or false")]),
         "glare": (['first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'], [("sometimes", "glare: 'sometimes' should be one of: \'first turn and out of reach\', \'first turn only\', \'out of reach only\', \'every turn\', \'never\'"), (True, "glare: True should be text")]),
+        "glare_paralyzes": ([True, False], [(0, "glare_paralyzes: 0 should be true or false"), ("false", "glare_paralyzes: 'false' should be true or false")]),
     },
 }
 

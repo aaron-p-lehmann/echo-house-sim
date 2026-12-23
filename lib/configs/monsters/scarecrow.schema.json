@@ -33,6 +33,10 @@
     "never"
    ],
    "description": "When it uses Terrifying Glare instead of its claws. 'first turn and out of reach' (Joseph, Dec 22): if it acts before every character, and whenever it can't reach anyone. Replaces the old glare_if_first, glare_first and no_glare."
+  },
+  "glare_paralyzes": {
+   "type": "boolean",
+   "description": "Terrifying Glare paralyzes as well as frightens (Joseph, Dec 22: it only lasts a round, so it can keep doing it)."
   }
  }
 }
