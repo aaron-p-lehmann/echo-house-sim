@@ -35,7 +35,7 @@ FIGHTS = {
     "gremlins stronger": ("gremlins", "gremlins", {"returns": 1}, "CellarFight", "Wine Cellar: 3 gremlins, back stronger once"),
     "ghouls":           ("ghouls", "ghouls", {}, "GhoulFight", "Family Room: 4 ghouls, two at a time"),
     "scullery":         ("scullery", "scullery", {}, "KitchenFight", "Kitchen: Mother Scullery"),
-    "spirits":          ("spirits", "spirits", {}, "_Fight", "Children's Bedroom: 2 carrionettes and 2 scarecrows (the second wakes on round 5)"),
+    "spirits":          ("spirits", "spirits", {}, "_Fight", "Children's Bedroom: 2 carrionettes and 2 scarecrows at 75% HP, one pair at each end"),
     "iago":             ("iago", "iago", {}, None, "The grounds: Iago"),
     "banshee cavity":   ("banshee", "banshee", {"place": "cavity", "belladonna": True}, "Hooked", "Amethyst Cavity: the banshee"),
     "banshee stairs":   ("banshee", "banshee", BANSHEE_STAIRS, "Hooked", "Face-stairs: the banshee (Dec 22 version)"),

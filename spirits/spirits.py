@@ -14,7 +14,7 @@ import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out, as in the other sims
              level=2,       # Joseph, Dec 22: the nursery ward ran its course on December 12, so the toys are waking now
-             carrionettes=2, scarecrow=2,   # how many scarecrows (Joseph, Dec 22: two, the second waking on round 5)
+             carrionettes=2, scarecrow=2,   # how many scarecrows (Joseph, Dec 22: two)
              needle_dc=15,            # Cha save against the Silver Needle's curse (printed 12; Joseph, Dec 22: higher)
              claw_dc=11,              # Wis save against the scarecrow's claws (printed 11; the Glare stays 11)
              soul_swap=False,         # Joseph, Dec 22: never in a fight; a carrionette taking a body would be a major plot point
@@ -27,11 +27,12 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              glare_first=False,       # True: it glares every turn it has someone to glare at, and claws only when it hasn't*
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
-             carrionettes_at=[[12, 10], [12, 8], [12, 11], [12, 12]], scarecrow_at=[12, 9], scarecrow2_at=[12, 7],
+             carrionettes_at=[[12, 8], [12, 12], [12, 11], [12, 10]], scarecrow_at=[11, 7], scarecrow2_at=[11, 13],   # split: one pair at each end (Joseph, Dec 22)
+             carrionette_hp=31,       # Joseph, Dec 22: 75% of the full 42
              scarecrow_ac=15,         # Joseph, Dec 22: AC 15 (printed 11)
-             scarecrow_hp=None,       # every scarecrow's HP, only if Joseph says they're hurt (monsters are at full HP, 64)
+             scarecrow_hp=48,         # Joseph, Dec 22: 75% of the full 64
              scarecrow2_hp=None,      # the second scarecrow's HP, only if Joseph says it's hurt (monsters are at full HP)
-             scarecrow2_wakes=5,      # the round the second scarecrow wakes and joins (1: there from the start)
+             scarecrow2_wakes=1,      # the round the second scarecrow wakes and joins (Joseph, Dec 22: all four awake at once)
              carrionette2_wakes=1)    # the round the second carrionette wakes (1: there from the start)
 
 class SpiritFight(haunts.HauntFight):
@@ -171,6 +172,7 @@ def units(cfg):
         b = c.d["actions"][0]; c.d["weapon"] = dict(c.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
         c.d.update(needle=True, resist_words=("Vicious Mockery",), speed_sq=5)   # resists psychic; 25 ft
         c.pos = tuple(cfg["carrionettes_at"][i]); foes.append(c)
+        if cfg["carrionette_hp"]: c.hp = c.max = cfg["carrionette_hp"]
         if i == 1 and cfg["carrionette2_wakes"] > 1: c.d.update(wakes=cfg["carrionette2_wakes"]); late.append(c); foes.remove(c)
     n = int(cfg["scarecrow"])
     for i in range(n):
