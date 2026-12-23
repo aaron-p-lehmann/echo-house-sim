@@ -4,6 +4,8 @@ python3 test_golden.py --update            rewrite golden.json after a change yo
 import json, os, sys, unittest
 import peryton, gallery
 
+LABELS = ("peryton", "room-2", "room-5a", "room-4", "deaths-head")   # gallery.py here is the chase's own Gallery stage
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")
 VARIANTS = json.load(open(os.path.join(HERE, "scenarios", "variants.json")))

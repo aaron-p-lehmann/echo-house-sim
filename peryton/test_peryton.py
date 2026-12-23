@@ -2,6 +2,8 @@
 import random, unittest
 from peryton import Fight
 
+LABELS = ("peryton", "room-2", "room-5a")
+
 def fight(**p):
     random.seed(0); f = Fight({"peryton": p}); f.p_turns = 1; return f
 

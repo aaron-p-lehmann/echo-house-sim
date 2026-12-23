@@ -1,6 +1,8 @@
 """python3 -m unittest test_mara"""
 import json, unittest
-import mara, api, engine
+import mara, api, engine, labels
+
+LABELS = labels.FIGHTS["breakfast"]
 
 class Mara(unittest.TestCase):
     def test_counts_add_up_and_are_json(self):
@@ -8,8 +10,6 @@ class Mara(unittest.TestCase):
         json.dumps(r)
         self.assertEqual(r["win"] + r["loss"] + r["escaped"] + r["withdrew"] + r["timeout"], 200)
         self.assertLessEqual(r["used_potion"], r["had_potion"])
-    def test_seeded_runs_repeat(self):
-        self.assertEqual(mara.batch(n=100, seed=3), mara.batch(n=100, seed=3))
     def test_sheet_numbers(self):
         m = engine.monster("lady_mara_silva")
         self.assertEqual((m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"]), (60, 18, 6, 7, 5, 5))

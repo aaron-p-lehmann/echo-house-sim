@@ -18,3 +18,23 @@ Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests nee
 Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
 
 All the tests at once: `./run_tests.sh` (needs pytest for the golem). GitHub runs it on every push (`.github/workflows/tests.yml`).
+
+## Tests
+
+- `lib/test_engine.py` and `lib/test_haunts.py`: the engine's rules one at a time, with the dice fixed: advantage, crits, death saves, opportunity attacks, line of sight, healing and potions, concentration, resistances, parts, fear, falls and legendary actions.
+- `test_fights.py`: the checks every fight in `lineup.py` gets: seeded runs repeat, every fight has one result, the log, monsters at full HP (the stat block's maximum, unless Joseph said otherwise: `HP_RULINGS`), a fresh party, nothing below 0, the round cap, `api.py`, one character missing, and the tuned fights' standards (`STANDARDS`). A new fight gets all of them by being added to `lineup.FIGHTS` and its labels to `lib/labels.py`.
+- `lib/test_statblock.py` checks every stat block in `lib/monsters/` the same way (HP is its hit dice's maximum).
+- Each fight's folder keeps only the tests of Joseph's rulings for that fight.
+
+## Running only some tests (labels)
+
+Every test has labels: the engine, a monster, a room or a fight. `./run_tests.sh` with labels runs only the tests that have any of them:
+
+- `./run_tests.sh ghoul`: everything about the ghouls (their shared fight checks and their stat block)
+- `./run_tests.sh room-4`: everything in the Gallery; room names work too (`./run_tests.sh kitchen`)
+- `./run_tests.sh engine`: the engine's rule tests (after changing `lib/engine.py`, run everything, since every fight uses it)
+- `./run_tests.sh warden deaths-head`: more than one label runs the tests with any of them
+- `./run_tests.sh --labels`: every label and what it covers
+- `TEST_LABELS=ghoul ./run_tests.sh` does the same as `./run_tests.sh ghoul`.
+
+The labels live in `lib/labels.py`: `ENGINE`, `MONSTERS` and `ROOMS` say what each means, `FIGHTS` gives each lineup fight's labels and `MONSTER_FILES` each stat block's. A test module sets `LABELS = (...)`, a test class can add `labels = (...)` and a single test `@labels.tag(...)`. The golem's pytest suite reads the same `LABELS` (`golem/conftest.py`). With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.

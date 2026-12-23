@@ -91,12 +91,10 @@ class Party:
                 p["hd"] = s.level; p["max"] = p["top"]
                 if kind == "parlor": p["hp"] = p["max"]
 
-def run_fight(name, over, party, rng, log=False, seed=None):
-    """One fight with what the party has; returns (result, the fight or None, extra counts)."""
+def make_fight(name, over, party, rng, log=False):
+    """One fight set up with what the party has, not yet run (not the golem, which runs on its own engine)."""
     folder, modname, base, cls, _ = FIGHTS[name]
     who = party.ready()
-    if not who: return "loss", None, {}
-    if name == "golem": return run_golem(party, rng)
     m = _mod(folder, modname)
     cfg, t = m.setup({**base, "party": who, "level": party.level, **({"file": [n for n in m.SCENE.get("file", PARTY) if n in who]} if "file" in m.SCENE else {}), **over})
     made = m.units(cfg)
@@ -106,7 +104,13 @@ def run_fight(name, over, party, rng, log=False, seed=None):
         F = engine.Fight if cls == "-" else getattr(m, cls) if cls else _mod("lib", "haunts").HauntFight
         mk = lambda: F(us, g, t, rng=rng, log=log)
     party.patch(us)
-    f = mk().run()
+    return mk()
+
+def run_fight(name, over, party, rng, log=False, seed=None):
+    """One fight with what the party has; returns (result, the fight or None, extra counts)."""
+    if not party.ready(): return "loss", None, {}
+    if name == "golem": return run_golem(party, rng)
+    f = make_fight(name, over, party, rng, log).run()
     party.take(f.units)
     extra = {"swaps": getattr(f, "swaps", 0)}
     return f.result, f, extra

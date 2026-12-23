@@ -7,6 +7,8 @@ import json
 
 from tests.update_golden import GOLDEN, fingerprints
 
+LABELS = ("golem", "room-31")   # see ../../lib/labels.py
+
 
 def test_all_scenarios_unchanged():
     expected = json.loads(GOLDEN.read_text())

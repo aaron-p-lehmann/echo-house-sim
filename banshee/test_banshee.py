@@ -1,7 +1,9 @@
 """python3 -m unittest test_banshee  (Joseph's rulings for the banshee on the face-stairs, Room 30, as lineup.py runs it)"""
 import os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import banshee, haunts, lineup
+import banshee, haunts, labels, lineup
+
+LABELS = labels.FIGHTS["banshee stairs"]
 
 STAIRS = lineup.BANSHEE_STAIRS   # the tuned stairs fight (Dec 22)
 
@@ -13,14 +15,9 @@ def fight(over=None, seed=1):
 def logs(over=None, seeds=range(1, 41)):
     return [banshee.one_fight({**STAIRS, **(over or {})}, seed=s)["log"] for s in seeds]
 
-class Smoke(unittest.TestCase):
-    def test_batch_runs_and_repeats(self):
-        a = banshee.batch(n=50, seed=3); b = banshee.batch(n=50, seed=3)
-        self.assertEqual(a, b); self.assertEqual(a["fights"], 50)
-    def test_log(self):
+class Smoke(unittest.TestCase):   # the stairs fight as lineup.py runs it gets the shared checks (../test_fights.py); this is the older default
+    def test_the_default_settings_still_run(self):
         r = banshee.one_fight(seed=2); self.assertIn(r["result"], ("win", "loss", "timeout", "escaped")); self.assertTrue(r["log"])
-    def test_stairs_fight_runs(self):
-        r = banshee.one_fight(STAIRS, seed=2); self.assertEqual(r["log"][0], "On the face-stairs")
 
 class Waits(unittest.TestCase):   # Joseph, Dec 23: she waits until the characters are all on the stairs
     def test_everyone_is_on_the_stairs_when_it_starts(self):
@@ -99,10 +96,7 @@ class Fallen(unittest.TestCase):   # Joseph, Dec 22
         self.assertTrue(any("Blaze jumps off the last flight" in l for l in f.lines))
         self.assertEqual(blaze.hp, hp); self.assertTrue(blaze.d["in_well"]); self.assertGreater(thun.hp, 0)   # and heals him
 
-class Standard(unittest.TestCase):   # Joseph, Dec 22 pick, with his Dec 23 default (belladonna after someone drops): about 68% in about 5 rounds
-    def test_close_to_the_standard(self):
-        r = banshee.batch(STAIRS, n=1000, seed=11)
-        self.assertTrue(610 <= r["win"] <= 750, r["win"]); self.assertTrue(4 <= r["avg_rounds_to_win"] <= 6)
+class Standard(unittest.TestCase):   # the Dec 23 standard itself is checked in ../test_fights.py (STANDARDS)
     def test_without_the_belladonna_it_is_the_dec_22_fight(self):   # about 61% in about 6 rounds
         r = banshee.batch({**STAIRS, "belladonna_when": "never"}, n=1000, seed=11)
         self.assertTrue(540 <= r["win"] <= 680, r["win"]); self.assertTrue(5 <= r["avg_rounds_to_win"] <= 7)

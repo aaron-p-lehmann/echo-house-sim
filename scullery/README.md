@@ -3,7 +3,7 @@
 Mother Scullery (the fallen brownie, NPCs & Entities) vs the level-2 party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out), in the Kitchen (Room 10, her home hearth) and the First-Floor Hall (Room 9) outside it*. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
 - `python3 scullery.py --log --seed 7`, `python3 scullery.py --fights 2000`, `python3 scullery.py '{"flee_at": null}'`
-- Tests: `python3 -m unittest test_scullery`
+- Tests: the checks every fight gets, in ../test_fights.py (`./run_tests.sh scullery` from the top folder runs them)
 
 ## Model (assumptions marked *)
 - Stats from NPCs & Entities (`../lib/monsters/mother_scullery.json`): AC 13, 70 HP, Multiattack = Hammered Copper Skillet (+5, 1d6+3 plus 1d6 fire) plus Scorching Cinders (+4 ranged spell attack, 2d4+2 fire; with a foe beside her it has disadvantage).

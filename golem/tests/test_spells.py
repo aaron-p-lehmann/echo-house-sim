@@ -5,6 +5,8 @@ from golem_sim.spellbook import loadout, limit
 from golem_sim.settings import ZONES
 from tests.helpers import make_fight, pc
 
+LABELS = ("golem", "golem-engine", "room-31")   # see ../../lib/labels.py
+
 Z = ZONES.index
 
 

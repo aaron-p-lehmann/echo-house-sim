@@ -4,7 +4,7 @@ The gremlins in the Wine Cellar (Room 27) vs the level-2 party (Thun, Blaze, G'N
 
 - `python3 gremlins.py --log --seed 7`: one fight, blow by blow
 - `python3 gremlins.py '{"hold_spells": true}' --fights 2000`: counts over many fights
-- Tests: `python3 -m unittest test_gremlins`
+- Tests: the checks every fight gets, in ../test_fights.py (`./run_tests.sh gremlins` from the top folder runs them)
 
 ## Model (assumptions marked *)
 - Stats: the gremishka from Van Richten's Guide, read from D&D Beyond's preview (its stat block picture), in `../lib/monsters/gremishka.json`: AC 12, 16 HP (4d4 at maximum, Joseph's rule), 30 ft, Bite +4, 1d4+2 piercing plus 1d6 force. Joseph calls them gremlins.

@@ -4,6 +4,8 @@ import pytest
 from golem_sim.settings import CATCH, HEIGHT, HIGH, ZONES, route
 from tests.helpers import make_fight, pc
 
+LABELS = ("golem", "golem-engine", "room-31")   # see ../../lib/labels.py
+
 Z = ZONES.index
 
 
