@@ -30,7 +30,7 @@ BANSHEE_STAIRS = {"place": "stairs", "belladonna": False, "pattern": True, "catc
                   "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2}
 # name -> (folder, module, settings, the Fight class's name in the module, what to call it)
 FIGHTS = {
-    "gallery":          ("gallery", "gallery", {}, None, "Gallery: the warden and 4 death's heads"),
+    "gallery":          ("gallery", "gallery", {}, "GalleryFight", "Gallery: the warden and 3 death's heads, G'Norma at the harp, party surprised"),
     "gremlins":         ("gremlins", "gremlins", {"returns": 0}, "CellarFight", "Wine Cellar: 3 gremlins"),
     "gremlins stronger": ("gremlins", "gremlins", {"returns": 1}, "CellarFight", "Wine Cellar: 3 gremlins, back stronger once"),
     "ghouls":           ("ghouls", "ghouls", {}, "GhoulFight", "Family Room: 4 ghouls, two at a time"),

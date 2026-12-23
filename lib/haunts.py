@@ -36,9 +36,10 @@ class HauntFight(engine.Fight):
         if "frightened" in a.fx: adv -= 1
         return super().attack(a, t, w, adv, extra)
     def turn(s, u):
-        s.cast_by = None
+        for x in s.units: x.d.pop("just_broke", None)   # a broken part only soaks the rest of the hit that broke it
+        s.cast_by = None; s.acting = u   # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
         super().turn(u)
-        if u.pc and s.cast_by: s.on_cast(u)
+        if u.pc and s.cast_by: s.on_cast(u); s.casters = getattr(s, "casters", set()) | {u.name}   # who has cast a spell this fight
         s.cast_by = None
         if "frightened" in u.fx and u.up and s.save(u, "wis", u.d.get("fear_dc", 13)):
             u.fx.discard("frightened"); s.log(f"  {u.name} shakes off the fear")
@@ -52,10 +53,16 @@ class HauntFight(engine.Fight):
             elif any(w in src for w in d.get("resist_words", ())): n //= 2
         parts = d.get("parts_left")
         if parts and t.up:   # its life is in its parts, one at a time; extra damage on a part is wasted
+            a = getattr(s, "acting", None)
+            if src.endswith("'s smite") and a is not None and d.pop("just_broke", None) == a.name:   # part of the same hit
+                s.log(f"   {src}: wasted, the {d['last_broken']} already broke"); return
+            d.pop("just_broke", None)
             p = parts[0]; p["hp"] -= n
+            if a is not None and a.pc: d.setdefault("hurt_by", {})[a.name] = d.get("hurt_by", {}).get(a.name, 0) + min(n, max(p["hp"] + n, 0))
             s.log(f"   {src} deals {n} to {t.name}'s {p['name']} -> {max(p['hp'], 0)}")
             if p["hp"] <= 0:
                 parts.pop(0); s.log(f"   {t.name}'s {p['name']} breaks")
+                if a is not None: d["just_broke"], d["last_broken"] = a.name, p["name"]
                 if parts: t.ac = parts[0]["ac"]
             t.hp = sum(max(x["hp"], 0) for x in parts)
             if not parts: t.hp = 0; s.log(f"   {t.name} crumbles")
@@ -150,17 +157,39 @@ def biter(f, me):
     """A monster with one attack whose damage expression already includes any extra dice (the death's heads)."""
     engine.brute(f, me)
 
+def head(f, me):
+    """A gnashing death's head (Joseph, Dec 22): it bites whoever is closest, and whoever shares its square is closest.
+    Among equals, a character who has cast a spell this fight comes first, then its last target, then the lowest AC.
+    Tactic caster_first: a caster anywhere in reach comes before a non-caster in its own square."""
+    casters = getattr(f, "casters", set())
+    near = [x for x in f.foes_of(me) if f.within(me, x, 1)]
+    if not near: return biter(f, me)
+    if f.t.get("caster_first"):   # any caster in reach beats a non-caster in its own square
+        rank = lambda x: (x.name not in casters, f.dist(me, x), x is not me.target, x.ac, x.hp)
+    else:   # whoever shares its square first, a caster among them first; then a caster beside it; then the rest
+        rank = lambda x: (f.dist(me, x), x.name not in casters, x is not me.target, x.ac, x.hp)
+    me.target = min(near, key=rank)
+    f.attack(me, me.target, me.d["weapon"])
+
 def warden(f, me):
-    """The first warden (The Golem): one slam at a random standing character within reach, +3, 1d8+3, or 1d10+3 once
-    the palm seal is broken and it holds its sword two-handed. It walks to someone if nobody is in reach."""
+    """The first warden (The Golem): one action a turn, like the first golem (golem/RULES.md Q 9). It goes for whoever
+    hurt its seals and crystal most since its last turn: a slam if they're in reach (+3, 1d8+3, or 1d10+3 once the palm
+    seal is broken and it holds its sword two-handed), otherwise the Crystal Ray at them, if it has one. With nobody
+    hurting it, it slams a random standing character in reach, or walks to the nearest."""
     foes = f.foes_of(me)
+    hurt, me.d["hurt_by"] = me.d.get("hurt_by", {}), {}
     if not foes: return
+    palm_gone = not any(p["name"] == "palm" for p in me.d["parts_left"])
+    slam = dict(me.d["weapon"], dmg=me.d["two_handed"] if palm_gone else me.d["weapon"]["dmg"])
+    worst = max((x for x in foes if hurt.get(x.name)), key=lambda x: hurt[x.name], default=None)
+    if worst:
+        if f.within(me, worst, 1): return f.attack(me, worst, slam)
+        ray = me.d.get("ray")
+        if ray and f.sees(me, worst): return f.attack(me, worst, ray)
     close = [x for x in foes if f.within(me, x, 1)]
     t = f.rng.choice(close) if close else min(foes, key=lambda x: f.dist(me, x))
     if not f.approach(me, t, 1): return
-    palm_gone = not any(p["name"] == "palm" for p in me.d["parts_left"])
-    w = dict(me.d["weapon"], dmg=me.d["two_handed"] if palm_gone else me.d["weapon"]["dmg"])
-    f.attack(me, t, w)
+    f.attack(me, t, slam)
 
 def banshee(f, me):
     """Mara's banshee (Monster Manual): she wails once, when at least `wail_at` characters who can hear her are within
