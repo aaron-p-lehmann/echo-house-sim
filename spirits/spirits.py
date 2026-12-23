@@ -24,7 +24,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
              claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
-             surprise=None,           # "2014": the party loses its first turn; "2024": the party rolls initiative with disadvantage
+             surprise="2014",         # Joseph, Dec 22: 2014 rules. "2014": the party loses its first turn; "2024": the party rolls initiative with disadvantage
              hidden_scarecrows=True,  # Joseph, Dec 22: False Appearance, run like the carrionettes' False Object: unseen until they act, advantage on initiative
              glare_if_first=True,     # Joseph, Dec 22: it glares if it acts before any character, else it claws
              glare_first=False,       # True: it glares every turn it has someone to glare at, and claws only when it hasn't*
