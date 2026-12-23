@@ -18,6 +18,10 @@
    ],
    "minimum": 1,
    "description": "Its HP. null: the stat block's maximum (64; monsters are at full HP unless Joseph says otherwise). Joseph, Dec 22: the bedroom's scarecrows are at 48 (that fight sets it)."
+  },
+  "hidden": {
+   "type": "boolean",
+   "description": "False Appearance: unseen until it acts, with advantage on initiative (Joseph, Dec 22: run like the carrionettes' False Object)."
   }
  }
 }

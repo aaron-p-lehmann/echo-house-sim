@@ -2,5 +2,6 @@
  "description": "",
  "source": "",
  "ac": null,
- "hp": null
+ "hp": null,
+ "hidden": true
 }
