@@ -1,5 +1,10 @@
 {
  "title": "Settings every monster has",
  "type": "object",
- "properties": {}
+ "properties": {
+  "description": {
+   "type": "string",
+   "description": "What it is in the game fiction, when that isn't the stat block's creature (Joseph, Dec 23: a scarecrow's numbers can be a giant teddy bear). Empty: it is what the stat block says."
+  }
+ }
 }

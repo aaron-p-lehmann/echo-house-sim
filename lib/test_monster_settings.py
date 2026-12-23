@@ -15,7 +15,9 @@ MONSTERS = [
 
 # monster type -> setting -> (good values, [(bad value, the error message)])
 CASES = {
-    "scarecrow": {},
+    "scarecrow": {
+        "description": (["", "a giant teddy bear"], [(None, "description: None should be text"), (5, "description: 5 should be text")]),
+    },
 }
 
 
