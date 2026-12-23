@@ -1,9 +1,10 @@
 """python3 -m pytest test_banshee.py  (Joseph's rulings for the banshee on the face-stairs, Room 30, as lineup.py runs it)"""
+import pytest
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import banshee, haunts, labels, lineup
+import banshee, haunts, lineup
 
-pytestmark = labels.marks("banshee", "room-30", "present")
+pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
 
 STAIRS = lineup.BANSHEE_STAIRS   # the tuned stairs fight (Dec 22)
 

@@ -1,8 +1,8 @@
 """python3 -m pytest test_lineup.py"""
 import pytest
-import labels, lineup
+import lineup
 
-pytestmark = labels.marks("lineup")
+pytestmark = [pytest.mark.lineup]
 
 class TestSmoke:
     def test_runs_and_repeats(self):

@@ -1,9 +1,9 @@
 """python3 -m pytest lib/test_statblock.py"""
 import glob, json, os, re
 import pytest
-import labels, statblock
+import statblock
 
-pytestmark = labels.marks("statblock")
+pytestmark = [pytest.mark.statblock]
 
 class TestDDB:
     def test_fields_in_form_order_and_json_ready(self):
@@ -29,21 +29,21 @@ HP_RULINGS = {
 
 # every stat block in lib/monsters, with its monster's label written out
 BLOCKS = [
-    pytest.param("angry_spirit", marks=labels.marks("angry-spirit")),
-    pytest.param("brass_peryton", marks=labels.marks("peryton")),
-    pytest.param("carrionette", marks=labels.marks("carrionette")),
-    pytest.param("crystal_golem_first_smash", marks=labels.marks("golem")),
-    pytest.param("first_warden", marks=labels.marks("warden")),
-    pytest.param("ghoul_poison", marks=labels.marks("ghoul")),
-    pytest.param("gnashing_deaths_head", marks=labels.marks("deaths-head")),
-    pytest.param("gremishka", marks=labels.marks("gremlin")),
-    pytest.param("gremishka_swarm", marks=labels.marks("gremlin")),
-    pytest.param("iago_drastrom", marks=labels.marks("iago")),
-    pytest.param("lady_mara_silva", marks=labels.marks("mara")),
-    pytest.param("mara_banshee", marks=labels.marks("banshee")),
-    pytest.param("mara_guard", marks=labels.marks("mara-guard")),
-    pytest.param("mother_scullery", marks=labels.marks("mother-scullery")),
-    pytest.param("scarecrow", marks=labels.marks("scarecrow")),
+    pytest.param("angry_spirit", marks=[pytest.mark.angry_spirit]),
+    pytest.param("brass_peryton", marks=[pytest.mark.peryton]),
+    pytest.param("carrionette", marks=[pytest.mark.carrionette]),
+    pytest.param("crystal_golem_first_smash", marks=[pytest.mark.golem]),
+    pytest.param("first_warden", marks=[pytest.mark.warden]),
+    pytest.param("ghoul_poison", marks=[pytest.mark.ghoul]),
+    pytest.param("gnashing_deaths_head", marks=[pytest.mark.deaths_head]),
+    pytest.param("gremishka", marks=[pytest.mark.gremlin]),
+    pytest.param("gremishka_swarm", marks=[pytest.mark.gremlin]),
+    pytest.param("iago_drastrom", marks=[pytest.mark.iago]),
+    pytest.param("lady_mara_silva", marks=[pytest.mark.mara]),
+    pytest.param("mara_banshee", marks=[pytest.mark.banshee]),
+    pytest.param("mara_guard", marks=[pytest.mark.mara_guard]),
+    pytest.param("mother_scullery", marks=[pytest.mark.mother_scullery]),
+    pytest.param("scarecrow", marks=[pytest.mark.scarecrow]),
 ]
 
 

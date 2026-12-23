@@ -1,9 +1,9 @@
 """python3 -m pytest test_peryton.py  (core rules)"""
+import pytest
 import random
-import labels
 from peryton import Fight
 
-pytestmark = labels.marks("peryton", "room-2", "room-5a", "present")
+pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
 def fight(**p):
     random.seed(0); f = Fight({"peryton": p}); f.p_turns = 1; return f

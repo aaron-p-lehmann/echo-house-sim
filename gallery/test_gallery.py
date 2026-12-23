@@ -1,8 +1,9 @@
 """python3 -m pytest test_gallery.py  (Joseph's rulings for the Gallery fight, Room 4)"""
-import gallery, haunts, labels
+import pytest
+import gallery, haunts
 from testkit import d20s
 
-pytestmark = labels.marks("gallery", "warden", "deaths-head", "room-4", "present")
+pytestmark = [pytest.mark.gallery, pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]
 
 def fight(over=None, seed=1):
     """A Gallery fight set up as it starts, ready for single turns: round 2, the harp already checked."""

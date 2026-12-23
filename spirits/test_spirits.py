@@ -1,8 +1,9 @@
 """python3 -m pytest test_spirits.py  (Joseph's rulings for the angry spirits in the Children's Bedroom, Room 23)"""
-import spirits, haunts, labels
+import pytest
+import spirits, haunts
 from testkit import d20s
 
-pytestmark = labels.marks("spirits", "carrionette", "scarecrow", "room-23", "present")
+pytestmark = [pytest.mark.spirits, pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]
 
 def fight(over=None, seed=1):
     """A bedroom fight set up as it starts, ready for single turns (round 1, nobody has acted yet)."""

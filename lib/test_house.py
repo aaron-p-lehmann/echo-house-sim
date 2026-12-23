@@ -1,7 +1,8 @@
 """python3 -m pytest lib/test_house.py"""
-import house, labels
+import pytest
+import house
 
-pytestmark = labels.marks("house", "present")
+pytestmark = [pytest.mark.house, pytest.mark.present]
 
 class TestHouse:
     def test_heights(self):

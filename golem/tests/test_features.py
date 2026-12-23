@@ -5,9 +5,7 @@ from golem_sim.settings import ZONES
 from golem_sim.features import Artificer, Monk, Paladin
 from tests.helpers import make_fight, pc
 
-import labels  # noqa: E402  (../lib, put on the path by conftest)
-
-pytestmark = labels.marks('golem', 'golem-engine', 'room-31', 'present')   # see ../../lib/labels.py
+pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, pytest.mark.present]
 
 Z = ZONES.index
 

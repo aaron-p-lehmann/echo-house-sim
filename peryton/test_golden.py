@@ -1,11 +1,11 @@
 """Pins the sim's seeded output, so a refactor that should change nothing provably changes nothing.
 python3 -m pytest test_golden.py           check
 python3 test_golden.py --update            rewrite golden.json after a change you meant to make"""
+import pytest
 import json, os, sys
-import labels
 import peryton
 
-pytestmark = labels.marks("peryton", "room-2", "room-5a", "present")
+pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")

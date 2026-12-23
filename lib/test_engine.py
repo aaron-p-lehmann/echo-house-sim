@@ -1,8 +1,9 @@
 """python3 -m pytest lib/test_engine.py   (the rules lib/engine.py says it plays by, one at a time, with the dice fixed)"""
-import engine, labels
+import pytest
+import engine
 from testkit import foe, hero, room, fight, d20s, damage
 
-pytestmark = labels.marks("engine")
+pytestmark = [pytest.mark.engine]
 
 class TestDice:
     def test_dice_and_modifiers_add_up(self):
@@ -186,7 +187,7 @@ class TestOpportunityAttacks:
 
 
 class TestSight:
-    pytestmark = labels.marks("grid")
+    pytestmark = [pytest.mark.grid]
     WALL = [("screen", (3.2, 0), (3.8, 10))]   # a screen from wall to wall between x=3 and x=4
     def test_furniture_blocks_the_line(self):
         g = room(furniture=self.WALL)

@@ -1,8 +1,9 @@
 """python3 -m pytest lib/test_haunts.py   (what lib/haunts.py adds to the engine, one rule at a time, with the dice fixed)"""
-import engine, haunts, labels
+import pytest
+import engine, haunts
 from testkit import foe, hero, room, d20s, damage
 
-pytestmark = labels.marks("haunts", "engine")
+pytestmark = [pytest.mark.haunts, pytest.mark.engine]
 
 
 def fight(*units, cls=haunts.HauntFight, **tactics):
