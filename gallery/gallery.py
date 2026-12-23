@@ -10,11 +10,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
-             heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
+             heads=3, warden=True,   # Joseph, Dec 23: three heads (the docs say four)
+             heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
              hidden=True,      # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
                                # doesn't target one until it acts, and it has advantage on initiative
-             warden_parts_hp=[6, 6, 12],  # Joseph, Dec 22: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
+             warden_parts_hp=[12, 12, 17],  # Joseph, Dec 23: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
              deflect_first=True,  # Joseph, Dec 22: the seals turn aside the first hit, which is how the party learns they protect it
+             harp=True,   # Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck playing it
+             harp_save_dc=14, harp_perform_dc=16, pull_dc=12, pull_harper=True,   # a character beside her may spend an action
+                                                                                  # on a DC 12 Str check to pull her away
              party_targets="threat",  # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
                                       # nearest; "weakest" = the engine's old rule (fewest hit points)
              caster_first=False,  # heads: the character in their own square first, a caster first among equals
@@ -67,9 +71,38 @@ class GalleryFight(haunts.HauntFight):
         order = {id(u): -(s.d20(adv(u)) + u.init + u.init / 100) for u in s.units}
         s.units.sort(key=lambda u: order[id(u)])
         return s.run_sorted()
+    def harp_start(s):
+        """The harp's pull on G'Norma (Joseph, Dec 22): a DC 14 Wis save as the fight starts (advantage: Gnome Cunning,
+        if the pull is magic*). On a failure she plays it for the next minute (10 rounds), then makes a DC 16 Performance
+        check with advantage (her sheet lists no Performance; +4 is Cha +3 and Jack of All Trades*)."""
+        g = next((x for x in s.units if x.name == "G'Norma"), None)
+        if not g or not s.t.get("harp"): return
+        adv = 1 if "wis" in g.d.get("save_adv", []) else 0
+        if s.save(g, "wis", s.t["harp_save_dc"], adv): s.log("   the harp tugs at G'Norma; she shakes it off"); return
+        g.d["harping"] = 10; s.log("   G'Norma fails and starts to play the harp")
+    def harp_turn(s, u):
+        """True if u's turn went to the harp: G'Norma playing, or a friend beside her pulling her away."""
+        g = next((x for x in s.units if x.name == "G'Norma" and x.d.get("harping")), None)
+        if not g: return False
+        if u is g:
+            if not u.up: u.d["harping"] = 0; return False   # knocked out, she's no longer playing
+            u.reacted = True; u.d["harping"] -= 1; s.log("   G'Norma plays the harp")
+            if u.d["harping"] == 0:
+                ok = s.d20(1) + 4 >= s.t["harp_perform_dc"]
+                s.log(f"   G'Norma finishes the song: {'the ward takes it' if ok else 'it falls flat'}"); s.harp_result = ok
+            return True
+        if not (s.t.get("pull_harper") and u.up and g.up and s.within(u, g, 1)): return False
+        helpers = [x for x in s.friends_of(u) if x is not g and s.within(x, g, 1)]
+        if u is not max(helpers, key=lambda x: x.d["abilities"]["str"]): return False
+        mod = (u.d["abilities"]["str"] - 10) // 2
+        if s.d20() + mod >= s.t["pull_dc"]: g.d["harping"] = 0; s.log(f"   {u.name} pulls G'Norma away from the harp")
+        else: s.log(f"   {u.name} tries to pull G'Norma away from the harp and fails")
+        return True
     def turn(s, u):
+        if s.round == 1 and not getattr(s, "harp_checked", False): s.harp_checked = True; s.harp_start()
         if s.t.get("surprise") == "2014" and s.round == 1 and u.pc:   # a surprised character can't move, act or react
             u.reacted = True; s.log(f"   {u.name} is surprised"); return
+        if u.pc and s.harp_turn(u): return
         if s.round == 2 and u.pc and s.t.get("surprise") == "2014": u.reacted = False
         if u.pc and s.t.get("party_targets") == "threat":   # Joseph, Dec 22: nobody sees hit points over their heads
             base = s.t; s.t = dict(base, focus=s.threat(u))
@@ -103,7 +136,7 @@ class GalleryFight(haunts.HauntFight):
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"]}
+    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"], **{k: cfg[k] for k in ("harp", "harp_save_dc", "harp_perform_dc", "pull_dc", "pull_harper")}}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); GalleryFight.cfg_deflect = cfg["deflect_first"]
