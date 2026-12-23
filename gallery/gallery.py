@@ -14,6 +14,8 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              hidden=True,      # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
                                # doesn't target one until it acts, and it has advantage on initiative
              warden_parts_hp=None,  # e.g. [6, 6, 12] for the palm seal, forehead seal and crystal; None = the stat block's 3, 3, 8
+             party_targets="threat",  # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
+                                      # nearest; "weakest" = the engine's old rule (fewest hit points)
              caster_first=False,  # heads: the character in their own square first, a caster first among equals
              surprise="2014",  # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative; None)
              # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the room is full
@@ -65,15 +67,31 @@ class GalleryFight(haunts.HauntFight):
         if s.t.get("surprise") == "2014" and s.round == 1 and u.pc:   # a surprised character can't move, act or react
             u.reacted = True; s.log(f"   {u.name} is surprised"); return
         if s.round == 2 and u.pc and s.t.get("surprise") == "2014": u.reacted = False
+        if u.pc and s.t.get("party_targets") == "threat":   # Joseph, Dec 22: nobody sees hit points over their heads
+            base = s.t; s.t = dict(base, focus=s.threat(u))
+            try: return super().turn(u)
+            finally: s.t = base
         if not u.pc and u.d.get("hidden") and u.up:   # False Object ends when it acts
             u.d["hidden"] = False; s.log(f"   {u.name} was no {'statue' if u.name == 'the warden' else 'bust'}")
         return super().turn(u)
+    def threat(s, u):
+        """Who u goes after: the warden if u stands next to it, else whatever last attacked u, else the nearest foe."""
+        foes = s.foes_of(u)
+        if not foes: return None
+        w = next((x for x in foes if x.name == "the warden" and s.within(u, x, 1)), None)
+        if w: return w.name
+        last = next((x for x in foes if x.name == u.d.get("attacked_by")), None)
+        if last: return last.name
+        return min(foes, key=lambda x: (s.dist(u, x), x.name)).name
+    def attack(s, a, t, w, adv=0, extra=None):
+        if t.pc and not a.pc: t.d["attacked_by"] = a.name   # what's trying to kill t
+        return super().attack(a, t, w, adv, extra)
     def foes_of(s, u):   # False Object: the party takes them for busts and a statue until they move
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"]}
+    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)
