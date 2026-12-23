@@ -158,12 +158,17 @@ def biter(f, me):
     engine.brute(f, me)
 
 def head(f, me):
-    """A gnashing death's head (Joseph, Dec 22): it bites whoever is closest, but a character next to it (or in its
-    square) who has cast a spell this fight comes first."""
+    """A gnashing death's head (Joseph, Dec 22): it bites whoever is closest, and whoever shares its square is closest.
+    Among equals, a character who has cast a spell this fight comes first, then its last target, then the lowest AC.
+    Tactic caster_first: a caster anywhere in reach comes before a non-caster in its own square."""
     casters = getattr(f, "casters", set())
-    near = [x for x in f.foes_of(me) if x.name in casters and f.within(me, x, 1)]
+    near = [x for x in f.foes_of(me) if f.within(me, x, 1)]
     if not near: return biter(f, me)
-    if me.target not in near: me.target = min(near, key=lambda x: (x.ac, x.hp))
+    if f.t.get("caster_first"):   # any caster in reach beats a non-caster in its own square
+        rank = lambda x: (x.name not in casters, f.dist(me, x), x is not me.target, x.ac, x.hp)
+    else:   # whoever shares its square first, a caster among them first; then a caster beside it; then the rest
+        rank = lambda x: (f.dist(me, x), x.name not in casters, x is not me.target, x.ac, x.hp)
+    me.target = min(near, key=rank)
     f.attack(me, me.target, me.d["weapon"])
 
 def warden(f, me):

@@ -13,6 +13,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
              hidden=True,      # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
                                # doesn't target one until it acts, and it has advantage on initiative
+             caster_first=False,  # heads: the character in their own square first, a caster first among equals
              surprise="2014",  # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative; None)
              # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the room is full
              # (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four squares, Iver in the
@@ -70,7 +71,7 @@ class GalleryFight(haunts.HauntFight):
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"]}
+    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)
