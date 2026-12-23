@@ -31,7 +31,8 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              scarecrow_ac=15,         # Joseph, Dec 22: AC 15 (printed 11)
              scarecrow_hp=None,       # every scarecrow's HP, only if Joseph says they're hurt (monsters are at full HP, 64)
              scarecrow2_hp=None,      # the second scarecrow's HP, only if Joseph says it's hurt (monsters are at full HP)
-             scarecrow2_wakes=5)      # the round the second scarecrow wakes and joins (1: there from the start)      
+             scarecrow2_wakes=5,      # the round the second scarecrow wakes and joins (1: there from the start)
+             carrionette2_wakes=1)    # the round the second carrionette wakes (1: there from the start)
 
 class SpiritFight(haunts.HauntFight):
     """Cursed (the needle; Joseph, Dec 22): -1d4 on attack rolls and saving throws, and speed -10 ft. Scared (the scarecrow): disadvantage on attack rolls until the end of
@@ -170,6 +171,7 @@ def units(cfg):
         b = c.d["actions"][0]; c.d["weapon"] = dict(c.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
         c.d.update(needle=True, resist_words=("Vicious Mockery",), speed_sq=5)   # resists psychic; 25 ft
         c.pos = tuple(cfg["carrionettes_at"][i]); foes.append(c)
+        if i == 1 and cfg["carrionette2_wakes"] > 1: c.d.update(wakes=cfg["carrionette2_wakes"]); late.append(c); foes.remove(c)
     n = int(cfg["scarecrow"])
     for i in range(n):
         sc = engine.monster("scarecrow", brain=scarecrow, name="Scarecrow" if n == 1 else f"Scarecrow {i + 1}")
