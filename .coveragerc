@@ -1,0 +1,13 @@
+# Settings for the coverage report that run_tests.sh makes when COVERAGE=1.
+[run]
+branch = False
+parallel = True
+omit =
+    */test_*.py
+    test_*.py
+    */conftest.py
+
+[report]
+show_missing = False
+# The tests check fails if the whole repo's line coverage is under this (Joseph, Dec 23).
+fail_under = 90

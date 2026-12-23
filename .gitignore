@@ -4,3 +4,7 @@ results/
 reports/
 .venv/
 .pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+.coverage-report.txt
