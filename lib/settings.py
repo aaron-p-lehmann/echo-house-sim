@@ -12,8 +12,16 @@ For one setting:
     minimum, maximum               for numbers
     items, minItems, maxItems      for arrays: what each item must be, and how many
     format "uri"  a web address (http:// or https://); an empty string means none
-    description   what it's for, and Joseph's ruling (not checked)"""
+    description   what it's for, and Joseph's ruling (not checked)
 
+Files: load(defaults_file, schema_file, changes) reads a defaults file and a schema file (JSON) and returns the
+checked Settings; load_schema(file) reads and checks a schema file alone. A schema that uses anything else, or a file
+that isn't JSON, raises SchemaError, which names the file and where in it."""
+
+import json
+
+KEYWORDS = {"type", "enum", "minimum", "maximum", "items", "minItems", "maxItems", "format", "description",
+            "properties", "title", "$schema"}
 TYPES = {"boolean": (bool,), "integer": (int,), "number": (int, float), "string": (str,), "array": (list, tuple),
          "object": (dict,), "null": (type(None),)}
 NAMES = {"boolean": "true or false", "integer": "a whole number", "number": "a number", "string": "text",
@@ -89,3 +97,47 @@ class Settings:
     def changed(s, **changes):
         """A new Settings with some values changed, checked again."""
         return Settings(s._values, s._schema, changes)
+
+
+class SchemaError(ValueError):
+    """A schema file (or a defaults file) that can't be used: not JSON, or a schema this checker doesn't understand."""
+
+
+def _read(path, what):
+    try:
+        with open(path, encoding="utf-8") as fh: return json.load(fh)
+    except FileNotFoundError: raise SchemaError(f"{path}: no such {what} file") from None
+    except json.JSONDecodeError as e: raise SchemaError(f"{path}: not JSON ({e.msg}, line {e.lineno}, column {e.colno})") from None
+
+
+def check_schema(schema, where="schema"):
+    """Raises SchemaError if schema uses keywords, types or values this checker doesn't understand."""
+    if not isinstance(schema, dict): raise SchemaError(f"{where}: should be a JSON object")
+    unknown = set(schema) - KEYWORDS
+    if unknown: raise SchemaError(f"{where}: unknown keyword(s) {', '.join(sorted(unknown))}; known: {', '.join(sorted(KEYWORDS))}")
+    kinds = schema.get("type")
+    for k in ([kinds] if isinstance(kinds, str) else kinds or []):
+        if k not in TYPES: raise SchemaError(f"{where}: unknown type {k!r}; known: {', '.join(TYPES)}")
+    if "enum" in schema and not isinstance(schema["enum"], list): raise SchemaError(f"{where}: enum should be a list")
+    for key in ("minimum", "maximum"):
+        if key in schema and not _is(schema[key], "number"): raise SchemaError(f"{where}: {key} should be a number")
+    for key in ("minItems", "maxItems"):
+        if key in schema and not _is(schema[key], "integer"): raise SchemaError(f"{where}: {key} should be a whole number")
+    if "format" in schema and schema["format"] != "uri": raise SchemaError(f"{where}: the only format is 'uri'")
+    if "items" in schema: check_schema(schema["items"], where + ".items")
+    props = schema.get("properties", {})
+    if not isinstance(props, dict): raise SchemaError(f"{where}: properties should be a JSON object")
+    for name, rule in props.items(): check_schema(rule, f"{where}.{name}")
+    return schema
+
+
+def load_schema(path):
+    """A schema file, read and checked."""
+    schema = _read(path, "schema")
+    try: return check_schema(schema)
+    except SchemaError as e: raise SchemaError(f"{path}: {e}") from None
+
+
+def load(defaults_path, schema_path, changes=None):
+    """The Settings from a defaults file and a schema file, with changes (a plain dict) on top."""
+    return Settings(_read(defaults_path, "defaults"), load_schema(schema_path), changes)

@@ -1,6 +1,7 @@
 """python3 -m pytest lib/test_settings.py   (lib/settings.py: checking values against a schema)"""
+import json
 import pytest
-from settings import Settings, SettingError, check
+from settings import Settings, SettingError, SchemaError, check, check_schema, load, load_schema
 
 pytestmark = [pytest.mark.settings]
 
@@ -88,3 +89,59 @@ class TestObject:
         with pytest.raises(AttributeError): Settings(GOOD, SCHEMA).speed
     def test_equal_when_the_values_are(self):
         assert Settings(GOOD, SCHEMA) == Settings(dict(GOOD), SCHEMA) and Settings(GOOD, SCHEMA) != GOOD
+
+
+@pytest.fixture
+def write(tmp_path):
+    """write(name, data): a file in a fresh folder, JSON unless data is already text; gives its path."""
+    def write(name, data):
+        path = tmp_path / name
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+        return str(path)
+    return write
+
+
+class TestFiles:
+    def test_defaults_and_schema_files_make_settings(self, write):
+        s = load(write("d.json", GOOD), write("s.json", SCHEMA), {"ac": 14})
+        assert (s.ac, s.glare) == (14, "as now")
+    def test_a_bad_default_raises_setting_error(self, write):
+        with pytest.raises(SettingError) as e: load(write("d.json", dict(GOOD, ac="13")), write("s.json", SCHEMA))
+        assert e.value.setting == "ac"
+    def test_a_missing_file_names_it(self, tmp_path):
+        path = str(tmp_path / "nope.json")
+        with pytest.raises(SchemaError) as e: load_schema(path)
+        assert str(e.value) == f"{path}: no such schema file"
+    def test_a_file_that_isnt_json_says_where(self, write):
+        path = write("s.json", '{"type": "object",\n "properties": }')
+        with pytest.raises(SchemaError) as e: load_schema(path)
+        assert str(e.value) == f"{path}: not JSON (Expecting value, line 2, column 16)"
+    def test_a_schema_file_is_checked_and_named(self, write):
+        path = write("s.json", {"properties": {"ac": {"type": "int"}}})
+        with pytest.raises(SchemaError) as e: load_schema(path)
+        assert str(e.value).startswith(f"{path}: schema.ac: unknown type 'int'")
+
+
+# Schemas this checker can't use, and the start of what it says (the file's name comes first when it's from a file).
+BAD_SCHEMAS = [
+    ([], "schema: should be a JSON object"),
+    ({"pattern": "^a"}, "schema: unknown keyword(s) pattern; known: "),
+    ({"type": "int"}, "schema: unknown type 'int'"),
+    ({"type": ["integer", "decimal"]}, "schema: unknown type 'decimal'"),
+    ({"enum": "a"}, "schema: enum should be a list"),
+    ({"minimum": "1"}, "schema: minimum should be a number"),
+    ({"maxItems": 1.5}, "schema: maxItems should be a whole number"),
+    ({"format": "email"}, "schema: the only format is 'uri'"),
+    ({"items": {"type": "x"}}, "schema.items: unknown type 'x'"),
+    ({"properties": []}, "schema: properties should be a JSON object"),
+    ({"properties": {"ac": {"minimum": "a"}}}, "schema.ac: minimum should be a number"),
+]
+
+
+class TestSchemaChecks:
+    def test_the_test_schema_is_fine(self):
+        assert check_schema(SCHEMA) is SCHEMA
+    @pytest.mark.parametrize("schema, start", BAD_SCHEMAS)
+    def test_a_bad_schema(self, schema, start):
+        with pytest.raises(SchemaError) as e: check_schema(schema)
+        assert str(e.value).startswith(start), str(e.value)
