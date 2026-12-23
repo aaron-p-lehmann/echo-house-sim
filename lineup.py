@@ -1,7 +1,7 @@
 """Run Echo House fights in any order, back to back or with rests between, and carry the party's state through.
     python3 lineup.py "gallery, gremlins, short rest, ghouls" [--runs 2000] [--level 2] [--log --seed 7]
 Names between commas, in the order they happen. Two fights with nothing between them run back to back.
-Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee cavity, banshee stairs,
+Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee cavity, banshee stairs, banshee dropped,
          breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash; level 2, last only)
 Rests (Estate Metaphysics, Rest and safe places):
   short rest   about an hour: each character spends Hit Dice while they're hurt; Thun's ki comes back
@@ -39,6 +39,8 @@ FIGHTS = {
     "iago":             ("iago", "iago", {}, None, "The grounds: Iago"),
     "banshee cavity":   ("banshee", "banshee", {"place": "cavity", "belladonna": True}, "Hooked", "Amethyst Cavity: the banshee"),
     "banshee stairs":   ("banshee", "banshee", BANSHEE_STAIRS, "Hooked", "Face-stairs: the banshee (Dec 22 version)"),
+    "banshee dropped":  ("banshee", "banshee", {**BANSHEE_STAIRS, "belladonna_drop": 1}, "Hooked",
+                         "Face-stairs: the banshee, G'Norma's belladonna drops her to the base (Dec 23)"),
     "breakfast":        ("mara", "mara", {}, "-", "Master's Library: Mara's echo and her guards"),
     "tower":            ("mara", "armor", {}, "TowerFight", "Tower Chamber: Mara's body"),
     "golem":            (None, None, {}, None, "Amethyst Cavity: the golem's first smash"),
