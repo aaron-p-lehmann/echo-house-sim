@@ -24,6 +24,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
              claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
+             glare_if_first=True,     # Joseph, Dec 22: it glares if it acts before any character, else it claws
              glare_first=False,       # True: it glares every turn it has someone to glare at, and claws only when it hasn't*
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
@@ -147,7 +148,8 @@ def scarecrow(f, me):
     of it (DC 11 Wis or frightened, and paralyzed if glare_paralyzes, until the end of its next turn); otherwise two
     claws at whoever it can reach, or the Glare if it reaches nobody."""
     seen = [x for x in f.foes_of(me) if x.pc and f.sees(me, x) and f.dist(me, x) <= 6 and x.d.get("scared_until") is None]
-    if f.t.get("glare_first") and seen:
+    first = f.t.get("glare_if_first") and f.round == 1 and all(x.turns == 0 for x in f.units if x.pc)
+    if (f.t.get("glare_first") or first) and seen:
         t = min(seen, key=lambda x: f.dist(me, x))
         if not f.save(t, "wis", 11): f.scare(t, me, "Terrifying Glare", paralyze=f.t.get("glare_paralyzes"))
         else: f.log(f"   {t.name} meets the scarecrow's glare")
@@ -215,7 +217,7 @@ class _Fight(SpiritFight):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "first_target": cfg["first_target"], "nimble_escape": cfg["nimble_escape"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
+    return cfg, {**cfg.get("tactics", {}), "soul_swap": cfg["soul_swap"], "first_target": cfg["first_target"], "nimble_escape": cfg["nimble_escape"], "glare_paralyzes": cfg["glare_paralyzes"], "glare_first": cfg["glare_first"], "glare_if_first": cfg["glare_if_first"], "no_glare": cfg["no_glare"], "claw_unfrightened": cfg["claw_unfrightened"], "needle_dc": cfg["needle_dc"], "claw_dc": cfg["claw_dc"]}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
