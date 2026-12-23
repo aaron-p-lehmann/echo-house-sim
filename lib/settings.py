@@ -1,0 +1,91 @@
+"""Checked settings for the sims: a Settings object built from a plain dict (read from JSON or anything else) and
+checked against a schema. A bad value raises SettingError, which names the setting, the value and what's allowed.
+
+    s = Settings({"ac": 13, "hp": 48}, SCHEMA)     s.ac -> 13      s.as_dict() -> {"ac": 13, "hp": 48}
+
+A schema uses a small part of JSON Schema, so the real JSON Schema tools could read it later:
+    {"type": "object", "properties": {"ac": {"type": "integer", "minimum": 1, "description": "..."}, ...}}
+Every setting listed in "properties" must be given (the defaults file gives them all), and no others.
+For one setting:
+    type          "boolean", "integer", "number", "string", "array", "object" or "null", or a list of them
+    enum          the only values allowed
+    minimum, maximum               for numbers
+    items, minItems, maxItems      for arrays: what each item must be, and how many
+    format "uri"  a web address (http:// or https://); an empty string means none
+    description   what it's for, and Joseph's ruling (not checked)"""
+
+TYPES = {"boolean": (bool,), "integer": (int,), "number": (int, float), "string": (str,), "array": (list, tuple),
+         "object": (dict,), "null": (type(None),)}
+NAMES = {"boolean": "true or false", "integer": "a whole number", "number": "a number", "string": "text",
+         "array": "a list", "object": "a group of settings", "null": "null (none)"}
+
+
+class SettingError(ValueError):
+    """A setting with a value it can't have. .setting is its name (a dotted path inside lists and groups), .value what
+    it was given, .why what's wrong."""
+    def __init__(s, setting, value, why):
+        s.setting, s.value, s.why = setting, value, why
+        super().__init__(f"{setting}: {value!r} {why}" if value is not MISSING else f"{setting}: {why}")
+
+
+MISSING = object()
+
+
+def _is(value, kind):
+    if kind in ("integer", "number") and isinstance(value, bool): return False   # True isn't a number here
+    return isinstance(value, TYPES[kind])
+
+
+def check(name, value, rule):
+    """Raises SettingError if value breaks rule (one setting's part of a schema); returns value if not."""
+    kinds = rule.get("type")
+    if kinds is not None:
+        kinds = [kinds] if isinstance(kinds, str) else kinds
+        if not any(_is(value, k) for k in kinds):
+            raise SettingError(name, value, "should be " + " or ".join(NAMES[k] for k in kinds))
+    if "enum" in rule and value not in rule["enum"]:
+        raise SettingError(name, value, "should be one of: " + ", ".join(repr(v) for v in rule["enum"]))
+    if _is(value, "number"):
+        if "minimum" in rule and value < rule["minimum"]: raise SettingError(name, value, f"is under the minimum of {rule['minimum']}")
+        if "maximum" in rule and value > rule["maximum"]: raise SettingError(name, value, f"is over the maximum of {rule['maximum']}")
+    if _is(value, "array"):
+        if "minItems" in rule and len(value) < rule["minItems"]: raise SettingError(name, value, f"has fewer than {rule['minItems']} items")
+        if "maxItems" in rule and len(value) > rule["maxItems"]: raise SettingError(name, value, f"has more than {rule['maxItems']} items")
+        for i, item in enumerate(value):
+            if "items" in rule: check(f"{name}[{i}]", item, rule["items"])
+    if rule.get("format") == "uri" and _is(value, "string") and value and not value.startswith(("http://", "https://")):
+        raise SettingError(name, value, "should be a web address starting http:// or https://, or empty")
+    if _is(value, "object") and "properties" in rule: check_all(value, rule, prefix=name + ".")
+    return value
+
+
+def check_all(data, schema, prefix=""):
+    """Every setting in schema["properties"] given and good, and nothing else."""
+    if not isinstance(data, dict): raise SettingError(prefix.rstrip(".") or "settings", data, "should be a group of settings")
+    props = schema.get("properties", {})
+    for key in data:
+        if key not in props: raise SettingError(prefix + key, data[key], "is not a setting here; the settings are: " + ", ".join(sorted(props)))
+    for key, rule in props.items():
+        if key not in data: raise SettingError(prefix + key, MISSING, "is missing (the defaults file gives every setting a value)")
+        check(prefix + key, data[key], rule)
+
+
+class Settings:
+    """One set of checked settings. Built from a plain dict and a schema; raises SettingError if any value is bad.
+    changes (optional) are applied on top of data first, so they're checked the same way."""
+    def __init__(s, data, schema, changes=None):
+        if not isinstance(data, dict): raise SettingError("settings", data, "should be a group of settings")
+        merged = {**data, **(changes or {})}
+        check_all(merged, schema)
+        s._values, s._schema = merged, schema
+    def __getattr__(s, key):
+        try: return s.__dict__["_values"][key]
+        except KeyError: raise AttributeError(f"no setting called {key!r}") from None
+    def __getitem__(s, key): return s._values[key]
+    def __eq__(s, other): return isinstance(other, Settings) and s._values == other._values
+    def as_dict(s):
+        """A plain dict of the values: what the fights that don't use Settings yet read (their SCENE)."""
+        return dict(s._values)
+    def changed(s, **changes):
+        """A new Settings with some values changed, checked again."""
+        return Settings(s._values, s._schema, changes)
