@@ -15,11 +15,11 @@ import engine, grid, haunts, house
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out, as in the other sims
              level=2,       # Joseph, Dec 22: the nursery ward ran its course on December 12, so the toys are waking now
              carrionettes=2, scarecrow=2,   # how many scarecrows (Joseph, Dec 22: two, the second waking on round 5)
-             needle_dc=12,            # Cha save against the Silver Needle's curse (printed 12)
+             needle_dc=15,            # Cha save against the Silver Needle's curse (printed 12; Joseph, Dec 22: higher)
              claw_dc=11,              # Wis save against the scarecrow's claws (printed 11; the Glare stays 11)
              soul_swap=False,         # Joseph, Dec 22: never in a fight; a carrionette taking a body would be a major plot point
              first_target="Thun",     # the first carrionette goes for him
-             nimble_escape=False,     # a homebrew bonus-action Disengage, so falling back draws no opportunity attacks
+             nimble_escape=True,      # Joseph, Dec 22: yes. A homebrew bonus-action Disengage, so falling back draws no opportunity attacks
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
              claw_unfrightened=False, # its claws go for the nearest character it hasn't frightened yet
