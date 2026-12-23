@@ -11,13 +11,18 @@ import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
              heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
-             # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares), so the party fights from the hallway too*; the
-             # warden stands at the tower door (west wall), sharing its corner with a head (Tiny)
-             party_at=[[4, 6], [5, 6], [4, 7], [4, 8], [4, 9]], warden_at=[3, 4],
+             # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the room is full
+             # (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four squares, Iver in the
+             # hallway at the door*
+             party_at=[[4, 4], [3, 5], [4, 5], [5, 5], [5, 6]], warden_at=[3, 4],
              heads_at=[[3, 4], [4, 4], [3, 5], [4, 5]])   # one in each corner of the main room (Joseph, Dec 22)
 
 def room():
+    """The Gallery and the hallway, with the wall between them: the door is the 5 ft around x = 5 on the Gallery's
+    south wall (y = 6)*, so from the hallway you see into the room only through it."""
     g = grid.Grid(house.room("4")); g.cells |= grid.Grid(house.room("hallway")).cells
+    g.furniture["wall west of the door"] = dict(name="wall west of the door", lo=(3, 5.99), hi=(4.49, 6.01))
+    g.furniture["wall east of the door"] = dict(name="wall east of the door", lo=(5.51, 5.99), hi=(6, 6.01))
     return g
 
 def units(cfg):
@@ -34,7 +39,7 @@ def units(cfg):
             w.d["ray"] = dict(name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5)
         w.pos = tuple(cfg["warden_at"]); foes.append(w)
     for i in range(cfg["heads"]):
-        h = engine.monster("gnashing_deaths_head", brain=haunts.biter, name=f"Death's head {i + 1}")
+        h = engine.monster("gnashing_deaths_head", brain=haunts.head, name=f"Death's head {i + 1}")
         b = h.d["actions"][0]; h.d["weapon"] = dict(h.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
         h.d["shares_squares"] = cfg["heads_share_squares"]   # Tiny, in a tiny room: fly through and stop in a foe's square
         h.pos = tuple(cfg["heads_at"][i]); foes.append(h)

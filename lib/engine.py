@@ -404,7 +404,7 @@ def pc_brain(f, me):
             if f.attack(me, foe, weapon(d["melee"], True)): foe.fx.add("bb_mark")
         else:
             hit = f.attack(me, foe, weapon(d["melee"], True))
-            if hit and "divine_smite" in d.get("spells", []) and foe.up and (me.res["free_smite"] or me.res["slots"]):
+            if hit and "divine_smite" in d.get("spells", []) and foe.up and foe.d.get("just_broke") != me.name and (me.res["free_smite"] or me.res["slots"]):
                 me.res["free_smite" if me.res["free_smite"] else "slots"] -= 1; f.hurt(foe, f.roll("2d8"), f"{me.name}'s smite", magic=True)
         if "bonus_attack" in d and foe.up:   # Martial Arts, then Flurry of Blows for a ki point
             f.attack(me, foe, weapon(d["bonus_attack"], True))

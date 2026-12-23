@@ -36,9 +36,10 @@ class HauntFight(engine.Fight):
         if "frightened" in a.fx: adv -= 1
         return super().attack(a, t, w, adv, extra)
     def turn(s, u):
+        for x in s.units: x.d.pop("just_broke", None)   # a broken part only soaks the rest of the hit that broke it
         s.cast_by = None; s.acting = u   # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
         super().turn(u)
-        if u.pc and s.cast_by: s.on_cast(u)
+        if u.pc and s.cast_by: s.on_cast(u); s.casters = getattr(s, "casters", set()) | {u.name}   # who has cast a spell this fight
         s.cast_by = None
         if "frightened" in u.fx and u.up and s.save(u, "wis", u.d.get("fear_dc", 13)):
             u.fx.discard("frightened"); s.log(f"  {u.name} shakes off the fear")
@@ -52,12 +53,16 @@ class HauntFight(engine.Fight):
             elif any(w in src for w in d.get("resist_words", ())): n //= 2
         parts = d.get("parts_left")
         if parts and t.up:   # its life is in its parts, one at a time; extra damage on a part is wasted
-            p = parts[0]; p["hp"] -= n
             a = getattr(s, "acting", None)
+            if src.endswith("'s smite") and a is not None and d.pop("just_broke", None) == a.name:   # part of the same hit
+                s.log(f"   {src}: wasted, the {d['last_broken']} already broke"); return
+            d.pop("just_broke", None)
+            p = parts[0]; p["hp"] -= n
             if a is not None and a.pc: d.setdefault("hurt_by", {})[a.name] = d.get("hurt_by", {}).get(a.name, 0) + min(n, max(p["hp"] + n, 0))
             s.log(f"   {src} deals {n} to {t.name}'s {p['name']} -> {max(p['hp'], 0)}")
             if p["hp"] <= 0:
                 parts.pop(0); s.log(f"   {t.name}'s {p['name']} breaks")
+                if a is not None: d["just_broke"], d["last_broken"] = a.name, p["name"]
                 if parts: t.ac = parts[0]["ac"]
             t.hp = sum(max(x["hp"], 0) for x in parts)
             if not parts: t.hp = 0; s.log(f"   {t.name} crumbles")
@@ -151,6 +156,15 @@ def in_range(f, a, t, sq): return f.dist(a, t) <= sq
 def biter(f, me):
     """A monster with one attack whose damage expression already includes any extra dice (the death's heads)."""
     engine.brute(f, me)
+
+def head(f, me):
+    """A gnashing death's head (Joseph, Dec 22): it bites whoever is closest, but a character next to it (or in its
+    square) who has cast a spell this fight comes first."""
+    casters = getattr(f, "casters", set())
+    near = [x for x in f.foes_of(me) if x.name in casters and f.within(me, x, 1)]
+    if not near: return biter(f, me)
+    if me.target not in near: me.target = min(near, key=lambda x: (x.ac, x.hp))
+    f.attack(me, me.target, me.d["weapon"])
 
 def warden(f, me):
     """The first warden (The Golem): one action a turn, like the first golem (golem/RULES.md Q 9). It goes for whoever
