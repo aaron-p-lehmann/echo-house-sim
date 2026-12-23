@@ -36,7 +36,7 @@ class HauntFight(engine.Fight):
         if "frightened" in a.fx: adv -= 1
         return super().attack(a, t, w, adv, extra)
     def turn(s, u):
-        s.cast_by = None
+        s.cast_by = None; s.acting = u   # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
         super().turn(u)
         if u.pc and s.cast_by: s.on_cast(u)
         s.cast_by = None
@@ -53,6 +53,8 @@ class HauntFight(engine.Fight):
         parts = d.get("parts_left")
         if parts and t.up:   # its life is in its parts, one at a time; extra damage on a part is wasted
             p = parts[0]; p["hp"] -= n
+            a = getattr(s, "acting", None)
+            if a is not None and a.pc: d.setdefault("hurt_by", {})[a.name] = d.get("hurt_by", {}).get(a.name, 0) + min(n, max(p["hp"] + n, 0))
             s.log(f"   {src} deals {n} to {t.name}'s {p['name']} -> {max(p['hp'], 0)}")
             if p["hp"] <= 0:
                 parts.pop(0); s.log(f"   {t.name}'s {p['name']} breaks")
@@ -151,16 +153,24 @@ def biter(f, me):
     engine.brute(f, me)
 
 def warden(f, me):
-    """The first warden (The Golem): one slam at a random standing character within reach, +3, 1d8+3, or 1d10+3 once
-    the palm seal is broken and it holds its sword two-handed. It walks to someone if nobody is in reach."""
+    """The first warden (The Golem): one action a turn, like the first golem (golem/RULES.md Q 9). It goes for whoever
+    hurt its seals and crystal most since its last turn: a slam if they're in reach (+3, 1d8+3, or 1d10+3 once the palm
+    seal is broken and it holds its sword two-handed), otherwise the Crystal Ray at them, if it has one. With nobody
+    hurting it, it slams a random standing character in reach, or walks to the nearest."""
     foes = f.foes_of(me)
+    hurt, me.d["hurt_by"] = me.d.get("hurt_by", {}), {}
     if not foes: return
+    palm_gone = not any(p["name"] == "palm" for p in me.d["parts_left"])
+    slam = dict(me.d["weapon"], dmg=me.d["two_handed"] if palm_gone else me.d["weapon"]["dmg"])
+    worst = max((x for x in foes if hurt.get(x.name)), key=lambda x: hurt[x.name], default=None)
+    if worst:
+        if f.within(me, worst, 1): return f.attack(me, worst, slam)
+        ray = me.d.get("ray")
+        if ray and f.sees(me, worst): return f.attack(me, worst, ray)
     close = [x for x in foes if f.within(me, x, 1)]
     t = f.rng.choice(close) if close else min(foes, key=lambda x: f.dist(me, x))
     if not f.approach(me, t, 1): return
-    palm_gone = not any(p["name"] == "palm" for p in me.d["parts_left"])
-    w = dict(me.d["weapon"], dmg=me.d["two_handed"] if palm_gone else me.d["weapon"]["dmg"])
-    f.attack(me, t, w)
+    f.attack(me, t, slam)
 
 def banshee(f, me):
     """Mara's banshee (Monster Manual): she wails once, when at least `wail_at` characters who can hear her are within

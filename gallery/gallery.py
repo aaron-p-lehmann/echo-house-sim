@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import engine, grid, haunts, house
 
 SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # Fauna out, as in the other sims
-             heads=4, warden=True, heads_share_squares=True,   # Joseph, Dec 22
+             heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
              # the Gallery is 5 squares, so the party fights from the hallway too*; the warden stands at the tower door
              party_at=[[4, 6], [5, 6], [4, 7], [4, 8], [4, 9]], warden_at=[3, 4],
              heads_at=[[3, 5], [4, 4], [4, 5], [5, 5], [4, 10]])
@@ -28,6 +28,9 @@ def units(cfg):
         w.hp = w.max = sum(p["hp"] for p in w.d["parts_left"]); w.ac = w.d["parts_left"][0]["ac"]
         w.d["two_handed"] = w.d["actions"][1]["damage"]
         w.d["immune_words"] = ("Vicious Mockery",)   # immune to psychic
+        if cfg["warden_ray"]:   # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
+            r = next(a for a in w.d["actions"] if a["name"] == "Crystal Ray")
+            w.d["ray"] = dict(name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5)
         w.pos = tuple(cfg["warden_at"]); foes.append(w)
     for i in range(cfg["heads"]):
         h = engine.monster("gnashing_deaths_head", brain=haunts.biter, name=f"Death's head {i + 1}")
