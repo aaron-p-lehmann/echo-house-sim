@@ -16,3 +16,5 @@ Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests nee
 - A new monster gets its own folder next to these, its stat block in `lib/monsters/`, and an `api.py` the same way.
 
 Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
+
+All the tests at once: `./run_tests.sh` (needs pytest for the golem). GitHub runs it on every push (`.github/workflows/tests.yml`).
