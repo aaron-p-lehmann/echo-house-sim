@@ -19,7 +19,9 @@ MELEE_CLASSES = ("monk", "paladin", "fighter", "barbarian", "rogue", "ranger")
 RES = ("slots", "ki", "loh", "bi", "free_smite", "javelins", "sp", "potion", "sup", "second_wind", "action_surge")
 TACTICS = dict(potions_each=1, heal_at=0.4, max_rounds=20, withdraw_at=None,
                # how the players actually fight (party-tactics; Joseph, 2026-12-13)
-               booming_blade=True, blaze_javelins=True, gnorma_table=True, faerie_fire=True, bane=False)
+               booming_blade=True, blaze_javelins=True, gnorma_table=True, faerie_fire=True, bane=False,
+               # monsters go for any character who has cast a spell this fight (Joseph's idea, Dec 22; off by default)
+               hunt_casters=os.environ.get("HUNT_CASTERS") == "1")
 
 
 class Unit:
@@ -86,7 +88,12 @@ class Fight:
         a, b = s.rng.randint(1, 20), s.rng.randint(1, 20)
         return max(a, b) if adv > 0 else min(a, b) if adv < 0 else a
     def log(s, *a):
-        if s.logon: s.lines.append(" ".join(str(x) for x in a))
+        line = " ".join(str(x) for x in a)
+        m = re.match(r"^  ([^ :][^:]*): ", line)   # "  Iver: Magic Missile" is how every spell is announced
+        if m and s.t.get("hunt_casters"):
+            for u in s.units:
+                if u.pc and u.name == m.group(1): u.d = dict(u.d, cast=True)
+        if s.logon: s.lines.append(line)
 
     # ---------- who's who, and where ----------
     def foes_of(s, u):   # a captive is nobody's target but his keepers', and only theirs to stop
@@ -271,6 +278,11 @@ def pick_target(f, me):
     melee screeners), else the nearest standing enemy. Never a downed character."""
     foes = f.foes_of(me)
     if not foes: return None
+    if f.t.get("hunt_casters"):
+        casters = [x for x in foes if x.d.get("cast")]
+        if casters:
+            near = [x for x in casters if f.within(me, x, f.reach(me))]
+            return min(near or casters, key=lambda x: (f.dist(me, x), x.hp))
     close = [x for x in foes if f.within(me, x, f.reach(me))]
     if me.target in close: return me.target
     return min(close, key=lambda x: (x.ac, x.hp)) if close else min(foes, key=lambda x: (f.dist(me, x), x.hp))
