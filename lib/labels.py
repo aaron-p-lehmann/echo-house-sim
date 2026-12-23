@@ -63,8 +63,10 @@ FIGHTS = {
     "breakfast": ("breakfast", "mara", "mara-guard", "room-15"),
     "tower": ("tower", "mara", "room-26"),
     "golem": ("golem", "room-31"),
+    "peryton foyer": ("peryton", "room-2"),
+    "peryton tower": ("peryton", "room-5a"),
 }
-FIGHT_NAMES = {n for labels in FIGHTS.values() for n in labels[:1]} | {"peryton"}
+FIGHT_NAMES = {n for labels in FIGHTS.values() for n in labels[:1]}
 KNOWN = set(ENGINE) | set(MONSTERS) | set(ROOMS) | FIGHT_NAMES
 
 

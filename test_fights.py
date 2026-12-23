@@ -1,24 +1,29 @@
-"""python3 -m unittest test_fights   (or ../lib/labels.py test_fights)
-Checks every fight in lineup.py gets, set up the way lineup.py runs it on a fresh party. A new fight gets them all by
-being added to lineup.FIGHTS (and its labels to lib/labels.FIGHTS); nothing here needs copying.
+"""python3 -m unittest test_fights   (or lib/labels.py test_fights)
+Checks every fight in lineup.py gets, set up the way lineup.py runs it. A new fight gets them all by being added to
+lineup.FIGHTS (and its labels to lib/labels.FIGHTS); nothing here needs copying.
 
+Every fight, through lineup.py (so the golem and the peryton too, on their own engines):
+- seeded lineup runs repeat, and every fight is counted under exactly one result
+- the party comes out with no one below 0 HP or over their maximum and no resource below 0
+- the fight still runs with one character missing (as after a death earlier in a lineup), and its log starts it
+
+The fights on lib/engine.py, as each sim runs on a fresh party:
 - seeded runs repeat, and every fight is counted under exactly one result
 - the log starts at round 1 and ends with the result
 - monsters start at full HP, and full means the stat block's maximum, unless Joseph said otherwise (HP_RULINGS)
 - the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources below 0
 - no fight runs past the round cap without being called a timeout
 - each sim's api.simulate gives the same answers as its batch and one_fight
-- the fight still runs with one character missing (as after a death earlier in a lineup)
-- the tuned fights stay near Joseph's standard (STANDARDS)
-
-The golem runs on its own engine (golem/), so it isn't here; its own suite covers it."""
+- the tuned fights stay near Joseph's standard (STANDARDS)"""
 import os, random, sys, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "lib"))
 import lineup, labels
 
 RESULTS = ("win", "loss", "escaped", "withdrew", "timeout", "fled")
-RUNS = [n for n in lineup.FIGHTS if n != "golem"]
+LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
+ALL = list(lineup.FIGHTS)
+RUNS = [n for n in ALL if n not in lineup.OWN_ENGINE]   # on lib/engine.py
 
 # Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full HP, unless I say otherwise."
 HP_RULINGS = {
@@ -42,10 +47,9 @@ def module(name):
 
 def settings(name): return dict(lineup.FIGHTS[name][2])
 
-def start(name, seed=1, missing=()):
-    """The fight as lineup.py sets it up on a fresh party (less anyone in missing), not yet run."""
+def start(name, seed=1):
+    """The fight as lineup.py sets it up on a fresh party, not yet run."""
     party = lineup.Party(2)
-    for n in missing: party.pcs[n]["dead"] = True
     return lineup.make_fight(name, {}, party, random.Random(seed))
 
 def everyone(f):
@@ -53,8 +57,38 @@ def everyone(f):
     return list(f.units) + list(getattr(f, "reserves", [])) + list(getattr(f.grid, "late", []))
 
 
-class SharedChecks:
-    """The checks themselves; one TestCase per fight is made from this below."""
+class LineupChecks:
+    """Checks for every fight, run through lineup.py; one TestCase per fight is made from these below."""
+    fight = None
+
+    def test_lineup_runs_repeat(self):
+        self.assertEqual(lineup.runs(self.fight, n=12, seed=3)[1], lineup.runs(self.fight, n=12, seed=3)[1])
+
+    def test_lineup_counts_every_fight_once(self):
+        t = lineup.runs(self.fight, n=12, seed=4)[1][0]
+        self.assertEqual(sum(t[k] for k in LINEUP_RESULTS), t["reached"], t)
+
+    def test_party_comes_out_within_bounds(self):
+        for seed in range(1, 7):
+            party = lineup.Party(2); result = lineup.run_fight(self.fight, {}, party, random.Random(seed))[0]
+            self.assertIn(result, LINEUP_RESULTS + RESULTS)
+            for n, p in party.pcs.items():
+                self.assertTrue(0 <= p["hp"] <= p["max"], f"seed {seed}: {n} at {p['hp']}/{p['max']}")
+                self.assertTrue(all(v >= 0 for v in p["res"].values()), f"seed {seed}: {n} {p['res']}")
+
+    def test_runs_with_one_character_missing(self):
+        party = lineup.Party(2); party.pcs["Iver"]["dead"] = True
+        result, f, _ = lineup.run_fight(self.fight, {}, party, random.Random(2))
+        self.assertIn(result, LINEUP_RESULTS + RESULTS)
+        if f is not None: self.assertNotIn("Iver", [u.name for u in f.units if u.pc])
+
+    def test_lineup_log(self):
+        log = lineup.one_log(self.fight, seed=2).splitlines()
+        self.assertTrue(log[0].startswith("=== ")); self.assertGreater(len(log), 1)
+
+
+class EngineChecks:
+    """Checks for the fights on lib/engine.py."""
     fight = None
 
     def test_seeded_runs_repeat(self):
@@ -108,11 +142,6 @@ class SharedChecks:
         self.assertEqual(api.simulate({"overrides": over, "fights": 20, "seed": 4}), m.batch(over, 20, 4))
         self.assertEqual(api.simulate({"overrides": over, "seed": 4, "log": True}), m.one_fight(over, 4))
 
-    def test_runs_with_one_character_missing(self):
-        f = start(self.fight, missing=("Iver",)).run()
-        self.assertIn(f.result, RESULTS)
-        self.assertNotIn("Iver", [u.name for u in f.units if u.pc])
-
     def test_near_the_standard(self):
         s = STANDARDS.get(self.fight)
         if not s: self.skipTest("no standard yet: Joseph hasn't tuned this fight")
@@ -134,10 +163,11 @@ class Registry(unittest.TestCase):
         self.assertFalse({f for f, _ in HP_RULINGS} - set(RUNS)); self.assertFalse(set(STANDARDS) - set(RUNS))
 
 
-for _name in RUNS:   # one TestCase per fight, carrying that fight's labels
-    _cls = type("Fight_" + "".join(w.title() for w in _name.split()), (SharedChecks, unittest.TestCase),
+for _name in ALL:   # one TestCase per fight, carrying that fight's labels
+    _checks = (LineupChecks, EngineChecks) if _name in RUNS else (LineupChecks,)
+    _cls = type("Fight_" + "".join(w.title() for w in _name.split()), _checks + (unittest.TestCase,),
                 {"fight": _name, "labels": ("shared",) + labels.FIGHTS[_name]})
     globals()[_cls.__name__] = _cls
-del _name, _cls
+del _name, _cls, _checks
 
 if __name__ == "__main__": unittest.main()

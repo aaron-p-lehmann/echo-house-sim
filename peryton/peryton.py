@@ -51,12 +51,13 @@ TACTICS = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], ready_reach=
                # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
                booming_blade=False, blaze_javelins=False, gnorma_table=False,
                iver_snuff=False,   # Joseph, 2026-12-13: Iver's control flame snuffs the Searing Plumage (his action)
+               start="foyer",     # "tower": the tower fight on its own, the peryton at full HP (Joseph, Dec 23: a Foyer fight and a tower fight)
                flee_to="tower",   # or a room id: "14-west" = it flies up into the large guest room instead (the real fight)
                barrier_tries=2)   # with flee_to a room: tries to leave the house this often first (Joseph, Dec 12: front door, then upstairs)
 
 # Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight goes:
 # 20 ft or more of open air lets the peryton hover out of melee reach and dive; a warded room next door is a refuge.
-PHASE_ROOM = dict(air="2", fallen="2", tower="5a", gallery="4")
+PHASE_ROOM = dict(air="2", fallen="2", tower="5a")
 def scene(rid):
     h = house.height(rid)
     return dict(room=rid, name=house.room(rid)["name"], height=h, airborne=h >= 20,
@@ -400,9 +401,11 @@ class Fight:
             if c.res["ki"]: c.res["ki"] -= 1; s.pc_attack(c, c.d["bonus"], adv=adv)
             if not s.result: s.pc_attack(c, c.d["bonus"], adv=adv)
 
+    def tower_start(s):   # everyone still standing starts at the bottom of the shaft; downed characters stay behind
+        for c in s.pcs: c.away = not c.up; c.floor = 1; c.checked = False; c.ready = False
     def tower_run(s, order):
         s.foyer_rounds, s.foyer_res = s.round, s.resources()
-        for c in s.pcs: c.away = not c.up; c.floor = 1; c.checked = False; c.ready = False
+        s.tower_start()
         s.melee_turns = s.climb_turns = s.shoves = s.shoved = 0
         s.phase, s.result, s.round = "tower", None, 0
         s.log("== The tower (downed characters stay behind in the Foyer)")
@@ -417,7 +420,11 @@ class Fight:
     def run(s):
         order = [(d20() + c.d["init"], c) for c in s.pcs] + [(d20() + s.p["init"], None)]
         order.sort(key=lambda x: -x[0])
-        s.foyer_rounds = None; s.loop(order); s.foyer_result = s.result
+        s.foyer_rounds = None
+        if s.t["start"] == "tower":   # the tower fight on its own: it perches at the top from the start
+            s.tower_start(); s.phase = "tower"; s.log("== The tower")
+            s.loop(order); s.foyer_result = s.result; return s
+        s.loop(order); s.foyer_result = s.result
         if s.result == "escaped" and s.t["flee_to"] != "tower": s.room_run(order)
         elif s.result == "escaped" and s.t["tower"]: s.tower_run(order)
         return s
