@@ -1,7 +1,9 @@
 """python3 -m unittest test_spirits  (Joseph's rulings for the angry spirits in the Children's Bedroom, Room 23)"""
 import unittest
 from unittest import mock
-import spirits, haunts
+import spirits, haunts, labels
+
+LABELS = labels.FIGHTS["spirits"]
 
 def fight(over=None, seed=1):
     """A bedroom fight set up as it starts, ready for single turns (round 1, nobody has acted yet)."""
@@ -17,13 +19,6 @@ def dice(f, *rolls):
 
 def logs(over=None, seeds=range(1, 31)):
     return "\n".join(l for s in seeds for l in spirits.one_fight(over, seed=s)["log"])
-
-class Smoke(unittest.TestCase):
-    def test_batch_runs_and_repeats(self):
-        a = spirits.batch(n=50, seed=3); b = spirits.batch(n=50, seed=3)
-        self.assertEqual(a, b); self.assertEqual(a["fights"], 50)
-    def test_log(self):
-        r = spirits.one_fight(seed=2); self.assertIn(r["result"], ("win", "loss", "timeout", "escaped")); self.assertTrue(r["log"])
 
 class Scene(unittest.TestCase):   # Joseph, Dec 22
     def test_two_carrionettes_at_full_hp_and_two_scarecrows_at_ac_13_and_75_percent(self):
@@ -129,10 +124,5 @@ class Scarecrows(unittest.TestCase):   # Joseph, Dec 22
         with mock.patch.object(haunts.HauntFight, "attack", lambda s, a, t, w, adv=0, extra=None: advs.append(adv) or False):
             self.f.attack(self.s, self.thun, self.s.d["weapon"])
         self.assertEqual(advs, [1])
-
-class Standard(unittest.TestCase):   # Joseph, Dec 22: 96% wins, 0.20 deaths a fight
-    def test_close_to_the_standard(self):
-        r = spirits.batch(n=1000, seed=11)
-        self.assertGreaterEqual(r["win"], 930); self.assertLessEqual(r["pc_deaths"], 300)
 
 if __name__ == "__main__": unittest.main()

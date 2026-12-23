@@ -9,6 +9,8 @@ from golem_sim.fight import Fight
 from golem_sim.settings import ZONES
 from tests.helpers import ScriptedRng, pc
 
+LABELS = ("golem", "golem-engine", "room-31")   # see ../../lib/labels.py
+
 Z = ZONES.index
 
 

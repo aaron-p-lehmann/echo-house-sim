@@ -1,6 +1,8 @@
 """python3 -m unittest test_gallery  (Joseph's rulings for the Gallery fight, Room 4)"""
 import unittest
-import gallery, haunts
+import gallery, haunts, labels
+
+LABELS = labels.FIGHTS["gallery"]
 
 def fight(over=None, seed=1):
     """A Gallery fight set up as it starts, ready for single turns: round 2, the harp already checked."""
@@ -13,13 +15,6 @@ def dice(f, *rolls):
     seen = []; left = list(rolls)
     def d20(adv=0): seen.append(adv); return left.pop(0) if len(left) > 1 else left[0]
     f.d20 = d20; return seen
-
-class Smoke(unittest.TestCase):
-    def test_batch_runs_and_repeats(self):
-        a = gallery.batch(n=50, seed=3); b = gallery.batch(n=50, seed=3)
-        self.assertEqual(a, b); self.assertEqual(a["fights"], 50)
-    def test_log(self):
-        r = gallery.one_fight(seed=2); self.assertIn(r["result"], ("win", "loss", "timeout", "escaped", "fled")); self.assertTrue(r["log"])
 
 class Scene(unittest.TestCase):   # Joseph, Dec 22 and 23
     def test_three_heads_in_the_corners_and_the_warden_at_the_tower_door(self):
@@ -178,10 +173,7 @@ class Harp(unittest.TestCase):   # Joseph, Dec 22 and 23 (Items, the cursed harp
         self.harp(False, 1); thun = self.by["Thun"]   # also beside her, but Str 10
         self.assertFalse(self.f.harp_turn(thun))
 
-class Standard(unittest.TestCase):   # Joseph, Dec 23: 97.5% wins, 0.15 deaths a fight (4 heads would be 76%); with staggering, about 97.8% and 0.13
-    def test_close_to_the_standard(self):
-        r = gallery.batch(n=1000, seed=11)
-        self.assertGreaterEqual(r["win"], 950); self.assertLessEqual(r["pc_deaths"], 250)
+class Standard(unittest.TestCase):   # Joseph, Dec 23 (the standard itself is checked in ../test_fights.py, STANDARDS)
     def test_four_heads_is_much_deadlier(self):
         self.assertLess(gallery.batch({"heads": 4}, n=500, seed=11)["win"], 450)
 

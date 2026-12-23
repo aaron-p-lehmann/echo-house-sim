@@ -2,6 +2,8 @@
 import unittest
 import house
 
+LABELS = ("house",)
+
 class House(unittest.TestCase):
     def test_heights(self):
         self.assertEqual(house.height("2"), 20)         # the Foyer is open to the second-floor hall

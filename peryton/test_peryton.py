@@ -2,6 +2,8 @@
 import random, unittest
 from peryton import Fight
 
+LABELS = ("peryton", "room-2", "room-5a")
+
 def fight(**p):
     random.seed(0); f = Fight({"peryton": p}); f.p_turns = 1; return f
 
@@ -108,5 +110,20 @@ class GuestRoom(unittest.TestCase):   # the real fight: it fled into the large g
         random.seed(3); f = Fight({"tactics": {"flee_to": "14-west", "barrier_tries": 0}}, log=True).run()
         self.assertTrue(any("== The West guest bedroom" in l for l in f.lines))
         self.assertFalse(any("tower" in l.lower() for l in f.lines if l.startswith("=="))) 
+
+class TwoFights(unittest.TestCase):   # Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery
+    def test_the_tower_fight_starts_in_the_tower_at_full_hp(self):
+        f = Fight({"tactics": {"start": "tower"}}, log=True); random.seed(1)
+        f.loop = lambda order: None; f.run()
+        self.assertEqual((f.phase, f.hp), ("tower", f.p["hp"])); self.assertEqual(f.lines, ["== The tower"])
+        self.assertTrue(all(c.floor == 1 and not c.away for c in f.pcs))
+    def test_the_tower_fight_ends_in_the_tower(self):
+        random.seed(2); f = Fight({"tactics": {"start": "tower"}}, log=True).run()
+        self.assertIn(f.result, ("win", "loss", "timeout")); self.assertIsNone(f.foyer_rounds)
+        self.assertFalse(any("Foyer" in l or "flees" in l for l in f.lines))
+    def test_the_foyer_fight_ends_when_it_flees(self):
+        for seed in range(1, 6):
+            random.seed(seed); f = Fight({"tactics": {"tower": False}}, log=True).run()
+            self.assertNotIn("== The tower", " ".join(f.lines)); self.assertIn(f.result, ("win", "escaped", "loss", "timeout"))
 
 if __name__ == "__main__": unittest.main()

@@ -5,6 +5,8 @@ import pytest
 
 from build_parties import ROOT, build
 
+LABELS = ("golem", "room-31")   # see ../../lib/labels.py
+
 
 def char(name):
     c = json.loads((ROOT / "characters" / f"{name}.json").read_text())

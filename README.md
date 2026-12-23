@@ -6,7 +6,7 @@ Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests nee
 - `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. Tests: `cd lib && python3 -m unittest test_statblock`
 - `party/`: the characters, shared by every sim: sheets, build plans, and the built party at each level (its own README).
 - `golem/`: the golem fights (its own README). Tests: `cd golem && ../.venv/bin/pytest`
-- `peryton/`: the brass peryton in the Foyer (its own README). Tests: `cd peryton && python3 -m unittest test_peryton`
+- `peryton/`: the brass peryton (its own README and engine): a Foyer fight and a tower fight, `peryton foyer` and `peryton tower` in `lineup.py`. There's no peryton fight in the Gallery (Joseph, Dec 23). Tests: `cd peryton && python3 -m unittest test_peryton`
 - `mara/`: Mara's echo in Room 15, on the general engine (its own README). Tests: `cd mara && python3 -m unittest test_mara`
 - `lib/engine.py`: a general fight engine for any combatants on two sides (PCs from `party/`, monsters from `lib/monsters/`). New sims should use it.
 - `gremlins/`, `banshee/`, `iago/` and `mara/armor.py`: the Wine Cellar gremlins, Mara's banshee, Iago, and Mara's physical form. They run on `lib/engine.py` through `lib/haunts.py` (resistances, parts, Magic Allergy, fear, deafness, lair actions).
@@ -18,3 +18,23 @@ Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests nee
 Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
 
 All the tests at once: `./run_tests.sh` (needs pytest for the golem). GitHub runs it on every push (`.github/workflows/tests.yml`).
+
+## Tests
+
+- `lib/test_engine.py` and `lib/test_haunts.py`: the engine's rules one at a time, with the dice fixed: advantage, crits, death saves, opportunity attacks, line of sight, healing and potions, concentration, resistances, parts, fear, falls and legendary actions.
+- `test_fights.py`: the checks every fight in `lineup.py` gets. Every fight, the golem and peryton included, is run through `lineup.py` (repeatable, one result each, the party within bounds, one character missing). The fights on `lib/engine.py` also get: seeded runs repeat, every fight has one result, the log, monsters at full HP (the stat block's maximum, unless Joseph said otherwise: `HP_RULINGS`), a fresh party, nothing below 0, the round cap, `api.py`, and the tuned fights' standards (`STANDARDS`). A new fight gets all of them by being added to `lineup.FIGHTS` and its labels to `lib/labels.py`.
+- `lib/test_statblock.py` checks every stat block in `lib/monsters/` the same way (HP is its hit dice's maximum).
+- Each fight's folder keeps only the tests of Joseph's rulings for that fight.
+
+## Running only some tests (labels)
+
+Every test has labels: the engine, a monster, a room or a fight. `./run_tests.sh` with labels runs only the tests that have any of them:
+
+- `./run_tests.sh ghoul`: everything about the ghouls (their shared fight checks and their stat block)
+- `./run_tests.sh room-4`: everything in the Gallery; room names work too (`./run_tests.sh kitchen`)
+- `./run_tests.sh engine`: the engine's rule tests (after changing `lib/engine.py`, run everything, since every fight uses it)
+- `./run_tests.sh warden deaths-head`: more than one label runs the tests with any of them
+- `./run_tests.sh --labels`: every label and what it covers
+- `TEST_LABELS=ghoul ./run_tests.sh` does the same as `./run_tests.sh ghoul`.
+
+The labels live in `lib/labels.py`: `ENGINE`, `MONSTERS` and `ROOMS` say what each means, `FIGHTS` gives each lineup fight's labels and `MONSTER_FILES` each stat block's. A test module sets `LABELS = (...)`, a test class can add `labels = (...)` and a single test `@labels.tag(...)`. The golem's pytest suite reads the same `LABELS` (`golem/conftest.py`). With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.
