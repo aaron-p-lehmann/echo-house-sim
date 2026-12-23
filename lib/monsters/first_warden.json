@@ -1,12 +1,51 @@
 {
- "name": "The First Warden", "type": "Construct",
- "ac": 11, "ac_type": "Body (seals and crystal have their own AC)",
+ "name": "The First Warden",
+ "type": "Construct",
+ "ac": 11,
+ "ac_type": "Body (seals and crystal have their own AC)",
  "immune": "Poison, Psychic",
- "parts": [{"name": "palm", "hp": 3, "ac": 13}, {"name": "forehead", "hp": 3, "ac": 13}, {"name": "crystal", "hp": 8, "ac": 12}],
+ "parts": [
+  {
+   "name": "palm",
+   "hp": 3,
+   "ac": 13
+  },
+  {
+   "name": "forehead",
+   "hp": 3,
+   "ac": 13
+  },
+  {
+   "name": "crystal",
+   "hp": 8,
+   "ac": 12
+  }
+ ],
  "stagger": 10,
  "actions": [
-  {"name": "Slam", "to_hit": 3, "reach": 5, "damage": "1d8+3", "type": "bludgeoning"},
-  {"name": "Slam (palm seal broken)", "to_hit": 3, "reach": 5, "damage": "1d10+3", "type": "bludgeoning"}
+  {
+   "name": "Slam",
+   "to_hit": 3,
+   "reach": 5,
+   "damage": "1d8+3",
+   "type": "bludgeoning"
+  },
+  {
+   "name": "Slam (palm seal broken)",
+   "to_hit": 3,
+   "reach": 5,
+   "damage": "1d10+3",
+   "type": "bludgeoning"
+  }
  ],
- "notes": "Joseph, 2026-12-12. Partial: only what the sims use, so statblock.ddb() can't print it yet. Its life is its seals and crystal; the crystal can't be hurt until both seals break (The Golem). 10 damage to its body in a round staggers it: it loses its next attack and its seals and crystal take double damage until the end of its next turn. Home: The Golem."
+ "notes": "Joseph, 2026-12-12. Partial: only what the sims use, so statblock.ddb() can't print it yet. Its life is its seals and crystal; the crystal can't be hurt until both seals break (The Golem). 10 damage to its body in a round staggers it: it loses its next attack and its seals and crystal take double damage until the end of its next turn. Home: The Golem. Ability scores (Str 16 to match its +3 damage, the rest 10, Int 3, Cha 1) are a guess added 2026-12-22 so the general engine can load it; only its saves and initiative use them. Its \"hp\" is the total of its seals and crystal.",
+ "abilities": {
+  "str": 16,
+  "dex": 10,
+  "con": 10,
+  "int": 3,
+  "wis": 10,
+  "cha": 1
+ },
+ "hp": 14
 }

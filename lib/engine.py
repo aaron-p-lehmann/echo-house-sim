@@ -59,6 +59,9 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")): saves[ab.lower()] = int(b)
     a = next(x for x in m["actions"] if "to_hit" in x)
     d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic")), reach=a.get("reach", 5)))
+    sp = m.get("speed")   # its fastest way of moving, in squares (it used to be 6, 30 ft, for every monster)
+    feet = [int(v) for v in (sp.values() if isinstance(sp, dict) else re.findall(r"\d+", str(sp or ""))) if str(v).isdigit()]
+    if feet and max(feet) > 0 and "speed_sq" not in d: d["speed_sq"] = max(feet) // 5
     names = " ".join(x["name"] for x in m.get("actions", []) + m.get("bonus_actions", []))
     res = dict(sup=m.get("superiority_dice", 0), second_wind=int("Second Wind" in names), action_surge=int("Action Surge" in names))
     return Unit(name or m["name"], side, m["hp"], m["ac"], m.get("init", saves["dex"]), saves, d, brain or brute, res, killable)
@@ -386,7 +389,10 @@ def pc_brain(f, me):
         blockers = [x for x in foes if x.pos in f.grid.exits.values()]
         if not open_ and blockers: t = dict(t, focus=min(blockers, key=lambda x: (f.dist(me, x), x.hp)).name)
     # melee characters walk to their foe (around the screen if they must)
-    if me.melee_class and not (me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me)):
+    # melee_throw: with nobody in reach and no way to get there, a melee character throws (darts, javelins) instead
+    in_reach = lambda: any(f.within(me, x, f.reach(me)) for x in foes)
+    throw = t.get("melee_throw") and me.melee_class and not in_reach() and not f.approach(me, choose(foes), f.reach(me)) and not in_reach()
+    if me.melee_class and not throw and not (me.name == "Blaze" and t["blaze_javelins"] and me.res["javelins"] and not f.engaged(me)):
         foe = choose(foes)
         if not f.approach(me, foe, f.reach(me)):
             near = [x for x in foes if f.within(me, x, f.reach(me))]
@@ -448,18 +454,20 @@ def pc_brain(f, me):
         f.log(f"  {me.name}: Magic Missile"); f.hurt(foe, f.roll("3d4+3"), "Magic Missile", magic=True); return
     if me.name == "Blaze" and me.res["javelins"]:
         me.res["javelins"] -= 1; f.attack(me, foe, weapon(d["ranged"], False)); return
+    if d["ranged"].get("ammo") and not me.res["javelins"]: return   # out of javelins (melee_throw)
     f.attack(me, foe, weapon(d["ranged"], False))
 
 
 # ---------- many fights ----------
-def batch(make_units, tactics=None, n=2000, seed=1):
-    """Run n fights; counts, not percentages. make_units() -> (a fresh list of placed Units, a fresh Grid)."""
+def batch(make_units, tactics=None, n=2000, seed=1, fight=None):
+    """Run n fights; counts, not percentages. make_units() -> (a fresh list of placed Units, a fresh Grid).
+    fight: the Fight class to use (a subclass such as haunts.HauntFight), Fight by default."""
     rng = random.Random(seed); out = {"fights": n}
     tally = lambda k, v=1: out.__setitem__(k, out.get(k, 0) + v)
     rounds = []
     for _ in range(n):
         units, grid = make_units()
-        f = Fight(units, grid, tactics, rng=rng).run()
+        f = (fight or Fight)(units, grid, tactics, rng=rng).run()
         tally(f.result)
         if f.result == "win": rounds.append(f.round)
         if f.captive:

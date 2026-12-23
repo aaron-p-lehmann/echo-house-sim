@@ -1,0 +1,13 @@
+# gallery
+
+The first warden and the four gnashing death's heads in the Gallery (Room 4) vs the level-2 party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out), on the general engine (`../lib/engine.py` through `../lib/haunts.py`). The older `../peryton/gallery.py` ran the heads as part of the peryton chase; this is the Gallery fight on its own.
+
+- `python3 gallery.py --log --seed 7`, `python3 gallery.py --fights 2000`, `python3 gallery.py '{"heads": 0}'` (the warden alone)
+- Tests: `python3 -m unittest test_gallery`
+
+## Model (assumptions marked *)
+- Warden (The Golem doc; `../lib/monsters/first_warden.json`): one slam at a random character in reach, +3, 1d8+3, or 1d10+3 once the palm seal breaks. Its life is its parts, one at a time: palm seal (AC 13, 3 hp), forehead seal (AC 13, 3 hp), then the crystal (AC 12, 8 hp). Immune to psychic (Vicious Mockery does nothing). *Its ability scores are a guess (only saves and initiative use them).
+- *Not modelled: staggering (10 damage to its body in a round); the party aims at the seals, not the body.
+- Death's heads (`../lib/monsters/gnashing_deaths_head.json`): 25 HP (max), AC 16, Gnashing Bite +3, 1d6+1 plus 2d6 necrotic, fly 30 ft. All four are awake from round 1*.
+- *Positions: the Gallery is only 5 squares, so the party fights from the hallway outside as well; the warden stands at the tower door (3,4), the heads in the other Gallery squares (one in the hall). Nobody shares a square, even the Tiny heads*.
+- Party tactics: the engine's table tactics; each PC goes for the weakest foe, which makes the warden (14 hp in parts) the first target.

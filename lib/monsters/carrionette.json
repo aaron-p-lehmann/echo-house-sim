@@ -1,0 +1,52 @@
+{
+ "name": "Carrionette",
+ "size": "Small",
+ "type": "Construct",
+ "ac": 15,
+ "ac_type": "Natural Armor",
+ "hp": 42,
+ "hit_dice": "6d6 + 6",
+ "speed": {
+  "walk": 25
+ },
+ "cr": "1",
+ "abilities": {
+  "str": 10,
+  "dex": 15,
+  "con": 12,
+  "int": 8,
+  "wis": 14,
+  "cha": 14
+ },
+ "resist": "Poison, Psychic",
+ "condition_immune": "Charmed, Frightened, Poisoned",
+ "passive": 12,
+ "languages": "understands the languages of its creator",
+ "traits": [
+  {
+   "name": "False Object",
+   "text": "If motionless at the start of combat, it has advantage on initiative. A creature that hasn't seen it move needs DC 15 Wisdom (Perception) to tell it's animate."
+  },
+  {
+   "name": "Unusual Nature",
+   "text": "Doesn't require air, food, drink or sleep."
+  }
+ ],
+ "actions": [
+  {
+   "name": "Silver Needle",
+   "to_hit": 4,
+   "reach": 5,
+   "damage": "1",
+   "type": "piercing",
+   "extra": "1d6",
+   "extra_type": "necrotic",
+   "text": "DC 12 Cha save or cursed for 1 minute: speed -10 ft, and it subtracts a d4 from each ability check and attack roll."
+  },
+  {
+   "name": "Soul Swap",
+   "text": "A creature within 15 ft cursed by its needle: DC 12 Cha save (unless protection from evil and good) or they swap. The carrionette controls the body; the target is unconscious for 1 hour, then wakes in the carrionette's body. Destroying the carrionette's body kills both. Protection from evil and good, or damage from the Silver Needle to the controlled body, undoes it."
+  }
+ ],
+ "notes": "Van Richten's Guide to Ravenloft, read from D&D Beyond's carrionette preview (its stat block picture), 2026-12-22. 27 HP (6d6+6) printed; 42 at maximum, Joseph's rule. Joseph: two of them are among the angry spirits in the Children's Bedroom."
+}
