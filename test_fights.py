@@ -58,18 +58,18 @@ def everyone(f):
     return list(f.units) + list(getattr(f, "reserves", [])) + list(getattr(f.grid, "late", []))
 
 
-# every lineup fight, with its labels written out (so -m ghouls picks its checks)
+# every lineup fight, with its labels written out (so -m ghoul or -m room_22 picks its checks)
 FIGHTS = [
-    pytest.param("gallery", marks=[pytest.mark.shared, pytest.mark.gallery, pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]),
-    pytest.param("gremlins", marks=[pytest.mark.shared, pytest.mark.gremlins, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present]),
-    pytest.param("gremlins stronger", marks=[pytest.mark.shared, pytest.mark.gremlins, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present]),
-    pytest.param("ghouls", marks=[pytest.mark.shared, pytest.mark.ghouls, pytest.mark.ghoul, pytest.mark.room_22, pytest.mark.present]),
-    pytest.param("scullery", marks=[pytest.mark.shared, pytest.mark.scullery, pytest.mark.mother_scullery, pytest.mark.room_10, pytest.mark.present]),
-    pytest.param("spirits", marks=[pytest.mark.shared, pytest.mark.spirits, pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]),
+    pytest.param("gallery", marks=[pytest.mark.shared, pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]),
+    pytest.param("gremlins", marks=[pytest.mark.shared, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present]),
+    pytest.param("gremlins stronger", marks=[pytest.mark.shared, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present]),
+    pytest.param("ghouls", marks=[pytest.mark.shared, pytest.mark.ghoul, pytest.mark.room_22, pytest.mark.present]),
+    pytest.param("scullery", marks=[pytest.mark.shared, pytest.mark.mother_scullery, pytest.mark.room_10, pytest.mark.present]),
+    pytest.param("spirits", marks=[pytest.mark.shared, pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]),
     pytest.param("iago", marks=[pytest.mark.shared, pytest.mark.iago, pytest.mark.grounds, pytest.mark.present]),
     pytest.param("banshee stairs", marks=[pytest.mark.shared, pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]),
-    pytest.param("breakfast", marks=[pytest.mark.shared, pytest.mark.breakfast, pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]),
-    pytest.param("tower", marks=[pytest.mark.shared, pytest.mark.tower, pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]),
+    pytest.param("breakfast", marks=[pytest.mark.shared, pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]),
+    pytest.param("tower", marks=[pytest.mark.shared, pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]),
     pytest.param("golem", marks=[pytest.mark.shared, pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]),
     pytest.param("peryton foyer", marks=[pytest.mark.shared, pytest.mark.peryton, pytest.mark.room_2, pytest.mark.present]),
     pytest.param("peryton tower", marks=[pytest.mark.shared, pytest.mark.peryton, pytest.mark.room_5a, pytest.mark.present]),

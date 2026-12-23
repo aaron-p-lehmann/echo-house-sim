@@ -3,7 +3,7 @@ import pytest
 import spirits, haunts
 from testkit import d20s
 
-pytestmark = [pytest.mark.spirits, pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]
+pytestmark = [pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]
 
 def fight(over=None, seed=1):
     """A bedroom fight set up as it starts, ready for single turns (round 1, nobody has acted yet)."""

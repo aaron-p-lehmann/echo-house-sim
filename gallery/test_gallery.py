@@ -3,7 +3,7 @@ import pytest
 import gallery, haunts
 from testkit import d20s
 
-pytestmark = [pytest.mark.gallery, pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]
+pytestmark = [pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]
 
 def fight(over=None, seed=1):
     """A Gallery fight set up as it starts, ready for single turns: round 2, the harp already checked."""

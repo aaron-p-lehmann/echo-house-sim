@@ -3,7 +3,7 @@ import pytest
 import importlib.util, json, os
 import mara, engine
 
-pytestmark = [pytest.mark.breakfast, pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]
+pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]
 
 # this folder's api.py, by its path: every sim has an api.py, so "import api" could find another folder's
 _spec = importlib.util.spec_from_file_location("mara_api", os.path.join(os.path.dirname(os.path.abspath(__file__)), "api.py"))

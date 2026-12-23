@@ -29,7 +29,7 @@ All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder
 
 ## Running only some tests (labels)
 
-Every test has labels, which are pytest markers: the engine, a monster, a room (by number only: rooms are used for different things in different eras), an era or a fight. `./run_tests.sh` with labels runs only the tests that have any of them:
+Every test has labels, which are pytest markers: the engine, a monster, a room (by number only: rooms are used for different things in different eras) or an era. A fight is picked by its room, its monsters and its era, not by its name. `./run_tests.sh` with labels runs only the tests that have any of them:
 
 - `./run_tests.sh ghoul`: everything about the ghouls (their shared fight checks and their stat block)
 - `./run_tests.sh room_4`: everything in Room 4 (today the Gallery)
@@ -39,4 +39,4 @@ Every test has labels, which are pytest markers: the engine, a monster, a room (
 - `./run_tests.sh --labels`: every label and what it covers
 - `./run_tests.sh ghoul -- -x -v`: anything after `--` goes to pytest as it is. `python3 -m pytest -m "ghoul and not shared"` works too.
 
-Labels are plain pytest markers, listed with what each covers in `pytest.ini` (`markers =`, grouped as the engine, monsters, rooms, eras and fights; names use underscores, as `pytest.mark.<label>` needs). Every test writes its labels out in full (Joseph, Dec 23): a test module sets `pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]`, a test class can set its own `pytestmark`, a single test takes `@pytest.mark.<label>`, and the shared checks give each fight its labels on its line in `test_fights.py` (`FIGHTS`), as `lib/test_statblock.py` does for each stat block (`BLOCKS`). A new label is a new line in `pytest.ini`. `--strict-markers` makes a label that isn't listed there an error on a test, and the root `conftest.py` does the same after `-m`. With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.
+Labels are plain pytest markers, listed with what each covers in `pytest.ini` (`markers =`, grouped as the engine, monsters, rooms and eras; names use underscores, as `pytest.mark.<label>` needs). Every test writes its labels out in full (Joseph, Dec 23): a test module sets `pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]`, a test class can set its own `pytestmark`, a single test takes `@pytest.mark.<label>`, and the shared checks give each fight its labels on its line in `test_fights.py` (`FIGHTS`), as `lib/test_statblock.py` does for each stat block (`BLOCKS`). A new label is a new line in `pytest.ini`. `--strict-markers` makes a label that isn't listed there an error on a test, and the root `conftest.py` does the same after `-m`. With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.
