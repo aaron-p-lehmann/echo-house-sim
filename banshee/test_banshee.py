@@ -22,6 +22,22 @@ class Smoke(unittest.TestCase):
     def test_stairs_fight_runs(self):
         r = banshee.one_fight(STAIRS, seed=2); self.assertEqual(r["log"][0], "On the face-stairs")
 
+class Waits(unittest.TestCase):   # Joseph, Dec 23: she waits until the characters are all on the stairs
+    def test_everyone_is_on_the_stairs_when_it_starts(self):
+        f, by, b = fight()
+        steps = sorted(u.pos[0] for u in f.units if u.pc and u.name != STAIRS["flier"])
+        self.assertEqual(steps, [1, 2, 3, 4])   # single file on the steps, nobody still up top
+        self.assertTrue(all(u.pos[1] == 0 for u in f.units if u.pc and u.name != STAIRS["flier"]))
+        self.assertTrue(by[STAIRS["flier"]].d["flying"])   # Nokka, down in the well with them
+    def test_whoever_comes_down_in_a_lineup(self):   # after earlier fights, only those still standing come down
+        cfg, t = banshee.setup({**STAIRS, "party": ["Thun", "G'Norma", "Iver"], "file": ["Thun", "G'Norma", "Iver"]})
+        us, g = banshee.units(cfg)
+        self.assertEqual(sorted(u.pos for u in us if u.pc), [(1, 0), (2, 0), (3, 0)])
+    def test_she_first_acts_in_round_1_with_all_of_them_there(self):
+        for log in logs(seeds=range(1, 11)):
+            first = next(i for i, l in enumerate(log) if "Mara's Banshee" in l)
+            self.assertGreater(first, log.index("-- Round 1"))
+
 class Numbers(unittest.TestCase):   # NPCs & Entities, Mara's banshee (Joseph, Dec 21 and 22)
     def test_80_hp(self):
         self.assertEqual((fight()[2].hp, fight()[2].max), (80, 80))

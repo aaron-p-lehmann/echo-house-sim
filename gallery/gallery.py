@@ -15,7 +15,11 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              hidden=True,      # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
                                # doesn't target one until it acts, and it has advantage on initiative
              warden_parts_hp=[12, 12, 17],  # Joseph, Dec 23: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
-             deflect_first=True,  # Joseph, Dec 22: the seals turn aside the first hit, which is how the party learns they protect it
+             body_first=True,  # Joseph, Dec 22 and 23: they swing at its body (AC 11) until the first hit lands, which shows them
+                               # it doesn't hurt it; then they go for the seals. That hit isn't turned aside (Dec 23): it counts
+                               # toward a stagger
+             stagger=True,     # Joseph, Dec 23: 10 damage to its body in a round (the stat block's "stagger") staggers it: it
+                               # loses its next attack, and its seals and crystal take double damage until the end of its next turn
              harp=True,   # Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck playing it
              harp_save_dc=14, harp_perform_dc=16, perform_bonus=7, pull_dc=12, pull_harper="if_cut",   # a character beside her may spend an action
                                                                                   # on a DC 12 Str check to pull her away
@@ -51,7 +55,7 @@ def units(cfg):
         if cfg["warden_ray"]:   # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
             r = next(a for a in w.d["actions"] if a["name"] == "Crystal Ray")
             w.d["ray"] = dict(name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5)
-        if cfg["deflect_first"]: w.ac = w.d["ac"]   # Joseph, Dec 22: they swing at its body (AC 11) until the first hit shows them it's no use
+        if cfg["body_first"]: w.ac = w.d["ac"]; w.d["aiming_body"] = True   # AC 11 until the first hit shows them it's no use
         w.d["hidden"] = cfg["hidden"]
         w.pos = tuple(cfg["warden_at"]); foes.append(w)
     for i in range(cfg["heads"]):
@@ -101,6 +105,7 @@ class GalleryFight(haunts.HauntFight):
         else: s.log(f"   {u.name} tries to pull G'Norma away from the harp and fails")
         return True
     def turn(s, u):
+        for x in s.units: x.d.pop("body_hit_by", None)   # a smite rides only on the hit that just landed
         if s.round == 1 and not getattr(s, "harp_checked", False): s.harp_checked = True; s.harp_start()
         if s.t.get("surprise") == "2014" and s.round == 1 and u.pc:   # a surprised character can't move, act or react
             u.reacted = True; s.log(f"   {u.name} is surprised"); return
@@ -110,6 +115,8 @@ class GalleryFight(haunts.HauntFight):
             base = s.t; s.t = dict(base, focus=s.threat(u))
             try: return super().turn(u)
             finally: s.t = base
+        if u.name == "the warden" and u.up and u.d.pop("staggered", False):   # it loses this turn's attack; the double damage ends with it
+            u.d["hidden"] = False; u.d["hurt_by"] = {}; s.log("   the warden is staggered and doesn't attack"); return
         if not u.pc and u.d.get("hidden") and u.up:   # False Object ends when it acts
             u.d["hidden"] = False; s.log(f"   {u.name} was no {'statue' if u.name == 'the warden' else 'bust'}")
         return super().turn(u)
@@ -126,19 +133,32 @@ class GalleryFight(haunts.HauntFight):
         if t.pc and not a.pc: t.d["attacked_by"] = a.name   # what's trying to kill t
         return super().attack(a, t, w, adv, extra)
     def hurt(s, t, n, src, magic=False):
-        if t.name == "the warden" and t.up and s.t.get("deflect_first") and not t.d.get("deflected"):
-            a = getattr(s, "acting", None)
-            t.d["deflected"] = True; t.ac = t.d["parts_left"][0]["ac"]   # now they aim at the seals
-            s.log(f"   the seals flare and turn {src} aside: the party turns to the seals")
-            if a is not None: t.d["just_broke"], t.d["last_broken"] = a.name, "deflected hit"   # Blaze holds his smite: he keeps the slot
-            return
+        if t.name == "the warden" and t.up and not any(w in src for w in t.d.get("immune_words", ())):
+            d = t.d; a = getattr(s, "acting", None)
+            smite = src.endswith("'s smite") and a is not None and d.get("body_hit_by") == a.name   # part of the hit on the body
+            if d.get("aiming_body") or smite:
+                if d.pop("aiming_body", False):   # the first hit: it does nothing to it, so they turn to the seals
+                    t.ac = d["parts_left"][0]["ac"]; d["body_hit_by"] = a.name if a is not None else None
+                    s.log(f"   {src} lands on the warden's body and does nothing: the party turns to the seals")
+                return s.body(t, n, src)
+            if d.get("staggered"): n *= 2; s.log(f"   (staggered: double damage)")
         super().hurt(t, n, src, magic)
+        if t.pc and not t.up and t.d.get("harping"):   # she drops: the song stops (finishing it isn't simulated)
+            t.d["harping"] = 0; s.log(f"   {t.name} drops and the harp falls silent")
+    def body(s, t, n, src):
+        """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem, Staggering)."""
+        d = t.d; rnd, done = d.get("body", (s.round, 0))
+        done = (done if rnd == s.round else 0) + n; d["body"] = (s.round, done)
+        s.log(f"   {src} deals {n} to the warden's body ({done} this round)")
+        if s.t.get("stagger") and done >= d["stagger"] and not d.get("staggered"):
+            d["staggered"] = True; d["body"] = (s.round, 0); s.staggers = getattr(s, "staggers", 0) + 1
+            s.log("   the warden reels: staggered until the end of its next turn")
     def foes_of(s, u):   # False Object: the party takes them for busts and a statue until they move
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"], **{k: cfg[k] for k in ("harp", "harp_save_dc", "harp_perform_dc", "perform_bonus", "pull_dc", "pull_harper", "deflect_first")}}
+    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"], **{k: cfg[k] for k in ("harp", "harp_save_dc", "harp_perform_dc", "perform_bonus", "pull_dc", "pull_harper", "body_first", "stagger")}}
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)

@@ -55,26 +55,49 @@ class Scene(unittest.TestCase):   # Joseph, Dec 22 and 23
 class FirstHit(unittest.TestCase):   # Joseph, Dec 22 and 23
     def test_first_swing_is_at_the_body(self):
         self.assertEqual(fight()[1]["the warden"].ac, 11)
-    def test_seals_turn_the_first_hit_aside_then_the_party_aims_at_them(self):
-        f, by = fight(); w = by["the warden"]; f.acting = by["Blaze"]
-        f.hurt(w, 9, "Blaze's longsword")
-        self.assertEqual([p["hp"] for p in w.d["parts_left"]], [12, 12, 17]); self.assertTrue(w.d["deflected"])
+    def test_first_hit_lands_on_the_body_and_does_nothing_then_they_aim_at_the_seals(self):   # not turned aside (Dec 23)
+        f, by = fight(); w = by["the warden"]; f.acting = by["Thun"]
+        f.hurt(w, 6, "Thun's quarterstaff")
+        self.assertEqual([p["hp"] for p in w.d["parts_left"]], [12, 12, 17]); self.assertEqual(w.d["body"], (2, 6))
         self.assertEqual(w.ac, 13)   # the seals' AC from now on
-        f.hurt(w, 5, "Blaze's longsword")
-        self.assertEqual(w.d["parts_left"][0]["hp"], 7)
-    def test_smite_isnt_spent_on_the_turned_hit(self):   # "That's just cruel"
+        f.hurt(w, 5, "Thun's quarterstaff")
+        self.assertEqual(w.d["parts_left"][0]["hp"], 7); self.assertEqual(w.d["body"], (2, 6))
+    def test_smite_on_the_first_hit_goes_into_the_body(self):
         f, by = fight(); w = by["the warden"]; blaze = by["Blaze"]; w.d["hidden"] = False
-        dice(f, 15)   # hits AC 11 and AC 13
+        dice(f, 15)   # hits AC 11
         slots = blaze.res["slots"] + blaze.res["free_smite"]
         f.turn(blaze)
-        self.assertTrue(w.d["deflected"]); self.assertEqual(blaze.res["slots"] + blaze.res["free_smite"], slots)
-        self.assertEqual([p["hp"] for p in w.d["parts_left"]], [12, 12, 17])
-        f.turn(blaze)   # the next hit lands on the palm seal, and he smites
         self.assertEqual(blaze.res["slots"] + blaze.res["free_smite"], slots - 1)
-        self.assertLess(w.hp, 41)
-        self.assertTrue(any("Blaze's smite" in l for l in f.lines))
+        self.assertEqual([p["hp"] for p in w.d["parts_left"]], [12, 12, 17])
+        self.assertTrue(any("Blaze's smite deals" in l and "warden's body" in l for l in f.lines))
+
+class Stagger(unittest.TestCase):   # Joseph, Dec 23 (The Golem: 10 to its body in a round)
+    def setUp(self):
+        self.f, self.by = fight(); self.w = self.by["the warden"]; self.w.d["hidden"] = False; self.f.acting = self.by["Blaze"]
+    def test_10_to_the_body_in_a_round_staggers_it(self):
+        self.f.hurt(self.w, 5, "Blaze's longsword"); self.assertFalse(self.w.d.get("staggered"))
+        self.f.hurt(self.w, 5, "Blaze's smite"); self.assertTrue(self.w.d["staggered"])
+    def test_9_doesnt(self):
+        self.f.hurt(self.w, 4, "Blaze's longsword"); self.f.hurt(self.w, 5, "Blaze's smite")
+        self.assertFalse(self.w.d.get("staggered"))
+    def test_only_damage_from_the_same_round_counts(self):
+        self.f.body(self.w, 6, "x"); self.f.round = 3; self.f.body(self.w, 6, "x")
+        self.assertFalse(self.w.d.get("staggered")); self.assertEqual(self.w.d["body"], (3, 6))
+    def test_staggered_seals_and_crystal_take_double(self):
+        self.w.d.pop("aiming_body"); self.w.d["staggered"] = True
+        self.f.hurt(self.w, 3, "Thun's quarterstaff"); self.assertEqual(self.w.d["parts_left"][0]["hp"], 6)
+    def test_staggered_it_loses_its_next_attack_and_then_it_ends(self):
+        w = self.w; w.d.pop("aiming_body"); w.d["staggered"] = True; dice(self.f, 20)
+        hp = {u.name: u.hp for u in self.f.units if u.pc}
+        self.f.turn(w)
+        self.assertIn("   the warden is staggered and doesn't attack", self.f.lines)
+        self.assertEqual(hp, {u.name: u.hp for u in self.f.units if u.pc}); self.assertFalse(w.d.get("staggered"))
+        self.f.hurt(w, 3, "Thun's quarterstaff"); self.assertEqual(w.d["parts_left"][0]["hp"], 9)   # no more double damage
+    def test_off_with_stagger_false(self):
+        f, by = fight({"stagger": False}); w = by["the warden"]; f.acting = by["Blaze"]
+        f.body(w, 20, "x"); self.assertFalse(w.d.get("staggered"))
     def test_crystal_only_after_both_seals(self):
-        f, by = fight(); w = by["the warden"]; f.acting = by["Blaze"]; w.d["deflected"] = True
+        f, by = fight(); w = by["the warden"]; f.acting = by["Blaze"]; w.d.pop("aiming_body")
         f.hurt(w, 12, "x"); self.assertEqual(w.d["parts_left"][0]["name"], "forehead")
         f.acting = by["Thun"]; f.hurt(w, 12, "x"); self.assertEqual(w.d["parts_left"][0]["name"], "crystal"); self.assertEqual(w.ac, 12)
         f.acting = by["Nokka"]; f.hurt(w, 17, "x"); self.assertFalse(w.up)
@@ -146,11 +169,16 @@ class Harp(unittest.TestCase):   # Joseph, Dec 22 and 23 (Items, the cursed harp
         self.assertTrue(self.f.harp_turn(blaze)); self.assertTrue(self.g.d["harping"])
         dice(self.f, 9)   # 9 + 3 = 12: DC 12 Str
         self.assertTrue(self.f.harp_turn(blaze)); self.assertEqual(self.g.d["harping"], 0)
+    def test_the_song_stops_when_she_drops(self):   # Joseph, Dec 23 (someone finishing the song isn't simulated)
+        self.harp(False, 20); self.f.acting = self.by["Death's head 1"]
+        self.f.hurt(self.g, self.g.hp, "Death's head 1's bite")
+        self.assertFalse(self.g.up); self.assertEqual(self.g.d["harping"], 0)
+        self.assertFalse(self.f.harp_turn(self.by["Blaze"]))
     def test_only_the_strongest_beside_her_tries(self):
         self.harp(False, 1); thun = self.by["Thun"]   # also beside her, but Str 10
         self.assertFalse(self.f.harp_turn(thun))
 
-class Standard(unittest.TestCase):   # Joseph, Dec 23: 97.5% wins, 0.15 deaths a fight (4 heads would be 76%)
+class Standard(unittest.TestCase):   # Joseph, Dec 23: 97.5% wins, 0.15 deaths a fight (4 heads would be 76%); with staggering, about 97.8% and 0.13
     def test_close_to_the_standard(self):
         r = gallery.batch(n=1000, seed=11)
         self.assertGreaterEqual(r["win"], 950); self.assertLessEqual(r["pc_deaths"], 250)
