@@ -32,6 +32,9 @@ class Unit:
         # poisoned, restrained, grappled, incapacitated...) with their rules (advantage, speed, saves, how they end), so every
         # fight uses the same ones. Today fx is a set of tags whose effects are written where they come up (attack(), the
         # turn start), and peryton/, golem/ and the haunts keep their own prone and fear handling.
+        # TODO (Joseph, Dec 23, PR #3): falling too, in the same place: fall damage by height, landing prone, and what stops
+        # it (Feather Fall, a catch). peryton/, golem/ and lib/haunts.py each have their own falls, and Feather Fall is
+        # keyed to Iver by name rather than to whoever has the spell.
         s.conc = None; s.ds = [0, 0]; s.dead = s.gone = False; s.pos = None; s.move = 0; s.target = None; s.turns = 0; s.reacted = False
     up = property(lambda s: s.hp > 0 and not s.dead and not s.gone)
     pc = property(lambda s: s.side == "party")
