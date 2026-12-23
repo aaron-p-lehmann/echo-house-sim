@@ -21,6 +21,7 @@ CASES = {
         "ac": ([None, 1, 13, 30], [(0, "ac: 0 is under the minimum of 1"), (31, "ac: 31 is over the maximum of 30"), (12.5, "ac: 12.5 should be a whole number or null (none)"), ("13", "ac: '13' should be a whole number or null (none)")]),
         "hp": ([None, 1, 48, 64, 200], [(0, "hp: 0 is under the minimum of 1"), (-5, "hp: -5 is under the minimum of 1"), (True, "hp: True should be a whole number or null (none)")]),
         "hidden": ([True, False], [(1, "hidden: 1 should be true or false"), ("yes", "hidden: 'yes' should be true or false"), (None, "hidden: None should be true or false")]),
+        "glare": (['first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'], [("sometimes", "glare: 'sometimes' should be one of: \'first turn and out of reach\', \'first turn only\', \'out of reach only\', \'every turn\', \'never\'"), (True, "glare: True should be text")]),
     },
 }
 

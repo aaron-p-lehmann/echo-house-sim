@@ -22,6 +22,17 @@
   "hidden": {
    "type": "boolean",
    "description": "False Appearance: unseen until it acts, with advantage on initiative (Joseph, Dec 22: run like the carrionettes' False Object)."
+  },
+  "glare": {
+   "type": "string",
+   "enum": [
+    "first turn and out of reach",
+    "first turn only",
+    "out of reach only",
+    "every turn",
+    "never"
+   ],
+   "description": "When it uses Terrifying Glare instead of its claws. 'first turn and out of reach' (Joseph, Dec 22): if it acts before every character, and whenever it can't reach anyone. Replaces the old glare_if_first, glare_first and no_glare."
   }
  }
 }
