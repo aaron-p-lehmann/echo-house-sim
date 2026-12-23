@@ -3,21 +3,15 @@
  "type": "object",
  "properties": {
   "ac": {
-   "type": [
-    "integer",
-    "null"
-   ],
+   "type": "integer",
    "minimum": 1,
    "maximum": 30,
-   "description": "Its AC. null: the stat block's (11). Joseph, Dec 22: the bedroom's scarecrows are AC 13 (that fight sets it)."
+   "description": "Its AC: 11, from its monster entry (source). Joseph, Dec 22: the bedroom's scarecrows are AC 13 (that fight sets it)."
   },
   "hp": {
-   "type": [
-    "integer",
-    "null"
-   ],
+   "type": "integer",
    "minimum": 1,
-   "description": "Its HP. null: the stat block's maximum (64; monsters are at full HP unless Joseph says otherwise). Joseph, Dec 22: the bedroom's scarecrows are at 48 (that fight sets it)."
+   "description": "Its HP: 64, the maximum of its 8d8 (monsters are at full HP unless Joseph says otherwise; 36 printed). Joseph, Dec 22: the bedroom's scarecrows are at 48 (that fight sets it)."
   },
   "hidden": {
    "type": "boolean",

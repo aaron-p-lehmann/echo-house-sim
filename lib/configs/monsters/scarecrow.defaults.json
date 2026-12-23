@@ -1,8 +1,8 @@
 {
  "description": "",
- "source": "",
- "ac": null,
- "hp": null,
+ "source": "https://www.dndbeyond.com/monsters/17200-scarecrow",
+ "ac": 11,
+ "hp": 64,
  "hidden": true,
  "glare": "first turn and out of reach",
  "glare_paralyzes": true,

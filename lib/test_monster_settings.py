@@ -18,8 +18,8 @@ CASES = {
     "scarecrow": {
         "description": (["", "a giant teddy bear"], [(None, "description: None should be text"), (5, "description: 5 should be text")]),
         "source": (["", "https://example.com/monsters/scarecrow", "http://example.com/x"], [("example.com/scarecrow", "source: 'example.com/scarecrow' should be a web address starting http:// or https://, or empty"), (None, "source: None should be text")]),
-        "ac": ([None, 1, 13, 30], [(0, "ac: 0 is under the minimum of 1"), (31, "ac: 31 is over the maximum of 30"), (12.5, "ac: 12.5 should be a whole number or null (none)"), ("13", "ac: '13' should be a whole number or null (none)")]),
-        "hp": ([None, 1, 48, 64, 200], [(0, "hp: 0 is under the minimum of 1"), (-5, "hp: -5 is under the minimum of 1"), (True, "hp: True should be a whole number or null (none)")]),
+        "ac": ([1, 11, 13, 30], [(0, "ac: 0 is under the minimum of 1"), (31, "ac: 31 is over the maximum of 30"), (12.5, "ac: 12.5 should be a whole number"), ("13", "ac: '13' should be a whole number"), (None, "ac: None should be a whole number")]),
+        "hp": ([1, 48, 64, 200], [(0, "hp: 0 is under the minimum of 1"), (-5, "hp: -5 is under the minimum of 1"), (True, "hp: True should be a whole number"), (None, "hp: None should be a whole number")]),
         "hidden": ([True, False], [(1, "hidden: 1 should be true or false"), ("yes", "hidden: 'yes' should be true or false"), (None, "hidden: None should be true or false")]),
         "glare": (['first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'], [("sometimes", "glare: 'sometimes' should be one of: \'first turn and out of reach\', \'first turn only\', \'out of reach only\', \'every turn\', \'never\'"), (True, "glare: True should be text")]),
         "glare_paralyzes": ([True, False], [(0, "glare_paralyzes: 0 should be true or false"), ("false", "glare_paralyzes: 'false' should be true or false")]),
@@ -61,6 +61,10 @@ class TestEachMonster:
     def test_a_fight_can_change_any_setting(self, key):
         for name, (good, _) in CASES[key].items():
             assert settings.monster(key, {name: good[0]})[name] == good[0], name
+    def test_ac_and_hp_defaults_match_its_stat_block(self, key):   # the stat block's AC and its maximum HP
+        block = json.load(open(os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json"), encoding="utf-8"))
+        given = {k: v for k, v in defaults(key).items() if k in ("ac", "hp")}
+        assert given == {k: block[k] for k in given}
     def test_a_monster_cant_redefine_a_common_setting(self, key):
         common = settings.load_schema(os.path.join(settings.CONFIGS, "monster.schema.json"))["properties"]
         assert not set(common) & set(settings.load_schema(settings.monster_files(key)[1])["properties"])
