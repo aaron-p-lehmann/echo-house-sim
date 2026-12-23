@@ -28,8 +28,8 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              # *the party has just opened the nursery door (Room 23's south door); the spirits are among the toys
              party_at=[[9, 11], [10, 11], [9, 10], [10, 10], [9, 9]],
              carrionettes_at=[[12, 8], [12, 12], [12, 11], [12, 10]], scarecrow_at=[11, 7], scarecrow2_at=[11, 13],   # split: one pair at each end (Joseph, Dec 22)
-             hidden_toys=False,       # False Object: the party doesn't target a carrionette until it moves
-             carrionette_hp=31,       # Joseph, Dec 22: 75% of the full 42
+             hidden_toys=True,        # Joseph, Dec 22: False Object: the party doesn't target a carrionette until it moves, and it has advantage on initiative
+             carrionette_hp=None,     # Joseph, Dec 22: full HP (42)
              scarecrow_ac=15,         # Joseph, Dec 22: AC 15 (printed 11)
              scarecrow_hp=48,         # Joseph, Dec 22: 75% of the full 64
              scarecrow2_hp=None,      # the second scarecrow's HP, only if Joseph says it's hurt (monsters are at full HP)
@@ -194,6 +194,13 @@ def units(cfg):
     return pcs + foes, g
 
 class _Fight(SpiritFight):
+    def run(s):   # False Object: a carrionette still sitting still has advantage on initiative
+        roll = s.d20
+        s.d20 = lambda adv=0: roll(adv)
+        order = {id(u): -(roll(1 if u.d.get("hidden") else 0) + u.init + u.init / 100) for u in s.units}
+        s.d20 = roll
+        s.units.sort(key=lambda u: order[id(u)])
+        return super().run_sorted()
     def foes_of(s, u):   # False Object: the party takes a carrionette for a toy until it moves
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes

@@ -68,6 +68,12 @@ class HauntFight(engine.Fight):
         s.units.append(u); s.order.insert(s.order.index(after) + 1, u)
     def run(s):
         s.order = sorted(s.units, key=lambda u: -(s.d20() + u.init + u.init / 100))
+        return s.loop()
+    def run_sorted(s):
+        """run() with the initiative order already in s.units (a fight that rolls initiative its own way)."""
+        s.order = list(s.units)
+        return s.loop()
+    def loop(s):
         while s.result is None:
             s.round += 1
             if s.round > s.t["max_rounds"]: s.result = "timeout"; break
