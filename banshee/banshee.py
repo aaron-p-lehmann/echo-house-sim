@@ -40,9 +40,11 @@ SCENE = dict(place="cavity",            # "cavity" (Room 31) or "stairs" (Room 3
                                         # frightened for 10 rounds, a save at the end of each of their turns)
              legendary=0,               # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the banshee
              fortitude=False,           # Undead Fortitude: likewise Mara in the tower's
-             belladonna_drop=None,      # Joseph, Dec 23: on the stairs, the round G'Norma pulls out her belladonna (a free
-                                        # object interaction on her turn, if she's within its 10 ft): the banshee turns solid,
-                                        # falls to the base of the stairs, takes the fall and fights there (still Room 30)
+             belladonna_when="after drop",   # Joseph, Dec 23: on the stairs, when G'Norma pulls out her belladonna: "first turn",
+                                        # "after wail", "after drop" (on her first turn after any character has dropped to 0)
+                                        # or "never". It's a free object interaction on her turn, if the banshee is within its
+                                        # 10 ft: she turns solid, falls to the base of the stairs, takes the fall and fights
+                                        # there (still Room 30)
              drop_fall="2d6",           # *the docs' fall into the well (Puzzles & Secrets, The descent check)
              quake_after_drop=True,     # *the stairs still quake as her lair action once she lies at the base
              go_down="melee",           # *after the drop, who goes down to fight her at the base: "melee" (Thun, Blaze),
@@ -64,12 +66,19 @@ def stairs_room(n):
 class BansheeFight(haunts.EdgeFight):
     boss_name = "Mara's Banshee"
     def turn(s, u):
-        if u.name == "G'Norma" and s.t.get("belladonna_drop") and s.round >= s.t["belladonna_drop"] and s.able(u):
+        when = s.t.get("belladonna_when") or "never"
+        if u.name == "G'Norma" and when != "never" and s.able(u):
             b = s.boss()
-            if b and b.d.get("incorporeal") and s.dist(u, b) <= 2: s.drop(b, u)
+            ready = {"first turn": True, "after wail": bool(b and b.d.get("wailed")),
+                     "after drop": getattr(s, "someone_dropped", False)}[when]
+            if ready and b and b.d.get("incorporeal") and s.dist(u, b) <= 2: s.drop(b, u)
         if u.name == "Iago Drastrom" and u.up and not u.d.get("dampener_ready") and s.rng.randint(1, 6) == 1:
             u.d["dampener_ready"] = True   # recharges on a 1 at the start of his turn
         super().turn(u)
+    def hurt(s, t, n, src, magic=False):
+        r = super().hurt(t, n, src, magic)
+        if t.pc and not t.up: s.someone_dropped = True   # for belladonna_when "after drop"
+        return r
     def drop(s, b, by):
         """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid and loses her
         resistances (Estate Metaphysics), falls to the base of the stairs and takes the fall; there she can't move at all,
@@ -295,7 +304,7 @@ def setup(over=None):
                  "catch_dc": CATCH_DC if cfg["place"] == "stairs" else None, "landing": LANDING if cfg["place"] == "stairs" else None,
                  "fortitude": cfg["fortitude"], "pattern": cfg["pattern"], "quake_dc": cfg["quake_dc"],
                  "catch": cfg["catch"], "catch_check_dc": cfg["catch_check_dc"],
-                 "belladonna_drop": cfg["belladonna_drop"] if cfg["place"] == "stairs" and not cfg["belladonna"] else None,
+                 "belladonna_when": cfg["belladonna_when"] if cfg["place"] == "stairs" and not cfg["belladonna"] else "never",
                  "drop_fall": cfg["drop_fall"], "quake_after_drop": cfg["quake_after_drop"], "go_down": cfg["go_down"],
                  "visage_start": cfg["visage_start"], "melee_throw": cfg["hover"],
                  "home": ((len([n for n in cfg["file"] if n in cfg["party"] and n != cfg["flier"]]) + 1) // 2, 2)

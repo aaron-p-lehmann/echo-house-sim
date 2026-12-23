@@ -83,19 +83,22 @@ class Fallen(unittest.TestCase):   # Joseph, Dec 22
         self.assertTrue(any("Blaze jumps off the last flight" in l for l in f.lines))
         self.assertEqual(blaze.hp, hp); self.assertTrue(blaze.d["in_well"]); self.assertGreater(thun.hp, 0)   # and heals him
 
-class Standard(unittest.TestCase):   # Joseph, Dec 22 pick: about 61% wins in about 6 rounds
+class Standard(unittest.TestCase):   # Joseph, Dec 22 pick, with his Dec 23 default (belladonna after someone drops): about 68% in about 5 rounds
     def test_close_to_the_standard(self):
         r = banshee.batch(STAIRS, n=1000, seed=11)
+        self.assertTrue(610 <= r["win"] <= 750, r["win"]); self.assertTrue(4 <= r["avg_rounds_to_win"] <= 6)
+    def test_without_the_belladonna_it_is_the_dec_22_fight(self):   # about 61% in about 6 rounds
+        r = banshee.batch({**STAIRS, "belladonna_when": "never"}, n=1000, seed=11)
         self.assertTrue(540 <= r["win"] <= 680, r["win"]); self.assertTrue(5 <= r["avg_rounds_to_win"] <= 7)
 
 class BelladonnaDrop(unittest.TestCase):
     STAIRS = {"place": "stairs", "belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
-              "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2, "belladonna_drop": 1}
+              "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2, "belladonna_when": "first turn"}
     def test_she_falls_and_the_fight_moves_to_the_base(self):
         log = "\n".join(banshee.one_fight(self.STAIRS, seed=3)["log"])
         self.assertIn("pulls out her belladonna", log); self.assertIn("reaches the base of the stairs", log)
     def test_drop_helps(self):
-        off = {k: v for k, v in self.STAIRS.items() if k != "belladonna_drop"}
+        off = {**self.STAIRS, "belladonna_when": "never"}
         self.assertGreater(banshee.batch(self.STAIRS, 300, 1)["win"], banshee.batch(off, 300, 1)["win"])
 
 class DropRulings(unittest.TestCase):
@@ -144,9 +147,26 @@ class DropRulings(unittest.TestCase):
         f, b, by = self.fight(drop_fall="0")
         f.drop(b, by["G'Norma"]); iver = by["Iver"]; at = iver.pos
         iver.brain(f, iver); self.assertEqual(iver.pos, at)
-    def test_gnorma_pulls_it_on_her_turn_in_the_set_round(self):
-        f, b, by = self.fight(belladonna_drop=2)
+    def test_first_turn(self):
+        f, b, by = self.fight(belladonna_when="first turn")
+        f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d.get("solid"))
+    def test_after_wail(self):
+        f, b, by = self.fight(belladonna_when="after wail")
         f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
-        f.round = 2; f.turn(by["G'Norma"]); self.assertTrue(b.d.get("solid"))
+        b.d["wailed"] = True; f.turn(by["G'Norma"]); self.assertTrue(b.d.get("solid"))
+    def test_after_someone_drops_is_the_default(self):
+        self.assertEqual(banshee.SCENE["belladonna_when"], "after drop"); self.assertNotIn("belladonna_when", STAIRS)
+        f, b, by = self.fight(belladonna_when="after drop")
+        f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
+        b.d["wailed"] = True; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])   # a Wail alone isn't enough
+        f.hurt(by["Iver"], 99, "Corrupting Touch"); self.assertFalse(by["Iver"].up)
+        f.turn(by["G'Norma"]); self.assertTrue(b.d.get("solid"))
+    def test_never(self):
+        f, b, by = self.fight(belladonna_when="never")
+        f.hurt(by["Iver"], 99, "Corrupting Touch"); b.d["wailed"] = True
+        f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
+    def test_the_drop_needs_her_within_10_ft(self):
+        f, b, by = self.fight(belladonna_when="first turn")
+        b.pos = (b.pos[0] + 6, b.pos[1]); f.round = 1; f.turn(by["G'Norma"]); self.assertTrue(b.d["incorporeal"])
 
 if __name__ == "__main__": unittest.main()
