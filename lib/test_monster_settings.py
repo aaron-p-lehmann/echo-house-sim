@@ -1,0 +1,69 @@
+"""python3 -m pytest lib/test_monster_settings.py   (each monster type's settings: lib/configs/monsters/)
+For every setting: the defaults file is read into a plain dict, the setting is set to some good values and some bad
+ones, and the Settings come out with that value or SettingError with the expected message. A monster type with a
+settings file gets these by a line in MONSTERS, with its labels, and its settings in CASES; nothing else needs writing."""
+import json, os
+import pytest
+import settings
+
+pytestmark = [pytest.mark.settings]
+
+# every monster type with a settings file, with its labels written out (so -m scarecrow picks its settings tests)
+MONSTERS = [
+    pytest.param("scarecrow", marks=[pytest.mark.scarecrow]),
+]
+
+# monster type -> setting -> (good values, [(bad value, the error message)])
+CASES = {
+    "scarecrow": {},
+}
+
+
+def defaults(key):
+    """The monster's defaults file, read into a plain dict (as a fight or a page would)."""
+    with open(settings.monster_files(key)[0], encoding="utf-8") as fh: return json.load(fh)
+
+
+def each(kind):
+    """(monster, setting, value[, message]) for every good or bad value in CASES, carrying that monster's labels."""
+    out = []
+    for m in MONSTERS:
+        key = m.values[0]
+        for name, (good, bad) in CASES[key].items():
+            for case in (good if kind == "good" else bad):
+                values = (key, name, case) if kind == "good" else (key, name) + tuple(case)
+                out.append(pytest.param(*values, marks=m.marks, id=f"{key}.{name}={values[2]!r}"))
+    return out
+
+
+def test_every_monster_with_a_settings_file_is_listed_once():
+    listed = [m.values[0] for m in MONSTERS]
+    files = sorted(f[:-len(".schema.json")] for f in os.listdir(os.path.join(settings.CONFIGS, "monsters")) if f.endswith(".schema.json"))
+    assert sorted(listed) == files and sorted(CASES) == files
+
+
+@pytest.mark.parametrize("key", MONSTERS)
+class TestEachMonster:
+    def test_the_defaults_pass(self, key):
+        assert settings.monster(key).as_dict() == defaults(key)
+    def test_every_setting_has_cases(self, key):
+        assert set(CASES[key]) == set(settings.monster_schema(key)["properties"])
+    def test_a_fight_can_change_any_setting(self, key):
+        for name, (good, _) in CASES[key].items():
+            assert settings.monster(key, {name: good[0]})[name] == good[0], name
+    def test_a_monster_cant_redefine_a_common_setting(self, key):
+        common = settings.load_schema(os.path.join(settings.CONFIGS, "monster.schema.json"))["properties"]
+        assert not set(common) & set(settings.load_schema(settings.monster_files(key)[1])["properties"])
+
+
+@pytest.mark.parametrize("key, name, value", each("good"))
+def test_a_good_value(key, name, value):
+    data = defaults(key); data[name] = value
+    assert settings.Settings(data, settings.monster_schema(key))[name] == value
+
+
+@pytest.mark.parametrize("key, name, value, message", each("bad"))
+def test_a_bad_value(key, name, value, message):
+    data = defaults(key); data[name] = value
+    with pytest.raises(settings.SettingError) as e: settings.Settings(data, settings.monster_schema(key))
+    assert str(e.value) == message

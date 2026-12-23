@@ -18,7 +18,9 @@ Files: load(defaults_file, schema_file, changes) reads a defaults file and a sch
 checked Settings; load_schema(file) reads and checks a schema file alone. A schema that uses anything else, or a file
 that isn't JSON, raises SchemaError, which names the file and where in it."""
 
-import json
+import json, os
+
+CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")   # the defaults and schema files
 
 KEYWORDS = {"type", "enum", "minimum", "maximum", "items", "minItems", "maxItems", "format", "description",
             "properties", "title", "$schema"}
@@ -141,3 +143,22 @@ def load_schema(path):
 def load(defaults_path, schema_path, changes=None):
     """The Settings from a defaults file and a schema file, with changes (a plain dict) on top."""
     return Settings(_read(defaults_path, "defaults"), load_schema(schema_path), changes)
+
+
+def monster_files(key):
+    """The defaults and schema files of one monster type's settings (lib/configs/monsters/<key>.*.json)."""
+    base = os.path.join(CONFIGS, "monsters", key)
+    return base + ".defaults.json", base + ".schema.json"
+
+
+def monster_schema(key):
+    """A monster type's schema: the settings every monster has (lib/configs/monster.schema.json) and its own."""
+    common, own = load_schema(os.path.join(CONFIGS, "monster.schema.json")), load_schema(monster_files(key)[1])
+    twice = set(common.get("properties", {})) & set(own.get("properties", {}))
+    if twice: raise SchemaError(f"{monster_files(key)[1]}: {', '.join(sorted(twice))} is already a setting of every monster")
+    return {**own, "properties": {**common.get("properties", {}), **own.get("properties", {})}}
+
+
+def monster(key, changes=None):
+    """A monster type's checked Settings: its defaults file, with a fight's changes (a plain dict) on top."""
+    return Settings(_read(monster_files(key)[0], "defaults"), monster_schema(key), changes)
