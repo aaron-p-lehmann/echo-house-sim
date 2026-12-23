@@ -17,6 +17,7 @@ MONSTERS = [
 CASES = {
     "scarecrow": {
         "description": (["", "a giant teddy bear"], [(None, "description: None should be text"), (5, "description: 5 should be text")]),
+        "source": (["", "https://example.com/monsters/scarecrow", "http://example.com/x"], [("example.com/scarecrow", "source: 'example.com/scarecrow' should be a web address starting http:// or https://, or empty"), (None, "source: None should be text")]),
     },
 }
 
