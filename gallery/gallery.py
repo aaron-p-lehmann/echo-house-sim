@@ -64,7 +64,6 @@ def units(cfg):
     return pcs + foes, room()
 
 class GalleryFight(haunts.HauntFight):
-    cfg_deflect = True
     def run(s):   # False Object: a head or the warden still sitting still has advantage on initiative
         sur = s.t.get("surprise")
         adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
@@ -127,7 +126,7 @@ class GalleryFight(haunts.HauntFight):
         if t.pc and not a.pc: t.d["attacked_by"] = a.name   # what's trying to kill t
         return super().attack(a, t, w, adv, extra)
     def hurt(s, t, n, src, magic=False):
-        if t.name == "the warden" and t.up and s.cfg_deflect and not t.d.get("deflected"):
+        if t.name == "the warden" and t.up and s.t.get("deflect_first") and not t.d.get("deflected"):
             a = getattr(s, "acting", None)
             t.d["deflected"] = True; t.ac = t.d["parts_left"][0]["ac"]   # now they aim at the seals
             s.log(f"   the seals flare and turn {src} aside: the party turns to the seals")
@@ -139,15 +138,13 @@ class GalleryFight(haunts.HauntFight):
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"], **{k: cfg[k] for k in ("harp", "harp_save_dc", "harp_perform_dc", "perform_bonus", "pull_dc", "pull_harper")}}
+    cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"], **{k: cfg[k] for k in ("harp", "harp_save_dc", "harp_perform_dc", "perform_bonus", "pull_dc", "pull_harper", "deflect_first")}}
 
 def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over); GalleryFight.cfg_deflect = cfg["deflect_first"]
-    return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)
+    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over); GalleryFight.cfg_deflect = cfg["deflect_first"]
-    f = GalleryFight(*units(cfg), t, seed=seed, log=True).run()
+    cfg, t = setup(over); f = GalleryFight(*units(cfg), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=["In the Gallery"] + f.lines)
 
 if __name__ == "__main__":
