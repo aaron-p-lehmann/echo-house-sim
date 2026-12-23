@@ -13,7 +13,8 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              heads=4, warden=True, heads_share_squares=True, warden_ray=True,   # Joseph, Dec 22
              hidden=True,      # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
                                # doesn't target one until it acts, and it has advantage on initiative
-             warden_parts_hp=None,  # e.g. [6, 6, 12] for the palm seal, forehead seal and crystal; None = the stat block's 3, 3, 8
+             warden_parts_hp=[6, 6, 12],  # Joseph, Dec 22: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
+             deflect_first=True,  # Joseph, Dec 22: the seals turn aside the first hit, which is how the party learns they protect it
              party_targets="threat",  # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
                                       # nearest; "weakest" = the engine's old rule (fewest hit points)
              caster_first=False,  # heads: the character in their own square first, a caster first among equals
@@ -57,6 +58,7 @@ def units(cfg):
     return pcs + foes, room()
 
 class GalleryFight(haunts.HauntFight):
+    cfg_deflect = True
     def run(s):   # False Object: a head or the warden still sitting still has advantage on initiative
         sur = s.t.get("surprise")
         adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
@@ -86,6 +88,13 @@ class GalleryFight(haunts.HauntFight):
     def attack(s, a, t, w, adv=0, extra=None):
         if t.pc and not a.pc: t.d["attacked_by"] = a.name   # what's trying to kill t
         return super().attack(a, t, w, adv, extra)
+    def hurt(s, t, n, src, magic=False):
+        if t.name == "the warden" and t.up and s.cfg_deflect and not t.d.get("deflected"):
+            a = getattr(s, "acting", None)
+            t.d["deflected"] = True; s.log(f"   the seals flare and turn {src} aside")
+            if a is not None: t.d["just_broke"], t.d["last_broken"] = a.name, "deflected hit"   # a smite on it is wasted too
+            return
+        super().hurt(t, n, src, magic)
     def foes_of(s, u):   # False Object: the party takes them for busts and a statue until they move
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
@@ -94,10 +103,12 @@ def setup(over=None):
     cfg = {**SCENE, **(over or {})}; return cfg, {**cfg.get("tactics", {}), "surprise": cfg["surprise"], "caster_first": cfg["caster_first"], "party_targets": cfg["party_targets"]}
 
 def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)
+    cfg, t = setup(over); GalleryFight.cfg_deflect = cfg["deflect_first"]
+    return engine.batch(lambda: units(cfg), t, n, seed, fight=GalleryFight)
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over); f = GalleryFight(*units(cfg), t, seed=seed, log=True).run()
+    cfg, t = setup(over); GalleryFight.cfg_deflect = cfg["deflect_first"]
+    f = GalleryFight(*units(cfg), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=["In the Gallery"] + f.lines)
 
 if __name__ == "__main__":
