@@ -46,6 +46,7 @@ def units(cfg):
         if cfg["warden_ray"]:   # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
             r = next(a for a in w.d["actions"] if a["name"] == "Crystal Ray")
             w.d["ray"] = dict(name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5)
+        if cfg["deflect_first"]: w.ac = w.d["ac"]   # Joseph, Dec 22: they swing at its body (AC 11) until the first hit shows them it's no use
         w.d["hidden"] = cfg["hidden"]
         w.pos = tuple(cfg["warden_at"]); foes.append(w)
     for i in range(cfg["heads"]):
@@ -91,8 +92,9 @@ class GalleryFight(haunts.HauntFight):
     def hurt(s, t, n, src, magic=False):
         if t.name == "the warden" and t.up and s.cfg_deflect and not t.d.get("deflected"):
             a = getattr(s, "acting", None)
-            t.d["deflected"] = True; s.log(f"   the seals flare and turn {src} aside")
-            if a is not None: t.d["just_broke"], t.d["last_broken"] = a.name, "deflected hit"   # a smite on it is wasted too
+            t.d["deflected"] = True; t.ac = t.d["parts_left"][0]["ac"]   # now they aim at the seals
+            s.log(f"   the seals flare and turn {src} aside: the party turns to the seals")
+            if a is not None: t.d["just_broke"], t.d["last_broken"] = a.name, "deflected hit"   # Blaze holds his smite: he keeps the slot
             return
         super().hurt(t, n, src, magic)
     def foes_of(s, u):   # False Object: the party takes them for busts and a statue until they move
