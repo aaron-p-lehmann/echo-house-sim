@@ -102,8 +102,10 @@ class Fight:
         w = melee_weapon(u); return w["reach"] // 5 if w else 0
     def within(s, a, t, sq): return s.dist(a, t) <= sq and s.sees(a, t)
     def engaged(s, u): return any(s.able(x) and s.within(x, u, 1) for x in s.foes_of(u))
-    def taken(s, me): return {x.pos for x in s.units if x is not me and x.up}
-    def walls(s, me): return {x.pos for x in s.foes_of(me)}   # you can pass allies and the fallen, not enemies
+    def taken(s, me):   # squares you can't stop in; a unit with "shares_squares" may stop in an enemy's square
+        return {x.pos for x in s.units if x is not me and x.up and not (me.d.get("shares_squares") and x.side != me.side)}
+    def walls(s, me):   # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
+        return set() if me.d.get("shares_squares") else {x.pos for x in s.foes_of(me)}
     def approach(s, a, goal, sq=1):
         """a walks toward goal (a unit) until it's within sq squares with a clear line, as far as a's movement goes.
         Leaving an enemy's reach draws an opportunity attack. True if a ends within sq of goal."""
@@ -402,7 +404,7 @@ def pc_brain(f, me):
             if f.attack(me, foe, weapon(d["melee"], True)): foe.fx.add("bb_mark")
         else:
             hit = f.attack(me, foe, weapon(d["melee"], True))
-            if hit and "divine_smite" in d.get("spells", []) and foe.up and (me.res["free_smite"] or me.res["slots"]):
+            if hit and "divine_smite" in d.get("spells", []) and foe.up and foe.d.get("just_broke") != me.name and (me.res["free_smite"] or me.res["slots"]):
                 me.res["free_smite" if me.res["free_smite"] else "slots"] -= 1; f.hurt(foe, f.roll("2d8"), f"{me.name}'s smite", magic=True)
         if "bonus_attack" in d and foe.up:   # Martial Arts, then Flurry of Blows for a ki point
             f.attack(me, foe, weapon(d["bonus_attack"], True))
