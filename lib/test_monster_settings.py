@@ -19,6 +19,7 @@ CASES = {
         "description": (["", "a giant teddy bear"], [(None, "description: None should be text"), (5, "description: 5 should be text")]),
         "source": (["", "https://example.com/monsters/scarecrow", "http://example.com/x"], [("example.com/scarecrow", "source: 'example.com/scarecrow' should be a web address starting http:// or https://, or empty"), (None, "source: None should be text")]),
         "ac": ([None, 1, 13, 30], [(0, "ac: 0 is under the minimum of 1"), (31, "ac: 31 is over the maximum of 30"), (12.5, "ac: 12.5 should be a whole number or null (none)"), ("13", "ac: '13' should be a whole number or null (none)")]),
+        "hp": ([None, 1, 48, 64, 200], [(0, "hp: 0 is under the minimum of 1"), (-5, "hp: -5 is under the minimum of 1"), (True, "hp: True should be a whole number or null (none)")]),
     },
 }
 
