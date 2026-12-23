@@ -1,7 +1,7 @@
 """Run Echo House fights in any order, back to back or with rests between, and carry the party's state through.
     python3 lineup.py "gallery, gremlins, short rest, ghouls" [--runs 2000] [--level 2] [--log --seed 7]
 Names between commas, in the order they happen. Two fights with nothing between them run back to back.
-Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee cavity, banshee stairs,
+Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee stairs,
          breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash; level 2, last only)
 Rests (Estate Metaphysics, Rest and safe places):
   short rest   about an hour: each character spends Hit Dice while they're hurt; Thun's ki comes back
@@ -26,7 +26,7 @@ def _mod(folder, name):
     spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, folder, name + ".py"))
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 
-BANSHEE_STAIRS = {"place": "stairs", "belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
+BANSHEE_STAIRS = {"belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
                   "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2}
 # name -> (folder, module, settings, the Fight class's name in the module, what to call it)
 FIGHTS = {
@@ -37,7 +37,6 @@ FIGHTS = {
     "scullery":         ("scullery", "scullery", {}, "KitchenFight", "Kitchen: Mother Scullery"),
     "spirits":          ("spirits", "spirits", {}, "_Fight", "Children's Bedroom: 2 hidden carrionettes and 2 hidden scarecrows (75% HP), one pair at each end, party surprised"),
     "iago":             ("iago", "iago", {}, None, "The grounds: Iago"),
-    "banshee cavity":   ("banshee", "banshee", {"place": "cavity", "belladonna": True}, "Hooked", "Amethyst Cavity: the banshee"),
     "banshee stairs":   ("banshee", "banshee", BANSHEE_STAIRS, "Hooked", "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone drops)"),
     "breakfast":        ("mara", "mara", {}, "-", "Master's Library: Mara's echo and her guards"),
     "tower":            ("mara", "armor", {}, "TowerFight", "Tower Chamber: Mara's body"),

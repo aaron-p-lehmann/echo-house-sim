@@ -14,7 +14,7 @@ from build_parties import party
 from golem_sim.fight import campaign
 sys.path.insert(0, os.path.join(HERE, "..", "party")); from load import hit_dice
 
-BANSHEE = {"place": "stairs", "belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
+BANSHEE = {"belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
            "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2}
 GOLEM = json.load(open(os.path.join(HERE, "..", "golem", "scenarios", "first_smash_thun_duck9.json")))
 
