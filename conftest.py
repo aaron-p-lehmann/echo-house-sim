@@ -2,8 +2,8 @@
 
 - lib/ and party/ go on the path, as each sim puts them there itself.
 - The test labels are the markers listed in pytest.ini. --strict-markers there makes a misspelt one
-on a test an
-  error, and this file makes a misspelt one after -m an error too (pytest would just run nothing).
+  on a test an error, and this file makes a misspelt one after -m an error too (pytest would just
+  run nothing).
 """
 
 import os

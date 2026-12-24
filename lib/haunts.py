@@ -2,14 +2,14 @@
 
 HauntFight is an engine.Fight that also knows about
 - resistances (incorporeal haunts halve nonmagical damage; Booming Blade's thunder is halved where
-thunder is resisted)
-  and immunities (by the name of what hurt it: the warden shrugs off Vicious Mockery),
+  thunder is resisted) and immunities (by the name of what hurt it: the warden shrugs off Vicious
+  Mockery),
 - monsters whose life is in their parts (the warden: palm seal, forehead seal, then the crystal),
 - spells cast nearby (the gremlins' Magic Allergy reacts to them), via on_cast(),
 - frightened characters (disadvantage on attacks; a Wisdom save at the end of each of their turns),
 - deaf or ear-stopped characters ("deaf"), whom a wail can't touch,
 - lair actions on initiative count 20, via lair(), and units that join mid-fight (a gremlin swarm),
-via join().
+  via join().
 
 The brains here: biter (a monster whose bite adds extra dice), warden, banshee, gremlin, warlord
 (Mara's physical form with her lair), blackguard (Iago), and ally (Iago fighting on the party's

@@ -6,19 +6,19 @@ Every fight, through lineup.py (so the golem and the peryton too, on their own e
 - seeded lineup runs repeat, and every fight is counted under exactly one result
 - the party comes out with no one below 0 HP or over their maximum and no resource below 0
 - the fight still runs with one character missing (as after a death earlier in a lineup), and its
-log starts it
+  log starts it
 
 The fights on lib/engine.py, as each sim runs on a fresh party:
 - seeded runs repeat, and every fight is counted under exactly one result
 - the log starts at round 1 and ends with the result
 - monsters start at full HP, and full means the stat block's maximum, unless Joseph said otherwise
-(HP_RULINGS)
-- the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources below
-0
+  (HP_RULINGS)
+- the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources
+  below 0
 - no fight runs past the round cap without being called a timeout
 - each sim's api.simulate gives the same answers as its batch and one_fight
-- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results,
-not targets)
+- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS:
+  results, not targets)
 """
 
 import os

@@ -49,10 +49,9 @@ class TowerFight(haunts.EdgeFight):
         """Initiative 20 (she loses ties; here, the start of each round): never the same one twice
         running.
         1. Agonized Scream (Joseph, Dec 21): everyone within 30 ft, 1d10 psychic per Hit Die she's
-        missing (12 HP each),
-           DC 13 Wis half.
+           missing (12 HP each), DC 13 Wis half.
         2. Phantom Tactical Shift: she moves without provoking (no effect while held; the sim skips
-        it then). (Warlord's Command needs an ally echo or guard; she has none here.)"""
+           it then). (Warlord's Command needs an ally echo or guard; she has none here.)"""
         m = next((x for x in self.units if x.name == "Lady Mara Silva" and x.up), None)
         if not m: return  # noqa: E701  # pylint: disable=multiple-statements
         for x in self.units:
