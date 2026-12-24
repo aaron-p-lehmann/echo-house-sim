@@ -1,4 +1,5 @@
-"""Where the fight asks the characters' feature plugins (golem_sim/features/) for help. Part of Fight."""
+"""Where the fight asks the characters' feature plugins (golem_sim/features/) for help. Part of
+Fight."""
 
 from .dice import attack
 from .features import features_for
@@ -25,8 +26,8 @@ class FeatureMixin:
         return any(getattr(ft, hook)(*args) for ft in pc.feats)
 
     def checkless(self, pc, landing=False):
-        # no climb check for this move? A flyer crosses zones freely but lands on the seal with a check, since
-        # the golem dodges about (Joseph)
+        # no climb check for this move? A flyer crosses zones freely but lands on the seal with a
+        # check, since the golem dodges about (Joseph)
         flies = pc.d["fly"] and self.rules["flyers_fly_to_seals"] and not landing
         return (
             pc.s["checkless_climb"]

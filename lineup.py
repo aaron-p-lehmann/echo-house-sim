@@ -1,18 +1,24 @@
-"""Run Echo House fights in any order, back to back or with rests between, and carry the party's state through.
-    python3 lineup.py "gallery, gremlins, short rest, ghouls" [--runs 2000] [--level 2] [--log --seed 7]
-Names between commas, in the order they happen. Two fights with nothing between them run back to back.
+"""Run Echo House fights in any order, back to back or with rests between, and carry the party's
+state through.
+    python3 lineup.py "gallery, gremlins, short rest, ghouls" [--runs 2000] [--level 2] [--log
+    --seed 7]
+Names between commas, in the order they happen. Two fights with nothing between them run back to
+back.
 Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee stairs,
-         breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash; level 2, last only),
-         peryton foyer (it flees at half HP, a win), peryton tower (the tower shaft, Room 5a, the peryton at full HP)
+         breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash;
+         level 2, last only), peryton foyer (it flees at half HP, a win), peryton tower (the tower
+         shaft, Room 5a, the peryton at full HP)
 Rests (Estate Metaphysics, Rest and safe places):
-  short rest   about an hour: each character spends Hit Dice while they're hurt; Thun's ki comes back
-  long rest    8 hours in the house: slots, ki, Lay on Hands, Bardic Inspiration, sorcery points, Hit Dice and drained
-               maximum HP come back, but no hit points
+  short rest   about an hour: each character spends Hit Dice while they're hurt; Thun's ki comes
+               back
+  long rest    8 hours in the house: slots, ki, Lay on Hands, Bardic Inspiration, sorcery points,
+               Hit Dice and drained maximum HP come back, but no hit points
   parlor       24 hours in the Parlor (a Safe Place): a long rest and full hit points
-Between fights (my choice, marked * in the report): the dead stay dead; anyone at 0 HP is stable, and Blaze gives
-them 1 point of Lay on Hands while he has points, so they can fight; anyone still at 0 sits out the next fight.
-Potions (one each to start) don't come back. A run stops at the first fight the party loses.
-A fight's own settings can follow its name in braces, e.g. "ghouls {"effect": "frightened"}"."""
+Between fights (my choice, marked * in the report): the dead stay dead; anyone at 0 HP is stable,
+and Blaze gives them 1 point of Lay on Hands while he has points, so they can fight; anyone still at
+0 sits out the next fight. Potions (one each to start) don't come back. A run stops at the first
+fight the party loses. A fight's own settings can follow its name in braces, e.g. "ghouls {"effect":
+"frightened"}"."""
 
 import importlib.util, json, os, random, re, sys, types
 
@@ -90,7 +96,8 @@ FIGHTS = {
     "breakfast": ("mara", "mara", {}, "-", "Master's Library: Mara's echo and her guards"),
     "tower": ("mara", "armor", {}, "TowerFight", "Tower Chamber: Mara's body"),
     "golem": (None, None, {}, None, "Amethyst Cavity: the golem's first smash"),
-    # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery
+    # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower
+    # fight, none in the Gallery
     "peryton foyer": (
         "peryton",
         "peryton",
@@ -204,7 +211,8 @@ class Party:
 
 
 def make_fight(name, over, party, rng, log=False):
-    """One fight set up with what the party has, not yet run (not the golem, which runs on its own engine)."""
+    """One fight set up with what the party has, not yet run (not the golem, which runs on its own
+    engine)."""
     folder, modname, base, cls, _ = FIGHTS[name]
     who = party.ready()
     m = _mod(folder, modname)
@@ -256,9 +264,10 @@ def run_fight(name, over, party, rng, log=False, seed=None):
 
 
 class PerytonFight:
-    """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(), result, round, lines,
-    and units for Party.take. Its characters start with what the party has, so a lineup's HP and slots carry over
-    (for a fresh party that means Nokka has her slots; peryton.py on its own spends them on Detect Magic first).
+    """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(),
+    result, round, lines, and units for Party.take. Its characters start with what the party has, so
+    a lineup's HP and slots carry over (for a fresh party that means Nokka has her slots; peryton.py
+    on its own spends them on Detect Magic first).
     """
 
     def __init__(self, m, tactics, party, rng, log=False):
@@ -294,7 +303,8 @@ class PerytonFight:
 
 
 def run_golem(party, rng):
-    """The golem's first smash on its own engine (golem/), started with what the party has (level 2 only)."""
+    """The golem's first smash on its own engine (golem/), started with what the party has (level 2
+    only)."""
     if party.level != 2:
         raise SystemExit("The golem sim only has the level-2 party.")
     sys.path.insert(0, os.path.join(HERE, "golem"))

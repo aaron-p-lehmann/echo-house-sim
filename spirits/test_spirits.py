@@ -1,6 +1,7 @@
-"""python3 -m pytest test_spirits.py  (Joseph's rulings for the angry spirits in the Children's Bedroom, Room 23)
-The party here is plain test characters (testkit.party), "Character 1" at the front of the marching order, so no test
-depends on who is in Joseph's party."""
+"""python3 -m pytest test_spirits.py  (Joseph's rulings for the angry spirits in the Children's
+                                      Bedroom, Room 23)
+The party here is plain test characters (testkit.party), "Character 1" at the front of the marching
+order, so no test depends on who is in Joseph's party."""
 
 import pytest
 import spirits, haunts, testkit
@@ -15,7 +16,8 @@ pytestmark = [
 
 
 def monsters(kind, **changes):
-    """The fight's groups, with changes to the settings of every monster of one kind (a carrionette's soul_swap...)."""
+    """The fight's groups, with changes to the settings of every monster of one kind (a
+    carrionette's soul_swap...)."""
     cfg, _ = spirits.setup()
     return [
         dict(
@@ -48,7 +50,8 @@ def party(cfg, n=5):
 
 
 def fight(over=None, seed=1, n=5):
-    """A bedroom fight set up as it starts, with n test characters, ready for single turns (round 1, nobody has acted yet)."""
+    """A bedroom fight set up as it starts, with n test characters, ready for single turns (round 1,
+    nobody has acted yet)."""
     cfg, t = spirits.setup(over)
     us, g = spirits.units(cfg, party(cfg, n))
     f = spirits._Fight(us, g, t, seed=seed, log=True)
@@ -179,7 +182,8 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         assert self.c.d.get("mark") != "Character 5"
 
 
-class TestCurse:  # Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on attack and ability rolls, DC 15 Cha
+# Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on attack and ability rolls, DC 15 Cha
+class TestCurse:
     def setup_method(self):
         self.f, self.by = fight()
         self.c = toy(self.by, "back")
@@ -286,7 +290,8 @@ class TestScarecrows:  # Joseph, Dec 22
         assert advs == [1]
 
 
-class TestScarecrowSettings:  # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
+# each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
+class TestScarecrowSettings:
     def scarecrow(self, **changes):
         f, by = fight({"groups": monsters("scarecrow", **changes)})
         s = crow(by, "back")
@@ -372,7 +377,8 @@ def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(
     ]  # the back team's scarecrow goes for the last character
 
 
-def test_the_fights_changes_reach_its_monsters():  # a name and a description in the fiction (Joseph, Dec 23)
+# a name and a description in the fiction (Joseph, Dec 23)
+def test_the_fights_changes_reach_its_monsters():
     cfg, _ = spirits.setup()
     f, by = fight()
     for g in cfg["groups"]:

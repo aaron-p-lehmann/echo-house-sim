@@ -1,9 +1,9 @@
-"""Mara's banshee vs the level-2 party on the face-stairs (Room 30). She haunts the Amethyst Cavity (Room 31) but comes up
-to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is gone.
-Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. Her numbers: ../lib/monsters/mara_banshee.json.
-python3 banshee.py --log --seed 7                                   one fight, blow by blow
-python3 banshee.py --fights 2000                                    counts over many fights
-python3 banshee.py '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
+"""Mara's banshee vs the level-2 party on the face-stairs (Room 30). She haunts the Amethyst Cavity
+(Room 31) but comes up to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is
+gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. Her numbers:
+../lib/monsters/mara_banshee.json. python3 banshee.py --log --seed 7
+one fight, blow by blow python3 banshee.py --fights 2000                                    counts
+over many fights python3 banshee.py '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
 
 import json, os, sys
 
@@ -14,53 +14,76 @@ SCENE = dict(  # on the face-stairs (Room 30): anyone the Wail drops also falls,
     # The defaults are Joseph's Dec 22 version (lineup.py's "banshee stairs")
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     level=2,
-    belladonna=False,  # True: G'Norma's flower is out from the start, so she's solid and loses her resistances
-    immobile=True,  # Joseph, Dec 20: solid, she can't move at all (her legs are horribly broken); False = the old 30 ft
+    # True: G'Norma's flower is out from the start, so she's solid and loses her resistances
+    belladonna=False,
+    # Joseph, Dec 20: solid, she can't move at all (her legs are horribly broken); False = the old
+    # 30 ft
+    immobile=True,
     deaf=[],  # who has stopped their ears (Branz's clue in Room 28): the Wail can't touch them
     visage=False,  # she also uses Horrifying Visage once (off: she wails, then touches)
     wail_at=2,  # she wails once this many characters who can hear her are within 30 ft
-    iago=False,  # Iago fights beside the party (if he climbed out of his grave and threw in with them)
-    dampen_wail=False,  # his Scream Dampener works on her Wail too (the docs only give it for Agonized Scream)
-    muffled=[],  # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
-    wail_recharge=False,  # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so off)
-    scream=True,  # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
+    # Iago fights beside the party (if he climbed out of his grave and threw in with them)
+    iago=False,
+    # his Scream Dampener works on her Wail too (the docs only give it for Agonized Scream)
+    dampen_wail=False,
+    # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
+    muffled=[],
+    # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so off)
+    wail_recharge=False,
+    # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
+    scream=True,
     scream_once=False,  # softer option: her Agonized Scream never recharges (once a fight)
     wail_dc=13,  # softer option: a lower DC for the Wail's Con save
-    descend=True,  # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into the well
+    # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into the well
+    descend=True,
     # (their whole turn, with the descent check: DC 12, a failure falls the rest of the way, 2d6)
-    last_flight=2,  # Joseph, Dec 22 (asked): this many places at the front of the line are on the last flight;
+    # Joseph, Dec 22 (asked): this many places at the front of the line are on the last flight;
+    last_flight=2,
     # from there a jump or a fall into the well does no damage, and a healer jumps down in no time
-    chase_fallen=False,  # she also goes after characters who fell into the well (off: Joseph, Dec 22)
-    scream_min_dice=3,  # she holds the Scream until it would roll this many d10 (3 = 60 HP lost; NPCs & Entities, Dec 22)
+    # she also goes after characters who fell into the well (off: Joseph, Dec 22)
+    chase_fallen=False,
+    # she holds the Scream until it would roll this many d10 (3 = 60 HP lost; NPCs & Entities, Dec
+    # 22)
+    scream_min_dice=3,
     hp=80,  # her hit points (Joseph's Dec 22 pick, as in the stat block)
-    pattern=True,  # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she wails;
+    # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she wails;
+    pattern=True,
     # after that she touches, screams when it's ready, and Quakes when three or more still stand
     quake_dc=13,  # the Quake's Dex save (NPCs & Entities, tower Mara's Quake)
-    catch=True,  # Joseph, Dec 22: when someone falls, the characters above and below get an Athletics check to catch them
+    # Joseph, Dec 22: when someone falls, the characters above and below get an Athletics check to
+    # catch them
+    catch=True,
     catch_check_dc=12,  # *my pick: the descent check's DC (Puzzles & Secrets)
     flier="Nokka",  # Joseph, Dec 22: Nokka flies down first and hangs in the well, off the steps
     hover=True,  # she hangs in the middle of the well, out of reach, flies in to touch and back out
     # (her target gets an opportunity attack as she leaves)
-    visage_start=True,  # Joseph, Dec 22: coming down, everyone beholds her Horrifying Visage (DC 13 Wis or
+    # Joseph, Dec 22: coming down, everyone beholds her Horrifying Visage (DC 13 Wis or
+    visage_start=True,
     # frightened for 10 rounds, a save at the end of each of their turns)
-    legendary=0,  # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the banshee
+    # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the
+    # banshee
+    legendary=0,
     fortitude=False,  # Undead Fortitude: likewise Mara in the tower's
-    belladonna_when="after drop",  # Joseph, Dec 23: on the stairs, when G'Norma pulls out her belladonna: "first turn",
+    # Joseph, Dec 23: on the stairs, when G'Norma pulls out her belladonna: "first turn",
+    belladonna_when="after drop",
     # "after wail", "after drop" (on her first turn after any character has dropped to 0)
     # or "never". It's a free object interaction on her turn, if the banshee is within its
     # 10 ft: she turns solid, falls to the base of the stairs, takes the fall and fights
     # there (still Room 30)
     drop_fall="2d6",  # *the docs' fall into the well (Puzzles & Secrets, The descent check)
     quake_after_drop=True,  # *the stairs still quake as her lair action once she lies at the base
-    go_down="melee",  # *after the drop, who goes down to fight her at the base: "melee" (Thun, Blaze),
+    # *after the drop, who goes down to fight her at the base: "melee" (Thun, Blaze),
+    go_down="melee",
     # "all", or "none" (healers still go down to a fallen friend, as before)
     no_potion=["Thun"],  # Thun drank his potion in the peryton fight (Joseph, Dec 20)
-    # on the face-stairs, single file, front to back (Joseph: nobody can move around on the trapped stairs)
+    # on the face-stairs, single file, front to back (Joseph: nobody can move around on the trapped
+    # stairs)
     file=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     iago_at=[3, 2],
 )
 
-CATCH_DC = None  # Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
+# Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
+CATCH_DC = None
 LANDING = [
     (0, 3),
     (1, 3),
@@ -71,8 +94,8 @@ LANDING = [
 
 
 def stairs_room(n):
-    """The face-stairs as a line of steps: her step at x=0, the party's from x=1 up, and the landing below, cut off.
-    Beside the steps (y=1) is the open shaft, air only a flier can use."""
+    """The face-stairs as a line of steps: her step at x=0, the party's from x=1 up, and the landing
+    below, cut off. Beside the steps (y=1) is the open shaft, air only a flier can use."""
     cells = (
         [[x, 0] for x in range(1, n + 1)]
         + [[0, 0]]
@@ -111,9 +134,10 @@ class BansheeFight(haunts.EdgeFight):
             self.someone_dropped = True  # for belladonna_when "after drop"
 
     def drop(self, b, by):
-        """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid and loses her
-        resistances (Estate Metaphysics), falls to the base of the stairs and takes the fall; there she can't move at all,
-        her legs horribly broken (NPCs & Entities), but she can still touch whoever is beside her, wail and scream.
+        """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid
+        and loses her resistances (Estate Metaphysics), falls to the base of the stairs and takes
+        the fall; there she can't move at all, her legs horribly broken (NPCs & Entities), but she
+        can still touch whoever is beside her, wail and scream.
         """
         self.log(f"  {by.name} pulls out her belladonna: Mara's Banshee turns solid and falls")
         b.d.update(
@@ -126,7 +150,8 @@ class BansheeFight(haunts.EdgeFight):
         self.hurt(b, self.roll(self.t.get("drop_fall", "2d6")), "the fall")
 
     def lair(self):
-        """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3 whenever three or more still stand."""
+        """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3
+        whenever three or more still stand."""
         b = self.boss()
         if not b: return  # noqa: E701  # pylint: disable=multiple-statements
         if self.t.get("visage_start") and self.round == 1:
@@ -167,8 +192,9 @@ class BansheeFight(haunts.EdgeFight):
             self.going = set()
 
     def fall(self, x, why):
-        """Joseph, Dec 22: the characters on the steps above and below each get an Athletics check (their reaction) to catch
-        the faller and lay them on their own step: no fall, no damage, still in reach."""
+        """Joseph, Dec 22: the characters on the steps above and below each get an Athletics check
+        (their reaction) to catch the faller and lay them on their own step: no fall, no damage,
+        still in reach."""
         if x.d.get("fallen") or x.d.get("in_well"):
             return  # already down the well
         if self.t.get("catch") and x.pos and x.pos[1] == 0:
@@ -231,8 +257,9 @@ def wail_hook(f):
 
 
 def patterned(f, me):
-    """Joseph's fight pattern (Dec 22): round 1, Corrupting Touch on the front character (her scream that round is only
-    flavor); round 2, the Wail; after that, Agonized Scream when it's ready and she has lost 40 HP, else Corrupting Touch.
+    """Joseph's fight pattern (Dec 22): round 1, Corrupting Touch on the front character (her scream
+    that round is only flavor); round 2, the Wail; after that, Agonized Scream when it's ready and
+    she has lost 40 HP, else Corrupting Touch.
     """
     pcs = [x for x in f.foes_of(me) if x.pc]
     on_steps = [x for x in pcs if x.up and not x.d.get("fallen")]
@@ -249,9 +276,10 @@ def patterned(f, me):
         hearing = [x for x in pcs if "deaf" not in x.fx and f.dist(me, x) <= 6]
         if f.t.get("scream") and haunts.agonized_scream(f, me, hearing):
             return
-        # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee fighters, and Blaze
-        # while he has javelins); her last target first, then lowest AC
-        # Joseph, Dec 22: she leaves the fallen alone (the DM's choice, so the game isn't wrecked); chase_fallen turns it off
+        # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee
+        # fighters, and Blaze while he has javelins); her last target first, then lowest AC
+        # Joseph, Dec 22: she leaves the fallen alone (the DM's choice, so the game isn't wrecked);
+        # chase_fallen turns it off
         alive = [x for x in pcs if x.up and (f.t.get("chase_fallen") or not x.d.get("fallen"))]
         ranged = [
             x for x in alive if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])
@@ -306,13 +334,14 @@ def can_heal(u):
 
 
 def descending(orig):
-    """Joseph, Dec 22: when a friend has fallen into the well and lies there downed, someone who can heal goes down the
-    steps to them: a healer first, else someone with a potion if no healer is left on the steps. One goes at a time, and
-    nobody goes while a friend who can heal is already down there.
-    The way down*: the bottom is 10 ft below the front of the line, and each place up the line is 5 ft more; going past
-    another character on the steps costs half your speed (Joseph). If their speed gets them there, they move and heal in
-    the same turn; else they Dash, and heal on the turn after they arrive. The descent check (DC 12, the better of
-    Acrobatics and Athletics) is made once, when they start: a failure falls the rest of the way (2d6).
+    """Joseph, Dec 22: when a friend has fallen into the well and lies there downed, someone who can
+    heal goes down the steps to them: a healer first, else someone with a potion if no healer is
+    left on the steps. One goes at a time, and nobody goes while a friend who can heal is already
+    down there. The way down*: the bottom is 10 ft below the front of the line, and each place up
+    the line is 5 ft more; going past another character on the steps costs half your speed (Joseph).
+    If their speed gets them there, they move and heal in the same turn; else they Dash, and heal on
+    the turn after they arrive. The descent check (DC 12, the better of Acrobatics and Athletics) is
+    made once, when they start: a failure falls the rest of the way (2d6).
     """
 
     def brain(f, me):
@@ -384,11 +413,12 @@ def descending(orig):
 
 
 def going_down(orig):
-    """Joseph, Dec 23: once the banshee has fallen to the base of the stairs, the fight is there. *Who goes down: go_down
-    "melee" (the characters who fight in melee), "all", or "none". The way down is the one in descending(): a jump with
-    no damage or check from the last flight; else the steps (5 ft a place up the line, 10 ft to the first, half your
-    speed to pass someone), the descent check once at the start (a failure falls the rest of the way, 2d6), and a Dash
-    for each turn it takes. They land on the base of the stairs as close to her as they can."""
+    """Joseph, Dec 23: once the banshee has fallen to the base of the stairs, the fight is there.
+    *Who goes down: go_down "melee" (the characters who fight in melee), "all", or "none". The way
+    down is the one in descending(): a jump with no damage or check from the last flight; else the
+    steps (5 ft a place up the line, 10 ft to the first, half your speed to pass someone), the
+    descent check once at the start (a failure falls the rest of the way, 2d6), and a Dash for each
+    turn it takes. They land on the base of the stairs as close to her as they can."""
 
     def brain(f, me):
         t = f.t
@@ -500,8 +530,9 @@ def units(cfg):
         i.pos = tuple(cfg["iago_at"])
         us.append(i)
     # single file down the face-stairs; she lies on the step below the first of them.
-    # Joseph, Dec 23: she waits until the characters are all on the stairs (Nokka hanging in the well counts), so the
-    # fight starts with every one of them in place; the docs' "more than one creature" is out of date
+    # Joseph, Dec 23: she waits until the characters are all on the stairs (Nokka hanging in the
+    # well counts), so the fight starts with every one of them in place; the docs' "more than one
+    # creature" is out of date
     order = [n for n in cfg["file"] if n in [u.name for u in us] and n != cfg["flier"]]
     g = grid.Grid(haunts.box(1, 1, "the face-stairs"))
     g.cells = (

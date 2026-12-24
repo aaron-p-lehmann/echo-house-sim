@@ -1,14 +1,15 @@
-"""Barovia's blood mutation (The Golem: Blood (Barovia)). Works on any stage that lists "blood_mutation".
+"""Barovia's blood mutation (The Golem: Blood (Barovia)). Works on any stage that lists
+"blood_mutation".
 
 Lair action: blood spreads. The seals are heavily obscured (except one a climber found and is still
 at, Joseph), and for characters the blood works like
 web: a Dex save at the start of their turn or restrained (break free with a Strength check).
-Legendary action (2): the golem draws the blood into itself, hurting everyone in it, healing the crystal
-(up to a cap per draw; Joseph: only the crystal). The seals are uncovered until the
+Legendary action (2): the golem draws the blood into itself, hurting everyone in it, healing the
+crystal (up to a cap per draw; Joseph: only the crystal). The seals are uncovered until the
 blood spreads again.
 
-Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Override them in a stage or
-scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
+Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Override them in a stage
+or scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
 """
 
 from . import Mutation
@@ -18,39 +19,54 @@ from ..settings import HEIGHT, SEAL_ZONE, ZONES
 
 class BloodMutation(Mutation):
     DEFAULTS = {
-        "spread_rounds": "even",  # lair action rounds it spreads the blood: "even", "odd" or "every"
+        # lair action rounds it spreads the blood: "even", "odd" or "every"
+        "spread_rounds": "even",
         # (the Quake keeps the other rounds; a lair action can't repeat)
         "obscures_seals": True,  # spread blood hides the seals
-        "ground_disadvantage": True,  # ground attacks on hidden seals and the crystal at disadvantage
-        "find_seal_cost": "action",  # a climber finding a hidden seal: "action", "bonus", "check" (a bonus action
+        # ground attacks on hidden seals and the crystal at disadvantage
+        "ground_disadvantage": True,
+        # a climber finding a hidden seal: "action", "bonus", "check" (a bonus action
+        "find_seal_cost": "action",
         # and a Perception check; on a failure the action finds it), or "none"
         "find_dc": None,  # that check's DC (None = the golem's DC)
-        "marks_last": "broken",  # a seal a spotter marked stays visible until "broken", or until the blood "spread"s
-        "faerie_fire_reveals": False,  # the seal Faerie Fire outlines is visible through the blood (option, Joseph to decide)
+        # a seal a spotter marked stays visible until "broken", or until the blood "spread"s
+        "marks_last": "broken",
+        # the seal Faerie Fire outlines is visible through the blood (option, Joseph to decide)
+        "faerie_fire_reveals": False,
         "web": True,  # the blood works like web on characters
         "web_dc": None,  # its save and escape DC (None = the golem's DC)
         "web_hits_climbers": False,  # climbers on the golem are caught too
         "web_reaches_cover": True,  # the blood reaches characters under the ceiling
-        "acid": None,  # acidic blood: dice each character in it takes at the end of their turn (Joseph's idea)
+        # acidic blood: dice each character in it takes at the end of their turn (Joseph's idea)
+        "acid": None,
         "acid_hits_downed": True,  # ...the downed too (a hit at 0 HP is a failed death save)
-        "prone_stuck": True,  # a character lying in the blood is stuck in it, no save (Joseph: it's a web)
-        "deep": False,  # the blood is deep enough to cover a prone character: no spells (Joseph's idea)
-        "submerged_casting": "no",  # a submerged character: "no" spells, or "drown" (cast, but start drowning:
+        # a character lying in the blood is stuck in it, no save (Joseph: it's a web)
+        "prone_stuck": True,
+        # the blood is deep enough to cover a prone character: no spells (Joseph's idea)
+        "deep": False,
+        # a submerged character: "no" spells, or "drown" (cast, but start drowning:
+        "submerged_casting": "no",
         # still under after Con-mod rounds (at least 1) = 0 HP)
-        "flyers_above": True,  # a character who can fly hovers over the blood on the ground (Joseph)
+        # a character who can fly hovers over the blood on the ground (Joseph)
+        "flyers_above": True,
         "draw": True,  # the blood-draw legendary action
         "draw_cost": 2,
         "draw_ground_dice": "1d6",  # to each conscious character in the blood
         "draw_climber_dice": "2d6",  # to each climber
         "draw_heal_cap": 0.5,  # max crystal healing per draw, as a share of its max HP
-        "draw_heals_seals": False,  # leftover healing goes to damaged seals too (Joseph: only the crystal)
-        "keeps_found_seal": True,  # new blood doesn't cover a seal a climber found and is still at (Joseph);
+        # leftover healing goes to damaged seals too (Joseph: only the crystal)
+        "draw_heals_seals": False,
+        # new blood doesn't cover a seal a climber found and is still at (Joseph);
+        "keeps_found_seal": True,
         # "always": found seals stay found; False: new blood covers them all
-        "draw_uncovers": True,  # after a draw the seals are visible until the blood spreads again (the doc)
+        # after a draw the seals are visible until the blood spreads again (the doc)
+        "draw_uncovers": True,
         "draw_covers": False,  # ...or the drawn blood covers the seals again (Joseph: it doesn't)
         "draw_clears_web": True,  # drawing the blood in frees anyone it restrained (Joseph)
-        "sweep_splash": False,  # the sweep throws blood: everyone it hits on the ground saves vs the web
-        "draw_when": "damaged",  # "damaged": only if the crystal (or a seal, if draws heal them) is hurt; "always"
+        # the sweep throws blood: everyone it hits on the ground saves vs the web
+        "sweep_splash": False,
+        # "damaged": only if the crystal (or a seal, if draws heal them) is hurt; "always"
+        "draw_when": "damaged",
         "draws_per_round": 1,
     }
 
@@ -121,7 +137,8 @@ class BloodMutation(Mutation):
 
     # ---------- the seals hidden in the blood ----------
     def hidden(self, pc, target):
-        # is this seal hidden from pc? (not found by them, not marked by a spotter, not lit by Faerie Fire)
+        # is this seal hidden from pc? (not found by them, not marked by a spotter, not lit by
+        # Faerie Fire)
         f = self.fight
         return (
             self.obscured
@@ -138,7 +155,8 @@ class BloodMutation(Mutation):
         )
 
     def before_smash(self, pc, target):
-        # a climber at a hidden seal has to find it first (find_seal_cost) -> True if that took the action
+        # a climber at a hidden seal has to find it first (find_seal_cost) -> True if that took the
+        # action
         f = self.fight
         cost = self.s["find_seal_cost"]
         if not self.hidden(pc, target) or cost == "none":
@@ -166,8 +184,8 @@ class BloodMutation(Mutation):
         return False
 
     def spot_turn(self, pc):
-        # a flyer hovers by the golem, finds seals hidden in the blood and marks them for the climbers
-        # -> True if they spent the turn on it (else they fight as usual)
+        # a flyer hovers by the golem, finds seals hidden in the blood and marks them for the
+        # climbers -> True if they spent the turn on it (else they fight as usual)
         f = self.fight
         hidden = [s for s in f.seals if f.seals[s] > 0 and self.obscured and s not in self.marked]
         if not hidden or not pc.d["fly"] or pc.restrained:
@@ -267,7 +285,8 @@ class BloodMutation(Mutation):
         return True
 
     def heal(self, amount):
-        # damage drawn -> heals the crystal (capped) and then damaged seals; broken seals stay broken
+        # damage drawn -> heals the crystal (capped) and then damaged seals; broken seals stay
+        # broken
         f = self.fight
         cap = int(self.s["draw_heal_cap"] * f.rules["crystal_hp"])
         if 0 < f.crystal < f.rules["crystal_hp"]:

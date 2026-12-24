@@ -1,5 +1,5 @@
-"""Battle Smith: Steel Defender (Force-Empowered Rend, Deflect Attack), Arcane Jolt. Extra Attack and Shield
-are in common.py."""
+"""Battle Smith: Steel Defender (Force-Empowered Rend, Deflect Attack), Arcane Jolt. Extra Attack
+and Shield are in common.py."""
 
 from . import Feature
 from ..dice import damage
@@ -21,7 +21,8 @@ class BattleSmith(Feature):
         return self.on("steel_defender", "steel_defender") and self.defender_hp > 0
 
     def turn_end(self):
-        # bonus action: Force-Empowered Rend at the legs: the knee seal if there is one, else the body
+        # bonus action: Force-Empowered Rend at the legs: the knee seal if there is one, else the
+        # body
         f, pc = self.f, self.pc
         if f.bonus_used or not self.defender_ready():
             return
@@ -53,7 +54,8 @@ class BattleSmith(Feature):
         return 0, 0
 
     def before_golem_attack(self, ally):
-        # Deflect Attack: disadvantage on one attack a round at someone in the sword's reach (where it stands)
+        # Deflect Attack: disadvantage on one attack a round at someone in the sword's reach (where
+        # it stands)
         f = self.f
         if (
             ally.zone is None

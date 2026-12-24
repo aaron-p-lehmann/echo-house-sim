@@ -1,8 +1,8 @@
-"""Every spell the sim plays, defined once: who it's for, what it costs, what it does (RULES.md section 19).
-Part of Fight (fight.py). The moves (moves.py, healing.py) only decide which to cast.
+"""Every spell the sim plays, defined once: who it's for, what it costs, what it does (RULES.md
+section 19). Part of Fight (fight.py). The moves (moves.py, healing.py) only decide which to cast.
 
-Spells are named by their catalog key (spellbook.py), concentration too (pc.conc = "bless"). Buffs are kept
-in pc.fx as {spell: caster}; losing concentration ends the caster's.
+Spells are named by their catalog key (spellbook.py), concentration too (pc.conc = "bless"). Buffs
+are kept in pc.fx as {spell: caster}; losing concentration ends the caster's.
 """
 
 from .dice import roll
@@ -64,7 +64,8 @@ class SpellMixin:
         return any(m.submerges(pc) for m in self.mutations)
 
     def can_cast(self, pc):
-        # spells need a voice: not under the blood, unless the caster accepts drowning (blood setting)
+        # spells need a voice: not under the blood, unless the caster accepts drowning (blood
+        # setting)
         if not self.submerged(pc):
             return True
         if pc.sp and (pc.d.get("metamagic") or {}).get("subtle") and pc.has("metamagic"):
@@ -96,8 +97,8 @@ class SpellMixin:
         return spell in pc.d.get("spells", []) or spell in pc.d.get("spells_always", [])
 
     def has_spell(self, pc, spell, level=None):
-        # can pc cast spell now: known, a voice, a slot of its level or more (and, unless it heals, not their
-        # last slot if keep_heal_slot)?
+        # can pc cast spell now: known, a voice, a slot of its level or more (and, unless it heals,
+        # not their last slot if keep_heal_slot)?
         lvl = level or CATALOG[spell]["level"]
         heal = CATALOG[spell]["tactic"] == "heal"
         if pc.bonus_spell == self.turn_id and not pc.quickening:
@@ -297,8 +298,8 @@ class SpellMixin:
         return True
 
     def prebuff(self):
-        # long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1 hour). A buff
-        # already up (scenario "start" buffs) isn't cast again.
+        # long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1
+        # hour). A buff already up (scenario "start" buffs) isn't cast again.
         for p in self.pcs:  # Draconic (red): 1 sorcery point for fire resistance (1 hour)
             if p.has("elemental_affinity") and "fire_resistance" not in p.fx and p.sp > 0:
                 p.sp -= 1
@@ -337,8 +338,8 @@ class SpellMixin:
         return None
 
     def twin_target(self, spell, first, caster):
-        # a second ally for a Twinned buff: another climber, the stake backup, then (Haste, Enhance Ability)
-        # whoever is doing the most to the golem
+        # a second ally for a Twinned buff: another climber, the stake backup, then (Haste, Enhance
+        # Ability) whoever is doing the most to the golem
         if spell not in ("haste", "spider_climb", "enhance_ability"):
             return None
         ok = [p for p in self.pcs if p.up and p is not first and spell not in p.fx]
@@ -349,8 +350,8 @@ class SpellMixin:
         return max(ok, key=lambda p: p.total_body + p.total_dmg, default=None)
 
     def cast_buff(self, pc):
-        # support tactic: the best support spell pc has that isn't up yet -> True if it took the action,
-        # False if a bonus action, None if nothing
+        # support tactic: the best support spell pc has that isn't up yet -> True if it took the
+        # action, False if a bonus action, None if nothing
         for spell in TACTICS["support"]:
             if not self.has_spell(pc, spell) or spell in ("aid", "longstrider", "feather_fall"):
                 continue
@@ -392,7 +393,8 @@ class SpellMixin:
 
     # ---------- attack spells ----------
     def cast_attack_spell(self, pc):
-        # Divine Favor as a bonus action; Shatter or Thunderwave as the action, keeping a slot for healing
+        # Divine Favor as a bonus action; Shatter or Thunderwave as the action, keeping a slot for
+        # healing
         heals = any(s in pc.d.get("spells", []) for s in TACTICS["heal"])
         if self.has_spell(pc, "divine_favor") and not pc.conc and not self.bonus_used:
             self.cast(pc, "divine_favor")

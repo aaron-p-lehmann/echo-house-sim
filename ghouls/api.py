@@ -1,5 +1,5 @@
-"""The ghouls sim as one function, for a web page or REST API: JSON in, JSON out, no printing or files.
-simulate({"overrides": {...}, "fights": 2000, "seed": 1, "log": false})"""
+"""The ghouls sim as one function, for a web page or REST API: JSON in, JSON out, no printing or
+files. simulate({"overrides": {...}, "fights": 2000, "seed": 1, "log": false})"""
 
 from ghouls import batch, one_fight
 

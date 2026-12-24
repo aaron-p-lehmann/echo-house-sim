@@ -1,15 +1,15 @@
-"""The Heart smash mutation (The Golem: Heart (Barovia 2), Heart smash). Works on any stage that lists
-"heart_mutation".
+"""The Heart smash mutation (The Golem: Heart (Barovia 2), Heart smash). Works on any stage that
+lists "heart_mutation".
 
 The seals are coverings with no hit points: a climber spends one turn ripping one off and another
-putting a piece of the Heart of Sorrow into the hole. Each piece makes the golem deadlier: +1 to hit at
-the second, fourth and sixth pieces; the third sets its sword alight (+1d6 fire), the sixth adds
+putting a piece of the Heart of Sorrow into the hole. Each piece makes the golem deadlier: +1 to hit
+at the second, fourth and sixth pieces; the third sets its sword alight (+1d6 fire), the sixth adds
 another 1d6. Anyone on the blade takes the sword's fire on each of its turns.
 Legendary action (2): the Heart zaps one character (DC 17 Con). A bound character takes half the
 damage of the next hit on a seal, or all of a hit on the crystal; the bond then ends. One at a time.
 
-Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Override them in a stage
-or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
+Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Override them in a
+stage or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
 """
 
 from . import Mutation
@@ -22,25 +22,36 @@ class HeartMutation(Mutation):
         # the coverings
         "coverings": True,  # seals are coverings worked in steps (no HP)
         "steps_per_covering": 2,  # rip it off, insert the piece: one climber action each
-        "insert_bonus": False,  # test: setting the piece can be a bonus action right after ripping it off
-        "climber_only": True,  # only a climber can work a covering; False (Joseph, test): from the ground too,
+        # test: setting the piece can be a bonus action right after ripping it off
+        "insert_bonus": False,
+        # only a climber can work a covering; False (Joseph, test): from the ground too,
+        "climber_only": True,
         # a hit with an attack rips a covering off or sends a piece up, one step a turn
-        "covering_hp": None,  # Joseph: HP a covering has against ground fire (a climber still rips it off in a turn);
+        # Joseph: HP a covering has against ground fire (a climber still rips it off in a turn);
+        "covering_hp": None,
         # once it's gone, a ground hit sends the piece up
-        "crystal_absorbs": 0.5,  # share of ground damage to a covering the crystal soaks instead (the Heart of Sorrow)
+        # share of ground damage to a covering the crystal soaks instead (the Heart of Sorrow)
+        "crystal_absorbs": 0.5,
         "backlash_heals": 0.5,  # share of the backlash that heals the crystal
-        "ground_steps_per_round": None,  # cap on covering steps the whole ground team makes a round (None = one each)
-        "backlash": None,  # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
-        "backlash_grows": True,  # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
+        # cap on covering steps the whole ground team makes a round (None = one each)
+        "ground_steps_per_round": None,
+        # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
+        "backlash": None,
+        # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
+        "backlash_grows": True,
         "backlash_save": None,  # Joseph (test): DC of a Con save for half the backlash
-        "climber_pieces": None,  # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
+        # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
+        "climber_pieces": None,
         # by channeling); the ground team holds the rest
         # (None: anyone can set any piece)
-        "climber_rips": True,  # False (Joseph, test): climbers only set pieces; the ground shoots coverings off
+        # False (Joseph, test): climbers only set pieces; the ground shoots coverings off
+        "climber_rips": True,
         "dc_per_piece": 0,  # Joseph (test): +climb DC for each piece the climber carries
         "backlash_to": "setter",  # "setter" or "party" (every conscious character)
-        "legendary_per_piece": 0,  # Joseph (test): each piece placed adds this to its legendary actions a round
-        "ground_channel": False,  # Joseph: sending a piece up from the ground takes until the sender's next turn
+        # Joseph (test): each piece placed adds this to its legendary actions a round
+        "legendary_per_piece": 0,
+        # Joseph: sending a piece up from the ground takes until the sender's next turn
+        "ground_channel": False,
         # (backlash as it starts); knocked prone meanwhile, it falls back. The golem
         # swats channelers first
         # escalation per Heart piece placed
@@ -210,7 +221,8 @@ class HeartMutation(Mutation):
                 return 0, 0
             f.log(
                 f"  {pc.name}"
-                f" {'sets a Heart piece in the hole' if setting else 'rips off the covering'}{' from the ground' if pc.zone is None else ''}"
+                f" {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
+                f"{' from the ground' if pc.zone is None else ''}"
                 f" ({target})"
             )
             if setting and not channeled:
@@ -239,15 +251,15 @@ class HeartMutation(Mutation):
         )
 
     def climber_skips(self, pc, seal):
-        # a climber with no piece left leaves the open holes to the ground team, and anyone leaves a hole
-        # someone is channeling into
+        # a climber with no piece left leaves the open holes to the ground team, and anyone leaves a
+        # hole someone is channeling into
         if self.fight.seals[seal] > 1:
             return not self.s["climber_rips"]
         return not self.has_piece(pc) or seal in self.channels.values()
 
     def ground_target(self, pc):
-        # channeling: a hole someone is channeling into is taken; a channeler shoots other coverings meanwhile.
-        # With no piece in hand, only coverings are worth shooting
+        # channeling: a hole someone is channeling into is taken; a channeler shoots other coverings
+        # meanwhile. With no piece in hand, only coverings are worth shooting
         if not self.channels and self.has_piece(pc):
             return None
         f = self.fight
@@ -263,7 +275,8 @@ class HeartMutation(Mutation):
         return min(open_, key=lambda s: f.seals[s]) if open_ else "body"
 
     def pc_turn_start(self, pc):
-        # a channeled piece lands at the start of the channeler's next turn, unless they were knocked prone
+        # a channeled piece lands at the start of the channeler's next turn, unless they were
+        # knocked prone
         f, target = self.fight, self.channels.get(pc)
         h = self.held
         if (

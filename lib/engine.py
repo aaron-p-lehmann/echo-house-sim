@@ -1,13 +1,15 @@
-"""A general fight: any combatants on two sides, each played by a brain. Plain Python 3, stdlib only.
-PCs come from party/parties (party.load), monsters from their settings or lib/monsters/*.json (statblock.find). A sim picks the combatants,
-the brains and the tactics; the engine does initiative, attacks, saves, damage, death saves, healing and the counts.
+"""A general fight: any combatants on two sides, each played by a brain. Plain Python 3, stdlib
+only. PCs come from party/parties (party.load), monsters from their settings or lib/monsters/*.json
+(statblock.find). A sim picks the combatants, the brains and the tactics; the engine does
+initiative, attacks, saves, damage, death saves, healing and the counts.
 
-    f = Fight([pc("Thun", sheet), ..., monster("lady_mara_silva", brain=fighter)], grid.Grid(room), tactics, seed=1, log=True).run()
-    batch(make_units, tactics, n=2000) -> counts
+    f = Fight([pc("Thun", sheet), ..., monster("lady_mara_silva", brain=fighter)], grid.Grid(room),
+    tactics, seed=1, log=True).run() batch(make_units, tactics, n=2000) -> counts
 
-Positions are squares of one room (lib/grid.py; each unit's .pos). Everyone moves 30 ft (6 squares, half to stand up);
-leaving an enemy's reach draws an opportunity attack; spells and shots need a clear line (furniture blocks it); a
-ranged attack while an enemy stands next to you has disadvantage. No Dash, no Disengage, no flanking.
+Positions are squares of one room (lib/grid.py; each unit's .pos). Everyone moves 30 ft (6 squares,
+half to stand up); leaving an enemy's reach draws an opportunity attack; spells and shots need a
+clear line (furniture blocks it); a ranged attack while an enemy stands next to you has
+disadvantage. No Dash, no Disengage, no flanking.
 """
 
 import os, random, re, sys, types
@@ -103,9 +105,9 @@ def party(level, names, overrides=None, potions=1):
 
 
 def monster(key, side="foes", brain=None, killable=True, name=None):
-    """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find), or its stat block itself as a dict
-    (a monster's settings with a fight's changes, as settings.monster(key, changes).as_dict() gives). Its first attack
-    with to_hit is its weapon."""
+    """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find), or its stat
+    block itself as a dict (a monster's settings with a fight's changes, as settings.monster(key,
+    changes).as_dict() gives). Its first attack with to_hit is its weapon."""
     m = statblock.find(key) if isinstance(key, str) else key
     saves = {k: statblock.mod(v) for k, v in m["abilities"].items()}
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")):
@@ -235,8 +237,9 @@ class Fight:
         return set() if me.d.get("shares_squares") else {x.pos for x in self.foes_of(me)}
 
     def approach(self, a, goal, sq=1):
-        """a walks toward goal (a unit) until it's within sq squares with a clear line, as far as a's movement goes.
-        Leaving an enemy's reach draws an opportunity attack. True if a ends within sq of goal."""
+        """a walks toward goal (a unit) until it's within sq squares with a clear line, as far as
+        a's movement goes. Leaving an enemy's reach draws an opportunity attack. True if a ends
+        within sq of goal."""
         if self.within(a, goal, sq):
             return True
         prev = self.grid.paths(a.pos, self.walls(a))
@@ -293,7 +296,8 @@ class Fight:
         return bool(goal) and self.within(a, goal, sq)
 
     def step_to_see(self, a, foes):
-        """a walks to the nearest square that has a clear line to one of foes. True if it can see one after."""
+        """a walks to the nearest square that has a clear line to one of foes. True if it can see
+        one after."""
         if any(self.sees(a, x) for x in foes):
             return True
         prev = self.grid.paths(a.pos, self.walls(a))
@@ -305,8 +309,8 @@ class Fight:
 
     # ---------- attacks, saves, damage ----------
     def attack(self, a, t, w, adv=0, extra=None):
-        """One attack roll (a must already be within reach, or see t for a ranged attack). True on a hit.
-        extra(crit) -> bonus damage dice on a hit."""
+        """One attack roll (a must already be within reach, or see t for a ranged attack). True on a
+        hit. extra(crit) -> bonus damage dice on a hit."""
         if not t.up or not a.up: return False  # noqa: E701  # pylint: disable=multiple-statements
         if not w["melee"] and self.engaged(a):
             adv -= 1
@@ -402,7 +406,11 @@ class Fight:
         t.fx -= {"laughing", "hasted"}
         self.log(
             f"   {t.name}"
-            f" {'drops' if t.pc or t.side == 'captive' else 'is beaten' if t.killable else 'is overwhelmed by the pain'}"
+            + (
+                " drops"
+                if t.pc or t.side == "captive"
+                else " is beaten" if t.killable else " is overwhelmed by the pain"
+            )
         )
 
     def heal(self, t, n, src):
@@ -514,9 +522,9 @@ class Fight:
 
 # ---------- brains ----------
 def captive(f, me):
-    """Chamas (Joseph, 2026-12-13): once freed he limps 3 squares a turn to his exit, or dashes 12 once he's had any healing.
-    Leaving his keepers' reach draws their opportunity attacks. Out of the room, he's gone until the echo restarts;
-    then her guards block the doors."""
+    """Chamas (Joseph, 2026-12-13): once freed he limps 3 squares a turn to his exit, or dashes 12
+    once he's had any healing. Leaving his keepers' reach draws their opportunity attacks. Out of
+    the room, he's gone until the echo restarts; then her guards block the doors."""
     if not me.d["freed"]: return  # noqa: E701  # pylint: disable=multiple-statements
     me.move = 12 if "restored" in me.fx else 3
     door = f.grid.exits[me.d["exit"]]
@@ -549,8 +557,8 @@ def brute(f, me):
 
 
 def pick_target(f, me):
-    """Whoever it can already reach (its last target first, then lowest AC: Joseph likes monsters to hit the
-    melee screeners), else the nearest standing enemy. Never a downed character."""
+    """Whoever it can already reach (its last target first, then lowest AC: Joseph likes monsters to
+    hit the melee screeners), else the nearest standing enemy. Never a downed character."""
     foes = f.foes_of(me)
     if not foes: return None  # noqa: E701  # pylint: disable=multiple-statements
     close = [x for x in foes if f.within(me, x, f.reach(me))]
@@ -571,10 +579,10 @@ def sup_die(me):
 
 
 def fighter(f, me):
-    """A Battle Master: Second Wind when bloodied, Action Surge on her first turn, Extra Attack from level 5,
-    and one more attack if hasted; she walks between swings if she has to. A superiority die on each hit: Trip Attack
-    (Str save or prone) if she knows it and the target is standing, else plain damage. With riposte she keeps a die
-    back for Riposte (in Fight.attack)."""
+    """A Battle Master: Second Wind when bloodied, Action Surge on her first turn, Extra Attack from
+    level 5, and one more attack if hasted; she walks between swings if she has to. A superiority
+    die on each hit: Trip Attack (Str save or prone) if she knows it and the target is standing,
+    else plain damage. With riposte she keeps a die back for Riposte (in Fight.attack)."""
     if f.t.get("wait_behind_screen") and not any(f.sees(me, x) for x in f.foes_of(me)):
         f.log("   waits behind the screen")
         return
@@ -634,7 +642,9 @@ def fighter(f, me):
             )
             if (
                 g
-            ):  # Commander's Strike: she gives up her next attack and her bonus action; a guard swings at the prone target
+            # Commander's Strike: she gives up her next attack and her bonus action; a guard swings
+            # at the prone target
+            ):
                 cs_used = True
                 skip = True
                 die = sup_die(me)
@@ -645,9 +655,10 @@ def fighter(f, me):
 
 
 def bodyguard(f, me):
-    """A guard (Joseph, 2026-12-13): keeps to the side of d["ward"] and swings a halberd (reach 10) at whoever is
-    nearest her. Interception and Sentinel work as reactions (Fight.attack, Fight.walk). Second Wind when bloodied,
-    Action Surge on turn 1. If she's out of reach and nobody threatens her, it fights whoever is nearest.
+    """A guard (Joseph, 2026-12-13): keeps to the side of d["ward"] and swings a halberd (reach 10)
+    at whoever is nearest her. Interception and Sentinel work as reactions (Fight.attack,
+    Fight.walk). Second Wind when bloodied, Action Surge on turn 1. If she's out of reach and nobody
+    threatens her, it fights whoever is nearest.
     """
     ward = next((x for x in f.units if x.name == me.d["ward"] and x.up), None)
     if f.out:  # Chamas got out: Mara has them block the doors, one each
@@ -677,8 +688,8 @@ def bodyguard(f, me):
 
 
 def pc_brain(f, me):
-    """How each PC fights, from the sheet plus the table tactics (party-tactics in project memory). Spells and
-    shots need a clear line; touch spells and melee need them to walk up first."""
+    """How each PC fights, from the sheet plus the table tactics (party-tactics in project memory).
+    Spells and shots need a clear line; touch spells and melee need them to walk up first."""
     t, d, foes = f.t, me.d, f.foes_of(me)
     if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
     if t.get(
@@ -754,7 +765,8 @@ def pc_brain(f, me):
         me.res["potion"] -= 1
         f.heal(me, f.roll("2d4+2"), f"{me.name}'s potion")
         return
-    # a rescuer goes to the captive and spends an action on his chains: d20 + Str or Dex (forcing or picking) + proficiency
+    # a rescuer goes to the captive and spends an action on his chains: d20 + Str or Dex (forcing or
+    # picking) + proficiency
     if cap and not cap.d["freed"] and me.name in cap.d["rescuers"]:
         if f.approach(me, cap, 1):
             ab = max(statblock.mod(d["abilities"]["str"]), statblock.mod(d["abilities"]["dex"]))
@@ -764,8 +776,8 @@ def pc_brain(f, me):
             else:
                 f.log(f"  {me.name} struggles with {cap.name}'s frame")
         return
-    # once Chamas is out (Joseph): they fight their way to an open door, gather by it, then go together,
-    # dragging out anyone who falls (dragging halves speed)
+    # once Chamas is out (Joseph): they fight their way to an open door, gather by it, then go
+    # together, dragging out anyone who falls (dragging halves speed)
     if f.out and t.get("fight_out"):
         open_ = [c for c in f.grid.exits.values() if c not in {x.pos for x in foes}]
         near = lambda u: any(f.grid.dist(u.pos, c) <= 1 for c in open_)
@@ -810,7 +822,8 @@ def pc_brain(f, me):
         if not open_ and blockers:
             t = dict(t, focus=min(blockers, key=lambda x: (f.dist(me, x), x.hp)).name)
     # melee characters walk to their foe (around the screen if they must)
-    # melee_throw: with nobody in reach and no way to get there, a melee character throws (darts, javelins) instead
+    # melee_throw: with nobody in reach and no way to get there, a melee character throws (darts,
+    # javelins) instead
     in_reach = lambda: any(f.within(me, x, f.reach(me)) for x in foes)
     throw = (
         t.get("melee_throw")
@@ -951,8 +964,9 @@ def pc_brain(f, me):
 
 # ---------- many fights ----------
 def batch(make_units, tactics=None, n=2000, seed=1, fight=None):
-    """Run n fights; counts, not percentages. make_units() -> (a fresh list of placed Units, a fresh Grid).
-    fight: the Fight class to use (a subclass such as haunts.HauntFight), Fight by default."""
+    """Run n fights; counts, not percentages. make_units() -> (a fresh list of placed Units, a fresh
+    Grid). fight: the Fight class to use (a subclass such as haunts.HauntFight), Fight by
+    default."""
     rng = random.Random(seed)
     out = {"fights": n}
     tally = lambda k, v=1: out.__setitem__(k, out.get(k, 0) + v)

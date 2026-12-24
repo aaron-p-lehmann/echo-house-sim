@@ -1,20 +1,23 @@
-"""The angry spirits that wake when the nursery ward breaks, in the Children's Bedroom (Room 23) vs the party.
-Joseph, 2026-12-22: two carrionettes and a scarecrow (later two scarecrows). Runs on ../lib/engine.py through ../lib/haunts.py.
-Its settings: ../lib/configs/fights/spirits.defaults.json (the room, where the party starts, and its two groups, one
-pincer each: every monster, where it starts and who it goes for), inheriting fight.defaults.json and checked against
-spirits.schema.json. The monsters' own
-settings, their stat blocks among them, are in ../lib/configs/monsters/carrionette.* and scarecrow.*.
-The party and its level aren't in its settings (Joseph, Dec 23): they're given when it's run. On the command line they
-default to Joseph's party (party/load.py PARTY) at level 2.
-python3 spirits.py --log --seed 7                one fight, blow by blow
-python3 spirits.py --fights 2000 --level 3       counts over many fights, the party at level 3
-python3 spirits.py --party Thun,Nokka,Iver       another party, in marching order
+"""The angry spirits that wake when the nursery ward breaks, in the Children's Bedroom (Room 23) vs
+the party. Joseph, 2026-12-22: two carrionettes and a scarecrow (later two scarecrows). Runs on
+../lib/engine.py through ../lib/haunts.py. Its settings: ../lib/configs/fights/spirits.defaults.json
+(the room, where the party starts, and its two groups, one pincer each: every monster, where it
+starts and who it goes for), inheriting fight.defaults.json and checked against spirits.schema.json.
+The monsters' own settings, their stat blocks among them, are in
+../lib/configs/monsters/carrionette.* and scarecrow.*. The party and its level aren't in its
+settings (Joseph, Dec 23): they're given when it's run. On the command line they default to Joseph's
+party (party/load.py PARTY) at level 2. python3 spirits.py --log --seed 7                one fight,
+blow by blow python3 spirits.py --fights 2000 --level 3       counts over many fights, the party at
+level 3 python3 spirits.py --party Thun,Nokka,Iver       another party, in marching order
 python3 spirits.py --party "Echo House"          a party by its name in party/parties.json
-python3 spirits.py '{"team_up": false}'          any of the fight's settings changed (checked like the rest): here a
-                                                 scarecrow's fright doesn't send its carrionette after the same character
-Each monster in a group is its kind and what this fight changes: {"inherits": "monsters/scarecrow", "name": "Goliath",
-"ac": 13, "hp": 48}; its glare, claw_target, needle_dc and the rest are in its schema. A monster built on a scarecrow
-or a carrionette (say, a teddy bear that inherits the scarecrow) plays like one."""
+python3 spirits.py '{"team_up": false}'          any of the fight's settings changed (checked like
+the rest): here a
+                                                 scarecrow's fright doesn't send its carrionette
+                                                 after the same character
+Each monster in a group is its kind and what this fight changes: {"inherits": "monsters/scarecrow",
+"name": "Goliath", "ac": 13, "hp": 48}; its glare, claw_target, needle_dc and the rest are in its
+schema. A monster built on a scarecrow or a carrionette (say, a teddy bear that inherits the
+scarecrow) plays like one."""
 
 import json, os, re, sys
 
@@ -23,9 +26,11 @@ import engine, grid, haunts, house, settings
 
 
 class SpiritFight(haunts.HauntFight):
-    """Cursed (the needle; Joseph, Dec 22): -1d4 on attack rolls and saving throws, and speed -10 ft. Scared (the scarecrow): disadvantage on attack rolls until the end of
-    the scarecrow's next turn. A swapped character fights for the spirits with their own weapon and no class
-    features until they drop; the party then has them back once someone pricks them with the needle (after the fight).
+    """Cursed (the needle; Joseph, Dec 22): -1d4 on attack rolls and saving throws, and speed -10
+    ft. Scared (the scarecrow): disadvantage on attack rolls until the end of the scarecrow's next
+    turn. A swapped character fights for the spirits with their own weapon and no class features
+    until they drop; the party then has them back once someone pricks them with the needle (after
+    the fight).
     """
 
     def attack(self, a, t, w, adv=0, extra=None):
@@ -60,7 +65,8 @@ class SpiritFight(haunts.HauntFight):
         return hit
 
     def save(self, t, ab, dc, adv=0):
-        """Cursed (Joseph, Dec 22): -1d4 on ability rolls, so on saving throws here (the sim rolls no ability checks)."""
+        """Cursed (Joseph, Dec 22): -1d4 on ability rolls, so on saving throws here (the sim rolls
+        no ability checks)."""
         if "cursed" in t.fx:
             return self.d20(adv) + t.saves.get(ab, 0) - self.roll("1d4") >= dc
         return super().save(t, ab, dc, adv)
@@ -105,9 +111,9 @@ class SpiritFight(haunts.HauntFight):
 
 
 def fall_back(f, me):
-    """With the movement it has left, it gets back behind the scarecrows: a free square no character can reach next to,
-    as close to a scarecrow as it can, and as far from the characters as it can. Leaving a character's reach draws an
-    opportunity attack."""
+    """With the movement it has left, it gets back behind the scarecrows: a free square no character
+    can reach next to, as close to a scarecrow as it can, and as far from the characters as it can.
+    Leaving a character's reach draws an opportunity attack."""
     pcs = [x for x in f.foes_of(me) if x.up and f.able(x)]
     crows = [x for x in f.units if x.d.get("scarecrow") and x.up and x.side == me.side]
     if not pcs: return  # noqa: E701  # pylint: disable=multiple-statements
@@ -139,8 +145,9 @@ def fall_back(f, me):
 
 
 def goes_for(f, me):
-    """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first character and one on the
-    last): its goes_for, "first" or "last", as a place in the marching order among those still standing. "": none.
+    """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first
+    character and one on the last): its goes_for, "first" or "last", as a place in the marching
+    order among those still standing. "": none.
     """
     pcs = sorted(
         (x for x in f.units if x.pc and x.up and "order" in x.d), key=lambda x: x.d["order"]
@@ -164,11 +171,12 @@ def reach_this_turn(f, me, t):
 
 
 def carrionette(f, me):
-    """Joseph, Dec 22: scary little debuffers that never front-line and never Soul Swap (that's a plot point).
-    Each turn it picks a character who isn't cursed yet (its goes_for first: the first or the last character in the
-    marching order, as its team's end of the pincer; then
-    for the nearest one a fellow carrionette isn't after; everyone cursed: the nearest), runs in and needles them if it can
-    reach them this turn, then falls back behind the scarecrows. If it can't reach anyone this turn, it stays back.
+    """Joseph, Dec 22: scary little debuffers that never front-line and never Soul Swap (that's a
+    plot point). Each turn it picks a character who isn't cursed yet (its goes_for first: the first
+    or the last character in the marching order, as its team's end of the pincer; then
+    for the nearest one a fellow carrionette isn't after; everyone cursed: the nearest), runs in and
+    needles them if it can reach them this turn, then falls back behind the scarecrows. If it can't
+    reach anyone this turn, it stays back.
     """
     if me.d["soul_swap"]:  # the printed Soul Swap, off by default
         cursed = [
@@ -243,8 +251,9 @@ def possessed(f, me):
 
 
 def glare_at(f, me):
-    """Its Terrifying Glare at the nearest character it can see within 30 ft who isn't already frightened of it: DC 11 Wis
-    or frightened, and paralyzed if its glare_paralyzes, until the end of its next turn. False if there's no one.
+    """Its Terrifying Glare at the nearest character it can see within 30 ft who isn't already
+    frightened of it: DC 11 Wis or frightened, and paralyzed if its glare_paralyzes, until the end
+    of its next turn. False if there's no one.
     """
     seen = [
         x
@@ -261,9 +270,10 @@ def glare_at(f, me):
 
 
 def scarecrow(f, me):
-    """Its glare setting says when it glares instead of clawing (Joseph, Dec 22: "first turn and out of reach": if it acts
-    before every character, and whenever it can't reach anyone). Otherwise two claws at its target: claw_target says who
-    ("last target, then lowest AC in reach" is how every monster picks; or the nearest it hasn't frightened yet).
+    """Its glare setting says when it glares instead of clawing (Joseph, Dec 22: "first turn and out
+    of reach": if it acts before every character, and whenever it can't reach anyone). Otherwise two
+    claws at its target: claw_target says who ("last target, then lowest AC in reach" is how every
+    monster picks; or the nearest it hasn't frightened yet).
     """
     glare = me.d["glare"]
     first = (
@@ -293,9 +303,11 @@ def scarecrow(f, me):
 
 
 def units(cfg, pcs):
-    """The fight's combatants and room, from its settings (cfg: settings.fight("spirits").as_dict()). pcs: the party's
-    units, in marching order, given when the fight is run. Each monster comes from its own settings with this fight's
-    changes; the carrionettes' needle and the scarecrows' resistances and fire weakness are rules, so they're here.
+    """The fight's combatants and room, from its settings (cfg:
+    settings.fight("spirits").as_dict()). pcs: the party's units, in marching order, given when the
+    fight is run. Each monster comes from its own settings with this fight's changes; the
+    carrionettes' needle and the scarecrows' resistances and fire weakness are rules, so they're
+    here.
     """
     foes, late, placed = [], [], []  # late: toys still waking up; they join on their round
     for group in cfg["groups"]:  # each group fights together (in the bedroom, one pincer)
@@ -394,26 +406,30 @@ class _Fight(SpiritFight):
         super().hurt(t, n, src, magic)
 
 
-FIGHT = (  # its settings: ../lib/configs/fights/spirits.*. lineup.py gives it the party when it runs it
+# its settings: ../lib/configs/fights/spirits.*. lineup.py gives it the party when it runs it
+FIGHT = (
     "spirits"
 )
 
 
 def setup(changes=None):
-    """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight plays by."""
+    """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight
+    plays by."""
     cfg = settings.fight(FIGHT, changes).as_dict()
     return cfg, {"surprise": cfg["surprise"], "team_up": cfg["team_up"]}
 
 
 def batch(party, level, over=None, n=2000, seed=1):
-    """Counts over n fights. party: the characters' names (party/), in marching order, at level (Joseph, Dec 23: the
-    party and its level are given when the fight is run, not kept in its settings)."""
+    """Counts over n fights. party: the characters' names (party/), in marching order, at level
+    (Joseph, Dec 23: the party and its level are given when the fight is run, not kept in its
+    settings)."""
     cfg, t = setup(over)
     return engine.batch(lambda: units(cfg, engine.party(level, party)), t, n, seed, fight=_Fight)
 
 
 def one_fight(pcs, over=None, seed=1):
-    """One fight with its log. pcs: the party's units, in marching order (engine.party(level, names), or test characters)."""
+    """One fight with its log. pcs: the party's units, in marching order (engine.party(level,
+    names), or test characters)."""
     cfg, t = setup(over)
     f = _Fight(*units(cfg, pcs), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=["In the Children's Bedroom"] + f.lines)

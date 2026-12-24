@@ -77,7 +77,8 @@ def test_a_member_with_no_character_file(folder):
     )
 
 
-def test_a_build_for_a_character_file_that_isnt_there():  # "gnorma" is g'norma.json now; it used to be skipped silently
+# "gnorma" is g'norma.json now; it used to be skipped silently
+def test_a_build_for_a_character_file_that_isnt_there():
     import build_parties
 
     with pytest.raises(ValueError) as e:

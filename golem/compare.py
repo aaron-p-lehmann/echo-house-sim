@@ -1,13 +1,15 @@
 """Compare variants of a scenario: win / retreat / wipe / timeout, deaths, rounds, staggers.
 
-    python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance "g'norma=valor" nokka=battle_smith \\
+    python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance "g'norma=valor"
+    nokka=battle_smith \\
         --vary "web DC 17" '{"mutation_settings": {"blood_mutation": {"web_dc": 17}}}' \\
         --vary "no acid" '{"mutation_settings": {"blood_mutation": {"acid": null}}}'
 
-The scenario as it is always runs first. A variant is JSON merged into the scenario: "rules", "stats",
-"golem", "mutation_settings" and "strategies" (per character) are merged a key at a time; anything else
-replaces; "_plan" changes the build plan (--plan) for that variant. --item Blaze=weapon / Nokka=armor gives a +1 weapon (melee) or +1 armor. Same seeds for every
-variant, so differences are the variant's.
+The scenario as it is always runs first. A variant is JSON merged into the scenario: "rules",
+"stats", "golem", "mutation_settings" and "strategies" (per character) are merged a key at a time;
+anything else replaces; "_plan" changes the build plan (--plan) for that variant. --item
+Blaze=weapon / Nokka=armor gives a +1 weapon (melee) or +1 armor. Same seeds for every variant, so
+differences are the variant's.
 """
 
 import argparse

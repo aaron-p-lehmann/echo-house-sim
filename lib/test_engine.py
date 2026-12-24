@@ -1,4 +1,5 @@
-"""python3 -m pytest lib/test_engine.py   (the rules lib/engine.py says it plays by, one at a time, with the dice fixed)"""
+"""python3 -m pytest lib/test_engine.py   (the rules lib/engine.py says it plays by, one at a time,
+                                          with the dice fixed)"""
 
 import pytest
 import engine, grid

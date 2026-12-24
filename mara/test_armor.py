@@ -1,4 +1,5 @@
-"""python3 -m pytest test_armor.py   (Mara's body in the Tower Chamber; the checks every fight gets are in ../test_fights.py)"""
+"""python3 -m pytest test_armor.py   (Mara's body in the Tower Chamber; the checks every fight gets
+                                     are in ../test_fights.py)"""
 
 import pytest
 import os, sys

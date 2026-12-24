@@ -1,10 +1,11 @@
-"""The banshee on the face-stairs, then the golem's first smash, with what the party has left carried over.
-python3 banshee_then_golem.py [--fights 2000] [--rest short|none]
-For each banshee fight the party wins, the survivors go on to the golem (golem/scenarios/first_smash_thun_duck9.json)
-with the HP, slots, Lay on Hands, potions, ki, sorcery points and Bardic Inspiration they have left.
-rest none: straight on; anyone at 0 HP sits the golem out. rest short (the default): an hour's rest first; everyone
-alive spends Hit Dice (2 each at level 2) to heal, Thun gets his ki back, and anyone at 0 HP has been stabilised and
-heals the same way.* The dead stay dead. Banshee settings: Joseph's Dec 22 version (see ../banshee/README.md).
+"""The banshee on the face-stairs, then the golem's first smash, with what the party has left
+carried over. python3 banshee_then_golem.py [--fights 2000] [--rest short|none]
+For each banshee fight the party wins, the survivors go on to the golem
+(golem/scenarios/first_smash_thun_duck9.json) with the HP, slots, Lay on Hands, potions, ki, sorcery
+points and Bardic Inspiration they have left. rest none: straight on; anyone at 0 HP sits the golem
+out. rest short (the default): an hour's rest first; everyone alive spends Hit Dice (2 each at level
+2) to heal, Thun gets his ki back, and anyone at 0 HP has been stabilised and heals the same way.*
+The dead stay dead. Banshee settings: Joseph's Dec 22 version (see ../banshee/README.md).
 """
 
 import json, os, random, sys

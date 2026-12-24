@@ -1,4 +1,5 @@
-"""python3 -m pytest lib/test_haunts.py   (what lib/haunts.py adds to the engine, one rule at a time, with the dice fixed)"""
+"""python3 -m pytest lib/test_haunts.py   (what lib/haunts.py adds to the engine, one rule at a
+                                          time, with the dice fixed)"""
 
 import pytest
 import engine, haunts
@@ -46,7 +47,8 @@ class TestResistance:
 
 
 class TestParts:
-    """A monster whose life is in its parts, one at a time (the warden: palm seal, forehead seal, then the crystal)."""
+    """A monster whose life is in its parts, one at a time (the warden: palm seal, forehead seal,
+    then the crystal)."""
 
     def setup_method(self):
         parts = [

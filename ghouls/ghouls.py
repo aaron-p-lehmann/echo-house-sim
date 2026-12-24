@@ -1,10 +1,13 @@
-"""Four ghouls, two at a time, in the Family Room (Room 22, third floor) vs the level-2 party (Joseph, 2026-12-22:
-"4 modified ghouls (cause poisoned on scratch rather than paralyzed), two at a time"). Runs on ../lib/engine.py
-through ../lib/haunts.py. Stat block: ../lib/monsters/ghoul_poison.json.
+"""Four ghouls, two at a time, in the Family Room (Room 22, third floor) vs the level-2 party
+(Joseph, 2026-12-22: "4 modified ghouls (cause poisoned on scratch rather than paralyzed), two at a
+time"). Runs on ../lib/engine.py through ../lib/haunts.py. Stat block:
+../lib/monsters/ghoul_poison.json.
 python3 ghouls.py --log --seed 7          one fight, blow by blow
 python3 ghouls.py --fights 2000           counts over many fights
-python3 ghouls.py '{"waves": "trickle"}'  a fresh ghoul comes in each time one drops, instead of a pair at a time
-python3 ghouls.py '{"effect": "frightened"}'  their claws frighten instead of poisoning (never paralysis: Joseph)
+python3 ghouls.py '{"waves": "trickle"}'  a fresh ghoul comes in each time one drops, instead of a
+                                          pair at a time
+python3 ghouls.py '{"effect": "frightened"}'  their claws frighten instead of poisoning (never
+paralysis: Joseph)
 """
 
 import json, os, sys
@@ -17,11 +20,12 @@ SCENE = dict(
     level=2,  # Fauna out, as in the other sims
     count=4,
     at_once=2,
-    waves="pairs",  # "pairs": the next two come in once both are down; "trickle": one comes in as each drops
+    # "pairs": the next two come in once both are down; "trickle": one comes in as each drops
+    waves="pairs",
     poison_dc=10,  # the ghoul's paralysis DC, kept for its claws' effect (a guess)
     effect="poisoned",  # Joseph, 2026-12-22: never paralysis. "poisoned" (default) or "frightened"
-    # the party comes in from the third-floor hall door (8, 6); the ghouls start, and the rest come in,
-    # at the far east end* (where they come from isn't written down)
+    # the party comes in from the third-floor hall door (8, 6); the ghouls start, and the rest come
+    # in, at the far east end* (where they come from isn't written down)
     party_at=[[8, 6], [9, 6], [8, 5], [9, 5], [7, 5]],
     ghouls_at=[[11, 5], [11, 6], [10, 4], [10, 6]],
 )
@@ -109,7 +113,8 @@ def setup(over=None):
     }
 
 
-class _Batch:  # engine.batch makes units() -> (units, grid); the reserves ride along on the Fight class
+# engine.batch makes units() -> (units, grid); the reserves ride along on the Fight class
+class _Batch:
     def __init__(self, cfg):
         self.cfg = cfg
 

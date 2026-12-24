@@ -1,7 +1,8 @@
 """One fight against the crystal golem. Rules and their sources: RULES.md; settings: CONFIG.md.
 
-Fight is assembled from topic mixins: characters.py, climbing.py, attacks.py, golem.py, feature_hooks.py.
-Class and subclass features are plugins in features/; stage mechanics are plugins in mutations/.
+Fight is assembled from topic mixins: characters.py, climbing.py, attacks.py, golem.py,
+feature_hooks.py. Class and subclass features are plugins in features/; stage mechanics are plugins
+in mutations/.
 """
 
 import copy
@@ -128,7 +129,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.prebuff()
 
     def set_start(self, start):
-        # what each character has left going in (scenario "start", by name); anything not listed is full
+        # what each character has left going in (scenario "start", by name); anything not listed is
+        # full
         for p in self.pcs:
             got = start.get(p.name, {})
             for buff, v in got.get(
@@ -170,7 +172,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         return [p for p in self.pcs if p.up and p.zone is not None]
 
     def check_areas(self):
-        # shares_area: each name another character in the fight, at most four, and in the same starting area
+        # shares_area: each name another character in the fight, at most four, and in the same
+        # starting area
         for p in self.pcs:
             for n in p.s["shares_area"]:
                 q = next((x for x in self.pcs if x.name == n), None)
@@ -194,8 +197,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         )
 
     def together(self, a, b):
-        # are a and b standing together on the ground? (either one's shares_area lists the other, same area now)
-        # the sword's reach and the open count as one stretch of floor (Joseph); the ceiling is apart
+        # are a and b standing together on the ground? (either one's shares_area lists the other,
+        # same area now) the sword's reach and the open count as one stretch of floor (Joseph); the
+        # ceiling is apart
         sa, sb = self.spot(a), self.spot(b)
         return (
             a.zone is None
@@ -207,8 +211,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         )
 
     def groups(self):
-        # each conscious ground character with everyone standing with them (downed ones too), biggest first by
-        # how many are conscious (Joseph: unconscious characters don't count toward drawing the Sweep)
+        # each conscious ground character with everyone standing with them (downed ones too),
+        # biggest first by how many are conscious (Joseph: unconscious characters don't count toward
+        # drawing the Sweep)
         g = [
             [p] + [q for q in self.ground() if q is not p and self.together(p, q)]
             for p in self.ground()
@@ -364,7 +369,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
 
     def should_retreat(self):
         n = self.rules["retreat_when_down"]
-        # Joseph: only once nobody can bring the downed back (no potions, healing spells or Lay on Hands left)
+        # Joseph: only once nobody can bring the downed back (no potions, healing spells or Lay on
+        # Hands left)
         down = sum(not p.up for p in self.pcs)
         if n is None or down < n or not any(p.up for p in self.pcs):
             return False
@@ -389,7 +395,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
 
 
 def campaign(party_data, scenario, seed, verbose=False):
-    # one fight -> (result, log lines). (The seed formula is the old first attempt's, so results stay the same.)
+    # one fight -> (result, log lines). (The seed formula is the old first attempt's, so results
+    # stay the same.)
     fight = Fight(party_data, scenario, seed * 10 + 1, verbose)
     r = fight.run()
     r["dropped"] = sorted(r["dropped"])

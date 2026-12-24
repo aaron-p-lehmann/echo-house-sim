@@ -1,6 +1,6 @@
 """Constants and defaults. The DEFAULT_* dicts are the golem's shared rules, the same in every fight
-(Joseph: fights stay as similar as possible). Each stage file (golems/*.json) adds its own numbers and
-mechanics; a scenario can override anything.
+(Joseph: fights stay as similar as possible). Each stage file (golems/*.json) adds its own numbers
+and mechanics; a scenario can override anything.
 Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
 
 import json, sys
@@ -71,7 +71,8 @@ BB_TRIGGERS = (
 )  # parts that move willingly: swing, swat, walking (Joseph)
 STAGGER = 15
 
-# ---------- the golem's numbers (stage "stats"); the first smash's come from its stat block in lib/ ----------
+# ---------- the golem's numbers (stage "stats"); the first smash's come from its stat block in lib/
+# ----------
 DEFAULT_STATS = {
     "dc": SB["save_dc"],  # shake-off, swat, sweep, quake
     "shake_dc": None,  # the shake-off's own DC (None = dc)
@@ -86,18 +87,23 @@ DEFAULT_STATS = {
     "broadsword_attacks": 1,  # sword attacks a turn (the Heart golem makes several: the doc)
     "broadsword_two_handed": None,  # dice once the palm seal is broken (None = the same)
     "bolt": statblock.weapon(SB, "Crystal Bolt"),  # null = no Crystal Bolt
-    "bolt_after_seals": True,  # the bolt only fires once every seal is broken (all but the first fight)
+    # the bolt only fires once every seal is broken (all but the first fight)
+    "bolt_after_seals": True,
     "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
     "sweep_dice": "2d8",
     "sweep_dice_two_handed": "2d10",
     "palm_crush": "1d6",
-    "palm_throw": None,  # dice when it throws a climber off the palm (Dex save for half, lands on feet)
-    "palm_grabs": False,  # Tepest on: the palm crushes and holds a climber (restrained), and throws them
+    # dice when it throws a climber off the palm (Dex save for half, lands on feet)
+    "palm_throw": None,
+    # Tepest on: the palm crushes and holds a climber (restrained), and throws them
+    "palm_grabs": False,
     # on its next turn unless they break free (The Golem doc)
     "palm_throw_dc": None,  # that save's DC (None = the golem's usual DC)
     "swat_cant_reach": ["shoulder", "back"],  # seal spots the free hand can't reach (Joseph)
     "con_save": statblock.save(SB, "con"),  # vs Stunning Strike (CON 20)
-    "legendary_resistance": 0,  # Joseph (test): failed saves it turns into successes a fight (stuns, Slow, spells at the crystal)
+    # Joseph (test): failed saves it turns into successes a fight (stuns, Slow, spells at the
+    # crystal)
+    "legendary_resistance": 0,
     "dex_save": statblock.save(SB, "dex"),  # vs Searing Arc Strike (DEX 6)
     "wis_save": statblock.save(SB, "wis"),  # vs Slow (WIS 7)
 }
@@ -105,7 +111,9 @@ DEFAULT_STATS = {
 # ---------- per-character strategy (scenario "strategies") ----------
 DEFAULT_STRATEGY = {
     "role": "seals",  # climb / seals / body / support / spot (a flyer marks seals in the blood)
-    "area": "open",  # where they are ("air": a flyer hovering, out of sword reach, sweeps and floor fire): "golem" (climbing it; same as role "climb"), "sword" (on the ground
+    # where they are ("air": a flyer hovering, out of sword reach, sweeps and floor fire): "golem"
+    # (climbing it; same as role "climb"), "sword" (on the ground
+    "area": "open",
     # in its reach), "open" (on the ground out of reach), "ceiling" (under cover)
     "shares_area": [],  # up to four other characters standing with them (in the same area)
     "tactics": None,  # e.g. ["heal", "support", "debuff", "attack"]: spell loadout and turn order
@@ -116,7 +124,8 @@ DEFAULT_STRATEGY = {
         "lay_on_hands",
     ],  # heal_low's sources, first usable wins
     "climber_attack": "smash",  # smash / weapon
-    "poppet": "ignore",  # a climber's own poppet beside them: ignore / strike / strike_first (only the first
+    # a climber's own poppet beside them: ignore / strike / strike_first (only the first
+    "poppet": "ignore",
     # time it reaches them) / shove / shove_first (throw it off the golem: Athletics contest)
     "palm": "hop",  # hop: climb back off the palm after smashing it; stay
     "swat_jump": True,
@@ -127,14 +136,18 @@ DEFAULT_STRATEGY = {
     "booming_blade": False,  # True / "smart" / "smash" (Thun)
     "stake": False,  # starts with the stake (else the first climbers in party order do)
     "stake_backup": False,  # a ground character who picks up a dropped stake and starts climbing
-    "stake_pickup": "climb",  # ...or "ground": keeps fighting from below with it (needs rule stake_ground_dice)
-    "stake_focus": False,  # a stake holder on the ground only stands and attacks (no spells): its poppet or the cage when they call, else fires
+    # ...or "ground": keeps fighting from below with it (needs rule stake_ground_dice)
+    "stake_pickup": "climb",
+    # a stake holder on the ground only stands and attacks (no spells): its poppet or the cage when
+    # they call, else fires
+    "stake_focus": False,
     "belladonna": False,  # carries belladonna (mist)
     "hold_chain": True,  # holds a mist chain when there are some
     "checkless_climb": False,  # this character climbs between zones with no checks (testing)
     "stunning_strike": True,  # monk: spend ki to stun the golem after a melee hit on it
     "sun_bolt_bonus": True,  # Sun Soul: 1 ki for two more Sun Bolts after attacking with one
-    "searing_arc_strike": False,  # Sun Soul (6): 2 ki, Burning Hands at the golem's body after a ground attack
+    # Sun Soul (6): 2 ki, Burning Hands at the golem's body after a ground attack
+    "searing_arc_strike": False,
     "stillness_of_mind": True,  # monk: use the action to end being frightened
     "countercharm": True,  # bard: use the action to steady frightened allies
     "sacred_weapon": True,  # Devotion: Channel Divinity (the action) for +Cha to weapon attacks
@@ -166,15 +179,19 @@ DEFAULT_GOLEM = {
 
 # ---------- rules switches (stage or scenario "rules") ----------
 DEFAULT_RULES = {
-    "max_rounds": 12,  # past this, a loss: a "timeout" (Joseph: a fight this long means the GM lost)
+    # past this, a loss: a "timeout" (Joseph: a fight this long means the GM lost)
+    "max_rounds": 12,
     "allow_flurry_on_seals": False,
     "potions_each": 1,  # potions of healing, 2d4+2, an action to drink or give
     "ground_high_damage": 0.5,  # multiplier on ground damage to high seals and the crystal
     "smash_dice": "4d4",
-    "melee_climb_to_crystal": True,  # Joseph: once every seal is broken, melee fighters climb to the sword's tip for the
+    # Joseph: once every seal is broken, melee fighters climb to the sword's tip for the
+    "melee_climb_to_crystal": True,
     # crystal (without a stake rule; with one, only the stake hurts it)
-    "crystal_after_seals": None,  # Joseph: once every seal is broken the crystal has at least this many HP (a brawl to end)
-    "climber_smash": True,  # climbers smash two-handed (Joseph: not at the Heart, which has no stake to smash with)
+    # Joseph: once every seal is broken the crystal has at least this many HP (a brawl to end)
+    "crystal_after_seals": None,
+    # climbers smash two-handed (Joseph: not at the Heart, which has no stake to smash with)
+    "climber_smash": True,
     "seal_hp": 18,
     "crystal_hp": 25,
     "seals": [
@@ -190,32 +207,43 @@ DEFAULT_RULES = {
     "climb_full_speed": True,  # the armor's handholds: climb at full speed
     "cover_shoots_high": True,  # covered characters may shoot high targets at disadvantage
     "faerie_fire_one_target": True,  # lights one seal, the crystal or the body (Joseph)
-    "retreat_heals_left": "fewer_than_down",  # ...and the party has this many heals left or fewer (None: none at all, Joseph;
+    # ...and the party has this many heals left or fewer (None: none at all, Joseph;
+    "retreat_heals_left": "fewer_than_down",
     # "fewer_than_down": fewer heals than characters down). Downed characters' spells
     # and Lay on Hands don't count; potions do (an ally can pour them)
-    "retreat_when_down": 1,  # the party retreats (a loss) once this many are down or dead (Joseph: any number,
+    # the party retreats (a loss) once this many are down or dead (Joseph: any number,
+    "retreat_when_down": 1,
     # as long as the heals left can't cover them; see retreat_heals_left). None: never
     "regen_from_round": 13,  # from this round, damaged unbroken seals (and the crystal) heal
     "regen_per_round": 8,  # ...this much at the start of each golem turn
-    # the charged stake (every fight after the first): only a climber's smash with it hurts seals and crystal
+    # the charged stake (every fight after the first): only a climber's smash with it hurts seals
+    # and crystal
     "stake": True,
-    "flyers_fly_to_seals": True,  # a flyer crosses zones with no climb checks and makes one to land on the seal (the
+    # a flyer crosses zones with no climb checks and makes one to land on the seal (the
+    "flyers_fly_to_seals": True,
     # golem dodges); still shaken or swatted off (Joseph)
-    "flyer_miss_falls": True,  # a flyer who misses a landing by 5+ falls (flutters to the floor); False: just hovers
-    "climb_save": None,  # e.g. "con": climb checks are saves of this kind (the Heart golem's energy, Joseph)
+    # a flyer who misses a landing by 5+ falls (flutters to the floor); False: just hovers
+    "flyer_miss_falls": True,
+    # e.g. "con": climb checks are saves of this kind (the Heart golem's energy, Joseph)
+    "climb_save": None,
     "stun_stops_shake_off": True,  # a stunned golem doesn't shake off climbers either
     "auto_loadout": True,  # from level 3, casters' spells come from their tactics (spellbook.py)
     "prebuff": True,  # Aid and Longstrider are cast before the fight (from level 3)
-    "inspiration": "climb",  # (Joseph: they always have it) 2014 Inspiration, one each: spent on the first "death" save, or by a climber on
+    # (Joseph: they always have it) 2014 Inspiration, one each: spent on the first "death" save, or
+    # by a climber on
+    "inspiration": "climb",
     # the first "climb" save (shake-off, knock-off; else a death save). None: no one has it
     "keep_heal_slot": False,  # healers keep their last spell slot for healing
     "stakes": 1,  # how many stakes the party has (Joseph: 1; more for testing)
     "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
-    "stake_fire": True,  # (Joseph, every golem with the stake) a holder off the golem fires it at a seal or the
+    # (Joseph, every golem with the stake) a holder off the golem fires it at a seal or the
+    "stake_fire": True,
     # crystal: one attack roll a turn (no Extra Attack), for stake_ground_dice
-    "sword_hunts": False,  # Joseph (Mordent): a flyer is always in the sword's reach; if it can't reach the
+    # Joseph (Mordent): a flyer is always in the sword's reach; if it can't reach the
+    "sword_hunts": False,
     # top threat, it swings at whoever did the most damage plus healing since its last turn
-    "stake_ground_dice": "3d6",  # what a fired stake does instead of their damage (a totem, Joseph); not halved
+    # what a fired stake does instead of their damage (a totem, Joseph); not halved
+    "stake_ground_dice": "3d6",
 }
 
 
@@ -260,7 +288,8 @@ def load_stage(name):
 
 
 def at_level(stage, level):
-    # a stage's "by_level": {"5": {"rules": {...}, "mutation_settings": {...}}} changes it at that party level only
+    # a stage's "by_level": {"5": {"rules": {...}, "mutation_settings": {...}}} changes it at that
+    # party level only
     over = stage.get("by_level", {}).get(str(level), {})
     stage = {**stage}
     for k in ("stats", "golem", "rules"):

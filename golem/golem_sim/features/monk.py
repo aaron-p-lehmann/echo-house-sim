@@ -1,5 +1,5 @@
-"""Monk (2014): Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning Strike, Evasion,
-Stillness of Mind, Unarmored Movement up walls."""
+"""Monk (2014): Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning Strike,
+Evasion, Stillness of Mind, Unarmored Movement up walls."""
 
 from . import Feature
 from ..dice import roll
@@ -39,8 +39,9 @@ class Monk(Feature):
         return True
 
     def after_hit(self, weapon, target):
-        # Stunning Strike: after a melee weapon hit on the golem's body once every seal is broken, 1 ki: Con save or
-        # stunned until the end of the monk's next turn (Joseph: punching a seal, covering or the crystal doesn't stun it)
+        # Stunning Strike: after a melee weapon hit on the golem's body once every seal is broken, 1
+        # ki: Con save or stunned until the end of the monk's next turn (Joseph: punching a seal,
+        # covering or the crystal doesn't stun it)
         f, pc = self.f, self.pc
         melee = weapon is pc.d.get("melee") or weapon is pc.d.get("bonus_attack")
         if not (
@@ -80,6 +81,6 @@ class Monk(Feature):
         return None
 
     def no_climb_fall(self):
-        # Unarmored Movement (9): moves along vertical surfaces without falling (Joseph: still rolls to climb,
-        # a miss by 5 or more just spends the movement)
+        # Unarmored Movement (9): moves along vertical surfaces without falling (Joseph: still rolls
+        # to climb, a miss by 5 or more just spends the movement)
         return self.on("vertical_movement")

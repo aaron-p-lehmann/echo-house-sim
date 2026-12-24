@@ -1,4 +1,5 @@
-"""Paths to the code and data the sims share: ../party (characters, plans, built parties) and ../lib."""
+"""Paths to the code and data the sims share: ../party (characters, plans, built parties) and
+../lib."""
 
 import sys
 from pathlib import Path

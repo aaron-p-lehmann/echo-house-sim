@@ -32,15 +32,16 @@ class TestDDB:
         )
 
 
-# Monsters whose HP isn't the maximum of their hit dice, and why. Joseph: monsters are at full HP (the maximum, not the
-# average) unless he says otherwise.
+# Monsters whose HP isn't the maximum of their hit dice, and why. Joseph: monsters are at full HP
+# (the maximum, not the average) unless he says otherwise.
 HP_RULINGS = {
     "mara_banshee": "80, Joseph's pick (NPCs & Entities, Dec 22); 13d8 would be 104",
     "first_warden": "its life is its seals and crystal (The Golem), so it has no hit dice",
     "crystal_golem_first_smash": "its life is its seals and crystal, so it has no hit dice",
 }
 
-# every stat block (lib/monsters, or a monster's settings in lib/configs/monsters), with its monster's label written out
+# every stat block (lib/monsters, or a monster's settings in lib/configs/monsters), with its
+# monster's label written out
 BLOCKS = [
     pytest.param("brass_peryton", marks=[pytest.mark.peryton]),
     pytest.param("carrionette", marks=[pytest.mark.carrionette]),
@@ -103,7 +104,8 @@ class Reads(dict):
 
 
 @pytest.mark.settings
-def test_every_field_ddb_reads_is_a_monster_setting():  # Joseph, Dec 24: so every monster's settings can fill the form
+# Joseph, Dec 24: so every monster's settings can fill the form
+def test_every_field_ddb_reads_is_a_monster_setting():
     m = Reads(settings.load_defaults(settings.defaults_file("monster")))
     statblock.ddb(m)
     assert m.read <= set(settings.load_schema(settings.schema_file("monster"))["properties"])

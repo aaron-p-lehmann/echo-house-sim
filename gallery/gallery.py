@@ -1,6 +1,7 @@
-"""The first warden and the four gnashing death's heads in the Gallery (Room 4) vs the level-2 party, on the general
-engine (../lib/engine.py through ../lib/haunts.py). The older peryton/gallery.py ran this room as part of the peryton
-chase; this one is the Gallery fight on its own.
+"""The first warden and the four gnashing death's heads in the Gallery (Room 4) vs the level-2
+party, on the general engine (../lib/engine.py through ../lib/haunts.py). The older
+peryton/gallery.py ran this room as part of the peryton chase; this one is the Gallery fight on its
+own.
 python3 gallery.py --log --seed 7          one fight, blow by blow
 python3 gallery.py --fights 2000           counts over many fights
 python3 gallery.py '{"heads": 0}'          the warden alone
@@ -18,33 +19,43 @@ SCENE = dict(
     warden=True,  # Joseph, Dec 23: three heads (the docs say four)
     heads_share_squares=True,
     warden_ray=True,  # Joseph, Dec 22
-    hidden=True,  # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
+    # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
+    hidden=True,
     # doesn't target one until it acts, and it has advantage on initiative
     warden_parts_hp=[
         12,
         12,
         17,
     ],  # Joseph, Dec 23: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
-    body_first=True,  # Joseph, Dec 22 and 23: they swing at its body (AC 11) until the first hit lands, which shows them
-    # it doesn't hurt it; then they go for the seals. That hit isn't turned aside (Dec 23): it counts
-    # toward a stagger
-    stagger=True,  # Joseph, Dec 23: 10 damage to its body in a round (the stat block's "stagger") staggers it: it
-    # loses its next attack, and its seals and crystal take double damage until the end of its next turn
-    harp=True,  # Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck playing it
+    # Joseph, Dec 22 and 23: they swing at its body (AC 11) until the first hit lands, which shows
+    # them
+    body_first=True,
+    # it doesn't hurt it; then they go for the seals. That hit isn't turned aside (Dec 23): it
+    # counts toward a stagger
+    # Joseph, Dec 23: 10 damage to its body in a round (the stat block's "stagger") staggers it: it
+    stagger=True,
+    # loses its next attack, and its seals and crystal take double damage until the end of its next
+    # turn
+    # Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck playing it
+    harp=True,
     harp_save_dc=14,
     harp_perform_dc=16,
     perform_bonus=7,
     pull_dc=12,
     pull_harper="if_cut",  # a character beside her may spend an action
     # on a DC 12 Str check to pull her away
-    party_targets="threat",  # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
+    # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
+    party_targets="threat",
     # nearest; "weakest" = the engine's old rule (fewest hit points)
-    caster_first=False,  # heads: the character in their own square first, a caster first among equals
-    surprise="2014",  # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative; None)
-    # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the room is full
-    # (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four squares, Iver in the
-    # hallway at the door*. They've come to play the harp for the tower ward, so G'Norma and the harp are beside
-    # the warden at (3,5) (Joseph, Dec 22)
+    # heads: the character in their own square first, a caster first among equals
+    caster_first=False,
+    # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative;
+    # None)
+    surprise="2014",
+    # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the
+    # room is full (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four
+    # squares, Iver in the hallway at the door*. They've come to play the harp for the tower ward,
+    # so G'Norma and the harp are beside the warden at (3,5) (Joseph, Dec 22)
     party_at=[[4, 4], [4, 5], [3, 5], [5, 5], [5, 6]],
     warden_at=[3, 4],  # Thun, Blaze, G'Norma, Nokka, Iver
     heads_at=[[3, 4], [4, 4], [3, 5], [4, 5]],
@@ -52,8 +63,8 @@ SCENE = dict(
 
 
 def room():
-    """The Gallery and the hallway, with the wall between them: the door is the 5 ft around x = 5 on the Gallery's
-    south wall (y = 6)*, so from the hallway you see into the room only through it."""
+    """The Gallery and the hallway, with the wall between them: the door is the 5 ft around x = 5 on
+    the Gallery's south wall (y = 6)*, so from the hallway you see into the room only through it."""
     g = grid.Grid(house.room("4"))
     g.cells |= grid.Grid(house.room("hallway")).cells
     g.furniture["wall west of the door"] = dict(
@@ -79,7 +90,8 @@ def units(cfg):
         w.d["immune_words"] = ("Vicious Mockery",)  # immune to psychic
         if cfg[
             "warden_ray"
-        ]:  # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
+        # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
+        ]:
             r = next(a for a in w.d["actions"] if a["name"] == "Crystal Ray")
             w.d["ray"] = dict(
                 name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5
@@ -116,10 +128,11 @@ class GalleryFight(haunts.HauntFight):
         return self.run_sorted()
 
     def harp_start(self):
-        """The harp's pull on G'Norma (Joseph, Dec 22): it's magic, so a DC 14 Wis save with advantage (Gnome Cunning).
-        On a failure she's stuck playing it for the next minute (10 of her turns) and makes a DC 16 Performance check
-        (+7) with advantage. If she fails that too, the strings cut her: 1d2 slashing on each of those turns. Playing
-        isn't casting a spell. Dropping to 0 HP ends it*."""
+        """The harp's pull on G'Norma (Joseph, Dec 22): it's magic, so a DC 14 Wis save with
+        advantage (Gnome Cunning). On a failure she's stuck playing it for the next minute (10 of
+        her turns) and makes a DC 16 Performance check (+7) with advantage. If she fails that too,
+        the strings cut her: 1d2 slashing on each of those turns. Playing isn't casting a spell.
+        Dropping to 0 HP ends it*."""
         g = next((x for x in self.units if x.name == "G'Norma"), None)
         if not g or not self.t.get("harp"):
             return
@@ -135,7 +148,8 @@ class GalleryFight(haunts.HauntFight):
         )
 
     def harp_turn(self, u):
-        """True if u's turn went to the harp: G'Norma playing, or a friend beside her pulling her away."""
+        """True if u's turn went to the harp: G'Norma playing, or a friend beside her pulling her
+        away."""
         g = next((x for x in self.units if x.name == "G'Norma" and x.d.get("harping")), None)
         if not g: return False  # noqa: E701  # pylint: disable=multiple-statements
         if u is g:
@@ -203,7 +217,8 @@ class GalleryFight(haunts.HauntFight):
         return super().turn(u)
 
     def threat(self, u):
-        """Who u goes after: the warden if u stands next to it, else whatever last attacked u, else the nearest foe."""
+        """Who u goes after: the warden if u stands next to it, else whatever last attacked u, else
+        the nearest foe."""
         foes = self.foes_of(u)
         if not foes: return None  # noqa: E701  # pylint: disable=multiple-statements
         w = next((x for x in foes if x.name == "the warden" and self.within(u, x, 1)), None)
@@ -250,7 +265,8 @@ class GalleryFight(haunts.HauntFight):
             self.log(f"   {t.name} drops and the harp falls silent")
 
     def body(self, t, n, src):
-        """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem, Staggering)."""
+        """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem,
+        Staggering)."""
         d = t.d
         rnd, done = d.get("body", (self.round, 0))
         done = (done if rnd == self.round else 0) + n

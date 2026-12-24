@@ -1,12 +1,13 @@
-"""Bard (2014): Countercharm. (Bardic Inspiration is given by the support moves; its die grows by level in
-the character file.)"""
+"""Bard (2014): Countercharm. (Bardic Inspiration is given by the support moves; its die grows by
+level in the character file.)"""
 
 from . import Feature
 
 
 class Bard(Feature):
     def ground_action(self):
-        # Countercharm: the action, while an ally is frightened; lasts until the start of her next turn
+        # Countercharm: the action, while an ally is frightened; lasts until the start of her next
+        # turn
         f, pc = self.f, self.pc
         if self.on("countercharm", "countercharm") and any(
             p.frightened and p.up and p is not pc for p in f.pcs

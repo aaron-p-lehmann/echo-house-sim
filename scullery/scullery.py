@@ -1,9 +1,9 @@
-"""Mother Scullery (the fallen brownie, NPCs & Entities) vs the level-2 party, in the Kitchen (Room 10, her home
-hearth) and the First-Floor Hall (Room 9) outside it*. Runs on ../lib/engine.py through ../lib/haunts.py.
-python3 scullery.py --log --seed 7           one fight, blow by blow
+"""Mother Scullery (the fallen brownie, NPCs & Entities) vs the level-2 party, in the Kitchen (Room
+10, her home hearth) and the First-Floor Hall (Room 9) outside it*. Runs on ../lib/engine.py through
+../lib/haunts.py. python3 scullery.py --log --seed 7           one fight, blow by blow
 python3 scullery.py --fights 2000            counts over many fights
-python3 scullery.py '{"flee_at": null}'      she never leaves (by default she ducks up the chimney at half HP, counted as "fled")
-Stat block: ../lib/monsters/mother_scullery.json."""
+python3 scullery.py '{"flee_at": null}'      she never leaves (by default she ducks up the chimney
+at half HP, counted as "fled") Stat block: ../lib/monsters/mother_scullery.json."""
 
 import json, math, os, sys
 
@@ -13,12 +13,15 @@ import engine, grid, haunts, house
 SCENE = dict(
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     level=2,  # Fauna out, as in the other sims
-    flee_at=0.5,  # Joseph, 2026-12-22: she doesn't fight to the end. At this fraction of her HP she steps into the
+    # Joseph, 2026-12-22: she doesn't fight to the end. At this fraction of her HP she steps into
+    # the
+    flee_at=0.5,
     # hearth and smoke-rides away (Smoke Ride needs no recharge); None = she fights on*
     hearth=[
         12,
         12,
-    ],  # the kitchen hearth on stack 6 (the map's f1_stacks); she never strays more than a step from it
+    # the kitchen hearth on stack 6 (the map's f1_stacks); she never strays more than a step from it
+    ],
     # she comes out of the kitchen hearth (stack 6)*; the party comes from the hall
     scullery_at=[12, 11],
     party_at=[[10, 12], [10, 11], [9, 12], [9, 11], [9, 10]],
@@ -46,8 +49,8 @@ class KitchenFight(haunts.HauntFight):
 
 
 def cone(f, me, t):
-    """Who a 15-ft cone aimed at t catches: t, and anyone within 3 squares of her within about 27 degrees of the line
-    to t (a 5e cone is as wide as it is long)*."""
+    """Who a 15-ft cone aimed at t catches: t, and anyone within 3 squares of her within about 27
+    degrees of the line to t (a 5e cone is as wide as it is long)*."""
     vx, vy = t.pos[0] - me.pos[0], t.pos[1] - me.pos[1]
     out = []
     for x in f.foes_of(me):
@@ -62,11 +65,12 @@ def cone(f, me, t):
 
 
 def scullery(f, me):
-    """Joseph, 2026-12-22: she stays within reach of the chimney so she can duck out whenever she wants. Each turn:
-    recharge rolls; at flee_at she steps into the hearth and is gone; else she takes the square beside the hearth that
-    puts the most characters in her reach, then a cone (Grease first, then Soot) if it would catch two or more, else
-    her Multiattack: the skillet at someone beside her (lowest AC) plus Scorching Cinders (at the same target, or the
-    nearest character she can see if nobody is beside her)."""
+    """Joseph, 2026-12-22: she stays within reach of the chimney so she can duck out whenever she
+    wants. Each turn: recharge rolls; at flee_at she steps into the hearth and is gone; else she
+    takes the square beside the hearth that puts the most characters in her reach, then a cone
+    (Grease first, then Soot) if it would catch two or more, else her Multiattack: the skillet at
+    someone beside her (lowest AC) plus Scorching Cinders (at the same target, or the nearest
+    character she can see if nobody is beside her)."""
     d = me.d
     hearth = tuple(f.t["hearth"])
     for k in ("grease", "soot"):

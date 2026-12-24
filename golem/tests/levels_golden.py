@@ -1,4 +1,5 @@
-"""Fingerprints of higher-level fights (subclasses, spell loadouts, the blood options), to pin refactors.
+"""Fingerprints of higher-level fights (subclasses, spell loadouts, the blood options), to pin
+refactors.
 Write: python3 -m tests.levels_golden   Check: tests/test_regression.py"""
 
 import hashlib

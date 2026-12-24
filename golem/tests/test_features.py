@@ -33,7 +33,8 @@ def test_slow_fall_once_per_round():
 
 
 def test_vertical_movement_still_rolls_but_does_not_fall():
-    # Joseph 2026-12-06: Unarmored Movement (9) still rolls to climb; a miss by 5+ spends the movement, no fall
+    # Joseph 2026-12-06: Unarmored Movement (9) still rolls to climb; a miss by 5+ spends the
+    # movement, no fall
     f = make_fight(level=9, strategies={"Thun": {"role": "climb"}})
     thun = pc(f, "Thun")
     calls = []

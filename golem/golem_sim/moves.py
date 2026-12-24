@@ -1,14 +1,15 @@
 """What a character does on their turn: an ordered list of moves (RULES.md section 18).
 
-Each turn the character goes down their list. A move that doesn't apply right now is skipped; a bonus-action or
-free move (ducking, Healing Word, Bardic Inspiration) happens and the list goes on; the first move that takes
-the action ends the turn. A role is a tactics list (spellbook.ROLE_TACTICS), except climb and spot (ROLES); anyone can have their own:
+Each turn the character goes down their list. A move that doesn't apply right now is skipped; a
+bonus-action or free move (ducking, Healing Word, Bardic Inspiration) happens and the list goes on;
+the first move that takes the action ends the turn. A role is a tactics list
+(spellbook.ROLE_TACTICS), except climb and spot (ROLES); anyone can have their own:
 
     "strategies": {"G'Norma": {"moves": ["stand", "heal_low", "faerie_fire", "inspire", "attack"]}}
 
 Each move's own numbers are strategy settings (cover_at, heal_at, heal_with, ...; CONFIG.md).
-Every move is a function (fight, pc) -> True if it took the action. Healing is in healing.py, spells in
-spellcasting.py.
+Every move is a function (fight, pc) -> True if it took the action. Healing is in healing.py, spells
+in spellcasting.py.
 """
 
 from .healing import HEALS, heal_low, rescue
@@ -42,7 +43,8 @@ def class_action(f, pc):
 
 
 def take_stake(f, pc):
-    # action: a stake_backup character picks up a dropped stake and becomes a climber (or stays below, stake_pickup)
+    # action: a stake_backup character picks up a dropped stake and becomes a climber (or stays
+    # below, stake_pickup)
     if f.rules["stake"] and f.stake_on_ground and pc.s["stake_backup"]:
         f.stake_on_ground -= 1
         pc.has_stake = True
@@ -56,8 +58,8 @@ def take_stake(f, pc):
 
 
 def pull_up(f, pc):
-    # action: haul a stuck ally up out of the blood (Strength check vs the blood's DC); someone lying under deep
-    # blood can't cast and is easy prey (Joseph)
+    # action: haul a stuck ally up out of the blood (Strength check vs the blood's DC); someone
+    # lying under deep blood can't cast and is easy prey (Joseph)
     if pc.restrained or pc.zone is not None:
         return False
     under = [
@@ -116,7 +118,8 @@ def heroism(f, pc):
 
 
 def buff(f, pc):
-    # support tactic: the best support spell not up yet (Bless, Haste, Spider Climb, Enhance Ability, ...)
+    # support tactic: the best support spell not up yet (Bless, Haste, Spider Climb, Enhance
+    # Ability, ...)
     return bool(f.cast_buff(pc))
 
 
@@ -137,8 +140,8 @@ def attack(f, pc):
 
 
 def climb(f, pc):
-    # movement and action: climb toward the next seal, find it, smash it (climbing.py); a mutation may take
-    # the action first (fighting off their poppet)
+    # movement and action: climb toward the next seal, find it, smash it (climbing.py); a mutation
+    # may take the action first (fighting off their poppet)
     if f.hook("climber_action", pc):
         return True
     f.climber_turn(pc)
@@ -182,13 +185,14 @@ ROLES = {
 
 
 def tactic_moves(tactics):
-    # a tactics list -> moves: heal_low and the usual start, then each tactic's spells in order, then attack
+    # a tactics list -> moves: heal_low and the usual start, then each tactic's spells in order,
+    # then attack
     return _START + [m for t in tactics for m in TACTIC_MOVES[t]] + ["attack"]
 
 
 def moves_for(pc):
-    # pc's move list this turn: their own moves; a climber climbs; a spotter spots; everyone else plays their
-    # tactics (their own, else their role's)
+    # pc's move list this turn: their own moves; a climber climbs; a spotter spots; everyone else
+    # plays their tactics (their own, else their role's)
     if pc.s.get("moves"):
         return pc.s["moves"]
     if pc.has_stake and pc.s["stake_focus"] and pc.zone is None and pc.s["role"] != "climb":

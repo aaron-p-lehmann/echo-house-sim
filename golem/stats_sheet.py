@@ -84,7 +84,13 @@ def block(name, level):
         ),
         (
             "- **Stake:**"
-            f" {'needed for seals and crystal; fired from off the golem: one attack a turn, ' + r['stake_ground_dice'] if r['stake'] else 'none (seals can be attacked normally)'}."
+            + (
+                " needed for seals and crystal; fired from off the golem: one attack a turn, "
+                + r["stake_ground_dice"]
+                if r["stake"]
+                else " none (seals can be attacked normally)"
+            )
+            + "."
         ),
     ]
     if "blood_mutation" in ms:

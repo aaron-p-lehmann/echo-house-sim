@@ -92,7 +92,8 @@ def from_sheet(d):
     return o
 
 
-# This fight's departures from the shared sheets (Joseph, 2026-12-13: the sheets are correct otherwise).
+# This fight's departures from the shared sheets (Joseph, 2026-12-13: the sheets are correct
+# otherwise).
 PARTY_OVERRIDES = {
     "Nokka": dict(slots=0),  # both slots spent on Detect Magic before the fight
 }
@@ -122,14 +123,21 @@ TACTICS = dict(
     booming_blade=False,
     blaze_javelins=False,
     gnorma_table=False,
-    iver_snuff=False,  # Joseph, 2026-12-13: Iver's control flame snuffs the Searing Plumage (his action)
-    start="foyer",  # "tower": the tower fight on its own, the peryton at full HP (Joseph, Dec 23: a Foyer fight and a tower fight)
-    flee_to="tower",  # or a room id: "14-west" = it flies up into the large guest room instead (the real fight)
+    # Joseph, 2026-12-13: Iver's control flame snuffs the Searing Plumage (his action)
+    iver_snuff=False,
+    # "tower": the tower fight on its own, the peryton at full HP (Joseph, Dec 23: a Foyer fight and
+    # a tower fight)
+    start="foyer",
+    # or a room id: "14-west" = it flies up into the large guest room instead (the real fight)
+    flee_to="tower",
     barrier_tries=2,
-)  # with flee_to a room: tries to leave the house this often first (Joseph, Dec 12: front door, then upstairs)
+# with flee_to a room: tries to leave the house this often first (Joseph, Dec 12: front door, then
+# upstairs)
+)
 
-# Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight goes:
-# 20 ft or more of open air lets the peryton hover out of melee reach and dive; a warded room next door is a refuge.
+# Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight
+# goes: 20 ft or more of open air lets the peryton hover out of melee reach and dive; a warded room
+# next door is a refuge.
 PHASE_ROOM = dict(air="2", fallen="2", tower="5a")
 
 
@@ -456,14 +464,15 @@ class Fight:
         self.log("  peryton flies back up out of reach")
 
     def cornered(self):
-        """It can't leave the house (Joseph, 2026-12-13), so outdoor doors are no way out; the indoor ones are
-        blocked while Thun or Blaze stands in the room."""
+        """It can't leave the house (Joseph, 2026-12-13), so outdoor doors are no way out; the
+        indoor ones are blocked while Thun or Blaze stands in the room."""
         ways = house.exits(self.t["flee_to"], indoor=True)
         return not ways or any(c.name in ("Thun", "Blaze") for c in self.up())
 
     def shove(self):
-        """Variant: a melee character who has reached its perch (4th floor) gets shoved into the open shaft
-        (contested: its Athletics vs their Athletics or Acrobatics; a 30-ft fall, 3d6, unless Iver casts Feather Fall).
+        """Variant: a melee character who has reached its perch (4th floor) gets shoved into the
+        open shaft (contested: its Athletics vs their Athletics or Acrobatics; a 30-ft fall, 3d6,
+        unless Iver casts Feather Fall).
         """
         top = [c for c in self.up() if c.name in ("Thun", "Blaze") and c.floor == self.perch()]
         if not top: return False  # noqa: E701  # pylint: disable=multiple-statements
@@ -497,7 +506,8 @@ class Fight:
         self.phase = "fallen"
         if (
             self.t["flee_to"] != "tower"
-        ):  # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
+        # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
+        ):
             self.barrier_left -= 1
             self.log(
                 "  peryton tries to leave the house; the barrier rings like a bell and knocks it to"
@@ -596,7 +606,8 @@ class Fight:
         if c.name == "Thun":
             self.bb_mark = False  # Booming Blade lasts until the start of his next turn
         down = [a for a in self.pcs if not a.up and not a.dead and not a.away]
-        # healing: magic before potions, since slots and Lay on Hands come back after a long rest (Joseph, 2026-12-13)
+        # healing: magic before potions, since slots and Lay on Hands come back after a long rest
+        # (Joseph, 2026-12-13)
         hurt = (
             down
             or sorted(
@@ -652,7 +663,8 @@ class Fight:
                     self.laugh = True
                     c.conc = "laugh"
                     self.log("  G'Norma: Tasha's Hideous Laughter, it collapses laughing")
-                    # no fall damage: it hovers within reach of the stair, under 10 ft up (Joseph, Dec 12)
+                    # no fall damage: it hovers within reach of the stair, under 10 ft up (Joseph,
+                    # Dec 12)
                 else:
                     self.log("  G'Norma: Tasha's Hideous Laughter fails")
                 return
@@ -760,8 +772,9 @@ class Fight:
         self.shoot(c)
 
     def tower_pc(self, c):
-        """The tower: a 4x4 open shaft four stories high. The peryton perches at the top between dives.
-        Melee characters climb the stairs (one floor per move, two with a Dash); ranged ones shoot from below.
+        """The tower: a 4x4 open shaft four stories high. The peryton perches at the top between
+        dives. Melee characters climb the stairs (one floor per move, two with a Dash); ranged ones
+        shoot from below.
         """
 
         def step():

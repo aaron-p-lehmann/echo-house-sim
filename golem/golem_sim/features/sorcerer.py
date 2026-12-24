@@ -1,16 +1,18 @@
 """Sorcerer (2014 PHB, Tasha's options): Font of Magic and Metamagic (RULES.md section 22).
 
-Sorcery points (pc.sp) come from the sorcery_points pool. Metamagic options are the choices file's (or a
-plan's) "metamagic"; each one is spent at the moment it helps:
-    twinned     a single-target buff (Haste, Spider Climb, Enhance Ability) on a second ally: spell level SP
+Sorcery points (pc.sp) come from the sorcery_points pool. Metamagic options are the choices file's
+(or a plan's) "metamagic"; each one is spent at the moment it helps:
+    twinned     a single-target buff (Haste, Spider Climb, Enhance Ability) on a second ally: spell
+                level SP
     quickened   2 SP: the turn's buff or debuff as a bonus action, then the action for a cantrip
     heightened  3 SP: the golem saves at disadvantage against Slow, Faerie Fire or Bane
-    empowered   1 SP: reroll up to Cha-mod low damage dice of a leveled damage spell (Shatter, Thunderwave)
+    empowered   1 SP: reroll up to Cha-mod low damage dice of a leveled damage spell (Shatter,
+                Thunderwave)
     subtle      1 SP: a spell with no voice, so casting under the blood doesn't start drowning
-    careful, distant, extended, seeking, transmuted: no effect against the golem (one fight, no allies in
-    its areas, everything in range)
-Font of Magic: out of slots, a bonus action turns SP into a slot (2 SP a 1st, 3 a 2nd, 5 a 3rd), keeping
-what the chosen Metamagic needs only when there's no slot left at all.
+    careful, distant, extended, seeking, transmuted: no effect against the golem (one fight, no
+    allies in its areas, everything in range)
+Font of Magic: out of slots, a bonus action turns SP into a slot (2 SP a 1st, 3 a 2nd, 5 a 3rd),
+keeping what the chosen Metamagic needs only when there's no slot left at all.
 """
 
 from . import Feature

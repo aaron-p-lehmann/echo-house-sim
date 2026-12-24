@@ -8,7 +8,8 @@ pytestmark = [pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, p
 
 
 def fight(over=None, seed=1):
-    """A Gallery fight set up as it starts, ready for single turns: round 2, the harp already checked."""
+    """A Gallery fight set up as it starts, ready for single turns: round 2, the harp already
+    checked."""
     cfg, t = gallery.setup(over)
     us, g = gallery.units(cfg)
     f = gallery.GalleryFight(us, g, t, seed=seed, log=True)
@@ -296,6 +297,7 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
         assert not self.f.harp_turn(thun)
 
 
-class TestStandard:  # Joseph, Dec 23 (the standard itself is checked in ../test_fights.py, STANDARDS)
+# Joseph, Dec 23 (the standard itself is checked in ../test_fights.py, STANDARDS)
+class TestStandard:
     def test_four_heads_is_much_deadlier(self):
         assert gallery.batch({"heads": 4}, n=500, seed=11)["win"] < 450

@@ -29,7 +29,8 @@ class CharacterMixin:
         return margin
 
     def save(self, pc, kinds, dc, what, adv=0):
-        # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex saves
+        # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex
+        # saves
         bonus = max(pc.d["saves"][k] for k in kinds) + self.aura_bonus(pc) + self.bless_die(pc)
         if pc.paralyzed and set(kinds) <= {"str", "dex"}:
             self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
@@ -47,8 +48,8 @@ class CharacterMixin:
         )
 
     def close(self, a, b):
-        # are a and b within 10 ft? (a paladin's aura): the same climbing zone, or standing together on the
-        # ground (shares_area, Joseph)
+        # are a and b within 10 ft? (a paladin's aura): the same climbing zone, or standing together
+        # on the ground (shares_area, Joseph)
         if a is b:
             return True
         if (

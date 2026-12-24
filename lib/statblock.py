@@ -1,8 +1,9 @@
 """Monster stat blocks for Joseph's sims, laid out for D&D Beyond's homebrew Create Monster form.
 python3 statblock.py brass_peryton  (or a .json path)  prints the form fields, in form order
 In code: ddb("brass_peryton") gives them as JSON-ready data, ddb_text() as Markdown.
-In code: m = find("brass_peryton"); m["hp"], attack(m, "Gore") etc. give the sims their numbers. find() reads a monster's
-checked settings (lib/configs/monsters, settings.py) when it has them, and lib/monsters/<key>.json when it doesn't yet.
+In code: m = find("brass_peryton"); m["hp"], attack(m, "Gore") etc. give the sims their numbers.
+find() reads a monster's checked settings (lib/configs/monsters, settings.py) when it has them, and
+lib/monsters/<key>.json when it doesn't yet.
 """
 
 import json, os, re, sys
@@ -48,8 +49,8 @@ def attack(m, name):
 
 
 def is_attack(a):
-    """Whether an action is an attack. A monster with settings says so with kind ("" when it isn't: every action gives
-    every field); an old stat block in lib/monsters, by having a to_hit."""
+    """Whether an action is an attack. A monster with settings says so with kind ("" when it isn't:
+    every action gives every field); an old stat block in lib/monsters, by having a to_hit."""
     return bool(a["kind"]) if "kind" in a else "to_hit" in a
 
 
@@ -72,8 +73,9 @@ MONSTERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monsters")
 
 
 def find(key):
-    """A monster's stat block as a plain dict: its settings (defaults, checked) if it has a settings file, otherwise
-    lib/monsters/<key>.json. A monster's settings also hold its own settings beside the stat block (the scarecrow's glare).
+    """A monster's stat block as a plain dict: its settings (defaults, checked) if it has a settings
+    file, otherwise lib/monsters/<key>.json. A monster's settings also hold its own settings beside
+    the stat block (the scarecrow's glare).
     """
     if os.path.exists(settings.monster_files(key)[0]):
         return settings.monster(key).as_dict()
@@ -81,7 +83,8 @@ def find(key):
 
 
 def keys():
-    """Every monster with a stat block: the ones in lib/monsters and the ones with settings files."""
+    """Every monster with a stat block: the ones in lib/monsters and the ones with settings
+    files."""
     old = [f[:-5] for f in os.listdir(MONSTERS) if f.endswith(".json")]
     new = [
         f[: -len(".defaults.json")]

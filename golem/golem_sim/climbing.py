@@ -9,7 +9,8 @@ class ClimbingMixin:
     stake_on_ground = 0  # Fight.__init__ (fight.py) sets the real value
 
     def fall(self, pc, why, extra_d10=False, catch=True):
-        # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft and prone
+        # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft
+        # and prone
         z = ZONES[pc.zone]
         self.log(f"  {pc.name} falls from {z} ({why})")
         if pc.palm_held:  # out of the closed hand
@@ -61,8 +62,8 @@ class ClimbingMixin:
         )
 
     def goal(self, pc):
-        # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,
-        # else the nearest above; "highest_first" goes for the highest seal; then the crystal
+        # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below
+        # them, else the nearest above; "highest_first" goes for the highest seal; then the crystal
         seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in self.seals if self.seals[s] > 0]
         if seals and all(self.hook("climber_skips", pc, s) for _, s in seals):
             return pc.zone, "body"  # nothing left for this climber (Heart: no piece in hand)
@@ -80,7 +81,8 @@ class ClimbingMixin:
         return min(seals, key=lambda t: (len(route(pc.zone, t[0])), HEIGHT[ZONES[t[0]]] > here))
 
     def climber_turn(self, pc, descend=False):
-        # descend: climb down to the ground (to save a downed friend) and heal if the action is still free
+        # descend: climb down to the ground (to save a downed friend) and heal if the action is
+        # still free
         climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
         fly = pc.d["fly"]
         move = fly or climb  # fly speed, or climbing speed

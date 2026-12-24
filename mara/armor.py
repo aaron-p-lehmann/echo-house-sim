@@ -1,6 +1,6 @@
-"""Mara's physical form (reunited with her body, "Mara the armor") vs the level-2 party in the Tower Chamber (Room 26),
-with her lair actions. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py.
-python3 armor.py --log --seed 7                   one fight, blow by blow
+"""Mara's physical form (reunited with her body, "Mara the armor") vs the level-2 party in the Tower
+Chamber (Room 26), with her lair actions. Plain Python 3, stdlib only. Runs on ../lib/engine.py
+through ../lib/haunts.py. python3 armor.py --log --seed 7                   one fight, blow by blow
 python3 armor.py '{"held": false}' --fights 2000  freed from the pentagram (the cat walked it again)
 python3 armor.py '{"iago": true}' --fights 2000   Iago fights beside the party (his Scream Dampener)
 Her numbers: ../lib/monsters/lady_mara_silva.json; lair actions from NPCs & Entities."""
@@ -15,15 +15,17 @@ SCENE = dict(
     level=2,
     held=True,  # the candles are down but the pentagram holds her body: she can't step out of it
     iago=False,  # Iago on the party's side
-    # Joseph's ideas (Dec 20) for her: legendary actions a round (Kick, costs 1; Quake, costs 2; haunts.EdgeFight),
-    # Undead Fortitude, and kicking or shaking people off the platform down the open shaft (30 ft, 3d6)
+    # Joseph's ideas (Dec 20) for her: legendary actions a round (Kick, costs 1; Quake, costs 2;
+    # haunts.EdgeFight), Undead Fortitude, and kicking or shaking people off the platform down the
+    # open shaft (30 ft, 3d6)
     legendary=2,
     fortitude=True,
     fall_dice="3d6",
     kick_dc=15,
     quake_dc=13,  # Kick uses her maneuver DC, 15
     no_potion=["Thun"],  # Thun drank his potion in the peryton fight
-    # Room 26 is 4 x 4; the pentagram is drawn around the armor in the middle (a guess: the middle 2 x 2)
+    # Room 26 is 4 x 4; the pentagram is drawn around the armor in the middle (a guess: the middle 2
+    # x 2)
     pentagram=[[0, 3], [1, 3], [0, 4], [1, 4]],
     mara_at=[0, 4],
     party_at=[[-1, 2], [2, 2], [-1, 5], [2, 5], [2, 3]],
@@ -43,11 +45,13 @@ class TowerFight(haunts.EdgeFight):
     boss_name = "Lady Mara Silva"
 
     def lair(self):
-        """Initiative 20 (she loses ties; here, the start of each round): never the same one twice running.
-        1. Agonized Scream (Joseph, Dec 21): everyone within 30 ft, 1d10 psychic per Hit Die she's missing (12 HP each),
+        """Initiative 20 (she loses ties; here, the start of each round): never the same one twice
+        running.
+        1. Agonized Scream (Joseph, Dec 21): everyone within 30 ft, 1d10 psychic per Hit Die she's
+        missing (12 HP each),
            DC 13 Wis half.
-        2. Phantom Tactical Shift: she moves without provoking (no effect while held; the sim skips it then).
-        (Warlord's Command needs an ally echo or guard; she has none here.)"""
+        2. Phantom Tactical Shift: she moves without provoking (no effect while held; the sim skips
+        it then). (Warlord's Command needs an ally echo or guard; she has none here.)"""
         m = next((x for x in self.units if x.name == "Lady Mara Silva" and x.up), None)
         if not m: return  # noqa: E701  # pylint: disable=multiple-statements
         for x in self.units:

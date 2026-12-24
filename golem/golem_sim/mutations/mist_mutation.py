@@ -25,7 +25,8 @@ class MistMutation(Mutation):
         # ghostly
         "ghostly": True,  # resists physical damage to seals, crystal and stagger
         "belladonna": False,  # True: corporeal all fight, whoever has it (a quick switch)
-        "belladonna_where": "anywhere",  # where a belladonna carrier (strategy "belladonna") must be:
+        # where a belladonna carrier (strategy "belladonna") must be:
+        "belladonna_where": "anywhere",
         # "climber" (on the golem), "open_or_climber" (not under the
         # ceiling), or "anywhere"
         # the wind (lair action)
@@ -36,18 +37,22 @@ class MistMutation(Mutation):
         # out of cover, or between in and out of sword reach
         "wind_hits_climbers": True,  # a climber who fails is blown off (falls)
         "wind_damage": None,  # dice for anyone who fails, e.g. "1d6" (None = no damage)
-        "wind_blows_drifters": None,  # dice (Joseph): anyone drifting through the storm (flying, Feather Fall,
+        # dice (Joseph): anyone drifting through the storm (flying, Feather Fall,
+        "wind_blows_drifters": None,
         # Slow Fall) is blown across the cavern: this damage, prone, out of reach;
         # flyers can't hold the chains and save against the wind at disadvantage
-        "solid_gusts": None,  # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
+        # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
+        "solid_gusts": None,
         # at each round's start every flyer in the air makes a Str save at disadvantage
         # or is slammed (this damage) and knocked prone (test, 2026-12-06)
         # the ghost-mist itself (Joseph 2026-12-06, tests)
         "cold": None,  # dice: at each round's start the mist chills every conscious character
         "cold_save": True,  # Con save (golem's DC) for half
-        "from_crystal": False,  # the storm blows out from the crystal on the sword's tip (Joseph): the cold and
+        # the storm blows out from the crystal on the sword's tip (Joseph): the cold and
+        "from_crystal": False,
         # the wind miss climbers until they're at the crystal itself ("cold": only the cold)
-        "obscure_seals": False,  # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
+        # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
+        "obscure_seals": False,
         # a climber finds a seal with a Perception check (bonus action; on a failure
         # the action finds it); the wind swirls the mist and hides them again
         "obscure_crystal": True,  # the crystal hides in the mist too
@@ -55,7 +60,8 @@ class MistMutation(Mutation):
         "damp_save": None,  # e.g. "wis": the healer saves (golem's DC) to heal in full
         # the chains
         "chains": True,  # appear the first time the wind blows, and stay
-        "climber_chains": False,  # chains hang from the golem too (Joseph, test): climbers have advantage on
+        # chains hang from the golem too (Joseph, test): climbers have advantage on
+        "climber_chains": False,
         # the wind's save and on holding on through the toss
         "hold_chain_cost": "bonus",  # what holding one takes each turn: "bonus", "action" or "free"
         "holders_auto_save": True,  # holding a chain means the wind can't move you

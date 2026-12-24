@@ -1,5 +1,6 @@
-"""Every lineup fight on its own, the party fresh each time (full HP, slots, Lay on Hands, one potion each).
-python3 house_fights.py [--runs 3000] [--level 2]. For fights in a row, with or without rests, use lineup.py.
+"""Every lineup fight on its own, the party fresh each time (full HP, slots, Lay on Hands, one
+potion each). python3 house_fights.py [--runs 3000] [--level 2]. For fights in a row, with or
+without rests, use lineup.py.
 """
 
 import sys

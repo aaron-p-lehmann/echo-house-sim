@@ -1,4 +1,5 @@
-"""python3 -m pytest lib/test_fight_settings.py   (each fight's settings: lib/configs/fights/, checked by settings.fight)"""
+"""python3 -m pytest lib/test_fight_settings.py   (each fight's settings: lib/configs/fights/,
+checked by settings.fight)"""
 
 import os
 import pytest
@@ -55,8 +56,8 @@ class TestEachFight:
         assert not {"party", "level"} & set(settings.fight(key).as_dict())
 
 
-# a monster kind with no settings file: the first of no_monster_1, no_monster_2... that isn't one, so a new monster
-# file (a teddy_bear, say) can't make the test below pass a kind that now exists
+# a monster kind with no settings file: the first of no_monster_1, no_monster_2... that isn't one,
+# so a new monster file (a teddy_bear, say) can't make the test below pass a kind that now exists
 NOT_A_MONSTER = next(
     name
     for name in (f"no_monster_{i}" for i in range(1, 1000))
@@ -163,7 +164,8 @@ def test_a_room_that_isnt_one():
     assert str(e.value) == "room: '99' is not a room in lib/rooms"
 
 
-def test_a_monster_up_in_a_room_that_spans_floors():  # Joseph, Dec 24: the Foyer, the tower and the Amethyst Cavity
+# Joseph, Dec 24: the Foyer, the tower and the Amethyst Cavity
+def test_a_monster_up_in_a_room_that_spans_floors():
     import house
 
     assert house.height("2") == 20  # the Foyer, open to the floor above
@@ -180,7 +182,8 @@ def test_a_monster_up_in_a_room_that_spans_floors():  # Joseph, Dec 24: the Foye
     assert str(e.value).endswith("should have a z from 0 to 3: Room 2 is 20 ft high")
 
 
-def test_a_monster_from_the_party_or_the_room():  # Joseph, Dec 24: a position can be relative to the party
+# Joseph, Dec 24: a position can be relative to the party
+def test_a_monster_from_the_party_or_the_room():
     for pos in (
         {"from": "room", "offset": [1, 1, 0]},
         {"from": "first", "offset": [2, -2, 0]},

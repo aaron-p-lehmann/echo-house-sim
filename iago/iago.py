@@ -1,5 +1,6 @@
-"""Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren. Plain Python 3, stdlib only.
-Runs on ../lib/engine.py through ../lib/haunts.py. His numbers: ../lib/monsters/iago_drastrom.json (partly a guess).
+"""Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren.
+Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. His numbers:
+../lib/monsters/iago_drastrom.json (partly a guess).
 python3 iago.py --log --seed 7          one fight, blow by blow
 python3 iago.py --fights 2000           counts over many fights
 python3 iago.py '{"gasping": true}'     he's still half-suffocated: he starts at half HP"""

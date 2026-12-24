@@ -4,14 +4,15 @@
         --start starts/example.json --rounds 10 --fights 1000
 
 --start is a JSON file of what each character has going in, by name; anything left out is full:
-    {"Thun": {"hp": 30, "ki": 2}, "G'Norma": {"slots": {"1": 1, "2": 0, "3": 1}, "bardic_inspiration": 1}}
-Keys: hp, slots (by spell level), ki, sorcery_points, lay_on_hands, bardic_inspiration, free_smite, potions,
-buffs (already up, so not cast again: {"aid": 5, "longstrider": true, "fire_resistance": true}; aid = its bonus HP,
-and hp counts it).
+    {"Thun": {"hp": 30, "ki": 2}, "G'Norma": {"slots": {"1": 1, "2": 0, "3": 1},
+    "bardic_inspiration": 1}}
+Keys: hp, slots (by spell level), ki, sorcery_points, lay_on_hands, bardic_inspiration, free_smite,
+potions, buffs (already up, so not cast again: {"aid": 5, "longstrider": true, "fire_resistance":
+true}; aid = its bonus HP, and hp counts it).
 --rounds is how long the fight can go before it counts as a timeout.
---out writes the result in the same format: every character's median resources left (whole numbers, the
-lower middle value), ready to be the next fight's --start, plus "_result" (outcomes, deaths, rounds),
-which --start ignores.
+--out writes the result in the same format: every character's median resources left (whole numbers,
+the lower middle value), ready to be the next fight's --start, plus "_result" (outcomes, deaths,
+rounds), which --start ignores.
 """
 
 import argparse

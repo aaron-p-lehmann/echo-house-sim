@@ -63,7 +63,8 @@ EXTRA = {  # links the map doesn't draw, from the Room Directory
         note="The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map).",
     ),
 }
-# door gaps whose far side isn't a room on the map: the second-floor stair's landing on the third floor is commented out
+# door gaps whose far side isn't a room on the map: the second-floor stair's landing on the third
+# floor is commented out
 DOOR_TO = {(3, (6.5, 8)): "second-floor-stair"}
 
 
@@ -73,7 +74,8 @@ def dump(folder):
         scad = os.path.join(t, "dump.scad")
         open(scad, "w").write(
             f'FLOOR="none";\ninclude <{src}>\n'
-            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],["third",third_floor],["attic",attic]]);\n'
+            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],'
+            '["third",third_floor],["attic",attic]]);\n'
             'echo(FURNITURE=[["second",f2_furniture]]);\n'
         )
         out = os.path.join(t, "x.echo")

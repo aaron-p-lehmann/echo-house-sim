@@ -1,8 +1,10 @@
-"""Mara's echo at breakfast in the Master's Library (Room 15) vs the level-2 party, with the belladonna out. Plain Python 3, stdlib only.
+"""Mara's echo at breakfast in the Master's Library (Room 15) vs the level-2 party, with the
+belladonna out. Plain Python 3, stdlib only.
 python3 mara.py --log --seed 7              one fight, blow by blow
 python3 mara.py --fights 2000               counts over many fights
 python3 mara.py '{"guards": 0, "haste": "always"}' --fights 2000
-Fresh belladonna makes her echo solid (Estate Metaphysics). Her numbers: lib/monsters/lady_mara_silva.json.
+Fresh belladonna makes her echo solid (Estate Metaphysics). Her numbers:
+lib/monsters/lady_mara_silva.json.
 """
 
 import json, os, sys
@@ -11,20 +13,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import engine, grid, house
 
 SCENE = dict(
-    room="15",  # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
+    # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
+    room="15",
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     level=2,
-    guards=2,  # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
-    screen=True,  # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
+    # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
+    guards=2,
+    # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
+    screen=True,
     haste=None,  # a ring of haste (Joseph left it off): None, "always", or "concentration"
-    # Joseph, 2026-12-13: the party fights to save Chamas, Mara's table, not to kill guards. Freeing him from the copper
-    # frame is an action next to him (d20 + Str or Dex + proficiency vs dc). Joseph, 2026-12-19: the melee fighters cover
-    # whoever frees him (Nokka did best of the casters). The rest is a guess: his square,
-    # 58 max HP (a veteran's) at 1 left, AC 10. None = no Chamas: fight to drop her.
+    # Joseph, 2026-12-13: the party fights to save Chamas, Mara's table, not to kill guards. Freeing
+    # him from the copper frame is an action next to him (d20 + Str or Dex + proficiency vs dc).
+    # Joseph, 2026-12-19: the melee fighters cover whoever frees him (Nokka did best of the
+    # casters). The rest is a guess: his square, 58 max HP (a veteran's) at 1 left, AC 10. None = no
+    # Chamas: fight to drop her.
     rescue=dict(at=[2, 13], exit="13", dc=15, rescuers=["Nokka"], max_hp=58, hp=1, ac=10),
     # where everyone starts, in squares of Room 15 (the hall door is on its east wall at (5, 10.5)).
-    # Joseph: the guards flank the door inside and the party is all in the room, on the door side of the screen.
-    # The squares themselves are a guess.
+    # Joseph: the guards flank the door inside and the party is all in the room, on the door side of
+    # the screen. The squares themselves are a guess.
     at={
         "Lady Mara Silva": [3, 13],
         "Guard 1": [4, 9],

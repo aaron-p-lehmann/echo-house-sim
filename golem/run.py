@@ -4,8 +4,8 @@
     python3 run.py scenarios/*.json --fights 1000
 
 Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
-<version> is a hash of the scenario, its stage, its party file and the engine code, so changing any of
-them starts a fresh folder and never overwrites old results. Rerunning the same command
+<version> is a hash of the scenario, its stage, its party file and the engine code, so changing any
+of them starts a fresh folder and never overwrites old results. Rerunning the same command
 skips batches that already exist.
 """
 

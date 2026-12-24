@@ -1,4 +1,5 @@
-"""The golem: its turn, targeting, legendary actions (swat, sweep) and the Quake. Part of Fight (fight.py)."""
+"""The golem: its turn, targeting, legendary actions (swat, sweep) and the Quake. Part of Fight
+(fight.py)."""
 
 from .dice import roll, damage
 from .settings import PARENT, ZONES
@@ -118,7 +119,8 @@ class GolemMixin:
         if not up:
             self.log("  nobody it can reach")
             return
-        # K: most seal/crystal damage (this turn, then whole fight), else most body damage, else the best hitter
+        # K: most seal/crystal damage (this turn, then whole fight), else most body damage, else the
+        # best hitter
         caster_first = (
             self.g["target"] == "casters"
         )  # concentrating casters, then anyone who has cast a spell
@@ -209,7 +211,8 @@ class GolemMixin:
                 self.hurt(top, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")
 
     def blade_swing(self):
-        # a climber on the blade is swung with every sword attack (Joseph: at disadvantage, nothing to hold)
+        # a climber on the blade is swung with every sword attack (Joseph: at disadvantage, nothing
+        # to hold)
         for c in self.climbers():
             if (
                 ZONES[c.zone] == "Blade"
@@ -252,7 +255,8 @@ class GolemMixin:
             and caught > self.g["sweep_if_catches_more_than"]
         )
         quiet = climbers and self.g["no_sweep_while_climbing"] and not palm_gone
-        # Joseph: with nobody climbing it goes after the stake holder instead (swat prone, else Crystal Bolt)
+        # Joseph: with nobody climbing it goes after the stake holder instead (swat prone, else
+        # Crystal Bolt)
         holder = None if climbers else next((p for p in ground_up if p.has_stake), None)
         want_sweep = caught and (
             (bunched and self.g["sweep_if_bunched"])  # Joseph: a group of three always draws it
@@ -336,8 +340,8 @@ class GolemMixin:
             and ZONES[c.zone] in ("Legs", "Torso", "Shoulders")
             and self.palm_up()
         ):
-            # beat the save by 5: jump onto the back of the hand, no check (Joseph). It puts them at the
-            # palm seal, and the golem won't throw them before their next turn.
+            # beat the save by 5: jump onto the back of the hand, no check (Joseph). It puts them at
+            # the palm seal, and the golem won't throw them before their next turn.
             c.zone, c.on_hand = ZONES.index("Palm"), True
             self.log(f"  {c.name} jumps onto the back of the hand, at the palm seal")
 

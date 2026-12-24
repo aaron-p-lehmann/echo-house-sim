@@ -1,5 +1,5 @@
-"""The gremlins sim as one function, for a web page or REST API: JSON in, JSON out, no printing or files.
-simulate({"overrides": {...}, "fights": 2000, "seed": 1, "log": false})"""
+"""The gremlins sim as one function, for a web page or REST API: JSON in, JSON out, no printing or
+files. simulate({"overrides": {...}, "fights": 2000, "seed": 1, "log": false})"""
 
 from gremlins import batch, one_fight
 

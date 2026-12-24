@@ -1,7 +1,8 @@
-"""python3 -m pytest lib/test_monster_settings.py   (each monster type's settings: lib/configs/monsters/)
-For every setting: the defaults file is read into a plain dict, the setting is set to some good values and some bad
-ones, and the Settings come out with that value or SettingError with the expected message. A monster type with a
-settings file gets these by a line in MONSTERS, with its labels, and its settings in CASES; nothing else needs writing.
+"""python3 -m pytest lib/test_monster_settings.py   (each monster type's settings:
+lib/configs/monsters/) For every setting: the defaults file is read into a plain dict, the setting
+is set to some good values and some bad ones, and the Settings come out with that value or
+SettingError with the expected message. A monster type with a settings file gets these by a line in
+MONSTERS, with its labels, and its settings in CASES; nothing else needs writing.
 """
 
 import json, os, shutil
@@ -10,13 +11,15 @@ import settings
 
 pytestmark = [pytest.mark.settings]
 
-# every monster type with a settings file, with its labels written out (so -m scarecrow picks its settings tests)
+# every monster type with a settings file, with its labels written out (so -m scarecrow picks its
+# settings tests)
 MONSTERS = [
     pytest.param("carrionette", marks=[pytest.mark.carrionette]),
     pytest.param("scarecrow", marks=[pytest.mark.scarecrow]),
 ]
 
-# the settings every monster has, its stat block among them (lib/configs/monster.schema.json): every monster type is tested with these
+# the settings every monster has, its stat block among them (lib/configs/monster.schema.json): every
+# monster type is tested with these
 SPEED = {
     "walk": 30,
     "fly": 0,
@@ -24,7 +27,8 @@ SPEED = {
     "swim": 0,
     "burrow": 0,
 }  # every speed: 0 means it doesn't move that way
-# an action gives every field, with a value meaning none where it has none (Joseph, Dec 24: sentinels)
+# an action gives every field, with a value meaning none where it has none (Joseph, Dec 24:
+# sentinels)
 NO_ACTION = {
     "name": "",
     "text": "",
@@ -331,7 +335,8 @@ CASES = {
 
 
 def defaults(key):
-    """The monster's defaults, read into a plain dict (as a fight or a page would), with what they inherit from monster.defaults.json."""
+    """The monster's defaults, read into a plain dict (as a fight or a page would), with what they
+    inherit from monster.defaults.json."""
     return settings.load_defaults(settings.monster_files(key)[0])
 
 
@@ -366,13 +371,15 @@ def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):
     assert settings.monster("blob").name == "Blob"
 
 
-def test_the_monster_defaults_pass_the_monster_schema():  # every setting a plain monster has, with a sensible value (Joseph, Dec 24)
+# every setting a plain monster has, with a sensible value (Joseph, Dec 24)
+def test_the_monster_defaults_pass_the_monster_schema():
     plain = settings.load(settings.defaults_file("monster")).as_dict()
     assert set(plain) == set(COMMON) and not plain["actions"] and not plain["legendary"]["actions"]
 
 
 def each(kind):
-    """(monster, setting, value[, message]) for every good or bad value in CASES, carrying that monster's labels."""
+    """(monster, setting, value[, message]) for every good or bad value in CASES, carrying that
+    monster's labels."""
     out = []
     for m in MONSTERS:
         key = m.values[0]

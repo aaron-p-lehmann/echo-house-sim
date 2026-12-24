@@ -1,20 +1,24 @@
 """python3 -m pytest test_fights.py   (one fight: -m ghouls; the checks for all of them: -m shared)
-Checks every fight in lineup.py gets, set up the way lineup.py runs it. A new fight gets them all by being added to
-lineup.FIGHTS and a line with its labels to FIGHTS below; nothing here needs copying.
+Checks every fight in lineup.py gets, set up the way lineup.py runs it. A new fight gets them all by
+being added to lineup.FIGHTS and a line with its labels to FIGHTS below; nothing here needs copying.
 
 Every fight, through lineup.py (so the golem and the peryton too, on their own engines):
 - seeded lineup runs repeat, and every fight is counted under exactly one result
 - the party comes out with no one below 0 HP or over their maximum and no resource below 0
-- the fight still runs with one character missing (as after a death earlier in a lineup), and its log starts it
+- the fight still runs with one character missing (as after a death earlier in a lineup), and its
+log starts it
 
 The fights on lib/engine.py, as each sim runs on a fresh party:
 - seeded runs repeat, and every fight is counted under exactly one result
 - the log starts at round 1 and ends with the result
-- monsters start at full HP, and full means the stat block's maximum, unless Joseph said otherwise (HP_RULINGS)
-- the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources below 0
+- monsters start at full HP, and full means the stat block's maximum, unless Joseph said otherwise
+(HP_RULINGS)
+- the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources below
+0
 - no fight runs past the round cap without being called a timeout
 - each sim's api.simulate gives the same answers as its batch and one_fight
-- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results, not targets)
+- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results,
+not targets)
 """
 
 import os, random, sys
@@ -29,9 +33,9 @@ LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
 ALL = list(lineup.FIGHTS)
 RUNS = [n for n in ALL if n not in lineup.OWN_ENGINE]  # on lib/engine.py
 
-# Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full HP, unless I say otherwise."
-# A fight on the settings keeps its own in its monsters' changes (the bedroom's scarecrows at 48: Joseph, Dec 22), and
-# its monsters' HP already come with them.
+# Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full
+# HP, unless I say otherwise." A fight on the settings keeps its own in its monsters' changes (the
+# bedroom's scarecrows at 48: Joseph, Dec 22), and its monsters' HP already come with them.
 HP_RULINGS = {
     ("gremlins stronger", "Gremlin"): (21, "back stronger once: +5 HP for each return"),
     ("gallery", "the warden"): (
@@ -40,9 +44,10 @@ HP_RULINGS = {
     ),
 }
 
-# The results of the settings Joseph picked for the tuned fights, so a change that moves them by accident shows. Not
-# targets he set: each "why" is what his pick gave when he chose it. 1000 fights at seed 11 on a fresh party, with
-# lineup.py's settings. Bands are wide on purpose; move them when a fight is retuned.
+# The results of the settings Joseph picked for the tuned fights, so a change that moves them by
+# accident shows. Not targets he set: each "why" is what his pick gave when he chose it. 1000 fights
+# at seed 11 on a fresh party, with lineup.py's settings. Bands are wide on purpose; move them when
+# a fight is retuned.
 STANDARDS = {
     "gallery": dict(
         wins=(950, 1000),
@@ -81,8 +86,8 @@ def settings(name):
 
 
 def batch(name, n, seed):
-    """The fight's own batch(). A fight on the settings (its module has FIGHT) is given the party when it's run:
-    lineup.py's, at level 2."""
+    """The fight's own batch(). A fight on the settings (its module has FIGHT) is given the party
+    when it's run: lineup.py's, at level 2."""
     m = module(name)
     return (
         m.batch(lineup.PARTY, 2, settings(name), n, seed)
@@ -105,7 +110,8 @@ def start(name, seed=1):
 
 
 def everyone(f):
-    """Everyone in the fight, including those who come in later (ghoul reserves, toys still waking)."""
+    """Everyone in the fight, including those who come in later (ghoul reserves, toys still
+    waking)."""
     return list(f.units) + list(getattr(f, "reserves", [])) + list(getattr(f.grid, "late", []))
 
 
@@ -305,7 +311,8 @@ class TestEngineChecks:
 
 @pytest.mark.parametrize("fight", each(STANDARDS))
 def test_near_what_joseph_picked(fight):
-    """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are listed)."""
+    """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are
+    listed)."""
     s = STANDARDS[fight]
     r = batch(fight, 1000, 11)
     lo, hi = s["wins"]

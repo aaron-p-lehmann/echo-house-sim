@@ -1,9 +1,10 @@
-"""The gremlins in the Wine Cellar (Room 27) vs the level-2 party. Plain Python 3, stdlib only. Runs on ../lib/engine.py
-through ../lib/haunts.py.
+"""The gremlins in the Wine Cellar (Room 27) vs the level-2 party. Plain Python 3, stdlib only. Runs
+on ../lib/engine.py through ../lib/haunts.py.
 python3 gremlins.py --log --seed 7                 one fight, blow by blow
 python3 gremlins.py --fights 2000                  counts over many fights
 python3 gremlins.py '{"count": 8, "returns": 2}' --fights 2000
-Stat blocks: ../lib/monsters/gremishka.json and gremishka_swarm.json (partly unchecked: see their notes).
+Stat blocks: ../lib/monsters/gremishka.json and gremishka_swarm.json (partly unchecked: see their
+notes).
 """
 
 import json, os, sys
@@ -19,7 +20,8 @@ SCENE = dict(
     returns=1,  # times they've reformed since being killed (once, in the October 24 fight)
     stronger=dict(hp=5, to_hit=1, damage=1),  # a guess at "come back stronger", per return
     allergy=True,  # Magic Allergy: each gremlin reacts once to a spell cast within 30 ft
-    hold_spells=False,  # the casters cast nothing (no cantrips either) and fight with weapons instead
+    # the casters cast nothing (no cantrips either) and fight with weapons instead
+    hold_spells=False,
     # the party comes down the stairs at the west end; the meowing comes from the back (east) corner
     party_at=[[4, 12], [4, 13], [4, 11], [5, 12], [5, 13]],
     gremlins_at=[
@@ -46,7 +48,8 @@ SPELL_ATTACKS = (
 
 class CellarFight(haunts.HauntFight):
     def on_cast(self, caster):
-        """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted yet today rolls a d6."""
+        """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted
+        yet today rolls a d6."""
         if not self.t.get("allergy"): return  # noqa: E701  # pylint: disable=multiple-statements
         for g in [
             x for x in self.units if x.d.get("allergy_left") and x.up and self.dist(x, caster) <= 6

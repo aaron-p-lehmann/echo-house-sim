@@ -1,5 +1,5 @@
-"""Tepest's wicker mutation, without the poppets (The Golem: Wicker (Tepest), Tepest smash). Works on
-any stage that lists "wicker_mutation". The poppets will be a separate piece.
+"""Tepest's wicker mutation, without the poppets (The Golem: Wicker (Tepest), Tepest smash). Works
+on any stage that lists "wicker_mutation". The poppets will be a separate piece.
 
 Difficult terrain: climbers move at half speed (Joseph: climbing is normally full speed).
 Burning (lair action): the golem is set on fire. While it burns, everyone climbing it takes 1d4 fire
@@ -20,20 +20,24 @@ from ..settings import ZONES
 class WickerMutation(Mutation):
     DEFAULTS = {
         # difficult terrain
-        "difficult_terrain": True,  # the wicker is hard to climb: climb checks are harder (Joseph)...
+        # the wicker is hard to climb: climb checks are harder (Joseph)...
+        "difficult_terrain": True,
         "terrain_dc": 2,  # ...by this much
         # burning
         "burn": True,
-        "burn_rounds": "even",  # lair rounds it lights itself: "even", "odd" or "every" (Quake keeps the rest)
+        # lair rounds it lights itself: "even", "odd" or "every" (Quake keeps the rest)
+        "burn_rounds": "even",
         "burn_duration": 1,  # rounds it stays alight once lit
         "climber_fire": "1d4",  # fire on each climber...
         "fire_tick": "every_turn",  # ..."every_turn" in the initiative order, or "golem_turn" only
         "sword_fire": "2d6",  # added to the sword (and sweep) while burning
         "fire_on_sweep": True,
         "fire_on_bolt": False,
-        "spread_round": None,  # escalation (2026-12-05): from this round the fire never goes out and spreads
+        # escalation (2026-12-05): from this round the fire never goes out and spreads
+        "spread_round": None,
         # to the wicker on the floor...
-        "floor_fire": "1d6",  # ...burning each character on the ground (not under the ceiling) at the end of
+        # ...burning each character on the ground (not under the ceiling) at the end of
+        "floor_fire": "1d6",
         # their own turn, so a long fight gets deadly instead of just long
         # the cage
         "cage": True,
@@ -41,17 +45,21 @@ class WickerMutation(Mutation):
         "cages_per_round": 1,
         "cage_capacity": 1,  # characters it can hold at once
         "cage_hit": None,  # grab attack bonus (None = the broadsword's)
-        "cage_targets": "near",  # who it can grab: "near" (on the ground in its reach; Joseph), "climber",
+        # who it can grab: "near" (on the ground in its reach; Joseph), "climber",
+        "cage_targets": "near",
         # or "near_or_climber"
-        "swat_then_cage": True,  # a climber swatted off onto the floor is picked up for the cage at once if it
+        # a climber swatted off onto the floor is picked up for the cage at once if it
+        "swat_then_cage": True,
         # has the points (Joseph: a strategy it likes)
-        "prisoner_smashes": True,  # a prisoner smashes their way out as if the cage were a seal (Joseph)
+        # a prisoner smashes their way out as if the cage were a seal (Joseph)
+        "prisoner_smashes": True,
         "cage_hp": 20,  # damage to the cage that frees its prisoner (not toward stagger)
         "cage_ac": 15,
         "cage_break_dc": 17,  # Strength check from inside (their action)
         "cage_fire": True,  # a caged character burns while the golem does
         "free_caged": True,  # ground allies attack the cage to free a friend
-        "freed_to": "chest",  # a freed character is on the golem at the chest (Torso), climbing-wise (Joseph);
+        # a freed character is on the golem at the chest (Torso), climbing-wise (Joseph);
+        "freed_to": "chest",
         # "drop": they fall from it (20 ft, no catch)
     }
 
@@ -85,8 +93,8 @@ class WickerMutation(Mutation):
         )
 
     def set_fire(self, on):
-        # the bolt carries the fire in its dice; the sword's fire is dealt separately (sword_hit), so a
-        # burning poppet can shield its double from it and fire resistance applies
+        # the bolt carries the fire in its dice; the sword's fire is dealt separately (sword_hit),
+        # so a burning poppet can shield its double from it and fire resistance applies
         f = self.fight
         if self.s["fire_on_bolt"] and self.base_bolt:
             f.st["bolt"]["dice"] = self.base_bolt + (("+" + self.s["sword_fire"]) if on else "")
@@ -171,7 +179,8 @@ class WickerMutation(Mutation):
         )
 
     def after_swat(self, pc):
-        # swat the climber down (1 point); at its next chance (2 points) it picks them up for the cage (Joseph)
+        # swat the climber down (1 point); at its next chance (2 points) it picks them up for the
+        # cage (Joseph)
         if self.s["swat_then_cage"]:
             self.pickup = pc
         return False
@@ -231,7 +240,8 @@ class WickerMutation(Mutation):
         return physical, magic
 
     def prisoner_turn(self, pc):
-        # a prisoner smashes at the cage as if it were a seal (Joseph), unless a Strength check is the better bet
+        # a prisoner smashes at the cage as if it were a seal (Joseph), unless a Strength check is
+        # the better bet
         f = self.fight
         if pc not in self.caged or not self.s["prisoner_smashes"]:
             return False
@@ -249,7 +259,8 @@ class WickerMutation(Mutation):
         return True
 
     def pc_turn_start(self, pc):
-        # a prisoner who broke free last turn (restrained cleared by the engine's Strength check) gets out
+        # a prisoner who broke free last turn (restrained cleared by the engine's Strength check)
+        # gets out
         if pc in self.caged and not pc.restrained:
             self.release(pc, "they break out of the cage")
 

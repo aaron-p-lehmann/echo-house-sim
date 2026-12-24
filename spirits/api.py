@@ -1,6 +1,7 @@
-"""The spirits sim as one function, for a web page or REST API: JSON in, JSON out, no printing or files.
-simulate({"party": ["Thun", ...], "level": 2, "overrides": {...}, "fights": 2000, "seed": 1, "log": false})
-party (names, in marching order) and level default to Joseph's party at level 2; overrides are the fight's settings.
+"""The spirits sim as one function, for a web page or REST API: JSON in, JSON out, no printing or
+files. simulate({"party": ["Thun", ...], "level": 2, "overrides": {...}, "fights": 2000, "seed": 1,
+"log": false}) party (names, in marching order) and level default to Joseph's party at level 2;
+overrides are the fight's settings.
 """
 
 import engine

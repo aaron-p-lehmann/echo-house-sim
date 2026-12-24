@@ -81,7 +81,8 @@ class PC:
 
     @property
     def airborne(self):
-        # area "air": a flyer hovering off the floor, out of the sword's reach (Joseph: Nokka flies and shoots)
+        # area "air": a flyer hovering off the floor, out of the sword's reach (Joseph: Nokka flies
+        # and shoots)
         return (
             self.s["area"] == "air"
             and bool(self.d.get("fly"))

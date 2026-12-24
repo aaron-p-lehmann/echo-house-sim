@@ -163,7 +163,8 @@ class TestObject:
 
 @pytest.fixture
 def write(tmp_path):
-    """write(name, data): a file in a fresh folder, JSON unless data is already text; gives its path."""
+    """write(name, data): a file in a fresh folder, JSON unless data is already text; gives its
+    path."""
 
     def write(name, data):
         path = tmp_path / name
@@ -213,7 +214,8 @@ class TestFiles:
         assert str(e.value).startswith(f"{path}: schema.ac: unknown type 'int'")
 
 
-# Schemas this checker can't use, and the start of what it says (the file's name comes first when it's from a file).
+# Schemas this checker can't use, and the start of what it says (the file's name comes first when
+# it's from a file).
 BAD_SCHEMAS = [
     ([], "schema: should be a JSON object"),
     ({"pattern": "^a"}, "schema: unknown keyword(s) pattern; known: "),
@@ -362,7 +364,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
         assert str(e.value) == f"{path}: inherits 'a', which leads back to it"
 
 
-class TestData:  # Joseph, Dec 24: each data object inherits, down to a root with "" that names its schema
+# Joseph, Dec 24: each data object inherits, down to a root with "" that names its schema
+class TestData:
     ROOT = {
         "inherits": "",
         "schema": "monster",

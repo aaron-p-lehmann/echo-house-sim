@@ -1,4 +1,5 @@
-"""Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight (fight.py)."""
+"""Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight
+(fight.py)."""
 
 from .dice import roll, attack, damage
 from .settings import BB_TRIGGERS, HIDDEN_FROM_COVER, HIGH, SEAL_ZONE, ZONES
@@ -24,7 +25,8 @@ class AttackMixin:
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
     def damage_target(self, pc, target, dmg, smashed=False, magic=0):
-        # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the crystal or the body
+        # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the
+        # crystal or the body
         golem_part = target == "crystal" or target in self.seals
         totem = False
         if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):

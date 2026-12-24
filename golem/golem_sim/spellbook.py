@@ -1,12 +1,14 @@
 """Spell loadouts from a character's tactics (RULES.md section 19).
 
-CATALOG holds the spells the sim can play that matter against the golem (2014 PHB, Tasha's artificer):
-each one's level, the classes that can learn it, and its tactic. Spells the golem shrugs off (charm,
-psychic damage, Hold Person) aren't here. TACTICS ranks each tactic's spells by their worth against the golem.
+CATALOG holds the spells the sim can play that matter against the golem (2014 PHB, Tasha's
+artificer): each one's level, the classes that can learn it, and its tactic. Spells the golem shrugs
+off (charm, psychic damage, Hold Person) aren't here. TACTICS ranks each tactic's spells by their
+worth against the golem.
 
-loadout(): from level 3 on (level 2 is the real character sheets), a caster's known or prepared spells are
-the useful ones from their choices file, then the best spells of their first tactic they can cast, then the
-next tactic's, until their class's limit is full. Spells their subclass always has don't count.
+loadout(): from level 3 on (level 2 is the real character sheets), a caster's known or prepared
+spells are the useful ones from their choices file, then the best spells of their first tactic they
+can cast, then the next tactic's, until their class's limit is full. Spells their subclass always
+has don't count.
 """
 
 CATALOG = {

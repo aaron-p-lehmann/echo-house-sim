@@ -1,39 +1,47 @@
-"""Checked settings for the sims: a Settings object built from a plain dict (read from JSON or anything else) and
-checked against a schema. A bad value raises SettingError, which names the setting, the value and what's allowed.
+"""Checked settings for the sims: a Settings object built from a plain dict (read from JSON or
+anything else) and checked against a schema. A bad value raises SettingError, which names the
+setting, the value and what's allowed.
 
-    s = Settings({"ac": 13, "hp": 48}, SCHEMA)     s.ac -> 13      s.as_dict() -> {"ac": 13, "hp": 48}
+    s = Settings({"ac": 13, "hp": 48}, SCHEMA)     s.ac -> 13      s.as_dict() -> {"ac": 13, "hp":
+    48}
 
 A schema uses a small part of JSON Schema, so the real JSON Schema tools could read it later:
-    {"type": "object", "properties": {"ac": {"type": "integer", "minimum": 1, "description": "..."}, ...}}
-Every setting listed in "properties" must be given (the defaults file gives them all), and no others (Joseph, Dec 24:
-every schema field is required; what a thing lacks gets a value that means none, like 0 or empty text).
-For one setting:
-    type          "boolean", "integer", "number", "string", "array", "object" or "null", or a list of them
+    {"type": "object", "properties": {"ac": {"type": "integer", "minimum": 1, "description": "..."},
+    ...}}
+Every setting listed in "properties" must be given (the defaults file gives them all), and no others
+(Joseph, Dec 24: every schema field is required; what a thing lacks gets a value that means none,
+like 0 or empty text). For one setting:
+    type          "boolean", "integer", "number", "string", "array", "object" or "null", or a list
+                  of them
     enum          the only values allowed
     minimum, maximum               for numbers
     items, minItems, maxItems      for arrays: what each item must be, and how many
     format "uri"  a web address (http:// or https://); an empty string means none
     description   what it's for, and Joseph's ruling (not checked)
 
-A schema file can start from another (Joseph, Dec 23): "inherits": "monster" at its top gives it every setting of
-lib/configs/monster.schema.json, and its own "properties" add to them ("inherits": "" at the root). It's built the same
-way as data (Joseph, Dec 24): the chain is read leaf first and merged, so a setting a file gives again refines the
-inherited one (Joseph, Dec 23: a schema can shadow what it inherits). The name is the other file's path under
-lib/configs without ".schema.json" ("monster", or "monsters/scarecrow" to build on a scarecrow). A chain of them works;
-a name with no file, or a loop, raises SchemaError.
+A schema file can start from another (Joseph, Dec 23): "inherits": "monster" at its top gives it
+every setting of lib/configs/monster.schema.json, and its own "properties" add to them ("inherits":
+"" at the root). It's built the same way as data (Joseph, Dec 24): the chain is read leaf first and
+merged, so a setting a file gives again refines the inherited one (Joseph, Dec 23: a schema can
+shadow what it inherits). The name is the other file's path under lib/configs without ".schema.json"
+("monster", or "monsters/scarecrow" to build on a scarecrow). A chain of them works; a name with no
+file, or a loop, raises SchemaError.
 
-Data (Joseph, Dec 24): every data object, a defaults file or a monster in a fight, says what it "inherits": the name of
-a defaults file under lib/configs without ".defaults.json" ("monsters/scarecrow"), or "" at the root. build() follows
-the chain from the object to the root, reads each file, and merges each object onto the one it inherits from
-(functools.reduce over the list, leaf first; merge: inside a group of settings, only what's named changes). Some
-object in the chain names its "schema" (the plain monster's root names "monster", the scarecrow's file names
-"monsters/scarecrow"); the one nearest the object is used, and the merged values, without "inherits" and "schema", are
-checked against it. So a monster in a fight needs only "inherits" and what it changes. A name with no file, a loop or
-no schema raises SchemaError. Every monster follows monster.schema.json too, whatever its chain (monster() checks it).
+Data (Joseph, Dec 24): every data object, a defaults file or a monster in a fight, says what it
+"inherits": the name of a defaults file under lib/configs without ".defaults.json"
+("monsters/scarecrow"), or "" at the root. build() follows the chain from the object to the root,
+reads each file, and merges each object onto the one it inherits from (functools.reduce over the
+list, leaf first; merge: inside a group of settings, only what's named changes). Some object in the
+chain names its "schema" (the plain monster's root names "monster", the scarecrow's file names
+"monsters/scarecrow"); the one nearest the object is used, and the merged values, without "inherits"
+and "schema", are checked against it. So a monster in a fight needs only "inherits" and what it
+changes. A name with no file, a loop or no schema raises SchemaError. Every monster follows
+monster.schema.json too, whatever its chain (monster() checks it).
 
-Files: load(data_file, changes) builds a data file and returns the checked Settings; load_defaults(file) builds one
-without checking it; load_schema(file) reads and checks a schema file, with what it inherits. A schema that uses
-anything else, or a file that isn't JSON, raises SchemaError, which names the file and where in it.
+Files: load(data_file, changes) builds a data file and returns the checked Settings;
+load_defaults(file) builds one without checking it; load_schema(file) reads and checks a schema
+file, with what it inherits. A schema that uses anything else, or a file that isn't JSON, raises
+SchemaError, which names the file and where in it.
 """
 
 import functools, json, os
@@ -78,8 +86,8 @@ NAMES = {
 
 
 class SettingError(ValueError):
-    """A setting with a value it can't have. .setting is its name (a dotted path inside lists and groups), .value what
-    it was given, .why what's wrong."""
+    """A setting with a value it can't have. .setting is its name (a dotted path inside lists and
+    groups), .value what it was given, .why what's wrong."""
 
     def __init__(self, setting, value, why):
         self.setting, self.value, self.why = setting, value, why
@@ -92,10 +100,12 @@ MISSING = object()
 
 
 def has_type(value, kind):
-    """Whether value is of the JSON Schema type named kind ("integer", "string", "array" and so on, as in TYPES).
+    """Whether value is of the JSON Schema type named kind ("integer", "string", "array" and so on,
+    as in TYPES).
 
-    One catch: in Python, True and False count as the whole numbers 1 and 0 (isinstance(True, int) is True). Without
-    the first line, a defaults file with "hp": true would pass as hp 1. Here true and false are only ever "boolean".
+    One catch: in Python, True and False count as the whole numbers 1 and 0 (isinstance(True, int)
+    is True). Without the first line, a defaults file with "hp": true would pass as hp 1. Here true
+    and false are only ever "boolean".
     """
     if kind in ("integer", "number") and isinstance(value, bool):
         return False
@@ -103,7 +113,8 @@ def has_type(value, kind):
 
 
 def check(name, value, rule):
-    """Raises SettingError if value breaks rule (one setting's part of a schema); returns value if not."""
+    """Raises SettingError if value breaks rule (one setting's part of a schema); returns value if
+    not."""
     kinds = rule.get("type")
     if kinds is not None:
         kinds = [kinds] if isinstance(kinds, str) else kinds
@@ -162,8 +173,9 @@ def check_all(data, schema, prefix=""):
 
 
 def merge(base, over):
-    """base with over on top. A group of settings (a dict, like a speed or the abilities) in both is merged the same
-    way, so over changes only what it names inside it; anything else (a list too) is replaced whole.
+    """base with over on top. A group of settings (a dict, like a speed or the abilities) in both is
+    merged the same way, so over changes only what it names inside it; anything else (a list too) is
+    replaced whole.
     """
     out = dict(base)
     for k, v in over.items():
@@ -172,9 +184,9 @@ def merge(base, over):
 
 
 class Settings:
-    """One set of checked settings. Built from a plain dict and a schema; raises SettingError if any value is bad.
-    changes (optional) are applied on top of data first (merge: a change to a group changes only what it names), so
-    they're checked the same way."""
+    """One set of checked settings. Built from a plain dict and a schema; raises SettingError if any
+    value is bad. changes (optional) are applied on top of data first (merge: a change to a group
+    changes only what it names), so they're checked the same way."""
 
     def __init__(self, data, schema, changes=None):
         if not isinstance(data, dict):
@@ -196,7 +208,8 @@ class Settings:
         return isinstance(other, Settings) and self._values == other._values
 
     def as_dict(self):
-        """A plain dict of the values: what the fights that don't use Settings yet read (their SCENE)."""
+        """A plain dict of the values: what the fights that don't use Settings yet read (their
+        SCENE)."""
         return dict(self._values)
 
     def changed(self, **changes):
@@ -205,7 +218,8 @@ class Settings:
 
 
 class SchemaError(ValueError):
-    """A schema file (or a defaults file) that can't be used: not JSON, or a schema this checker doesn't understand."""
+    """A schema file (or a defaults file) that can't be used: not JSON, or a schema this checker
+    doesn't understand."""
 
 
 def _read(path, what):
@@ -221,7 +235,8 @@ def _read(path, what):
 
 
 def check_schema(schema, where="schema"):
-    """Raises SchemaError if schema uses keywords, types or values this checker doesn't understand."""
+    """Raises SchemaError if schema uses keywords, types or values this checker doesn't
+    understand."""
     if not isinstance(schema, dict):
         raise SchemaError(f"{where}: should be a JSON object")
     unknown = set(schema) - KEYWORDS
@@ -265,9 +280,9 @@ def schema_file(name, folder=None):
 
 
 def load_schema(path, folder=None):
-    """A schema file, read and checked, built the same way as data (Joseph, Dec 24): the chain of schema files it
-    inherits, leaf first, each merged onto the one it inherits from. A setting a file gives again refines the inherited
-    one (its own minimum, say), in the same place."""
+    """A schema file, read and checked, built the same way as data (Joseph, Dec 24): the chain of
+    schema files it inherits, leaf first, each merged onto the one it inherits from. A setting a
+    file gives again refines the inherited one (its own minimum, say), in the same place."""
 
     def checked_file(obj, here):
         try:
@@ -296,9 +311,9 @@ BOOKKEEPING = (
 
 
 def _chain(obj, folder, where, file_of, what):
-    """[obj, what it inherits, ..., the root], leaf first, and the names of the files read, the same for data and
-    schemas (file_of: defaults_file or schema_file). Raises SchemaError, naming where, for an object with no inherits,
-    a name with no file or a loop."""
+    """[obj, what it inherits, ..., the root], leaf first, and the names of the files read, the same
+    for data and schemas (file_of: defaults_file or schema_file). Raises SchemaError, naming where,
+    for an object with no inherits, a name with no file or a loop."""
     objs, names = [obj], []
     while True:
         last = objs[-1]
@@ -321,14 +336,14 @@ def _chain(obj, folder, where, file_of, what):
 
 
 def lineage(obj, folder=None, where="settings"):
-    """[obj, the data it inherits, ..., the root], leaf first, and the names of the files read ("monsters/scarecrow",
-    "monster")."""
+    """[obj, the data it inherits, ..., the root], leaf first, and the names of the files read
+    ("monsters/scarecrow", "monster")."""
     return _chain(obj, folder, where, defaults_file, "defaults")
 
 
 def build(obj, folder=None, where="settings"):
-    """obj merged onto everything it inherits, -> (values without inherits and schema, the schema's name, the names
-    of the files it inherits, nearest first)."""
+    """obj merged onto everything it inherits, -> (values without inherits and schema, the schema's
+    name, the names of the files it inherits, nearest first)."""
     objs, names = lineage(obj, folder, where)
     merged = functools.reduce(lambda child, parent: merge(parent, child), objs)
     schema = next((o["schema"] for o in objs if o.get("schema")), None)
@@ -338,7 +353,8 @@ def build(obj, folder=None, where="settings"):
 
 
 def checked(obj, changes=None, folder=None, where="settings"):
-    """build(obj), checked against its schema, with changes on top: -> (Settings, the names of the files it inherits)."""
+    """build(obj), checked against its schema, with changes on top: -> (Settings, the names of the
+    files it inherits)."""
     values, schema, names = build(obj, folder, where)
     return Settings(values, load_schema(schema_file(schema, folder), folder), changes), names
 
@@ -349,18 +365,21 @@ def load_defaults(path, folder=None):
 
 
 def load(path, changes=None, folder=None):
-    """The checked Settings of a data file (and what it inherits), with changes (a plain dict) on top."""
+    """The checked Settings of a data file (and what it inherits), with changes (a plain dict) on
+    top."""
     return checked(_read(path, "defaults"), changes, folder, path)[0]
 
 
 def monster_files(key):
-    """The defaults and schema files of one monster type's settings (lib/configs/monsters/<key>.*.json)."""
+    """The defaults and schema files of one monster type's settings
+    (lib/configs/monsters/<key>.*.json)."""
     base = os.path.join(CONFIGS, "monsters", key)
     return base + ".defaults.json", base + ".schema.json"
 
 
 def monster_schema(key):
-    """A monster type's schema, with what it inherits (the scarecrow's inherits "monster", lib/configs/monster.schema.json)."""
+    """A monster type's schema, with what it inherits (the scarecrow's inherits "monster",
+    lib/configs/monster.schema.json)."""
     return load_schema(monster_files(key)[1])
 
 
@@ -370,10 +389,10 @@ def monster(key, changes=None):
 
 
 def monster_of(obj, where="monster"):
-    """A monster from a data object (a fight's {"inherits": "monsters/scarecrow", "ac": 13}): its checked Settings, and
-    the names of the files it inherits ("monsters/scarecrow", "monster"). Its stat block is checked against
-    monster.schema.json too (Joseph, Dec 24: every monster follows it), so a monster's own schema can't loosen a stat
-    block rule."""
+    """A monster from a data object (a fight's {"inherits": "monsters/scarecrow", "ac": 13}): its
+    checked Settings, and the names of the files it inherits ("monsters/scarecrow", "monster"). Its
+    stat block is checked against monster.schema.json too (Joseph, Dec 24: every monster follows
+    it), so a monster's own schema can't loosen a stat block rule."""
     s, names = checked(obj, where=where)
     common = load_schema(schema_file("monster"))
     check_all({k: v for k, v in s.as_dict().items() if k in common["properties"]}, common)
@@ -387,9 +406,9 @@ def fight_files(key):
 
 
 def fight(key, changes=None):
-    """A fight's checked Settings: its defaults file (and what it inherits), with changes (a plain dict) on top. Each
-    monster in its groups is built and checked as a monster too, so a bad one names where it is
-    (groups[1].monsters[0].monster.ac)."""
+    """A fight's checked Settings: its defaults file (and what it inherits), with changes (a plain
+    dict) on top. Each monster in its groups is built and checked as a monster too, so a bad one
+    names where it is (groups[1].monsters[0].monster.ac)."""
     s = checked({"inherits": f"fights/{key}"}, changes, where=f"fights/{key}")[0]
     import house  # lib/house.py: the rooms
 
@@ -404,7 +423,9 @@ def fight(key, changes=None):
             pos = m["position"]
             x, y, z = pos[
                 "offset"
-            ]  # z: 5-ft squares up from the floor; the Foyer and the tower span floors (Joseph, Dec 24)
+            # z: 5-ft squares up from the floor; the Foyer and the tower span floors (Joseph, Dec
+            # 24)
+            ]
             if pos["from"] == "room" and min(x, y) < 0:
                 raise SettingError(
                     here + ".position.offset",

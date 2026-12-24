@@ -1,6 +1,7 @@
 """A room as a grid of 5-ft squares, for fights with positions. Plain Python 3, stdlib only.
-grid.Grid(house.room("15")): its squares, distance, line of sight and paths. A square is (x, y), its lower-left corner
-on the map's grid. Furniture (from the map) blocks sight and movement until it's removed (knocked over).
+grid.Grid(house.room("15")): its squares, distance, line of sight and paths. A square is (x, y), its
+lower-left corner on the map's grid. Furniture (from the map) blocks sight and movement until it's
+removed (knocked over).
 """
 
 from collections import deque
@@ -76,7 +77,8 @@ class Grid:
         )
 
     def paths(self, start, walls):
-        """Fewest steps from start to every square it can reach; walls = squares it can't pass (enemies)."""
+        """Fewest steps from start to every square it can reach; walls = squares it can't pass
+        (enemies)."""
         prev, q = {start: None}, deque([start])
         while q:
             c = q.popleft()
@@ -97,9 +99,10 @@ class Grid:
 
 
 def formation(grid, front, width, row, back, n):
-    """Squares for n characters in marching order, any party size (Joseph, Dec 23). The first stands on front; each
-    row holds width characters, the next one row step further along it; each row starts one back step behind the last.
-    A square that's off the floor, or taken, moves to the nearest open one. -> [(x, y), ...], the front first.
+    """Squares for n characters in marching order, any party size (Joseph, Dec 23). The first stands
+    on front; each row holds width characters, the next one row step further along it; each row
+    starts one back step behind the last. A square that's off the floor, or taken, moves to the
+    nearest open one. -> [(x, y), ...], the front first.
     """
     out = []
     for i in range(n):
@@ -110,7 +113,8 @@ def formation(grid, front, width, row, back, n):
 
 
 def nearest_open(grid, want, taken=()):
-    """want if it's on the floor and not taken, else the nearest square that is (ties: the lowest y, then x)."""
+    """want if it's on the floor and not taken, else the nearest square that is (ties: the lowest y,
+    then x)."""
     free = [c for c in grid.cells if c not in taken]
     if not free:
         raise ValueError("no open square left in the room")

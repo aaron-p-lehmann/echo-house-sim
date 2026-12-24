@@ -1,4 +1,5 @@
-"""python3 -m pytest test_banshee.py  (Joseph's rulings for the banshee on the face-stairs, Room 30, as lineup.py runs it)"""
+"""python3 -m pytest test_banshee.py  (Joseph's rulings for the banshee on the face-stairs, Room 30,
+                                      as lineup.py runs it)"""
 
 import pytest
 import os, sys
@@ -25,7 +26,9 @@ def logs(over=None, seeds=range(1, 41)):
     return [banshee.one_fight({**STAIRS, **(over or {})}, seed=s)["log"] for s in seeds]
 
 
-class TestSmoke:  # the stairs fight as lineup.py runs it gets the shared checks (../test_fights.py); this is the older default
+# the stairs fight as lineup.py runs it gets the shared checks (../test_fights.py); this is the
+# older default
+class TestSmoke:
     def test_the_default_settings_still_run(self):
         r = banshee.one_fight(seed=2)
         assert r["result"] in ("win", "loss", "timeout", "escaped")

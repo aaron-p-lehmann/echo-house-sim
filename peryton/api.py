@@ -1,6 +1,7 @@
-"""The peryton sim as one function, for a web page or REST API: JSON in, JSON out, no printing or files.
-simulate({"overrides": {"peryton": {...}, "party": {...}, "tactics": {...}}, "fights": 2000, "seed": 1, "log": false})
--> the batch summary (peryton.batch); with "log": true, one fight blow by blow instead (peryton.one_fight).
+"""The peryton sim as one function, for a web page or REST API: JSON in, JSON out, no printing or
+files. simulate({"overrides": {"peryton": {...}, "party": {...}, "tactics": {...}}, "fights": 2000,
+"seed": 1, "log": false}) -> the batch summary (peryton.batch); with "log": true, one fight blow by
+blow instead (peryton.one_fight).
 """
 
 from peryton import batch, one_fight

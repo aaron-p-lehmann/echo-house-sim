@@ -1,12 +1,16 @@
-"""The golem sim as one function, for a web page or REST API: JSON in, JSON out, no printing or file writes.
+"""The golem sim as one function, for a web page or REST API: JSON in, JSON out, no printing or file
+writes.
 
-simulate({"scenario": "heart_thun_climbs",   # a name in scenarios/, or the scenario itself as a dict
+simulate({"scenario": "heart_thun_climbs",   # a name in scenarios/, or the scenario itself as a
+dict
           "level": 9,                       # party level (default: the stage's party file)
-          "plan": "tepest_typical",         # a name in plans/, or a plan dict (subclass, asi, item per character)
+          "plan": "tepest_typical",         # a name in plans/, or a plan dict (subclass, asi, item
+                                            per character)
           "subclasses": {"blaze": "vengeance"}, "items": {"Blaze": "weapon"},   # optional
           "overrides": {"rules": {...}},    # merged into the scenario like a compare.py --vary
           "fights": 1000, "seed": 0,        # fights use seeds seed .. seed+fights-1
-          "log": false})                    # true: one fight blow by blow (seed) instead of a summary
+          "log": false})                    # true: one fight blow by blow (seed) instead of a
+                                            summary
 Each fight has its own Random, so calls can run side by side."""
 
 import collections

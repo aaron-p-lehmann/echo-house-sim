@@ -80,10 +80,12 @@ class Mutation:
         return False  # pc was just swatted off the golem onto the ground
 
     def prisoner_turn(self, pc):
-        return False  # True = pc, held by this mutation, spent their turn on it (smashing out of a cage)
+        # True = pc, held by this mutation, spent their turn on it (smashing out of a cage)
+        return False
 
     def climber_action(self, pc):
-        return False  # True = a climber spent their action on this mutation first (fighting their poppet)
+        # True = a climber spent their action on this mutation first (fighting their poppet)
+        return False
 
     def spot_turn(self, pc):
         return (

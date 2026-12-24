@@ -1,16 +1,19 @@
 """What the house's haunts need on top of engine.py. Plain Python 3, stdlib only.
 
 HauntFight is an engine.Fight that also knows about
-- resistances (incorporeal haunts halve nonmagical damage; Booming Blade's thunder is halved where thunder is resisted)
+- resistances (incorporeal haunts halve nonmagical damage; Booming Blade's thunder is halved where
+thunder is resisted)
   and immunities (by the name of what hurt it: the warden shrugs off Vicious Mockery),
 - monsters whose life is in their parts (the warden: palm seal, forehead seal, then the crystal),
 - spells cast nearby (the gremlins' Magic Allergy reacts to them), via on_cast(),
 - frightened characters (disadvantage on attacks; a Wisdom save at the end of each of their turns),
 - deaf or ear-stopped characters ("deaf"), whom a wail can't touch,
-- lair actions on initiative count 20, via lair(), and units that join mid-fight (a gremlin swarm), via join().
+- lair actions on initiative count 20, via lair(), and units that join mid-fight (a gremlin swarm),
+via join().
 
-The brains here: biter (a monster whose bite adds extra dice), warden, banshee, gremlin, warlord (Mara's physical form
-with her lair), blackguard (Iago), and ally (Iago fighting on the party's side)."""
+The brains here: biter (a monster whose bite adds extra dice), warden, banshee, gremlin, warlord
+(Mara's physical form with her lair), blackguard (Iago), and ally (Iago fighting on the party's
+side)."""
 
 import os, sys
 
@@ -63,7 +66,8 @@ class HauntFight(engine.Fight):
                 "just_broke", None
             )  # a broken part only soaks the rest of the hit that broke it
         self.cast_by = None
-        self.acting = u  # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
+        # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
+        self.acting = u
         super().turn(u)
         if u.pc and self.cast_by:
             self.on_cast(u)
@@ -128,7 +132,8 @@ class HauntFight(engine.Fight):
         return self.loop()
 
     def run_sorted(self):
-        """run() with the initiative order already in s.units (a fight that rolls initiative its own way)."""
+        """run() with the initiative order already in s.units (a fight that rolls initiative its own
+        way)."""
         self.order = list(self.units)
         return self.loop()
 
@@ -153,13 +158,15 @@ class HauntFight(engine.Fight):
 
 
 class EdgeFight(HauntFight):
-    """A boss beside a drop (the face-stairs, the tower top), with Joseph's ideas from Dec 20 as tactics:
-    legendary (actions a round): Quake (costs 2: everyone the boss can shake, DC quake_dc Dex save or prone; failing by
-    5 or more goes over the edge) when three or more foes still stand on their feet, else Kick (costs 1: the foe beside
-    the boss, DC kick_dc Str save or over the edge). fortitude: Undead Fortitude, as a zombie's (Con save DC 5 + the
-    damage to drop to 1 instead of 0; radiant stops it). Going over the edge: a Dex save against catch_dc (None = nothing
-    to catch) leaves them prone where they were; else they fall (fall_dice) to one of `landing` squares, prone and out of
-    reach. feather_fall: Iver's reaction spell saves a faller the damage (if he's up, unreacted, with a slot or 2 sorcery points).
+    """A boss beside a drop (the face-stairs, the tower top), with Joseph's ideas from Dec 20 as
+    tactics: legendary (actions a round): Quake (costs 2: everyone the boss can shake, DC quake_dc
+    Dex save or prone; failing by 5 or more goes over the edge) when three or more foes still stand
+    on their feet, else Kick (costs 1: the foe beside the boss, DC kick_dc Str save or over the
+    edge). fortitude: Undead Fortitude, as a zombie's (Con save DC 5 + the damage to drop to 1
+    instead of 0; radiant stops it). Going over the edge: a Dex save against catch_dc (None =
+    nothing to catch) leaves them prone where they were; else they fall (fall_dice) to one of
+    `landing` squares, prone and out of reach. feather_fall: Iver's reaction spell saves a faller
+    the damage (if he's up, unreacted, with a slot or 2 sorcery points).
     """
 
     boss_name = None
@@ -256,30 +263,35 @@ def in_range(f, a, t, sq):
 
 # ---------- brains ----------
 def biter(f, me):
-    """A monster with one attack whose damage expression already includes any extra dice (the death's heads)."""
+    """A monster with one attack whose damage expression already includes any extra dice (the
+    death's heads)."""
     engine.brute(f, me)
 
 
 def head(f, me):
-    """A gnashing death's head (Joseph, Dec 22): it bites whoever is closest, and whoever shares its square is closest.
-    Among equals, a character who has cast a spell this fight comes first, then its last target, then the lowest AC.
-    Tactic caster_first: a caster anywhere in reach comes before a non-caster in its own square."""
+    """A gnashing death's head (Joseph, Dec 22): it bites whoever is closest, and whoever shares its
+    square is closest. Among equals, a character who has cast a spell this fight comes first, then
+    its last target, then the lowest AC. Tactic caster_first: a caster anywhere in reach comes
+    before a non-caster in its own square."""
     casters = getattr(f, "casters", set())
     near = [x for x in f.foes_of(me) if f.within(me, x, 1)]
     if not near: return biter(f, me)  # noqa: E701  # pylint: disable=multiple-statements
     if f.t.get("caster_first"):  # any caster in reach beats a non-caster in its own square
         rank = lambda x: (x.name not in casters, f.dist(me, x), x is not me.target, x.ac, x.hp)
-    else:  # whoever shares its square first, a caster among them first; then a caster beside it; then the rest
+    # whoever shares its square first, a caster among them first; then a caster beside it; then the
+    # rest
+    else:
         rank = lambda x: (f.dist(me, x), x.name not in casters, x is not me.target, x.ac, x.hp)
     me.target = min(near, key=rank)
     f.attack(me, me.target, me.d["weapon"])
 
 
 def warden(f, me):
-    """The first warden (The Golem): one action a turn, like the first golem (golem/RULES.md Q 9). It goes for whoever
-    hurt its seals and crystal most since its last turn: a slam if they're in reach (+3, 1d8+3, or 1d10+3 once the palm
-    seal is broken and it holds its sword two-handed), otherwise the Crystal Ray at them, if it has one. With nobody
-    hurting it, it slams a random standing character in reach, or walks to the nearest."""
+    """The first warden (The Golem): one action a turn, like the first golem (golem/RULES.md Q 9).
+    It goes for whoever hurt its seals and crystal most since its last turn: a slam if they're in
+    reach (+3, 1d8+3, or 1d10+3 once the palm seal is broken and it holds its sword two-handed),
+    otherwise the Crystal Ray at them, if it has one. With nobody hurting it, it slams a random
+    standing character in reach, or walks to the nearest."""
     foes = f.foes_of(me)
     hurt, me.d["hurt_by"] = me.d.get("hurt_by", {}), {}
     if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
@@ -299,10 +311,11 @@ def warden(f, me):
 
 
 def banshee(f, me):
-    """Mara's banshee (Monster Manual): she wails once, when at least `wail_at` characters who can hear her are within
-    30 ft; Horrifying Visage once, if the tactic `visage` is on; otherwise Corrupting Touch on the nearest character.
-    Solid (belladonna out), she walks at 30 ft, or not at all if the tactic `banshee_immobile` is on (Joseph's
-    "forcing her to the ground, where she is immobile")."""
+    """Mara's banshee (Monster Manual): she wails once, when at least `wail_at` characters who can
+    hear her are within 30 ft; Horrifying Visage once, if the tactic `visage` is on; otherwise
+    Corrupting Touch on the nearest character. Solid (belladonna out), she walks at 30 ft, or not at
+    all if the tactic `banshee_immobile` is on (Joseph's "forcing her to the ground, where she is
+    immobile")."""
     t = f.t
     pcs = [x for x in f.foes_of(me) if x.pc]
     hearing = [x for x in pcs if "deaf" not in x.fx and f.dist(me, x) <= 6]
@@ -345,9 +358,10 @@ def banshee(f, me):
 
 
 def agonized_scream(f, me, hearing):
-    """The banshee's Agonized Scream (Joseph, Dec 21): recharge 6. Everyone within 30 ft who can hear her makes a
-    DC 13 Wis save (advantage with wax), taking 1d10 psychic per 20 HP she has lost (up to 5d10), half on a save.
-    She uses it once she has lost at least 40 HP. Returns True if she screamed this turn."""
+    """The banshee's Agonized Scream (Joseph, Dec 21): recharge 6. Everyone within 30 ft who can
+    hear her makes a DC 13 Wis save (advantage with wax), taking 1d10 psychic per 20 HP she has lost
+    (up to 5d10), half on a save. She uses it once she has lost at least 40 HP. Returns True if she
+    screamed this turn."""
     if (
         not me.d.get("scream_ready", True)
         and not f.t.get("scream_once")
@@ -376,17 +390,17 @@ def agonized_scream(f, me, hearing):
 
 
 def gremlin(f, me):
-    """A gremlin or a swarm: bites the nearest character (lowest AC first if several are in reach). A swarm at half HP
-    or less bites for less (its half_damage)."""
+    """A gremlin or a swarm: bites the nearest character (lowest AC first if several are in reach).
+    A swarm at half HP or less bites for less (its half_damage)."""
     if me.d.get("half_damage") and me.hp <= me.max // 2:
         me.d["weapon"] = dict(me.d["weapon"], dmg=me.d["half_damage"])
     engine.brute(f, me)
 
 
 def warlord(f, me):
-    """Mara's physical form: the engine's Battle Master (engine.fighter). If she's held in the pentagram
-    (d["held_to"], a set of squares), she can't step out of it: she swings at whoever is in reach, else shoots her
-    light crossbow."""
+    """Mara's physical form: the engine's Battle Master (engine.fighter). If she's held in the
+    pentagram (d["held_to"], a set of squares), she can't step out of it: she swings at whoever is
+    in reach, else shoots her light crossbow."""
     held = me.d.get("held_to")
     if not held: return engine.fighter(f, me)  # noqa: E701  # pylint: disable=multiple-statements
     foes = f.foes_of(me)
@@ -418,13 +432,15 @@ def ally(f, me):
 
 
 def box(w, h, name="open ground"):
-    """A plain rectangular room of w x h squares, for places the map doesn't cover (the Amethyst Cavity, the lawn)."""
+    """A plain rectangular room of w x h squares, for places the map doesn't cover (the Amethyst
+    Cavity, the lawn)."""
     return dict(id=name, name=name, corners=[[0, 0], [w, 0], [w, h], [0, h]], exits=[])
 
 
 def dampener(f, target):
-    """Iago's Scream Dampener (NPCs & Entities): if Iago is up, has his reaction and is within 30 ft of the target,
-    the scream does half, or none on a save. Returns the multiplier for (failed save, made save)."""
+    """Iago's Scream Dampener (NPCs & Entities): if Iago is up, has his reaction and is within 30 ft
+    of the target, the scream does half, or none on a save. Returns the multiplier for (failed save,
+    made save)."""
     iago = next(
         (x for x in f.units if x.name == "Iago Drastrom" and x.up and x.side == target.side), None
     )
