@@ -83,7 +83,7 @@ def room():
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party, the warden with its
     seals and crystal, and the death's heads."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = engine.party_units(cfg["level"], cfg["party"])
     foes = []
     if cfg["warden"]:
         warden = engine.monster("first_warden", brain=haunts.warden, name="the warden")

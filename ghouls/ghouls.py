@@ -110,7 +110,7 @@ class GhoulFight(haunts.HauntFight):
 def units(cfg):
     """The fight's combatants, room and reserves, from its settings (cfg): the party, the first
     ghouls in the Family Room, and the rest waiting to come in."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = engine.party_units(cfg["level"], cfg["party"])
     gs = []
     for index in range(cfg["count"]):
         ghoul = engine.monster("ghoul_poison", brain=engine.brute, name=f"Ghoul {index + 1}")

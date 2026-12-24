@@ -134,7 +134,7 @@ class CellarFight(haunts.HauntFight):
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party (weapons only if
     hold_spells) and the gremlins, raised by the stronger settings once per return."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = engine.party_units(cfg["level"], cfg["party"])
     # nothing magical to set the gremlins off: weapons only, no Cure Wounds either
     if cfg["hold_spells"]:
         for unit in pcs:

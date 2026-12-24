@@ -159,7 +159,7 @@ def cone_hits(fight, foe, cone_kind):
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party and Mother Scullery with
     her Scorching Cinders, in the Kitchen and the hall outside it."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = engine.party_units(cfg["level"], cfg["party"])
     mother = engine.monster("mother_scullery", brain=scullery)
     cinders = next(
         action for action in mother.data["actions"] if action["name"] == "Scorching Cinders"

@@ -13,7 +13,7 @@ def simulate(req):
     over, seed = req.get("overrides", {}), req.get("seed", 1)
     party_names, level = req.get("party", PARTY), req.get("level", 2)
     return (
-        one_fight(engine.party(level, party_names), over, seed)
+        one_fight(engine.party_units(level, party_names), over, seed)
         if req.get("log")
         else batch(party_names, level, over, req.get("fights", 2000), seed)
     )

@@ -89,7 +89,7 @@ def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party, Mara with her crossbow
     (held to the pentagram if cfg says so), and Iago when cfg says so; the room takes in the tower
     shaft."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = engine.party_units(cfg["level"], cfg["party"])
     mara = engine.monster("lady_mara_silva", brain=haunts.warlord)
     mara.data["leader"] = True
     xb = next(action for action in mara.data["actions"] if action["name"] == "Light Crossbow")

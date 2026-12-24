@@ -149,7 +149,7 @@ class Party:
                 "dead": False,
                 "hd": level,
             }
-            for unit in engine.party(level, PARTY)
+            for unit in engine.party_units(level, PARTY)
         }
 
     def ready(self):
@@ -231,7 +231,7 @@ def set_up_fight(name, module, base, over, party_state):
     # a fight on the settings: the party is given when it's run, not in its settings
     if getattr(module, "FIGHT", None):
         cfg, tactics = module.setup({**base, **over})
-        made = module.units(cfg, engine.party(party_state.level, who))
+        made = module.units(cfg, engine.party_units(party_state.level, who))
     else:
         cfg, tactics = module.setup({
             **base,

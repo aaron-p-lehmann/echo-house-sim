@@ -479,12 +479,16 @@ def batch(party, level, over=None, runs=2000, seed=1):
     settings)."""
     cfg, tactics = setup(over)
     return engine.batch(
-        lambda: units(cfg, engine.party(level, party)), tactics, runs, seed, fight=BedroomFight
+        lambda: units(cfg, engine.party_units(level, party)),
+        tactics,
+        runs,
+        seed,
+        fight=BedroomFight,
     )
 
 
 def one_fight(pcs, over=None, seed=1):
-    """One fight with its log. pcs: the party's units, in marching order (engine.party(level,
+    """One fight with its log. pcs: the party's units, in marching order (engine.party_units(level,
     names), or test characters)."""
     cfg, tactics = setup(over)
     fight = BedroomFight(*units(cfg, pcs), tactics, seed=seed, log=True).run()
@@ -508,7 +512,9 @@ def main():
     if "--log" in args:
         print(
             "\n".join(
-                one_fight(engine.party(opt("--level", 2), names), over, opt("--seed", 1))["log"]
+                one_fight(
+                    engine.party_units(opt("--level", 2), names), over, opt("--seed", 1)
+                )["log"]
             )
         )
     else:

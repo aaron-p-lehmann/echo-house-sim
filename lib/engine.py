@@ -125,7 +125,7 @@ def pc(name, sheet, potions=1):
     return Unit(name, "party", sheet["hp"], sheet["ac"], sheet["init"], saves, sheet, pc_brain, res)
 
 
-def party(level, names, overrides=None, potions=1):
+def party_units(level, names, overrides=None, potions=1):
     sheets = load_party(level)
     return [
         pc(name, {**sheets[name], **(overrides or {}).get(name, {})}, potions) for name in names

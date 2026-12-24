@@ -57,7 +57,7 @@ SCENE = {
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party, Mara and her guards,
     Chamas if there's a rescue, and the screen unless cfg leaves it out."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = engine.party_units(cfg["level"], cfg["party"])
     # her guards give up when she falls
     mara = engine.monster("lady_mara_silva", brain=engine.fighter)
     mara.data["leader"] = True

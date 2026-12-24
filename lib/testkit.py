@@ -60,7 +60,7 @@ def party(count=5, at=((0, 0),), **stats):
 
 def hero(name="Thun", at=(1, 1)):
     """A character from the level-2 party sheets."""
-    unit = engine.party(2, [name])[0]
+    unit = engine.party_units(2, [name])[0]
     unit.pos = at
     return unit
 

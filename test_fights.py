@@ -100,7 +100,7 @@ def batch(name, runs, seed):
 def one_fight(name, seed):
     sim = module(name)
     if getattr(sim, "FIGHT", None):
-        return sim.one_fight(lineup.engine.party(2, lineup.PARTY), settings(name), seed)
+        return sim.one_fight(lineup.engine.party_units(2, lineup.PARTY), settings(name), seed)
     return sim.one_fight(settings(name), seed=seed)
 
 

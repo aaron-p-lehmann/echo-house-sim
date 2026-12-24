@@ -612,7 +612,7 @@ def arrive(fight, me, goal):
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party single file down the
     face-stairs, the banshee (solid if the belladonna is out), and Iago when cfg says so."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = engine.party_units(cfg["level"], cfg["party"])
     for unit in pcs:
         unit.brain = going_down(descending(unit.brain))
         if unit.name in cfg["deaf"]:
