@@ -599,7 +599,7 @@ class Fight:
             if d20() + self.p["wis"] < c.d["bane_dc"]:
                 self.mocked = True
                 self.hurt_peryton("G'Norma", roll("1d4"), True)
-            return
+            return None
         if c.name == "Iver" and (c.res["slots"] or c.res["sp"] >= 2):
             if c.res["slots"]:
                 c.res["slots"] -= 1

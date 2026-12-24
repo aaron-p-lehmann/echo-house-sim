@@ -124,11 +124,11 @@ class ClimbingMixin:
                 self.log(f"  {pc.name} climbs down to the ground")
                 if descend and not action_used:
                     heal_low(self, pc)
-                return
+                return None
             if margin >= 0:
                 pc.zone = dest
                 if pc.zone is None:
-                    return
+                    return None
             elif (
                 margin <= -5
                 and not (pc.d["fly"] and not self.rules["flyer_miss_falls"])
@@ -139,9 +139,9 @@ class ClimbingMixin:
                     self.log(f"  {pc.name} falls off while getting on, prone")
                 else:
                     self.fall(pc, "failed climb by 5+")
-                return
+                return None
             else:
-                return
+                return None
         if pc.zone is not None and self.low(pc) and pc.potions and not action_used:
             return self.drink(pc)
         if pc.zone == target_zone and not action_used:
@@ -157,3 +157,4 @@ class ClimbingMixin:
             ):
                 if self.climb_check(pc, "climb back to the Shoulders") >= 0:
                     pc.zone = ZONES.index("Shoulders")
+        return None

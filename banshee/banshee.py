@@ -413,7 +413,7 @@ def descending(orig):
                 arrive(f, me, goal)
                 me.fx.add("prone")
                 f.hurt(me, f.roll("2d6"), "the fall")
-                return
+                return None
             f.log(
                 f"  {me.name} starts down the steps toward {goal.name} ({cost} ft, past {passes})"
             )
@@ -426,9 +426,10 @@ def descending(orig):
         if left <= 2 * speed:
             arrive(f, me, goal)
             f.log("   (dashing)")
-            return
+            return None
         me.d = dict(me.d, to_go=left - 2 * speed)
         f.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
+        return None
 
     return brain
 
@@ -481,7 +482,7 @@ def going_down(orig):
                 land(f, me, b)
                 me.fx.add("prone")
                 f.hurt(me, f.roll("2d6"), "the fall")
-                return
+                return None
             f.log(f"  {me.name} starts down the steps to the base ({left} ft)")
         speed = me.d.get("speed", 30)
         if left <= speed:
@@ -490,9 +491,10 @@ def going_down(orig):
         if left <= 2 * speed:
             land(f, me, b)
             f.log("   (dashing)")
-            return
+            return None
         me.d = dict(me.d, down_to_go=left - 2 * speed)
         f.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
+        return None
 
     return brain
 

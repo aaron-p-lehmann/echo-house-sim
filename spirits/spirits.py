@@ -388,7 +388,7 @@ class BedroomFight(SpiritFight):
         if self.t["surprise"] == "2014" and self.round == 1 and u.pc:
             u.reacted = True
             self.log(f"   {u.name} is surprised")
-            return
+            return None
         if self.round == 2 and u.pc and self.t["surprise"] == "2014":
             u.reacted = False
         return super().turn(u)

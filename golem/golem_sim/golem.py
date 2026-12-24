@@ -234,7 +234,7 @@ class GolemMixin:
         """Called after each creature's turn; spends the legendary pool by the golem's tactics on a
         Sweep, or a swat at a climber or the stake holder."""
         if self.pool == 0 or self.over or self.golem_stunned or self.hook("legendary"):
-            return
+            return None
         climbers = self.climbers()
         ground_up = [p for p in self.ground() if p.up and not p.covered]
         palm_gone = not self.palm_up() and self.g["sweep_every_turn_after_palm"]
@@ -298,6 +298,7 @@ class GolemMixin:
         reachable = [c for c in climbers if self.swattable(c)]
         if reachable and can_swat and self.swats < self.g["max_swats_per_round"]:
             self.swat(reachable)
+        return None
 
     def sweep(self):
         """Legendary Sweep (costs 2): every character in the cone makes a Dex save for half the

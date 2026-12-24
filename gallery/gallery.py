@@ -212,8 +212,9 @@ class GalleryFight(haunts.HauntFight):
         if self.t.get("surprise") == "2014" and self.round == 1 and u.pc:
             u.reacted = True
             self.log(f"   {u.name} is surprised")
-            return
-        if u.pc and self.harp_turn(u): return  # noqa: E701  # pylint: disable=multiple-statements
+            return None
+        if u.pc and self.harp_turn(u):
+            return None
         if self.round == 2 and u.pc and self.t.get("surprise") == "2014":
             u.reacted = False
         # Joseph, Dec 22: nobody sees hit points over their heads
@@ -229,7 +230,7 @@ class GalleryFight(haunts.HauntFight):
             u.d["hidden"] = False
             u.d["hurt_by"] = {}
             self.log("   the warden is staggered and doesn't attack")
-            return
+            return None
         if not u.pc and u.d.get("hidden") and u.up:  # False Object ends when it acts
             u.d["hidden"] = False
             self.log(f"   {u.name} was no {'statue' if u.name == 'the warden' else 'bust'}")
@@ -279,6 +280,7 @@ class GalleryFight(haunts.HauntFight):
         if t.pc and not t.up and t.d.get("harping"):
             t.d["harping"] = 0
             self.log(f"   {t.name} drops and the harp falls silent")
+        return None
 
     def body(self, t, n, src):
         """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem,

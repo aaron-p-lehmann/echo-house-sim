@@ -290,6 +290,7 @@ def head(f, me):
             return (f.dist(me, x), x.name not in casters, x is not me.target, x.ac, x.hp)
     me.target = min(near, key=rank)
     f.attack(me, me.target, me.d["weapon"])
+    return None
 
 
 def warden(f, me):
@@ -300,7 +301,7 @@ def warden(f, me):
     standing character in reach, or walks to the nearest."""
     foes = f.foes_of(me)
     hurt, me.d["hurt_by"] = me.d.get("hurt_by", {}), {}
-    if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
+    if not foes: return None  # noqa: E701  # pylint: disable=multiple-statements
     palm_gone = not any(p["name"] == "palm" for p in me.d["parts_left"])
     slam = dict(me.d["weapon"], dmg=me.d["two_handed"] if palm_gone else me.d["weapon"]["dmg"])
     worst = max((x for x in foes if hurt.get(x.name)), key=lambda x: hurt[x.name], default=None)
@@ -312,8 +313,9 @@ def warden(f, me):
             return f.attack(me, worst, ray)
     close = [x for x in foes if f.within(me, x, 1)]
     t = f.rng.choice(close) if close else min(foes, key=lambda x: f.dist(me, x))
-    if not f.approach(me, t, 1): return  # noqa: E701  # pylint: disable=multiple-statements
+    if not f.approach(me, t, 1): return None  # noqa: E701  # pylint: disable=multiple-statements
     f.attack(me, t, slam)
+    return None
 
 
 def banshee(f, me):
@@ -418,6 +420,7 @@ def warlord(f, me):
         xb = me.d["crossbow"]
         f.attack(me, t, xb)
         f.attack(me, t, xb)  # Extra Attack
+    return None
 
 
 def blackguard(f, me):
