@@ -1,9 +1,9 @@
-"""python3 -m pytest test_gallery.py  (Joseph's rulings for the Gallery fight, Room 4)"""
+"""python3 -m pytest gallery/test_gallery.py  (Joseph's rulings for the Gallery fight, Room 4)"""
 
 import pytest
-import gallery
-import haunts
-from testkit import d20s
+from gallery import gallery
+from lib import haunts
+from lib.testkit import d20s
 
 pytestmark = [pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]
 

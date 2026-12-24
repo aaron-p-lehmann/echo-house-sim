@@ -1,6 +1,6 @@
 """Compare variants of a scenario: win / retreat / wipe / timeout, deaths, rounds, staggers.
 
-    python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance "g'norma=valor"
+    python3 -m golem.compare barovia_thun_climbs --level 5 --sub blaze=vengeance "g'norma=valor"
     nokka=battle_smith \\
         --vary "web DC 17" '{"mutation_settings": {"blood_mutation": {"web_dc": 17}}}' \\
         --vary "no acid" '{"mutation_settings": {"blood_mutation": {"acid": null}}}'
@@ -19,7 +19,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 # pylint finds another folder's api.py
-from api import default_level, simulate  # pylint: disable=no-name-in-module
+from golem.api import default_level, simulate  # pylint: disable=no-name-in-module
 
 ROOT = Path(__file__).parent
 

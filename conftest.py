@@ -1,19 +1,14 @@
 """pytest setup for the whole repo (python3 -m pytest, or ./run_tests.sh).
 
-- lib/ and party/ go on the path, as each sim puts them there itself.
+- The repo root is on the import path (pytest.ini's pythonpath), so tests import the packages:
+  from lib import engine.
 - The test labels are the markers listed in pytest.ini. --strict-markers there makes a misspelt one
   on a test an error, and this file makes a misspelt one after -m an error too (pytest would just
   run nothing).
 """
 
-import os
 import re
-import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-for folder in ("party", "lib"):
-    if os.path.join(HERE, folder) not in sys.path:
-        sys.path.insert(0, os.path.join(HERE, folder))
 import pytest
 
 

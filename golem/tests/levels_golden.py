@@ -5,10 +5,10 @@ Write: python3 -m tests.levels_golden   Check: tests/test_regression.py"""
 import hashlib
 import json
 
-from golem_sim.fight import campaign
-from tests.helpers import ROOT
-import jsonfmt
-from build_parties import party
+from golem.golem_sim.fight import campaign
+from golem.tests.helpers import ROOT
+from lib import jsonfmt
+from party.build_parties import party
 
 GOLDEN = ROOT / "tests" / "golden_levels.json"
 SUBS = {"blaze": "vengeance", "g'norma": "valor", "nokka": "battle_smith"}

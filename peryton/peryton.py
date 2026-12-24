@@ -1,6 +1,6 @@
 """Brass peryton vs the level-2 party in the Foyer. Plain Python 3, stdlib only.
-python3 peryton.py scenario.json --fights 2000      batch summary
-python3 peryton.py scenario.json --seed 7 --log     one fight, blow by blow
+python3 -m peryton.peryton scenario.json --fights 2000      batch summary
+python3 -m peryton.peryton scenario.json --seed 7 --log     one fight, blow by blow
 Settings: defaults below; a scenario JSON overrides any of them ("peryton", "party", "tactics")."""
 
 import contextvars
@@ -12,9 +12,9 @@ import statistics as st
 import os
 from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import statblock
-import house
+from lib import statblock
+from lib import house
+from party.load import load_party
 
 SB = statblock.load(
     os.path.join(
@@ -50,8 +50,6 @@ PERYTON = {
     "fall": "1d6",
     "target": "screen",
 }
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "party"))
-from load import load_party
 
 
 def _weapon(weapon):  # shared sheet weapon -> (bonus, damage, magical)

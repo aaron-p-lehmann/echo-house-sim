@@ -2,9 +2,9 @@
 
 Commands (run from the golem folder):
 
-- `python3 run_one.py scenarios/first_smash_thun_duck9.json 7`: one fight with a blow-by-blow log, saved to logs/
-- `python3 run.py scenarios/*.json --fights 2000`: many fights, saved under results/; rerunning skips finished batches
-- `python3 report.py`: writes reports/report.md, summary.csv and chart.svg
+- `python3 -m golem.run_one golem/scenarios/first_smash_thun_duck9.json 7` (from the repo's top folder, like the two below): one fight with a blow-by-blow log, saved to golem/logs/
+- `python3 -m golem.run golem/scenarios/*.json --fights 2000`: many fights, saved under golem/results/; rerunning skips finished batches
+- `python3 -m golem.report`: writes golem/reports/report.md, summary.csv and chart.svg
 
 A scenario is one JSON file in `scenarios/`. Copy one and edit it. Every field except `name` and `party` is optional; anything left out uses the default shown here. Character numbers live in `parties/party_lN.json`, built from `characters/` (see README).
 

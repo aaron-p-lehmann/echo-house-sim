@@ -1,13 +1,10 @@
-"""python3 -m pytest test_banshee.py  (Joseph's rulings for the banshee on the face-stairs, Room 30,
-                                      as lineup.py runs it)"""
+"""python3 -m pytest banshee/test_banshee.py  (Joseph's rulings for the banshee on the face-stairs,
+Room 30, as lineup.py runs it)"""
 
 import pytest
-import os
-import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import banshee
-import haunts
+from banshee import banshee
+from lib import haunts
 import lineup
 
 pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]

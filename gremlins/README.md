@@ -2,8 +2,8 @@
 
 The gremlins in the Wine Cellar (Room 27) vs the level-2 party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out). Plain Python 3, stdlib only. Runs on the general engine (`../lib/engine.py`) through `../lib/haunts.py`.
 
-- `python3 gremlins.py --log --seed 7`: one fight, blow by blow
-- `python3 gremlins.py '{"hold_spells": true}' --fights 2000`: counts over many fights
+- `python3 -m gremlins.gremlins --log --seed 7`: one fight, blow by blow
+- `python3 -m gremlins.gremlins '{"hold_spells": true}' --fights 2000`: counts over many fights
 - Tests: the checks every fight gets, in ../test_fights.py (`./run_tests.sh gremlins` from the top folder runs them)
 
 ## Model (assumptions marked *)

@@ -1,5 +1,5 @@
 """The banshee on the face-stairs, then the golem's first smash, with what the party has left
-carried over. python3 banshee_then_golem.py [--fights 2000] [--rest short|none]
+carried over. python3 -m chain.banshee_then_golem [--fights 2000] [--rest short|none]
 For each banshee fight the party wins, the survivors go on to the golem
 (golem/scenarios/first_smash_thun_duck9.json) with the HP, slots, Lay on Hands, potions, ki, sorcery
 points and Bardic Inspiration they have left. rest none: straight on; anyone at 0 HP sits the golem
@@ -13,13 +13,12 @@ import os
 import random
 import sys
 
+from banshee import banshee
+from golem.golem_sim.fight import campaign
+from party.build_parties import party
+from party.load import hit_dice
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-for folder in ("banshee", "golem", "lib", "party"):
-    sys.path.insert(0, os.path.join(HERE, "..", folder))
-import banshee
-from build_parties import party
-from golem_sim.fight import campaign
-from load import hit_dice
 
 BANSHEE = {
     "belladonna": False,

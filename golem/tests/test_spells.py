@@ -1,10 +1,11 @@
-"""Spell loadouts and the spells they bring (RULES.md section 19). Run: ../.venv/bin/pytest"""
+"""Spell loadouts and the spells they bring (RULES.md section 19).
+Run: python3 -m pytest golem/tests/test_spells.py"""
 
 import pytest
 
-from golem_sim.spellbook import loadout, limit
-from golem_sim.settings import ZONES
-from tests.helpers import make_fight, pc
+from golem.golem_sim.spellbook import loadout, limit
+from golem.golem_sim.settings import ZONES
+from golem.tests.helpers import make_fight, pc
 
 pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, pytest.mark.present]
 
@@ -65,7 +66,7 @@ def test_cure_wounds_upcasts_for_a_big_wound():
     fight = make_fight(level=5, rules={"prebuff": False})
     nokka, blaze = pc(fight, "Nokka"), pc(fight, "Blaze")
     blaze.hp = 1
-    from golem_sim.healing import by_cure_wounds
+    from golem.golem_sim.healing import by_cure_wounds
 
     by_cure_wounds(fight, nokka, blaze)
     assert nokka.slot_levels[2] < 2  # spent a 2nd-level slot
@@ -81,7 +82,7 @@ def test_feather_fall_stops_fall_damage():
 
 
 def test_lore_bard_takes_mass_healing_word_with_magical_secrets():
-    from tests.test_subclasses import party
+    from golem.tests.test_subclasses import party
 
     gnorma = party(6, **{"g'norma": "lore"})["G'Norma"]
     assert "mass_healing_word" in loadout(gnorma, ["heal", "support"])
@@ -92,7 +93,7 @@ def test_mass_cure_wounds_waits_for_a_clump():
     apart, and Mass Cure Wounds (when known) heals Blaze and Nokka together."""
     fight = make_fight(level=9, strategies={"Blaze": {"shares_area": ["Nokka"]}, "Nokka": {}})
     gnorma = pc(fight, "G'Norma")
-    from golem_sim.healing import mass_heal
+    from golem.golem_sim.healing import mass_heal
 
     blaze, nokka, thun = pc(fight, "Blaze"), pc(fight, "Nokka"), pc(fight, "Thun")
     thun.hp, nokka.hp = 3, 3  # wounded, but not standing together
@@ -106,7 +107,7 @@ def test_mass_cure_wounds_waits_for_a_clump():
 
 def test_a_restrained_healer_reaches_only_who_stands_with_them():
     fight = make_fight(strategies={"Blaze": {"shares_area": ["G'Norma"]}})
-    from golem_sim.healing import reach
+    from golem.golem_sim.healing import reach
 
     gnorma, blaze, nokka = pc(fight, "G'Norma"), pc(fight, "Blaze"), pc(fight, "Nokka")
     gnorma.restrained = True

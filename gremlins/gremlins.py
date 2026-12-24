@@ -1,21 +1,19 @@
 """The gremlins in the Wine Cellar (Room 27) vs the level-2 party. Plain Python 3, stdlib only. Runs
 on ../lib/engine.py through ../lib/haunts.py.
-python3 gremlins.py --log --seed 7                 one fight, blow by blow
-python3 gremlins.py --fights 2000                  counts over many fights
-python3 gremlins.py '{"count": 8, "returns": 2}' --fights 2000
+python3 -m gremlins.gremlins --log --seed 7                 one fight, blow by blow
+python3 -m gremlins.gremlins --fights 2000                  counts over many fights
+python3 -m gremlins.gremlins '{"count": 8, "returns": 2}' --fights 2000
 Stat blocks: ../lib/monsters/gremishka.json and gremishka_swarm.json (partly unchecked: see their
 notes).
 """
 
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
-import house
+from lib import engine
+from lib import grid
+from lib import haunts
+from lib import house
 
 # Fauna: Heather wanders off
 SCENE = {

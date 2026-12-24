@@ -1,5 +1,5 @@
 """Rebuild lib/rooms/*.json from Joseph's map, echo_house_present_layout.scad (needs openscad).
-python3 lib/rooms/build_rooms.py [map folder, default map/ in this repo]
+python3 -m lib.rooms.build_rooms [map folder, default map/ in this repo]
 Geometry and doors come from the map; names, hearths and the links the map doesn't draw
 (stairs between floors, the open tower shaft) come from the Room Directory (Present Day) doc."""
 
@@ -11,8 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import jsonfmt
+from lib import jsonfmt
 
 FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
 # map name -> (id, name in the Room Directory, hearth stack)

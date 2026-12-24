@@ -1,9 +1,11 @@
-"""Run named variants and print a table. python3 sweep.py variants.json [--fights N]"""
+"""Run named variants and print a table, from the repo's top folder:
+    python3 -m peryton.sweep peryton/scenarios/variants.json [--fights N]"""
 
 import json
 import sys
-from peryton import batch
 from pathlib import Path
+
+from peryton.peryton import batch
 
 variants = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 fights = int(sys.argv[sys.argv.index("--fights") + 1]) if "--fights" in sys.argv else 2000

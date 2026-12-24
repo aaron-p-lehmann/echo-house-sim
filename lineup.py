@@ -20,7 +20,7 @@ and Blaze gives them 1 point of Lay on Hands while he has points, so they can fi
 fight the party loses. A fight's own settings can follow its name in braces, e.g. "ghouls {"effect":
 "frightened"}"."""
 
-import importlib.util
+import importlib
 import json
 import os
 import random
@@ -29,23 +29,18 @@ import sys
 import types
 from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "lib"))
-sys.path.insert(0, os.path.join(HERE, "party"))
-import engine
-from load import hit_dice
+from lib import engine
+from party.load import hit_dice
+from party.load import PARTY  # party/load.py: Joseph's party, in marching order
 
-from load import PARTY  # party/load.py: Joseph's party, in marching order
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 RESTS = ("short rest", "long rest", "parlor")
 
 
 def load_module(folder, name):
-    sys.path.insert(0, os.path.join(HERE, folder))
-    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, folder, name + ".py"))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    """The module folder/name.py, imported as the package module folder.name."""
+    return importlib.import_module(f"{folder}.{name}")
 
 
 BANSHEE_STAIRS = {
@@ -335,9 +330,8 @@ def run_golem(party, rng):
     only)."""
     if party.level != 2:
         raise SystemExit("The golem sim only has the level-2 party.")
-    sys.path.insert(0, os.path.join(HERE, "golem"))
-    from build_parties import party as golem_party
-    from golem_sim.fight import campaign
+    from party.build_parties import party as golem_party
+    from golem.golem_sim.fight import campaign
 
     scen = json.loads(
         Path(HERE, "golem", "scenarios", "first_smash_thun_duck9.json").read_text(encoding="utf-8")
