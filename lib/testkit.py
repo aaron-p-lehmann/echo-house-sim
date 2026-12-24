@@ -9,6 +9,18 @@ def foe(name="Foe", hp=30, ac=12, at=(5, 5), hit=4, dmg="1d6+2", reach=5, melee=
     data = dict(weapon=dict(name="claw", hit=hit, dmg=dmg, melee=melee, reach=reach, magic=False), **d)
     u = engine.Unit(name, "foes", hp, ac, init, dict(ZERO), data, engine.brute, {}); u.pos = at; return u
 
+def character(name="Front", at=(1, 1), hp=30, ac=14, hit=5, dmg="1d8+3", saves=None, speed_sq=6, **d):
+    """A plain party member, belonging to no real party: one melee weapon, +0 saves unless saves says otherwise, no class
+    features, spells or potions. Its brain walks up to its target and attacks (engine.brute)."""
+    w = dict(name="sword", hit=hit, dmg=dmg, magic=False)
+    data = dict(melee=w, ranged=dict(w, name="sling"), weapon=dict(w, melee=True, reach=5), speed_sq=speed_sq, **d)
+    u = engine.Unit(name, "party", hp, ac, 0, {**ZERO, **(saves or {})}, data, engine.brute, {}); u.pos = at; return u
+
+def party(n=5, at=((0, 0),), **stats):
+    """n plain characters in marching order, "Character 1" at the front, standing on the squares in at (in order)."""
+    at = list(at) + [(0, i) for i in range(len(at), n)]
+    return [character(f"Character {i + 1}", tuple(at[i]), **stats) for i in range(n)]
+
 def hero(name="Thun", at=(1, 1)):
     """A character from the level-2 party sheets."""
     u = engine.party(2, [name])[0]; u.pos = at; return u

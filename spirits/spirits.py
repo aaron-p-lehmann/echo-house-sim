@@ -19,7 +19,7 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],   # Fauna out,
              claw_dc=11,              # Wis save against the scarecrow's claws (printed 11; the Glare stays 11)
              soul_swap=False,         # Joseph, Dec 22: never in a fight; a carrionette taking a body would be a major plot point
              start_cursed=False,      # every character starts the fight cursed (to see the most the curse can do)
-             first_target="Thun",     # the first carrionette goes for him
+             first_target=1,          # the first carrionette goes for this place in the marching order (Joseph, Dec 22: Thun, at the front); None: no one
              nimble_escape=True,      # Joseph, Dec 22: yes. A homebrew bonus-action Disengage, so falling back draws no opportunity attacks
              glare_paralyzes=True,    # Joseph, Dec 22 (later): it only lasts a round, so the Glare can keep paralyzing
              no_glare=False,          # never uses Terrifying Glare at all (its claws still frighten)
@@ -106,7 +106,8 @@ def reach_this_turn(f, me, t):
 
 def carrionette(f, me):
     """Joseph, Dec 22: scary little debuffers that never front-line and never Soul Swap (that's a plot point).
-    Each turn it picks a character who isn't cursed yet (the first carrionette goes for Thun, first_target; the others
+    Each turn it picks a character who isn't cursed yet (the first carrionette goes for the character at first_target in the
+    marching order, the front by default; the others
     for the nearest one a fellow carrionette isn't after; everyone cursed: the nearest), runs in and needles them if it can
     reach them this turn, then falls back behind the scarecrows. If it can't reach anyone this turn, it stays back."""
     if f.t.get("soul_swap"):   # the printed Soul Swap, off by default
@@ -128,8 +129,8 @@ def carrionette(f, me):
     mates = [o for o in f.units if o is not me and o.d.get("needle") and o.up and not getattr(o, "gone", False)]
     claimed = {getattr(o, "claim", None) for o in mates}
     first = f.t.get("first_target")
-    mine = [x for x in calm if x.name == first] if me.name.endswith(" 1") else []
-    free = [x for x in calm if x.name not in claimed and x.name != first] or [x for x in calm if x.name not in claimed] or calm
+    mine = [x for x in calm if x.d.get("order") == first] if me.name.endswith(" 1") else []
+    free = [x for x in calm if x.name not in claimed and x.d.get("order") != first] or [x for x in calm if x.name not in claimed] or calm
     mark = [x for x in pcs if x.name == me.d.get("mark") and "cursed" not in x.fx]
     order = mark + mine + sorted(free, key=lambda x: f.dist(me, x))
     t = next((x for x in order if reach_this_turn(f, me, x)), None)
@@ -174,8 +175,9 @@ def scarecrow(f, me):
         if not f.save(t, "wis", 11): f.scare(t, me, "Terrifying Glare", paralyze=f.t.get("glare_paralyzes"))
         else: f.log(f"   {t.name} meets the scarecrow's glare")
 
-def units(cfg):
-    pcs = engine.party(cfg["level"], cfg["party"])
+def units(cfg, pcs=None):
+    """The fight's combatants and room. pcs: the party, in marching order (default: cfg["party"] at cfg["level"])."""
+    pcs = pcs if pcs is not None else engine.party(cfg["level"], cfg["party"])
     foes = []
     late = []   # toys still waking up; they join on their round
     for i in range(cfg["carrionettes"]):
@@ -196,7 +198,7 @@ def units(cfg):
         if cfg["scarecrow_hp"]: sc.hp = sc.max = cfg["scarecrow_hp"]
         if i and cfg["scarecrow2_hp"]: sc.hp = sc.max = cfg["scarecrow2_hp"]
         if i and cfg["scarecrow2_wakes"] > 1: sc.d.update(wakes=cfg["scarecrow2_wakes"]); late.append(sc); foes.remove(sc)
-    for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
+    for i, (u, at) in enumerate(zip(pcs, cfg["party_at"])): u.pos = tuple(at); u.d = dict(u.d, order=i + 1)   # marching order
     if cfg["start_cursed"]:
         for u in pcs: u.fx.add("cursed"); u.d = dict(u.d, speed_sq=max(1, u.d.get("speed_sq", 6) - 2))
     g = grid.Grid(house.room("23")); g.late = late
@@ -236,8 +238,9 @@ def setup(over=None):
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
 
-def one_fight(over=None, seed=1):
-    cfg, t = setup(over); f = _Fight(*units(cfg), t, seed=seed, log=True).run()
+def one_fight(over=None, seed=1, pcs=None):
+    """One fight with its log. pcs: a party of your own, in marching order (default: the settings' party)."""
+    cfg, t = setup(over); f = _Fight(*units(cfg, pcs), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=["In the Children's Bedroom"] + f.lines)
 
 if __name__ == "__main__":

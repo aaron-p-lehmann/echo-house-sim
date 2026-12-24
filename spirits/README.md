@@ -1,6 +1,6 @@
 # spirits
 
-The angry spirits that wake when the nursery ward breaks, fought in the Children's Bedroom (Room 23) vs the party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out). Joseph, 2026-12-22: two carrionettes and a scarecrow. Runs on `../lib/engine.py` through `../lib/haunts.py`.
+The angry spirits that wake when the nursery ward breaks, fought in the Children's Bedroom (Room 23) vs the party (by default Thun, Blaze, G'Norma, Nokka, Iver, in that marching order; Fauna out). The fight's code and tests name no character: the first carrionette goes for a place in the marching order (`first_target`, the front by default), and the tests use plain test characters (`testkit.party`). Joseph, 2026-12-22: two carrionettes and a scarecrow. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
 - `python3 spirits.py --log --seed 7`, `python3 spirits.py --fights 2000`, `python3 spirits.py '{"level": 2}'`
 - Tests: `./run_tests.sh spirits` from the top folder (or `python3 -m pytest spirits`)
