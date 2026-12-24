@@ -14,15 +14,11 @@ import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "banshee"))
-sys.path.insert(0, os.path.join(HERE, "..", "golem"))
+for folder in ("banshee", "golem", "lib", "party"):
+    sys.path.insert(0, os.path.join(HERE, "..", folder))
 import banshee
-# puts ../party and ../lib on the path
-import shared  # noqa: F401  # pylint: disable=unused-import
 from build_parties import party
 from golem_sim.fight import campaign
-
-sys.path.insert(0, os.path.join(HERE, "..", "party"))
 from load import hit_dice
 
 BANSHEE = {
