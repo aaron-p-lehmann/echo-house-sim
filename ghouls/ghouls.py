@@ -21,22 +21,22 @@ import haunts
 import house
 
 # Fauna out, as in the other sims
-SCENE = dict(
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,
-    count=4,
-    at_once=2,
+SCENE = {
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
+    "count": 4,
+    "at_once": 2,
     # "pairs": the next two come in once both are down; "trickle": one comes in as each
     # drops
-    waves="pairs",
-    poison_dc=10,  # the ghoul's paralysis DC, kept for its claws' effect (a guess)
+    "waves": "pairs",
+    "poison_dc": 10,  # the ghoul's paralysis DC, kept for its claws' effect (a guess)
     # Joseph, 2026-12-22: never paralysis. "poisoned" (default) or "frightened"
-    effect="poisoned",
+    "effect": "poisoned",
     # the party comes in from the third-floor hall door (8, 6); the ghouls start, and the rest come
     # in, at the far east end* (where they come from isn't written down)
-    party_at=[[8, 6], [9, 6], [8, 5], [9, 5], [7, 5]],
-    ghouls_at=[[11, 5], [11, 6], [10, 4], [10, 6]],
-)
+    "party_at": [[8, 6], [9, 6], [8, 5], [9, 5], [7, 5]],
+    "ghouls_at": [[11, 5], [11, 6], [10, 4], [10, 6]],
+}
 
 
 class GhoulFight(haunts.HauntFight):
@@ -146,7 +146,7 @@ def one_fight(over=None, seed=1):
     cfg, t = setup(over)
     us, g, res = units(cfg)
     f = GhoulFight(us, g, t, seed=seed, log=True, reserves=res).run()
-    return dict(result=f.result, rounds=f.round, log=["In the Family Room"] + f.lines)
+    return {"result": f.result, "rounds": f.round, "log": ["In the Family Room"] + f.lines}
 
 
 if __name__ == "__main__":

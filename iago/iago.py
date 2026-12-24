@@ -14,14 +14,14 @@ import engine
 import grid
 import haunts
 
-SCENE = dict(
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,
-    gasping=False,
+SCENE = {
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
+    "gasping": False,
     # on the grounds, a few steps from the grave
-    party_at=[[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]],
-    iago_at=[3, 5],
-)
+    "party_at": [[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]],
+    "iago_at": [3, 5],
+}
 
 
 def units(cfg):
@@ -48,9 +48,11 @@ def batch(over=None, n=2000, seed=1):
 def one_fight(over=None, seed=1):
     cfg, t = setup(over)
     f = haunts.HauntFight(*units(cfg), t, seed=seed, log=True).run()
-    return dict(
-        result=f.result, rounds=f.round, log=["On the grounds, by the open grave"] + f.lines
-    )
+    return {
+        "result": f.result,
+        "rounds": f.round,
+        "log": ["On the grounds, by the open grave"] + f.lines,
+    }
 
 
 if __name__ == "__main__":

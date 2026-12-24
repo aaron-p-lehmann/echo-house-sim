@@ -53,9 +53,9 @@ class TestParts:
 
     def setup_method(self):
         parts = [
-            dict(name="palm", hp=5, ac=13),
-            dict(name="forehead", hp=5, ac=14),
-            dict(name="crystal", hp=8, ac=12),
+            {"name": "palm", "hp": 5, "ac": 13},
+            {"name": "forehead", "hp": 5, "ac": 14},
+            {"name": "crystal", "hp": 8, "ac": 12},
         ]
         self.w = foe("Warden", hp=18, ac=13, parts_left=parts)
         self.thun = hero()

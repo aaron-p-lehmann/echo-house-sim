@@ -18,22 +18,22 @@ import haunts
 import house
 
 # Fauna: Heather wanders off
-SCENE = dict(
-    room="27",
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,
-    count=3,  # Joseph, 2026-12-22: three
+SCENE = {
+    "room": "27",
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
+    "count": 3,  # Joseph, 2026-12-22: three
     # times they've reformed since being killed (once, in the October 24 fight)
-    returns=1,
+    "returns": 1,
     # a guess at "come back stronger", per return
-    stronger=dict(hp=5, to_hit=1, damage=1),
+    "stronger": {"hp": 5, "to_hit": 1, "damage": 1},
     # Magic Allergy: each gremlin reacts once to a spell cast within 30 ft
-    allergy=True,
+    "allergy": True,
     # the casters cast nothing (no cantrips either) and fight with weapons instead
-    hold_spells=False,
+    "hold_spells": False,
     # the party comes down the stairs at the west end; the meowing comes from the back (east) corner
-    party_at=[[4, 12], [4, 13], [4, 11], [5, 12], [5, 13]],
-    gremlins_at=[
+    "party_at": [[4, 12], [4, 13], [4, 11], [5, 12], [5, 13]],
+    "gremlins_at": [
         [11, 14],
         [11, 13],
         [10, 14],
@@ -45,7 +45,7 @@ SCENE = dict(
         [11, 11],
         [10, 11],
     ],
-)
+}
 
 # the party's spell attack rolls
 SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")
@@ -165,7 +165,7 @@ def batch(over=None, n=2000, seed=1):
 def one_fight(over=None, seed=1):
     cfg, t = setup(over)
     f = CellarFight(*units(cfg), t, seed=seed, log=True).run()
-    return dict(result=f.result, rounds=f.round, log=["In the Wine Cellar"] + f.lines)
+    return {"result": f.result, "rounds": f.round, "log": ["In the Wine Cellar"] + f.lines}
 
 
 if __name__ == "__main__":

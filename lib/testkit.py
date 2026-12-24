@@ -5,13 +5,20 @@ import engine
 import grid
 import haunts
 
-ZERO = dict(str=0, dex=0, con=0, int=0, wis=0, cha=0)
+ZERO = {"str": 0, "dex": 0, "con": 0, "int": 0, "wis": 0, "cha": 0}
 
 
 def foe(name="Foe", hp=30, ac=12, at=(5, 5), hit=4, dmg="1d6+2", reach=5, melee=True, init=0, **d):
     """A plain monster with one weapon and +0 saves."""
     data = dict(
-        weapon=dict(name="claw", hit=hit, dmg=dmg, melee=melee, reach=reach, magic=False), **d
+        weapon={
+            "name": "claw",
+            "hit": hit,
+            "dmg": dmg,
+            "melee": melee,
+            "reach": reach,
+            "magic": False,
+        }, **d
     )
     u = engine.Unit(name, "foes", hp, ac, init, dict(ZERO), data, engine.brute, {})
     u.pos = at
@@ -24,7 +31,7 @@ def character(
     """A plain party member, belonging to no real party: one melee weapon, +0 saves unless saves
     says otherwise, no class features, spells or potions. Its brain walks up to its target and
     attacks (engine.brute)."""
-    w = dict(name="sword", hit=hit, dmg=dmg, magic=False)
+    w = {"name": "sword", "hit": hit, "dmg": dmg, "magic": False}
     data = dict(
         melee=w,
         ranged=dict(w, name="sling"),
@@ -53,7 +60,7 @@ def hero(name="Thun", at=(1, 1)):
 
 def room(w=10, h=10, furniture=()):
     r = haunts.box(w, h)
-    r["furniture"] = [dict(name=n, lo=lo, hi=hi) for n, lo, hi in furniture]
+    r["furniture"] = [{"name": n, "lo": lo, "hi": hi} for n, lo, hi in furniture]
     return grid.Grid(r)
 
 

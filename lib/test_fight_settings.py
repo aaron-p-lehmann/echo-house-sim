@@ -71,9 +71,12 @@ def one(monster=None, **entry):
         "name": "front",
         "monsters": [
             dict(
-                dict(
-                    monster=m, position={"from": "room", "offset": [1, 1, 0]}, goes_for="", wakes=1
-                ),
+                {
+                    "monster": m, "position": {
+                        "from": "room",
+                        "offset": [1, 1, 0],
+                    }, "goes_for": "", "wakes": 1
+                },
                 **entry,
             )
         ],

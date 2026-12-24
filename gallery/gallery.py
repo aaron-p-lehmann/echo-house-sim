@@ -18,56 +18,56 @@ import haunts
 import house
 
 # Fauna out, as in the other sims
-SCENE = dict(
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,
-    heads=3,
-    warden=True,  # Joseph, Dec 23: three heads (the docs say four)
-    heads_share_squares=True,
-    warden_ray=True,  # Joseph, Dec 22
+SCENE = {
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
+    "heads": 3,
+    "warden": True,  # Joseph, Dec 23: three heads (the docs say four)
+    "heads_share_squares": True,
+    "warden_ray": True,  # Joseph, Dec 22
     # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight:
     # the party
-    hidden=True,
+    "hidden": True,
     # doesn't target one until it acts, and it has advantage on initiative
     # Joseph, Dec 23: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
-    warden_parts_hp=[12, 12, 17],
+    "warden_parts_hp": [12, 12, 17],
     # Joseph, Dec 22 and 23: they swing at its body (AC 11) until the first hit lands,
     # which shows them
-    body_first=True,
+    "body_first": True,
     # it doesn't hurt it; then they go for the seals. That hit isn't turned aside (Dec 23): it
     # counts toward a stagger
     # Joseph, Dec 23: 10 damage to its body in a round (the stat block's "stagger")
     # staggers it: it
-    stagger=True,
+    "stagger": True,
     # loses its next attack, and its seals and crystal take double damage until the end of its next
     # turn Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck
     # playing it
-    harp=True,
+    "harp": True,
     # a character beside her may spend an action
-    harp_save_dc=14,
-    harp_perform_dc=16,
-    perform_bonus=7,
-    pull_dc=12,
-    pull_harper="if_cut",
+    "harp_save_dc": 14,
+    "harp_perform_dc": 16,
+    "perform_bonus": 7,
+    "pull_dc": 12,
+    "pull_harper": "if_cut",
     # on a DC 12 Str check to pull her away
     # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
-    party_targets="threat",
+    "party_targets": "threat",
     # nearest; "weakest" = the engine's old rule (fewest hit points)
     # heads: the character in their own square first, a caster first among equals
-    caster_first=False,
+    "caster_first": False,
     # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on
     # initiative; None)
-    surprise="2014",
+    "surprise": "2014",
     # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the
     # room is full (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four
     # squares, Iver in the hallway at the door*. They've come to play the harp for the tower ward,
     # so G'Norma and the harp are beside the warden at (3,5) (Joseph, Dec 22)
     # Thun, Blaze, G'Norma, Nokka, Iver
-    party_at=[[4, 4], [4, 5], [3, 5], [5, 5], [5, 6]],
-    warden_at=[3, 4],
+    "party_at": [[4, 4], [4, 5], [3, 5], [5, 5], [5, 6]],
+    "warden_at": [3, 4],
     # one in each corner of the main room (Joseph, Dec 22)
-    heads_at=[[3, 4], [4, 4], [3, 5], [4, 5]],
-)
+    "heads_at": [[3, 4], [4, 4], [3, 5], [4, 5]],
+}
 
 
 def room():
@@ -75,12 +75,12 @@ def room():
     the Gallery's south wall (y = 6)*, so from the hallway you see into the room only through it."""
     g = grid.Grid(house.room("4"))
     g.cells |= grid.Grid(house.room("hallway")).cells
-    g.furniture["wall west of the door"] = dict(
-        name="wall west of the door", lo=(3, 5.99), hi=(4.49, 6.01)
-    )
-    g.furniture["wall east of the door"] = dict(
-        name="wall east of the door", lo=(5.51, 5.99), hi=(6, 6.01)
-    )
+    g.furniture["wall west of the door"] = {
+        "name": "wall west of the door", "lo": (3, 5.99), "hi": (4.49, 6.01)
+    }
+    g.furniture["wall east of the door"] = {
+        "name": "wall east of the door", "lo": (5.51, 5.99), "hi": (6, 6.01)
+    }
     return g
 
 
@@ -100,9 +100,14 @@ def units(cfg):
         # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
         if cfg["warden_ray"]:
             r = next(a for a in w.d["actions"] if a["name"] == "Crystal Ray")
-            w.d["ray"] = dict(
-                name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5
-            )
+            w.d["ray"] = {
+                "name": r["name"],
+                "hit": r["to_hit"],
+                "dmg": r["damage"],
+                "melee": False,
+                "magic": True,
+                "reach": 5,
+            }
         # AC 11 until the first hit shows them it's no use
         if cfg["body_first"]:
             w.ac = w.d["ac"]
@@ -317,7 +322,7 @@ def batch(over=None, n=2000, seed=1):
 def one_fight(over=None, seed=1):
     cfg, t = setup(over)
     f = GalleryFight(*units(cfg), t, seed=seed, log=True).run()
-    return dict(result=f.result, rounds=f.round, log=["In the Gallery"] + f.lines)
+    return {"result": f.result, "rounds": f.round, "log": ["In the Gallery"] + f.lines}
 
 
 if __name__ == "__main__":

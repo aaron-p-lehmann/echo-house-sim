@@ -38,18 +38,18 @@ RES = (
     "second_wind",
     "action_surge",
 )
-TACTICS = dict(
-    potions_each=1,
-    heal_at=0.4,
-    max_rounds=20,
-    withdraw_at=None,
+TACTICS = {
+    "potions_each": 1,
+    "heal_at": 0.4,
+    "max_rounds": 20,
+    "withdraw_at": None,
     # how the players actually fight (party-tactics; Joseph, 2026-12-13)
-    booming_blade=True,
-    blaze_javelins=True,
-    gnorma_table=True,
-    faerie_fire=True,
-    bane=False,
-)
+    "booming_blade": True,
+    "blaze_javelins": True,
+    "gnorma_table": True,
+    "faerie_fire": True,
+    "bane": False,
+}
 
 
 class Unit:
@@ -76,28 +76,28 @@ class Unit:
 
 
 def weapon(w, melee):  # sheet weapon -> engine weapon
-    return dict(
-        name=w["name"],
-        hit=w["hit"],
-        dmg=w["dmg"],
-        melee=melee,
-        reach=w.get("reach", 5),
-        magic=bool(w.get("magic") or w.get("magic_weapon") or "+1" in w["name"]),
-    )
+    return {
+        "name": w["name"],
+        "hit": w["hit"],
+        "dmg": w["dmg"],
+        "melee": melee,
+        "reach": w.get("reach", 5),
+        "magic": bool(w.get("magic") or w.get("magic_weapon") or "+1" in w["name"]),
+    }
 
 
 def pc(name, d, potions=1):
     """A character from party/parties/party_lN.json."""
-    res = dict(
-        slots=d.get("slots", 0),
-        ki=d.get("ki", 0),
-        loh=d.get("lay_on_hands", 0),
-        bi=d.get("bardic_inspiration", 0),
-        free_smite=d.get("free_smite", 0),
-        javelins=d["ranged"].get("ammo", 0),
-        sp=d.get("sorcery_points", 0),
-        potion=potions,
-    )
+    res = {
+        "slots": d.get("slots", 0),
+        "ki": d.get("ki", 0),
+        "loh": d.get("lay_on_hands", 0),
+        "bi": d.get("bardic_inspiration", 0),
+        "free_smite": d.get("free_smite", 0),
+        "javelins": d["ranged"].get("ammo", 0),
+        "sp": d.get("sorcery_points", 0),
+        "potion": potions,
+    }
     saves = {**{k: statblock.mod(v) for k, v in d["abilities"].items()}, **d["saves"]}
     return Unit(name, "party", d["hp"], d["ac"], d["init"], saves, d, pc_brain, res)
 
@@ -118,14 +118,14 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     a = next(x for x in m["actions"] if statblock.is_attack(x))
     d = dict(
         m,
-        weapon=dict(
-            name=a["name"],
-            hit=a["to_hit"],
-            dmg=a["damage"],
-            melee=bool(a.get("reach")),
-            magic=bool(a.get("magic")),
-            reach=a.get("reach") or 5,
-        ),
+        weapon={
+            "name": a["name"],
+            "hit": a["to_hit"],
+            "dmg": a["damage"],
+            "melee": bool(a.get("reach")),
+            "magic": bool(a.get("magic")),
+            "reach": a.get("reach") or 5,
+        },
     )
     # its fastest way of moving, in squares (it used to be 6, 30 ft, for every monster)
     sp = m.get("speed")
@@ -137,11 +137,11 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     if feet and max(feet) > 0 and "speed_sq" not in d:
         d["speed_sq"] = max(feet) // 5
     names = " ".join(x["name"] for x in m.get("actions", []) + m.get("bonus_actions", []))
-    res = dict(
-        sup=m.get("superiority_dice", 0),
-        second_wind=int("Second Wind" in names),
-        action_surge=int("Action Surge" in names),
-    )
+    res = {
+        "sup": m.get("superiority_dice", 0),
+        "second_wind": int("Second Wind" in names),
+        "action_surge": int("Action Surge" in names),
+    }
     return Unit(
         name or m["name"],
         side,

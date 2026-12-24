@@ -15,92 +15,92 @@ import grid
 import haunts
 
 # on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
-SCENE = dict(
+SCENE = {
     # The defaults are Joseph's Dec 22 version (lineup.py's "banshee stairs")
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
     # True: G'Norma's flower is out from the start, so she's solid and loses her
     # resistances
-    belladonna=False,
+    "belladonna": False,
     # Joseph, Dec 20: solid, she can't move at all (her legs are horribly broken); False =
     # the old 30 ft
-    immobile=True,
+    "immobile": True,
     # who has stopped their ears (Branz's clue in Room 28): the Wail can't touch them
-    deaf=[],
+    "deaf": [],
     # she also uses Horrifying Visage once (off: she wails, then touches)
-    visage=False,
+    "visage": False,
     # she wails once this many characters who can hear her are within 30 ft
-    wail_at=2,
+    "wail_at": 2,
     # Iago fights beside the party (if he climbed out of his grave and threw in with them)
-    iago=False,
+    "iago": False,
     # his Scream Dampener works on her Wail too (the docs only give it for Agonized Scream)
-    dampen_wail=False,
+    "dampen_wail": False,
     # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
-    muffled=[],
+    "muffled": [],
     # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so
     # off)
-    wail_recharge=False,
+    "wail_recharge": False,
     # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
-    scream=True,
+    "scream": True,
     # softer option: her Agonized Scream never recharges (once a fight)
-    scream_once=False,
-    wail_dc=13,  # softer option: a lower DC for the Wail's Con save
+    "scream_once": False,
+    "wail_dc": 13,  # softer option: a lower DC for the Wail's Con save
     # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into
     # the well
-    descend=True,
+    "descend": True,
     # (their whole turn, with the descent check: DC 12, a failure falls the rest of the way, 2d6)
     # Joseph, Dec 22 (asked): this many places at the front of the line are on the last
     # flight;
-    last_flight=2,
+    "last_flight": 2,
     # from there a jump or a fall into the well does no damage, and a healer jumps down in no time
     # she also goes after characters who fell into the well (off: Joseph, Dec 22)
-    chase_fallen=False,
+    "chase_fallen": False,
     # she holds the Scream until it would roll this many d10 (3 = 60 HP lost; NPCs &
     # Entities, Dec 22)
-    scream_min_dice=3,
+    "scream_min_dice": 3,
     # her hit points (Joseph's Dec 22 pick, as in the stat block)
-    hp=80,
+    "hp": 80,
     # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she
     # wails;
-    pattern=True,
+    "pattern": True,
     # after that she touches, screams when it's ready, and Quakes when three or more still stand
-    quake_dc=13,  # the Quake's Dex save (NPCs & Entities, tower Mara's Quake)
+    "quake_dc": 13,  # the Quake's Dex save (NPCs & Entities, tower Mara's Quake)
     # Joseph, Dec 22: when someone falls, the characters above and below get an Athletics
     # check to catch them
-    catch=True,
-    catch_check_dc=12,  # *my pick: the descent check's DC (Puzzles & Secrets)
+    "catch": True,
+    "catch_check_dc": 12,  # *my pick: the descent check's DC (Puzzles & Secrets)
     # Joseph, Dec 22: Nokka flies down first and hangs in the well, off the steps
-    flier="Nokka",
+    "flier": "Nokka",
     # she hangs in the middle of the well, out of reach, flies in to touch and back out
-    hover=True,
+    "hover": True,
     # (her target gets an opportunity attack as she leaves)
     # Joseph, Dec 22: coming down, everyone beholds her Horrifying Visage (DC 13 Wis or
-    visage_start=True,
+    "visage_start": True,
     # frightened for 10 rounds, a save at the end of each of their turns)
     # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not
     # the banshee
-    legendary=0,
-    fortitude=False,  # Undead Fortitude: likewise Mara in the tower's
+    "legendary": 0,
+    "fortitude": False,  # Undead Fortitude: likewise Mara in the tower's
     # Joseph, Dec 23: on the stairs, when G'Norma pulls out her belladonna: "first turn",
-    belladonna_when="after drop",
+    "belladonna_when": "after drop",
     # "after wail", "after drop" (on her first turn after any character has dropped to 0)
     # or "never". It's a free object interaction on her turn, if the banshee is within its
     # 10 ft: she turns solid, falls to the base of the stairs, takes the fall and fights
     # there (still Room 30)
     # *the docs' fall into the well (Puzzles & Secrets, The descent check)
-    drop_fall="2d6",
+    "drop_fall": "2d6",
     # *the stairs still quake as her lair action once she lies at the base
-    quake_after_drop=True,
+    "quake_after_drop": True,
     # *after the drop, who goes down to fight her at the base: "melee" (Thun, Blaze),
-    go_down="melee",
+    "go_down": "melee",
     # "all", or "none" (healers still go down to a fallen friend, as before)
     # Thun drank his potion in the peryton fight (Joseph, Dec 20)
-    no_potion=["Thun"],
+    "no_potion": ["Thun"],
     # on the face-stairs, single file, front to back (Joseph: nobody can move around on the trapped
     # stairs)
-    file=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    iago_at=[3, 2],
-)
+    "file": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "iago_at": [3, 2],
+}
 
 # Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
 CATCH_DC = None
@@ -619,7 +619,7 @@ def batch(over=None, n=2000, seed=1):
 def one_fight(over=None, seed=1):
     cfg, t = setup(over)
     f = Hooked(*units(cfg), t, seed=seed, log=True).run()
-    return dict(result=f.result, rounds=f.round, log=["On the face-stairs"] + f.lines)
+    return {"result": f.result, "rounds": f.round, "log": ["On the face-stairs"] + f.lines}
 
 
 if __name__ == "__main__":

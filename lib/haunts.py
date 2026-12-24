@@ -429,7 +429,7 @@ def ally(f, me):
 def box(w, h, name="open ground"):
     """A plain rectangular room of w x h squares, for places the map doesn't cover (the Amethyst
     Cavity, the lawn)."""
-    return dict(id=name, name=name, corners=[[0, 0], [w, 0], [w, h], [0, h]], exits=[])
+    return {"id": name, "name": name, "corners": [[0, 0], [w, 0], [w, h], [0, h]], "exits": []}
 
 
 def dampener(f, target):

@@ -149,15 +149,15 @@ class Party:
         self.level = level
         self.dice = hit_dice()
         self.pcs = {
-            u.name: dict(
-                hp=u.hp,
-                top=u.max,
-                max=u.max,
-                res=dict(u.res),
-                start=dict(u.res),
-                dead=False,
-                hd=level,
-            )
+            u.name: {
+                "hp": u.hp,
+                "top": u.max,
+                "max": u.max,
+                "res": dict(u.res),
+                "start": dict(u.res),
+                "dead": False,
+                "hd": level,
+            }
             for u in engine.party(level, PARTY)
         }
 
@@ -349,24 +349,24 @@ def runs(text, n=2000, level=2, seed=1):
     rng = random.Random(seed)
     fights = [(i, s) for i, s in enumerate(steps) if s[0] == "fight"]
     tally = {
-        i: dict(
-            reached=0,
-            win=0,
-            fled=0,
-            loss=0,
-            retreat=0,
-            timeout=0,
-            other=0,
-            deaths=0,
-            rounds=0,
-            wins_r=0,
-            hp=0,
-            slots=0,
-            loh=0,
-            potions=0,
-            swaps=0,
-            sat_out=0,
-        )
+        i: {
+            "reached": 0,
+            "win": 0,
+            "fled": 0,
+            "loss": 0,
+            "retreat": 0,
+            "timeout": 0,
+            "other": 0,
+            "deaths": 0,
+            "rounds": 0,
+            "wins_r": 0,
+            "hp": 0,
+            "slots": 0,
+            "loh": 0,
+            "potions": 0,
+            "swaps": 0,
+            "sat_out": 0,
+        }
         for i, _ in fights
     }
     finished = 0
@@ -380,7 +380,7 @@ def runs(text, n=2000, level=2, seed=1):
             T = tally[i]
             T["reached"] += 1
             before = {
-                k: dict(hp=p["hp"], res=dict(p["res"]), dead=p["dead"])
+                k: {"hp": p["hp"], "res": dict(p["res"]), "dead": p["dead"]}
                 for k, p in party.pcs.items()
             }
             T["sat_out"] += sum(1 for k, p in party.pcs.items() if not p["dead"] and p["hp"] == 0)

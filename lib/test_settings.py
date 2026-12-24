@@ -33,7 +33,15 @@ SCHEMA = {
         "source": {"type": "string", "format": "uri"},
     },
 }
-GOOD = dict(ac=13, hp=48, hidden=True, glare="as now", save_bonus=0.5, at=[11, 7], source="")
+GOOD = {
+    "ac": 13,
+    "hp": 48,
+    "hidden": True,
+    "glare": "as now",
+    "save_bonus": 0.5,
+    "at": [11, 7],
+    "source": "",
+}
 
 
 # One value against one rule: (rule, value) pairs that pass, and those that fail with their message.

@@ -51,30 +51,30 @@ HP_RULINGS = {
 # at seed 11 on a fresh party, with lineup.py's settings. Bands are wide on purpose; move them when
 # a fight is retuned.
 STANDARDS = {
-    "gallery": dict(
-        wins=(950, 1000),
-        deaths_at_most=250,
-        why=(
+    "gallery": {
+        "wins": (950, 1000),
+        "deaths_at_most": 250,
+        "why": (
             "Joseph's Dec 23 pick (3 heads, seals and crystal 12, 12 and 17) gave 97.5% wins, 0.15"
             " deaths; with staggering, about 97.8% and 0.13"
         ),
-    ),
-    "spirits": dict(
-        wins=(930, 1000),
-        deaths_at_most=300,
-        why=(
+    },
+    "spirits": {
+        "wins": (930, 1000),
+        "deaths_at_most": 300,
+        "why": (
             "Joseph's Dec 22 pick gave 96% wins, 0.20 deaths; the Dec 23 pincer gives 96.4% and"
             " 0.20"
         ),
-    ),
-    "banshee stairs": dict(
-        wins=(610, 750),
-        rounds=(4, 6),
-        why=(
+    },
+    "banshee stairs": {
+        "wins": (610, 750),
+        "rounds": (4, 6),
+        "why": (
             "Joseph's Dec 22 pick with his Dec 23 default (belladonna after someone drops) gave"
             " about 68% in about 5 rounds"
         ),
-    ),
+    },
 }
 
 

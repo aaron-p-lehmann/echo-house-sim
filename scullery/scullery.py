@@ -17,20 +17,20 @@ import haunts
 import house
 
 # Fauna out, as in the other sims
-SCENE = dict(
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,
+SCENE = {
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
     # Joseph, 2026-12-22: she doesn't fight to the end. At this fraction of her HP she
     # steps into the
-    flee_at=0.5,
+    "flee_at": 0.5,
     # hearth and smoke-rides away (Smoke Ride needs no recharge); None = she fights on*
     # the kitchen hearth on stack 6 (the map's f1_stacks); she never strays more than a
     # step from it
-    hearth=[12, 12],
+    "hearth": [12, 12],
     # she comes out of the kitchen hearth (stack 6)*; the party comes from the hall
-    scullery_at=[12, 11],
-    party_at=[[10, 12], [10, 11], [9, 12], [9, 11], [9, 10]],
-)
+    "scullery_at": [12, 11],
+    "party_at": [[10, 12], [10, 11], [9, 12], [9, 11], [9, 10]],
+}
 
 FIRE = ("skillet's fire", "Cinders", "Grease", "Soot")
 
@@ -127,15 +127,15 @@ def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     m = engine.monster("mother_scullery", brain=scullery)
     c = next(a for a in m.d["actions"] if a["name"] == "Scorching Cinders")
-    m.d["cinders"] = dict(
-        name="Scorching Cinders",
-        hit=c["to_hit"],
-        dmg=c["damage"],
-        melee=False,
-        magic=True,
-        reach=5,
-        range=30,
-    )
+    m.d["cinders"] = {
+        "name": "Scorching Cinders",
+        "hit": c["to_hit"],
+        "dmg": c["damage"],
+        "melee": False,
+        "magic": True,
+        "reach": 5,
+        "range": 30,
+    }
     m.pos = tuple(cfg["scullery_at"])
     for u, at in zip(pcs, cfg["party_at"]):
         u.pos = tuple(at)
@@ -157,7 +157,7 @@ def batch(over=None, n=2000, seed=1):
 def one_fight(over=None, seed=1):
     cfg, t = setup(over)
     f = KitchenFight(*units(cfg), t, seed=seed, log=True).run()
-    return dict(result=f.result, rounds=f.round, log=["In the Kitchen"] + f.lines)
+    return {"result": f.result, "rounds": f.round, "log": ["In the Kitchen"] + f.lines}
 
 
 if __name__ == "__main__":

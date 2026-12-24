@@ -207,14 +207,14 @@ def carrionette(f, me):
                 t.d = dict(
                     t.d,
                     swapped=True,
-                    weapon=dict(
-                        name=m["name"],
-                        hit=m["hit"],
-                        dmg=m["dmg"],
-                        melee=True,
-                        reach=m.get("reach", 5),
-                        magic=bool(m.get("magic") or "+1" in m["name"]),
-                    ),
+                    weapon={
+                        "name": m["name"],
+                        "hit": m["hit"],
+                        "dmg": m["dmg"],
+                        "melee": True,
+                        "reach": m.get("reach", 5),
+                        "magic": bool(m.get("magic") or "+1" in m["name"]),
+                    },
                 )
                 f.swaps = getattr(f, "swaps", 0) + 1
             else:
@@ -436,7 +436,7 @@ def one_fight(pcs, over=None, seed=1):
     names), or test characters)."""
     cfg, t = setup(over)
     f = _Fight(*units(cfg, pcs), t, seed=seed, log=True).run()
-    return dict(result=f.result, rounds=f.round, log=["In the Children's Bedroom"] + f.lines)
+    return {"result": f.result, "rounds": f.round, "log": ["In the Children's Bedroom"] + f.lines}
 
 
 if __name__ == "__main__":

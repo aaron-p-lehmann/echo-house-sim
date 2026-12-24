@@ -58,18 +58,18 @@ ROOMS = {
 OUTDOORS = {"1", "19", "25"}
 SHAFT = ["5a", "5b-2", "5b-3", "26"]  # the NE tower's open stone shaft
 EXTRA = {  # links the map doesn't draw, from the Room Directory
-    "2": dict(open_to=["13"], stairs=["13"]),
-    "13": dict(open_to=["2"], stairs=["2"]),
-    "back-stairway": dict(stairs=["27"]),
-    "27": dict(stairs=["back-stairway"]),
-    "second-floor-stair": dict(stairs=["20"]),
-    "third-floor-stair": dict(stairs=["25"]),
-    "25": dict(stairs=["third-floor-stair"]),
-    "3": dict(ward=True),  # the Parlor ward keeps monsters and malevolent spirits out
-    "30": dict(
-        stairs=["31"],
-        note="The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map).",
-    ),
+    "2": {"open_to": ["13"], "stairs": ["13"]},
+    "13": {"open_to": ["2"], "stairs": ["2"]},
+    "back-stairway": {"stairs": ["27"]},
+    "27": {"stairs": ["back-stairway"]},
+    "second-floor-stair": {"stairs": ["20"]},
+    "third-floor-stair": {"stairs": ["25"]},
+    "25": {"stairs": ["third-floor-stair"]},
+    "3": {"ward": True},  # the Parlor ward keeps monsters and malevolent spirits out
+    "30": {
+        "stairs": ["31"],
+        "note": "The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map).",
+    },
 }
 # door gaps whose far side isn't a room on the map: the second-floor stair's landing on the third
 # floor is commented out
@@ -127,13 +127,13 @@ def build(folder, out_dir):
             name, corners, doors = r[0], [c[:2] for c in r[1]], r[3]
             rid = ROOMS.get(name, (re.sub(r"[^a-z0-9]+", "-", name).strip("-"),))[0]
             rooms.append(
-                dict(
-                    id=rid,
-                    map_name=name,
-                    floor=FLOORS[floor],
-                    corners=corners,
-                    doors=[d[0][:2] for d in doors],
-                )
+                {
+                    "id": rid,
+                    "map_name": name,
+                    "floor": FLOORS[floor],
+                    "corners": corners,
+                    "doors": [d[0][:2] for d in doors],
+                }
             )
     issues = []
     # a door joins every room on its floor whose wall it sits in, whichever room's list holds it
@@ -146,7 +146,7 @@ def build(folder, out_dir):
                 continue
             other = [o["id"] for o in floor if o is not r and on_edge(p, o["corners"])]
             to = other[0] if len(other) == 1 else other or DOOR_TO.get((r["floor"], p), "outside")
-            r["exits"].append(dict(to=to, at=list(p)))
+            r["exits"].append({"to": to, "at": list(p)})
         issues += [
             f"{r['id']}: door at {p} isn't on its own walls"
             for p in r["doors"]
@@ -164,13 +164,13 @@ def build(folder, out_dir):
             / 2
         )
         _, name, hearth = ROOMS.get(r["map_name"], (None, r["map_name"].capitalize(), None))
-        d = dict(
-            id=r["id"],
-            name=name,
-            floor=r["floor"],
-            squares=[max(xs) - min(xs), max(ys) - min(ys)],
-            area=a,
-        )
+        d = {
+            "id": r["id"],
+            "name": name,
+            "floor": r["floor"],
+            "squares": [max(xs) - min(xs), max(ys) - min(ys)],
+            "area": a,
+        }
         if hearth: d["hearth_stack"] = hearth  # noqa: E701  # pylint: disable=multiple-statements
         if r["id"] in OUTDOORS:
             d["outdoors"] = True
@@ -183,7 +183,7 @@ def build(folder, out_dir):
         if r["map_name"] != name.lower():
             d["map_name"] = r["map_name"]
         mine = [
-            dict(name=n, lo=lo[:2], hi=hi[:2])
+            {"name": n, "lo": lo[:2], "hi": hi[:2]}
             for fl, fs in furniture
             if FLOORS[fl] == r["floor"]
             for n, lo, hi in fs

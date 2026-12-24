@@ -15,28 +15,28 @@ import grid
 import haunts
 import house
 
-SCENE = dict(
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,
+SCENE = {
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
     # the candles are down but the pentagram holds her body: she can't step out of it
-    held=True,
-    iago=False,  # Iago on the party's side
+    "held": True,
+    "iago": False,  # Iago on the party's side
     # Joseph's ideas (Dec 20) for her: legendary actions a round (Kick, costs 1; Quake, costs 2;
     # haunts.EdgeFight), Undead Fortitude, and kicking or shaking people off the platform down the
     # open shaft (30 ft, 3d6) Kick uses her maneuver DC, 15
-    legendary=2,
-    fortitude=True,
-    fall_dice="3d6",
-    kick_dc=15,
-    quake_dc=13,
-    no_potion=["Thun"],  # Thun drank his potion in the peryton fight
+    "legendary": 2,
+    "fortitude": True,
+    "fall_dice": "3d6",
+    "kick_dc": 15,
+    "quake_dc": 13,
+    "no_potion": ["Thun"],  # Thun drank his potion in the peryton fight
     # Room 26 is 4 x 4; the pentagram is drawn around the armor in the middle (a guess: the middle 2
     # x 2)
-    pentagram=[[0, 3], [1, 3], [0, 4], [1, 4]],
-    mara_at=[0, 4],
-    party_at=[[-1, 2], [2, 2], [-1, 5], [2, 5], [2, 3]],
-    iago_at=[-1, 3],
-)
+    "pentagram": [[0, 3], [1, 3], [0, 4], [1, 4]],
+    "mara_at": [0, 4],
+    "party_at": [[-1, 2], [2, 2], [-1, 5], [2, 5], [2, 3]],
+    "iago_at": [-1, 3],
+}
 
 # the bottom of the tower shaft (5a): out of reach, no way back mid-fight
 SHAFT = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]
@@ -87,9 +87,14 @@ def units(cfg):
     m = engine.monster("lady_mara_silva", brain=haunts.warlord)
     m.d["leader"] = True
     xb = next(a for a in m.d["actions"] if a["name"] == "Light Crossbow")
-    m.d["crossbow"] = dict(
-        name="light crossbow", hit=xb["to_hit"], dmg=xb["damage"], melee=False, magic=False, reach=5
-    )
+    m.d["crossbow"] = {
+        "name": "light crossbow",
+        "hit": xb["to_hit"],
+        "dmg": xb["damage"],
+        "melee": False,
+        "magic": False,
+        "reach": 5,
+    }
     if cfg["held"]:
         m.d["held_to"] = {tuple(c) for c in cfg["pentagram"]}
     for u in pcs:
@@ -134,7 +139,7 @@ def batch(over=None, n=2000, seed=1):
 def one_fight(over=None, seed=1):
     cfg, t = setup(over)
     f = TowerFight(*units(cfg), t, seed=seed, log=True).run()
-    return dict(result=f.result, rounds=f.round, log=["In the Tower Chamber"] + f.lines)
+    return {"result": f.result, "rounds": f.round, "log": ["In the Tower Chamber"] + f.lines}
 
 
 if __name__ == "__main__":

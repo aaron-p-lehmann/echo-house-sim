@@ -22,33 +22,33 @@ SB = statblock.load(
 )
 
 # numbers from lib/monsters/brass_peryton.json (the stat block); the rest is sim behavior
-PERYTON = dict(
-    hp=SB["hp"],
-    ac=SB["ac"],
-    dex=statblock.mod(SB["abilities"]["dex"]),
-    atk=statblock.attack(SB, "Gore")["to_hit"],
-    gore=statblock.attack(SB, "Gore")["damage"],
-    talons=statblock.attack(SB, "Talons")["damage"],
-    dive="1d8",
-    dive_ok=True,
-    resist_nonmagical=True,
-    heat_metal=None,
-    plumage="1d8",
-    plumage_rounds=2,
-    plumage_recharge=5,
-    legendary=1,
-    str_check=statblock.mod(SB["abilities"]["str"]),
-    wis=statblock.mod(SB["abilities"]["wis"]),
-    init=statblock.mod(SB["abilities"]["dex"]),
-    breath="3d6",
-    breath_dc=12,
-    breath_recharge=5,
-    breath_cone_max=3,
-    flee_at=0.5,
-    flee_with_legendary=False,
-    fall="1d6",
-    target="screen",
-)
+PERYTON = {
+    "hp": SB["hp"],
+    "ac": SB["ac"],
+    "dex": statblock.mod(SB["abilities"]["dex"]),
+    "atk": statblock.attack(SB, "Gore")["to_hit"],
+    "gore": statblock.attack(SB, "Gore")["damage"],
+    "talons": statblock.attack(SB, "Talons")["damage"],
+    "dive": "1d8",
+    "dive_ok": True,
+    "resist_nonmagical": True,
+    "heat_metal": None,
+    "plumage": "1d8",
+    "plumage_rounds": 2,
+    "plumage_recharge": 5,
+    "legendary": 1,
+    "str_check": statblock.mod(SB["abilities"]["str"]),
+    "wis": statblock.mod(SB["abilities"]["wis"]),
+    "init": statblock.mod(SB["abilities"]["dex"]),
+    "breath": "3d6",
+    "breath_dc": 12,
+    "breath_recharge": 5,
+    "breath_cone_max": 3,
+    "flee_at": 0.5,
+    "flee_with_legendary": False,
+    "fall": "1d6",
+    "target": "screen",
+}
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "party"))
 from load import load_party
 
@@ -63,16 +63,16 @@ def _weapon(w):  # shared sheet weapon -> (bonus, damage, magical)
 
 def from_sheet(d):
     """A character from party/parties/party_lN.json in this sim's shape."""
-    o = dict(
-        hp=d["hp"],
-        ac=d["ac"],
-        init=d["init"],
-        melee=_weapon(d["melee"]),
-        ranged=_weapon(d["ranged"]),
-        dex_save=d["saves"]["dex"],
-        con=d["saves"]["con"],
-        ath=d["athletics"],
-    )
+    o = {
+        "hp": d["hp"],
+        "ac": d["ac"],
+        "init": d["init"],
+        "melee": _weapon(d["melee"]),
+        "ranged": _weapon(d["ranged"]),
+        "dex_save": d["saves"]["dex"],
+        "con": d["saves"]["con"],
+        "ath": d["athletics"],
+    }
     if "bonus_attack" in d:
         o["bonus"] = _weapon(d["bonus_attack"])
     if "ammo" in d["ranged"]:
@@ -100,7 +100,7 @@ def from_sheet(d):
 # This fight's departures from the shared sheets (Joseph, 2026-12-13: the sheets are correct
 # otherwise).
 PARTY_OVERRIDES = {
-    "Nokka": dict(slots=0),  # both slots spent on Detect Magic before the fight
+    "Nokka": {"slots": 0},  # both slots spent on Detect Magic before the fight
 }
 PARTY = {
     n: {**from_sheet(d), **PARTY_OVERRIDES.get(n, {})}
@@ -108,53 +108,53 @@ PARTY = {
     if n != "Fauna"
 }
 
-TACTICS = dict(
-    party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    ready_reach=0.5,
-    grappler=None,
-    potions_each=1,
-    heal_at=0.4,
-    bane=True,
-    faerie_fire=True,
-    max_rounds=12,
-    tower=True,
-    upstairs_reach=True,
-    retreat_at=0.25,
-    tower_dc=12,
-    tower_fall="2d6",
-    tower_ready_reach=0.3,
-    tower_shove=False,
+TACTICS = {
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "ready_reach": 0.5,
+    "grappler": None,
+    "potions_each": 1,
+    "heal_at": 0.4,
+    "bane": True,
+    "faerie_fire": True,
+    "max_rounds": 12,
+    "tower": True,
+    "upstairs_reach": True,
+    "retreat_at": 0.25,
+    "tower_dc": 12,
+    "tower_fall": "2d6",
+    "tower_ready_reach": 0.3,
+    "tower_shove": False,
     # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
-    booming_blade=False,
-    blaze_javelins=False,
-    gnorma_table=False,
+    "booming_blade": False,
+    "blaze_javelins": False,
+    "gnorma_table": False,
     # Joseph, 2026-12-13: Iver's control flame snuffs the Searing Plumage (his action)
-    iver_snuff=False,
+    "iver_snuff": False,
     # "tower": the tower fight on its own, the peryton at full HP (Joseph, Dec 23: a
     # Foyer fight and a tower fight)
-    start="foyer",
+    "start": "foyer",
     # or a room id: "14-west" = it flies up into the large guest room instead (the real
     # fight)
-    flee_to="tower",
+    "flee_to": "tower",
     # with flee_to a room: tries to leave the house this often first (Joseph, Dec 12:
     # front door, then upstairs)
-    barrier_tries=2,
-)
+    "barrier_tries": 2,
+}
 
 # Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight
 # goes: 20 ft or more of open air lets the peryton hover out of melee reach and dive; a warded room
 # next door is a refuge.
-PHASE_ROOM = dict(air="2", fallen="2", tower="5a")
+PHASE_ROOM = {"air": "2", "fallen": "2", "tower": "5a"}
 
 
 def scene(rid):
     h = house.height(rid)
-    return dict(
-        room=rid,
-        name=house.room(rid)["name"],
-        height=h,
-        airborne=h >= 20,
-        refuge=next(
+    return {
+        "room": rid,
+        "name": house.room(rid)["name"],
+        "height": h,
+        "airborne": h >= 20,
+        "refuge": next(
             (
                 house.room(e)["name"]
                 for e in sorted(house.exits(rid, indoor=True))
@@ -162,7 +162,7 @@ def scene(rid):
             ),
             None,
         ),
-    )
+    }
 
 
 # each run sets its own Random, so runs can share a process
@@ -892,7 +892,7 @@ class Fight:
 
     def resources(self):
         lost = sum(c.max - c.hp for c in self.pcs) / sum(c.max for c in self.pcs)
-        w = dict(slots=1, ki=1, loh=0.2, bi=1, free_smite=1, potion=1, sp=0.5)
+        w = {"slots": 1, "ki": 1, "loh": 0.2, "bi": 1, "free_smite": 1, "potion": 1, "sp": 0.5}
         tot = sum(c.start[k] * w[k] for c in self.pcs for k in w)
         spent = sum((c.start[k] - c.res[k]) * w[k] for c in self.pcs for k in w)
         return lost, spent / tot if tot else 0
@@ -910,19 +910,19 @@ def batch(cfg, n, seed=1):
         }
         tw = f.foyer_rounds is not None
         out.append(
-            dict(
-                result=f.foyer_result,
-                rounds=f.foyer_rounds if tw else f.round,
-                tower=f.result if tw else None,
-                t_rounds=f.round if tw else 0,
-                foyer_combo=sum(f.foyer_res) / 2 if tw else (hp + ex) / 2,
-                hp=hp,
-                ex=ex,
-                combo=(hp + ex) / 2,
-                cat=cat,
-                drops=sum(1 for c in f.pcs if c.hp == 0 or c.dead),
-                dead=sum(c.dead for c in f.pcs),
-            )
+            {
+                "result": f.foyer_result,
+                "rounds": f.foyer_rounds if tw else f.round,
+                "tower": f.result if tw else None,
+                "t_rounds": f.round if tw else 0,
+                "foyer_combo": sum(f.foyer_res) / 2 if tw else (hp + ex) / 2,
+                "hp": hp,
+                "ex": ex,
+                "combo": (hp + ex) / 2,
+                "cat": cat,
+                "drops": sum(1 for c in f.pcs if c.hp == 0 or c.dead),
+                "dead": sum(c.dead for c in f.pcs),
+            }
         )
     w = [o for o in out if o["result"] in ("win", "escaped")]  # fleeing counts as a party win
 
@@ -963,7 +963,7 @@ def one_fight(cfg, seed=1):
     RNG.set(random.Random(seed))
     f = Fight(cfg, log=True).run()
     hp, ex = f.resources()
-    return dict(result=f.result, round=f.round, hp_lost=hp, spent=ex, log=f.lines)
+    return {"result": f.result, "round": f.round, "hp_lost": hp, "spent": ex, "log": f.lines}
 
 
 def statistics_mean(xs):

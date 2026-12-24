@@ -225,7 +225,7 @@ class TestCurse:
             self.f.attack(
                 self.front,
                 scarecrow,
-                dict(name="fist", hit=6, dmg="1", melee=True, magic=False, reach=5),
+                {"name": "fist", "hit": 6, "dmg": "1", "melee": True, "magic": False, "reach": 5},
             )
         assert set(hits) == {2, 3, 4, 5}
 
