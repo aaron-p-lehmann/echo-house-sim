@@ -1,6 +1,6 @@
 """python3 -m pytest lib/test_engine.py   (the rules lib/engine.py says it plays by, one at a time, with the dice fixed)"""
 import pytest
-import engine
+import engine, grid
 from testkit import foe, hero, room, fight, d20s, damage
 
 pytestmark = [pytest.mark.engine]
@@ -256,3 +256,20 @@ class TestLoop:
         mk = lambda: ([hero(at=(1, 1)), foe(at=(4, 4), hp=12)], room())
         a, b = engine.batch(mk, n=25, seed=3), engine.batch(mk, n=25, seed=3)
         assert a == b; assert sum(a[k] for k in ("win", "loss", "escaped", "withdrew", "timeout")) == 25
+
+
+class TestFormation:   # Joseph, Dec 23: a party of any size, placed by marching order
+    pytestmark = [pytest.mark.grid]
+    def test_rows_of_width_from_the_front(self):
+        g = room()
+        assert grid.formation(g, (2, 8), 2, (1, 0), (0, -1), 5) == [(2, 8), (3, 8), (2, 7), (3, 7), (2, 6)]
+    def test_a_square_off_the_floor_moves_to_the_nearest_open_one(self):
+        g = room(3, 3)   # squares 0 to 2
+        assert grid.formation(g, (1, 1), 3, (1, 0), (0, -1), 4) == [(1, 1), (2, 1), (2, 0), (1, 0)]   # (3, 1) is off the floor
+    def test_nearest_open_skips_taken_squares(self):
+        g = room()
+        assert grid.nearest_open(g, (4, 4), [(4, 4)]) != (4, 4)
+        assert grid.Grid.dist(grid.nearest_open(g, (4, 4), [(4, 4)]), (4, 4)) == 1
+    def test_a_full_room(self):
+        g = room(1, 1)
+        with pytest.raises(ValueError): grid.nearest_open(g, (0, 0), [(0, 0)])

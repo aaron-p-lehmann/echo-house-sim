@@ -8,8 +8,8 @@ default to Joseph's party (party/load.py PARTY) at level 2.
 python3 spirits.py --log --seed 7                one fight, blow by blow
 python3 spirits.py --fights 2000 --level 3       counts over many fights, the party at level 3
 python3 spirits.py --party Thun,Nokka,Iver       another party, in marching order
-python3 spirits.py '{"first_target": null}'      any of the fight's settings changed (checked like the rest): here the
-                                                 first carrionette picks like the others
+python3 spirits.py '{"team_up": false}'          any of the fight's settings changed (checked like the rest): here a
+                                                 scarecrow's fright doesn't send its carrionette after the same character
 A monster's settings are changed for this fight in its "changes" (in "monsters"), e.g. a scarecrow's
 {"ac": 13, "hp": 48, "glare": "every turn"}; its glare, claw_target, needle_dc and the rest are in its schema."""
 import json, os, re, sys
@@ -42,8 +42,8 @@ class SpiritFight(haunts.HauntFight):
     def scare(s, t, src, why, paralyze=False):
         t.d = dict(t.d, scared_until=src.name, scared_on=s.round); s.log(f"   {t.name} is frightened ({why})")
         if paralyze: t.fx.add("paralyzed"); s.log(f"   {t.name} is paralyzed")
-        if s.t.get("team_up") and src.d.get("scarecrow"):   # Joseph, Dec 22: that side's carrionette goes for whoever it scared
-            mate = next((u for u in s.units if u.name == "Carrionette " + (src.name.split()[-1] if src.name[-1].isdigit() else "1")), None)
+        if s.t.get("team_up") and src.d.get("scarecrow"):   # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
+            mate = next((u for u in s.units if u.d.get("needle") and u.d.get("team") == src.d.get("team")), None)
             if mate and mate.up: mate.d = dict(mate.d, mark=t.name)
     def turn(s, u):
         if "paralyzed" in u.fx: s.log(f"  {u.name} is paralyzed"); u.turns += 1; return
@@ -74,6 +74,13 @@ def fall_back(f, me):
         for x, r in held: x.reacted = r
     else: f.walk(me, f.grid.route(prev, best))
 
+def goes_for(f, me):
+    """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first character and one on the
+    last): its goes_for, "first" or "last", as a place in the marching order among those still standing. None: none."""
+    pcs = sorted((x for x in f.units if x.pc and x.up and "order" in x.d), key=lambda x: x.d["order"])
+    if not pcs or not me.d.get("goes_for"): return None
+    return pcs[0] if me.d["goes_for"] == "first" else pcs[-1]
+
 def reach_this_turn(f, me, t):
     if f.within(me, t, 1): return True
     prev = f.grid.paths(me.pos, f.walls(me)); taken = f.taken(me)
@@ -82,8 +89,8 @@ def reach_this_turn(f, me, t):
 
 def carrionette(f, me):
     """Joseph, Dec 22: scary little debuffers that never front-line and never Soul Swap (that's a plot point).
-    Each turn it picks a character who isn't cursed yet (the first carrionette goes for the character at first_target in the
-    marching order, the front by default; the others
+    Each turn it picks a character who isn't cursed yet (its goes_for first: the first or the last character in the
+    marching order, as its team's end of the pincer; then
     for the nearest one a fellow carrionette isn't after; everyone cursed: the nearest), runs in and needles them if it can
     reach them this turn, then falls back behind the scarecrows. If it can't reach anyone this turn, it stays back."""
     if me.d.get("soul_swap"):   # the printed Soul Swap, off by default
@@ -104,9 +111,8 @@ def carrionette(f, me):
     calm = [x for x in pcs if "cursed" not in x.fx] or pcs
     mates = [o for o in f.units if o is not me and o.d.get("needle") and o.up and not getattr(o, "gone", False)]
     claimed = {getattr(o, "claim", None) for o in mates}
-    first = f.t.get("first_target")
-    mine = [x for x in calm if x.d.get("order") == first] if me.name.endswith(" 1") else []
-    free = [x for x in calm if x.name not in claimed and x.d.get("order") != first] or [x for x in calm if x.name not in claimed] or calm
+    mine = [x for x in calm if x is goes_for(f, me)]
+    free = [x for x in calm if x.name not in claimed and x not in mine] or [x for x in calm if x.name not in claimed] or calm
     mark = [x for x in pcs if x.name == me.d.get("mark") and "cursed" not in x.fx]
     order = mark + mine + sorted(free, key=lambda x: f.dist(me, x))
     t = next((x for x in order if reach_this_turn(f, me, x)), None)
@@ -143,8 +149,8 @@ def scarecrow(f, me):
     first = glare in ("first turn and out of reach", "first turn only") and f.round == 1 and all(x.turns == 0 for x in f.units if x.pc)
     if me.d.get("hidden"): me.d = dict(me.d, hidden=False); f.log(f"   {me.name} was no scarecrow")   # False Appearance ends
     if (glare == "every turn" or first) and glare_at(f, me): return
-    me.target = engine.pick_target(f, me)
-    if me.d["claw_target"] == "nearest not yet frightened":
+    me.target = goes_for(f, me) or engine.pick_target(f, me)   # its end of the pincer first (Joseph, Dec 23)
+    if me.d["claw_target"] == "nearest not yet frightened" and not goes_for(f, me):
         calm = [x for x in f.foes_of(me) if x.up and x.d.get("scared_until") is None]
         if calm: me.target = min(calm, key=lambda x: f.dist(me, x))
     if not me.target: return
@@ -157,7 +163,7 @@ def units(cfg, pcs):
     """The fight's combatants and room, from its settings (cfg: settings.fight("spirits").as_dict()). pcs: the party's
     units, in marching order, given when the fight is run. Each monster comes from its own settings with this fight's
     changes; the carrionettes' needle and the scarecrows' resistances and fire weakness are rules, so they're here."""
-    foes, late = [], []   # late: toys still waking up; they join on their round
+    foes, late, placed = [], [], []   # late: toys still waking up; they join on their round
     for p in cfg["monsters"]:
         m = settings.monster(p["monster"], p["changes"]).as_dict()
         if p["monster"] == "carrionette":
@@ -168,13 +174,23 @@ def units(cfg, pcs):
             u = engine.monster(m, brain=scarecrow, name=p["name"])
             u.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
         else: raise ValueError(f"the bedroom fight has no brain for {p['monster']!r}")
-        u.pos = tuple(p["at"])
+        u.d.update(team=p.get("team"), goes_for=p.get("goes_for")); placed.append((u, p))
         if p["wakes"] > 1: u.d.update(wakes=p["wakes"]); late.append(u)
         else: foes.append(u)
-    for i, (u, at) in enumerate(zip(pcs, cfg["party_at"])): u.pos = tuple(at); u.d = dict(u.d, order=i + 1)   # marching order
+    g = grid.Grid(house.room(cfg["room"])); g.late = late
+    pf = cfg["party_formation"]   # any party size (Joseph, Dec 23)
+    squares = grid.formation(g, pf["front"], pf["width"], pf["row"], pf["back"], len(pcs))
+    for i, (u, at) in enumerate(zip(pcs, squares)): u.pos = at; u.d = dict(u.d, order=i + 1)   # marching order
+    taken = list(squares)
+    for u, p in placed:   # a square, or offset from the start of the row of the first or last character
+        if "at" in p: want = tuple(p["at"])
+        else:
+            r = 0 if p["near"] == "first" else (len(pcs) - 1) // pf["width"]
+            start = (pf["front"][0] + r * pf["back"][0], pf["front"][1] + r * pf["back"][1])
+            want = (start[0] + p["offset"][0], start[1] + p["offset"][1])
+        u.pos = grid.nearest_open(g, want, taken); taken.append(u.pos)
     if cfg["start_cursed"]:
         for u in pcs: u.fx.add("cursed"); u.d = dict(u.d, speed_sq=max(1, u.d.get("speed_sq", 6) - 2))
-    g = grid.Grid(house.room(cfg["room"])); g.late = late
     return pcs + foes, g
 
 class _Fight(SpiritFight):
@@ -209,7 +225,7 @@ FIGHT = "spirits"   # its settings: ../lib/configs/fights/spirits.*. lineup.py g
 def setup(changes=None):
     """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight plays by."""
     cfg = settings.fight(FIGHT, changes).as_dict()
-    return cfg, {"first_target": cfg["first_target"], "surprise": cfg["surprise"], "team_up": cfg["team_up"]}
+    return cfg, {"surprise": cfg["surprise"], "team_up": cfg["team_up"]}
 
 def batch(party, level, over=None, n=2000, seed=1):
     """Counts over n fights. party: the characters' names (party/), in marching order, at level (Joseph, Dec 23: the

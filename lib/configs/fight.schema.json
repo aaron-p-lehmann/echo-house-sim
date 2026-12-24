@@ -18,19 +18,40 @@
       ],
       "description": "Which era of the house it belongs to."
     },
-    "party_at": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "array",
-        "items": {
-          "type": "integer",
-          "minimum": 0
+    "party_formation": {
+      "type": "object",
+      "description": "Where the party starts, for any number of characters (Joseph, Dec 23: a party of 4 or 6 too): the first character on front, width characters to a row, each next one a row step along it, each new row a back step behind.",
+      "properties": {
+        "front": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
         },
-        "minItems": 2,
-        "maxItems": 2
-      },
-      "description": "Where the party starts: one square for each place in the marching order, the front first (a party with more characters than squares leaves the rest out)."
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "row": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "back": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
     },
     "surprise": {
       "type": "string",
@@ -44,7 +65,7 @@
     "monsters": {
       "type": "array",
       "minItems": 1,
-      "description": "Each monster in the fight: which kind (a key in lib/configs/monsters), its name, its square, the round it wakes and joins (1: there from the start), and this fight's changes to its settings, checked against that monster's schema.",
+      "description": "Each monster in the fight: which kind (a key in lib/configs/monsters) and its name; where it starts, either a square (at) or offset squares from the start of the row of the party's first or last character (near), so it stays where it should for any party size; its team (monsters on one team fight together); the character it goes for (goes_for: the first or the last in the marching order, null: none); the round it wakes and joins (1: there from the start); and this fight's changes to its settings, checked against that monster's schema.",
       "items": {
         "type": "object",
         "properties": {
@@ -52,6 +73,9 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "team": {
             "type": "string"
           },
           "at": {
@@ -63,6 +87,32 @@
             "minItems": 2,
             "maxItems": 2
           },
+          "near": {
+            "type": "string",
+            "enum": [
+              "first",
+              "last"
+            ]
+          },
+          "offset": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "goes_for": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "first",
+              "last",
+              null
+            ]
+          },
           "wakes": {
             "type": "integer",
             "minimum": 1
@@ -70,7 +120,13 @@
           "changes": {
             "type": "object"
           }
-        }
+        },
+        "required": [
+          "monster",
+          "name",
+          "wakes",
+          "changes"
+        ]
       }
     }
   }

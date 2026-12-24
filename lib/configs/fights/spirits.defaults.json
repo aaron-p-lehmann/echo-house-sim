@@ -1,58 +1,60 @@
 {
-  "description": "The angry spirits that wake when the nursery ward breaks: two hidden carrionettes and two hidden scarecrows, one pair at each end of the room; the party has just opened the south door and is surprised (Joseph, Dec 22).",
+  "description": "The angry spirits that wake when the nursery ward breaks: two hidden carrionettes and two hidden scarecrows in a pincer, a carrionette and a scarecrow at each end of the party; the team at the front goes for the first character and the team at the back for the last (Joseph, Dec 23). The party has just come in and is surprised (Joseph, Dec 22).",
   "room": "23",
   "era": "present",
-  "party_at": [
-    [
+  "party_formation": {
+    "front": [
       9,
       11
     ],
-    [
-      10,
-      11
+    "width": 2,
+    "row": [
+      1,
+      0
     ],
-    [
-      9,
-      10
-    ],
-    [
-      10,
-      10
-    ],
-    [
-      9,
-      9
+    "back": [
+      0,
+      -1
     ]
-  ],
+  },
   "surprise": "2014",
   "monsters": [
     {
       "monster": "carrionette",
       "name": "Carrionette 1",
-      "at": [
-        12,
-        8
+      "team": "back",
+      "near": "last",
+      "offset": [
+        3,
+        -1
       ],
+      "goes_for": "last",
       "wakes": 1,
       "changes": {}
     },
     {
       "monster": "carrionette",
       "name": "Carrionette 2",
-      "at": [
-        12,
-        12
+      "team": "front",
+      "near": "first",
+      "offset": [
+        3,
+        1
       ],
+      "goes_for": "first",
       "wakes": 1,
       "changes": {}
     },
     {
       "monster": "scarecrow",
       "name": "Scarecrow 1",
-      "at": [
-        11,
-        7
+      "team": "back",
+      "near": "last",
+      "offset": [
+        2,
+        -2
       ],
+      "goes_for": "last",
       "wakes": 1,
       "changes": {
         "ac": 13,
@@ -62,10 +64,13 @@
     {
       "monster": "scarecrow",
       "name": "Scarecrow 2",
-      "at": [
-        11,
-        13
+      "team": "front",
+      "near": "first",
+      "offset": [
+        2,
+        2
       ],
+      "goes_for": "first",
       "wakes": 1,
       "changes": {
         "ac": 13,
@@ -73,7 +78,6 @@
       }
     }
   ],
-  "first_target": 1,
   "team_up": true,
   "start_cursed": false
 }

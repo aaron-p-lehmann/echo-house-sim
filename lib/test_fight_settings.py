@@ -40,6 +40,10 @@ def one(**placement):
     (one(wakes=0), "monsters[0].wakes: 0 is under the minimum of 1"),
     (one(at=[1]), "monsters[0].at: [1] has fewer than 2 items"),
     ([], "monsters: [] has fewer than 1 items"),
+    (one(near="first"), "monsters[0]: needs either at (a square) or near and offset, not both"),
+    (one(near="middle", offset=[1, 1]), "monsters[0].near: 'middle' should be one of: 'first', 'last'"),
+    (one(goes_for="front"), "monsters[0].goes_for: 'front' should be one of: 'first', 'last', None"),
+    ([{k: v for k, v in one()[0].items() if k != "at"}], "monsters[0]: needs either at (a square) or near and offset, not both"),
 ])
 def test_a_bad_monster_placement(monsters, message):
     with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"monsters": monsters})

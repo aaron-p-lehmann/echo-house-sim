@@ -12,12 +12,12 @@ def monsters(kind, **changes):
     cfg, _ = spirits.setup()
     return [dict(m, changes={**m["changes"], **changes}) if m["monster"] == kind else m for m in cfg["monsters"]]
 
-def party(cfg):
-    return testkit.party(len(cfg["party_at"]), at=cfg["party_at"])
+def party(cfg, n=5):
+    return testkit.party(n)   # the fight puts them in its formation
 
-def fight(over=None, seed=1):
-    """A bedroom fight set up as it starts, ready for single turns (round 1, nobody has acted yet)."""
-    cfg, t = spirits.setup(over); us, g = spirits.units(cfg, party(cfg))
+def fight(over=None, seed=1, n=5):
+    """A bedroom fight set up as it starts, with n test characters, ready for single turns (round 1, nobody has acted yet)."""
+    cfg, t = spirits.setup(over); us, g = spirits.units(cfg, party(cfg, n))
     f = spirits._Fight(us, g, t, seed=seed, log=True); f.order = list(us); f.round = 1
     return f, {u.name: u for u in us}
 
@@ -30,12 +30,17 @@ class TestScene:   # Joseph, Dec 22
         f, by = fight()
         for n in ("Carrionette 1", "Carrionette 2"): assert (by[n].hp, by[n].ac, by[n].d["speed_sq"]) == (42, 15, 5)
         for n in ("Scarecrow 1", "Scarecrow 2"): assert (by[n].hp, by[n].ac) == (48, 13)
-    def test_all_four_awake_at_once_one_pair_at_each_end(self):
-        f, by = fight()
+    @pytest.mark.parametrize("n", [3, 4, 5, 6, 8])
+    def test_a_pincer_for_any_party_size(self, n):   # Joseph, Dec 23: a team at each end of the party, all four awake at once
+        f, by = fight(n=n); first, last = by["Character 1"], by[f"Character {n}"]
         assert f.grid.late == []
-        assert f.grid.dist(by["Carrionette 1"].pos, by["Scarecrow 1"].pos) <= 1
-        assert f.grid.dist(by["Carrionette 2"].pos, by["Scarecrow 2"].pos) <= 1
-        assert f.grid.dist(by["Scarecrow 1"].pos, by["Scarecrow 2"].pos) >= 5
+        for team, end in (("front", first), ("back", last)):
+            crow = next(u for u in f.units if u.d.get("scarecrow") and u.d["team"] == team)
+            toy = next(u for u in f.units if u.d.get("needle") and u.d["team"] == team)
+            assert f.grid.dist(crow.pos, toy.pos) <= 2, team
+            assert f.grid.dist(toy.pos, end.pos) <= 3, team   # beside its end of the party
+        squares = [u.pos for u in f.units]
+        assert len(set(squares)) == len(squares) and all(sq in f.grid.cells for sq in squares)   # everyone on the floor, one to a square
     def test_all_hidden_as_toys(self):   # False Object, and False Appearance run the same way
         f, by = fight()
         assert all(u.d.get("hidden") for u in f.units if not u.pc); assert f.foes_of(by["Character 1"]) == []
@@ -56,13 +61,15 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
     def test_never_soul_swap_in_a_fight(self):   # "That would be a major plot point"
         assert "SOUL SWAP" not in logs({"start_cursed": True})
         assert "SOUL SWAP" in logs({"start_cursed": True, "monsters": monsters("carrionette", soul_swap=True)})   # so the test can see one
-    def test_first_one_goes_for_the_front_of_the_marching_order(self):   # Joseph, Dec 22: Thun, at the front
-        self.front.pos = (11, 9); d20s(self.f, 1); spirits.carrionette(self.f, self.c)
-        assert self.c.claim == "Character 1"
-    def test_first_target_is_a_place_in_the_marching_order(self):
-        f, by = fight({"first_target": 3}); c = by["Carrionette 1"]; c.move = 5
-        by["Character 3"].pos = (11, 9); d20s(f, 1); spirits.carrionette(f, c)
-        assert c.claim == "Character 3"
+    @pytest.mark.parametrize("n", [4, 5, 6])
+    def test_each_team_goes_for_its_end_of_the_party(self, n):   # Joseph, Dec 23: one team on the first, one on the last
+        f, by = fight(n=n); last = by[f"Character {n}"]
+        for name, want in (("Carrionette 2", "Character 1"), ("Carrionette 1", f"Character {n}")):
+            c = by[name]; c.move = 5; d20s(f, 1); spirits.carrionette(f, c)
+            assert c.claim == want, name
+    def test_the_last_character_is_the_last_one_standing(self):   # the back team moves up when the last one drops
+        f, by = fight(); by["Character 5"].hp = 0
+        assert spirits.goes_for(f, by["Scarecrow 1"]) is by["Character 4"]
     def test_needles_then_falls_back_out_of_reach(self):
         self.front.pos = (11, 9); d20s(self.f, 15); spirits.carrionette(self.f, self.c)
         assert any("Carrionette 1's Silver Needle" in l for l in self.f.lines)
@@ -78,7 +85,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         spirits.fall_back(f, c)
         assert any("Character 1: opportunity attack" in l for l in f.lines)
     def test_carrionette_goes_for_whoever_its_scarecrow_scared(self):
-        back = self.by["Character 5"]; self.f.scare(back, self.by["Scarecrow 2"], "Terrifying Glare")
+        back = self.by["Character 5"]; self.f.scare(back, self.by["Scarecrow 2"], "Terrifying Glare")   # the front team's
         assert self.by["Carrionette 2"].d["mark"] == "Character 5"; assert self.c.d.get("mark") != "Character 5"
 
 class TestCurse:   # Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on attack and ability rolls, DC 15 Cha
@@ -110,6 +117,7 @@ class TestScarecrows:   # Joseph, Dec 22
     def setup_method(self):
         self.f, self.by = fight(); self.s = self.by["Scarecrow 1"]; self.front = self.by["Character 1"]
         self.front.pos = (11, 8)   # beside it
+        self.s.d["goes_for"] = None   # these are its own rules; the pincer's choice of target is tested below
     def test_glares_if_it_acts_before_every_character(self):
         self.f.save = lambda t, ab, dc, adv=0: False; spirits.scarecrow(self.f, self.s)
         scared = [x for x in self.f.units if x.d.get("scared_until") == "Scarecrow 1"]
@@ -137,7 +145,7 @@ class TestScarecrows:   # Joseph, Dec 22
 
 class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
     def scarecrow(self, **changes):
-        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = by["Scarecrow 1"]
+        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = by["Scarecrow 1"]; s.d["goes_for"] = None   # its own rules alone
         f.save = lambda t, ab, dc, adv=0: False; swings = []
         f.attack = lambda a, t, w, adv=0, extra=None: swings.append(t.name)
         return f, by, s, swings
@@ -172,3 +180,12 @@ class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight 
         a.d = dict(a.d, scared_until="Scarecrow 2"); a.ac = 1   # the lowest AC in reach, but already frightened
         spirits.scarecrow(f, s)
         assert swings == ["Character 2", "Character 2"]
+
+
+def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch):   # Joseph, Dec 23: the pincer
+    f, by = fight(); s = by["Scarecrow 1"]; by["Character 5"].turns = 1   # not its first turn: it claws
+    by["Character 1"].pos = (11, 8); by["Character 5"].pos = (12, 7)   # both beside it; the first has the lower AC
+    by["Character 1"].ac = 1; f.save = lambda t, ab, dc, adv=0: True; swings = []
+    monkeypatch.setattr(spirits.SpiritFight, "attack", lambda s_, a, t, w, adv=0, extra=None: swings.append(t.name))
+    spirits.scarecrow(f, s)
+    assert swings == ["Character 5", "Character 5"]   # the back team's scarecrow goes for the last character
