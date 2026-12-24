@@ -507,18 +507,18 @@ class Fight:
     def check(self):
         """Sets result once the fight is over: a win, a loss, an escape, or a withdrawal when enough
         of the party is down."""
-        party = [x for x in self.units if x.pc]
+        pcs = [x for x in self.units if x.pc]
         # escaped: everyone still alive got out; anyone left lying in the room makes it a loss
-        if not any(x.up for x in party):
+        if not any(x.up for x in pcs):
             self.result = (
-                "escaped" if any(x.gone for x in party) and not self.downed(party[0]) else "loss"
+                "escaped" if any(x.gone for x in pcs) and not self.downed(pcs[0]) else "loss"
             )
         # her guards give up
         elif any(x.d.get("leader") and not x.up for x in self.units if not x.pc):
             self.result = "win"
         elif not any(x.up for x in self.units if x.side == "foes"):
             self.result = "win"
-        elif self.t["withdraw_at"] and sum(not x.up for x in party) >= self.t["withdraw_at"]:
+        elif self.t["withdraw_at"] and sum(not x.up for x in pcs) >= self.t["withdraw_at"]:
             self.result = "withdrew"
 
     def run(self):

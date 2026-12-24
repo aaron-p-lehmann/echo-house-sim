@@ -42,8 +42,8 @@ SCENE = {
 class GhoulFight(haunts.HauntFight):
     """The ghouls' fight: a ghoul's hit can leave its target poisoned or frightened (the effect
     tactic), and reserve ghouls come in as others drop, one for one or a wave at a time."""
-    def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None, reserves=()):
-        super().__init__(units, grid, tactics, seed, log, rng)
+    def __init__(self, fighters, room, tactics=None, seed=1, log=False, rng=None, reserves=()):
+        super().__init__(fighters, room, tactics, seed, log, rng)
         self.reserves = list(reserves)
         self.replaced = set()
 
