@@ -56,8 +56,7 @@
     },
     "speed": {
       "type": "object",
-      "required": [],
-      "description": "Its speeds in feet; only the ones it has.",
+      "description": "Its speeds in feet, every one of them: 0 means it doesn't move that way (the plain monster walks 30 ft and nothing else).",
       "properties": {
         "walk": {
           "type": "integer",

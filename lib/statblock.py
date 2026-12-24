@@ -62,7 +62,7 @@ def ddb(monster):
     rows = [("Name", m["name"]), ("Size", m.get("size", "")), ("Type", m["type"]), ("Alignment", m.get("alignment", "")),
             ("Armor Class", m["ac"]), ("Armor Class Type", m.get("ac_type", "")),
             ("Hit Points", m["hp"]), ("Hit Dice", m.get("hit_dice", "")),
-            ("Movement", ", ".join(f"{k} {v} ft." for k, v in m.get("speed", {}).items())),
+            ("Movement", ", ".join(f"{k} {v} ft." for k, v in m.get("speed", {}).items() if v or k == "walk")),   # 0: it doesn't move that way
             ("Challenge Rating", m.get("cr", "")),
             *[(k.upper(), f"{v} ({mod(v):+d})") for k, v in s.items()],
             ("Saving Throws", m.get("saves", "")), ("Skills", m.get("skills", "")),

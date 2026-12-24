@@ -15,6 +15,7 @@ MONSTERS = [
 ]
 
 # the settings every monster has, its stat block among them (lib/configs/monster.schema.json): every monster type is tested with these
+SPEED = {"walk": 30, "fly": 0, "climb": 0, "swim": 0, "burrow": 0}   # every speed: 0 means it doesn't move that way
 ABILITIES = {"str": 11, "dex": 13, "con": 11, "int": 10, "wis": 10, "cha": 13}
 COMMON = {
     "description": (["", "a giant teddy bear"], [(None, "description: None should be text"), (5, "description: 5 should be text")]),
@@ -27,7 +28,7 @@ COMMON = {
     "alignment": (["Chaotic Evil", "Unaligned"], [(None, "alignment: None should be text")]),
     "ac_type": (["", "natural armor"], [(None, "ac_type: None should be text")]),
     "hit_dice": (["8d8", "8d8 + 16"], [(8, "hit_dice: 8 should be text")]),
-    "speed": ([{"walk": 30}, {"walk": 0, "fly": 50}, {}], [({"walk": -5}, "speed.walk: -5 is under the minimum of 0"), ({"walk": "30 ft."}, "speed.walk: '30 ft.' should be a whole number"), ({"hover": 30}, "speed.hover: 30 is not a setting here; the settings are: burrow, climb, fly, swim, walk"), (30, "speed: 30 should be a group of settings")]),
+    "speed": ([SPEED, dict(SPEED, walk=0, fly=50), dict(SPEED, walk=25, climb=25)], [(dict(SPEED, walk=-5), "speed.walk: -5 is under the minimum of 0"), (dict(SPEED, walk="30 ft."), "speed.walk: '30 ft.' should be a whole number"), (dict(SPEED, hover=30), "speed.hover: 30 is not a setting here; the settings are: burrow, climb, fly, swim, walk"), ({"walk": 30}, "speed.fly: is missing (the defaults file gives every setting a value)"), (30, "speed: 30 should be a group of settings")]),
     "cr": (["1", "1/2", "10"], [(1, "cr: 1 should be text")]),
     "saves": (["", "Wis +3, Cha +5"], [(3, "saves: 3 should be text")]),
     "skills": (["", "Stealth +3"], [(None, "skills: None should be text")]),

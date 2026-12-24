@@ -97,12 +97,22 @@ def check_all(data, schema, prefix=""):
         elif key in needed: raise SettingError(prefix + key, MISSING, "is missing (the defaults file gives every setting a value)")
 
 
+def merge(base, over):
+    """base with over on top. A group of settings (a dict, like a speed or the abilities) in both is merged the same
+    way, so over changes only what it names inside it; anything else (a list too) is replaced whole."""
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    return out
+
+
 class Settings:
     """One set of checked settings. Built from a plain dict and a schema; raises SettingError if any value is bad.
-    changes (optional) are applied on top of data first, so they're checked the same way."""
+    changes (optional) are applied on top of data first (merge: a change to a group changes only what it names), so
+    they're checked the same way."""
     def __init__(s, data, schema, changes=None):
         if not isinstance(data, dict): raise SettingError("settings", data, "should be a group of settings")
-        merged = {**data, **(changes or {})}
+        merged = merge(data, changes or {})
         check_all(merged, schema)
         s._values, s._schema = merged, schema
     def __getattr__(s, key):
@@ -193,7 +203,8 @@ def defaults_file(name, folder=CONFIGS):
 
 def load_defaults(path, folder=CONFIGS, _from=()):
     """A defaults file, read, as a plain dict, with the values of the defaults it inherits (looked up in folder) under
-    its own: a value the file gives itself replaces the inherited one."""
+    its own: a value the file gives itself replaces the inherited one, and inside a group only what it names
+    ("speed": {"walk": 25} keeps the plain monster's fly, climb, swim and burrow of 0)."""
     data = _read(path, "defaults")
     if not isinstance(data, dict): raise SchemaError(f"{path}: should be a JSON object")
     if "inherits" not in data: return data
@@ -204,7 +215,7 @@ def load_defaults(path, folder=CONFIGS, _from=()):
         raise SchemaError(f"{path}: inherits {name!r}, which leads back to this file")
     if not os.path.exists(parent_path): raise SchemaError(f"{path}: inherits {name!r}, but there is no {parent_path}")
     parent = load_defaults(parent_path, folder, _from + (os.path.abspath(path),))
-    return {**parent, **{k: v for k, v in data.items() if k != "inherits"}}
+    return merge(parent, {k: v for k, v in data.items() if k != "inherits"})
 
 
 def load(defaults_path, schema_path, changes=None, folder=CONFIGS):

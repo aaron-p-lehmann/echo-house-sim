@@ -204,6 +204,10 @@ class TestInheritedDefaults:   # Joseph, Dec 24: every monster's defaults start 
         write("monster.defaults.json", {"ac": 10, "hp": 4, "languages": ""})
         d = load_defaults(write("x.defaults.json", {"inherits": "monster", "hp": 48}), str(tmp_path))
         assert d == {"ac": 10, "hp": 48, "languages": ""}   # its own value shadows the inherited one, and "inherits" goes
+    def test_a_group_takes_only_what_it_names(self, write, tmp_path):   # the carrionette's speed keeps fly 0 and the rest
+        write("monster.defaults.json", {"speed": {"walk": 30, "fly": 0}, "traits": ["a"]})
+        d = load_defaults(write("x.defaults.json", {"inherits": "monster", "speed": {"walk": 25}, "traits": []}), str(tmp_path))
+        assert d == {"speed": {"walk": 25, "fly": 0}, "traits": []}   # a list is replaced whole
     def test_load_checks_the_whole(self, write, tmp_path):
         write("monster.defaults.json", {"ac": 0}); schema = write("s.schema.json", props(ac=WHOLE, hp=WHOLE))
         assert load(write("x.defaults.json", {"inherits": "monster", "ac": 3, "hp": 5}), schema, folder=str(tmp_path)).ac == 3
@@ -235,7 +239,12 @@ class TestInheritedDefaults:   # Joseph, Dec 24: every monster's defaults start 
         assert str(e.value) == f"{path}: should be a JSON object"
 
 
-class TestRequired:   # a stat block's optional parts (languages, traits...) may be left out
+def test_a_change_to_a_group_changes_only_what_it_names():
+    schema = props(speed={"type": "object", "properties": {"walk": WHOLE, "fly": WHOLE}})
+    assert Settings({"speed": {"walk": 30, "fly": 1}}, schema, {"speed": {"fly": 50}}).speed == {"walk": 30, "fly": 50}
+
+
+class TestRequired:   # what may be left out: a fight's monster with no team or goes_for, an action with no to_hit
     SCHEMA = {"type": "object", "required": ["ac"], "properties": {"ac": WHOLE, "languages": {"type": "string"}}}
     def test_an_optional_setting_may_be_left_out(self):
         s = Settings({"ac": 11}, self.SCHEMA)

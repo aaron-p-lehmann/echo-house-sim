@@ -10,7 +10,11 @@
   "hp": 4,
   "hit_dice": "1d8",
   "speed": {
-    "walk": 30
+    "walk": 30,
+    "fly": 0,
+    "climb": 0,
+    "swim": 0,
+    "burrow": 0
   },
   "cr": "0",
   "abilities": {

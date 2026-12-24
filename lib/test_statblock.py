@@ -82,3 +82,9 @@ def test_every_field_ddb_reads_is_a_monster_setting():   # Joseph, Dec 24: so ev
     statblock.ddb(m)
     assert m.read <= set(settings.load_schema(settings.schema_file("monster"))["properties"])
     assert "legendary" in m.read and "vulnerable" in m.read
+
+
+def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():   # 0 means it doesn't move that way
+    plain = settings.load_defaults(settings.defaults_file("monster"))
+    assert dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], fly=50)))["fields"])["Movement"] == "walk 30 ft., fly 50 ft."
+    assert dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], walk=0)))["fields"])["Movement"] == "walk 0 ft."
