@@ -1,0 +1,62 @@
+{
+ "title": "Settings every monster has (Joseph, Dec 23: a description, a source, the six abilities, HP and AC)",
+ "type": "object",
+ "properties": {
+  "description": {
+   "type": "string",
+   "description": "What it is in the game fiction, when that isn't the stat block's creature (Joseph, Dec 23: a scarecrow's numbers can be a giant teddy bear). Empty: it is what the stat block says."
+  },
+  "source": {
+   "type": "string",
+   "format": "uri",
+   "description": "A web address of the source monster, if there is one (Joseph, Dec 23). Empty: none given."
+  },
+  "ac": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 30,
+   "description": "Its AC, from its monster entry (source) unless Joseph says otherwise. A fight can change it for its own monsters."
+  },
+  "hp": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Its HP: the maximum of its hit dice (monsters are at full HP unless Joseph says otherwise). A fight can change it for its own monsters."
+  },
+  "abilities": {
+   "type": "object",
+   "description": "Its six ability scores, from its monster entry.",
+   "properties": {
+    "str": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 30
+    },
+    "dex": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 30
+    },
+    "con": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 30
+    },
+    "int": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 30
+    },
+    "wis": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 30
+    },
+    "cha": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 30
+    }
+   }
+  }
+ }
+}

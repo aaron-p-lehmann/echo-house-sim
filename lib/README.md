@@ -7,3 +7,14 @@ Shared code for Joseph's encounter sims (peryton/ and golem/). Plain Python 3, n
 - `brass_peryton_ddb.md`: the peryton, ready to type into D&D Beyond.
 
 To use it from another sim, add `../lib` to `sys.path` and `import statblock`.
+
+## Settings (`settings.py`, `configs/`)
+
+Checked settings, built from plain data (Joseph, Dec 23). Each set of settings has a defaults file and a schema file, both JSON:
+
+- `configs/monster.schema.json`: the settings every monster has: `description` (what it is in the game fiction), `source` (a web address of the source monster), `ac`, `hp` (the maximum of its hit dice) and `abilities` (all six scores). Their tests are in `COMMON` in `test_monster_settings.py`, and every monster type gets them.
+- `configs/monsters/<monster>.defaults.json` and `.schema.json`: one monster type's settings, e.g. the scarecrow's glare and claws. Its schema starts with `"inherits": "monster"`, which gives it every setting of `monster.schema.json`; the defaults file gives all of them values. A fight can change any of them for its own monsters, and the change is checked the same way.
+- In code: `settings.monster("scarecrow", {"ac": 13, "hp": 48})` gives the checked settings, or raises `settings.SettingError` naming the setting, the value and what's allowed. `settings.load(defaults_file, schema_file)` does the same for any pair of files; a file that isn't JSON or a schema the checker doesn't understand raises `settings.SchemaError`.
+- A schema uses a small part of JSON Schema: `type`, `enum`, `minimum`, `maximum`, `items`, `minItems`, `maxItems`, `format: "uri"` and `description` (what the setting is for, and Joseph's ruling). One keyword of its own: `inherits`, at the top of a schema file, names another schema file by its path under `configs/` without `.schema.json` (`"monster"`, or `"monsters/scarecrow"` for a monster built on the scarecrow). Chains work. A setting the file gives again takes the inherited one's place, with its own rule (Joseph, Dec 23). A name with no file, or a loop, raises `settings.SchemaError`.
+- Tests: `test_settings.py` (the checker) and `test_monster_settings.py`, where each monster's settings get their tests from one table of good and bad values (`CASES`). A new monster type with settings files needs its line in `MONSTERS` there, with its labels, and its settings in `CASES` (`./run_tests.sh settings`, or `./run_tests.sh scarecrow`).
+- The fights don't read these files yet; they still use the settings in their own code, and switch over one at a time.
