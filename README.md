@@ -19,6 +19,8 @@ Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirement
 
 All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder. Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
 
+The linters: `./lint.sh` checks that every JSON file is indented two spaces and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one). They aren't part of the tests, and GitHub doesn't run them yet, since the existing code doesn't pass them.
+
 ## Tests
 
 - `lib/test_engine.py` and `lib/test_haunts.py`: the engine's rules one at a time, with the dice fixed: advantage, crits, death saves, opportunity attacks, line of sight, healing and potions, concentration, resistances, parts, fear, falls and legendary actions.
