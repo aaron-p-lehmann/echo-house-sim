@@ -1,8 +1,11 @@
 """Monster stat blocks for Joseph's sims, laid out for D&D Beyond's homebrew Create Monster form.
 python3 statblock.py brass_peryton  (or a .json path)  prints the form fields, in form order
 In code: ddb("brass_peryton") gives them as JSON-ready data, ddb_text() as Markdown.
-In code: m = load("monsters/brass_peryton.json"); m["hp"], attack(m, "Gore") etc. give the sims their numbers."""
+In code: m = find("brass_peryton"); m["hp"], attack(m, "Gore") etc. give the sims their numbers. find() reads a monster's
+checked settings (lib/configs/monsters, settings.py) when it has them, and lib/monsters/<key>.json when it doesn't yet."""
 import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import settings
 
 def mod(score): return (score - 10) // 2
 def avg(dice):   # "2d6+3" -> 10
@@ -36,17 +39,31 @@ def render_action(a):
 
 MONSTERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monsters")
 
+
+def find(key):
+    """A monster's stat block as a plain dict: its settings (defaults, checked) if it has a settings file, otherwise
+    lib/monsters/<key>.json. A monster's settings also hold its own settings beside the stat block (the scarecrow's glare)."""
+    if os.path.exists(settings.monster_files(key)[0]): return settings.monster(key).as_dict()
+    return load(os.path.join(MONSTERS, key + ".json"))
+
+
+def keys():
+    """Every monster with a stat block: the ones in lib/monsters and the ones with settings files."""
+    old = [f[:-5] for f in os.listdir(MONSTERS) if f.endswith(".json")]
+    new = [f[:-len(".defaults.json")] for f in os.listdir(os.path.join(settings.CONFIGS, "monsters")) if f.endswith(".defaults.json")]
+    return sorted(set(old) | set(new))
+
 def ddb(monster):
     """A monster's D&D Beyond Create Monster fields as plain data (JSON-ready), in form order.
-    monster: a name in monsters/ ("brass_peryton") or the stat block itself as a dict.
+    monster: a monster's key ("brass_peryton", read with find()) or the stat block itself as a dict.
     -> {"name", "fields": [[label, value], ...], "sections": [[title, [line, ...]], ...], "notes"}"""
-    m = load(os.path.join(MONSTERS, monster + ".json")) if isinstance(monster, str) else monster
+    m = find(monster) if isinstance(monster, str) else monster
     s = m["abilities"]
-    rows = [("Name", m["name"]), ("Size", m["size"]), ("Type", m["type"]), ("Alignment", m["alignment"]),
+    rows = [("Name", m["name"]), ("Size", m.get("size", "")), ("Type", m["type"]), ("Alignment", m.get("alignment", "")),
             ("Armor Class", m["ac"]), ("Armor Class Type", m.get("ac_type", "")),
             ("Hit Points", m["hp"]), ("Hit Dice", m.get("hit_dice", "")),
-            ("Movement", ", ".join(f"{k} {v} ft." for k, v in m["speed"].items())),
-            ("Challenge Rating", m["cr"]),
+            ("Movement", ", ".join(f"{k} {v} ft." for k, v in m.get("speed", {}).items())),
+            ("Challenge Rating", m.get("cr", "")),
             *[(k.upper(), f"{v} ({mod(v):+d})") for k, v in s.items()],
             ("Saving Throws", m.get("saves", "")), ("Skills", m.get("skills", "")),
             ("Damage Resistances", m.get("resist", "")), ("Damage Immunities", m.get("immune", "")),

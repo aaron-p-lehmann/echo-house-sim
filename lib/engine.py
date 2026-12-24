@@ -1,5 +1,5 @@
 """A general fight: any combatants on two sides, each played by a brain. Plain Python 3, stdlib only.
-PCs come from party/parties (party.load), monsters from lib/monsters/*.json (statblock). A sim picks the combatants,
+PCs come from party/parties (party.load), monsters from their settings or lib/monsters/*.json (statblock.find). A sim picks the combatants,
 the brains and the tactics; the engine does initiative, attacks, saves, damage, death saves, healing and the counts.
 
     f = Fight([pc("Thun", sheet), ..., monster("lady_mara_silva", brain=fighter)], grid.Grid(room), tactics, seed=1, log=True).run()
@@ -53,8 +53,8 @@ def party(level, names, overrides=None, potions=1):
 
 
 def monster(key, side="foes", brain=None, killable=True, name=None):
-    """A monster from lib/monsters/<key>.json; its first attack with to_hit is its weapon."""
-    m = statblock.load(os.path.join(HERE, "monsters", key + ".json"))
+    """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find); its first attack with to_hit is its weapon."""
+    m = statblock.find(key)
     saves = {k: statblock.mod(v) for k, v in m["abilities"].items()}
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")): saves[ab.lower()] = int(b)
     a = next(x for x in m["actions"] if "to_hit" in x)

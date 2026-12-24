@@ -1,5 +1,5 @@
 """python3 -m pytest lib/test_statblock.py"""
-import glob, json, os, re
+import json, os, re
 import pytest
 import statblock
 
@@ -27,7 +27,7 @@ HP_RULINGS = {
     "crystal_golem_first_smash": "its life is its seals and crystal, so it has no hit dice",
 }
 
-# every stat block in lib/monsters, with its monster's label written out
+# every stat block (lib/monsters, or a monster's settings in lib/configs/monsters), with its monster's label written out
 BLOCKS = [
     pytest.param("brass_peryton", marks=[pytest.mark.peryton]),
     pytest.param("carrionette", marks=[pytest.mark.carrionette]),
@@ -47,15 +47,20 @@ BLOCKS = [
 
 
 def test_every_stat_block_is_listed_once():
-    files = sorted(os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(statblock.MONSTERS, "*.json")))
-    assert sorted(p.values[0] for p in BLOCKS) == files
+    assert sorted(p.values[0] for p in BLOCKS) == statblock.keys()
 
 
 @pytest.mark.parametrize("key", BLOCKS)
 def test_hp_is_the_maximum_of_its_hit_dice(key):
     if key in HP_RULINGS: pytest.skip(HP_RULINGS[key])
-    m = statblock.load(os.path.join(statblock.MONSTERS, key + ".json"))
+    m = statblock.find(key)
     top = sum((-1 if s == "-" else 1) * (int(n or 1) * int(d) if d else int(k))   # every die at its highest
               for s, n, d, k in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", m["hit_dice"].replace(" ", "")))
     assert m["hp"] == top, f"{m['name']}: {m['hit_dice']}"
 
+
+
+@pytest.mark.parametrize("key", BLOCKS)
+def test_every_stat_block_renders_for_dnd_beyond(key):   # wherever it's kept, lib/monsters or its settings
+    d = statblock.ddb(key)
+    assert dict(d["fields"])["Name"] == statblock.find(key)["name"] and d["sections"]

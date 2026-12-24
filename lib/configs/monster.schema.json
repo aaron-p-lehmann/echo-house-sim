@@ -1,6 +1,24 @@
 {
- "title": "Settings every monster has (Joseph, Dec 23: a description, a source, the six abilities, HP and AC)",
+ "title": "Settings every monster has: its stat block, a description and a source (Joseph, Dec 23)",
  "type": "object",
+ "required": [
+  "description",
+  "source",
+  "name",
+  "size",
+  "type",
+  "alignment",
+  "ac",
+  "ac_type",
+  "hp",
+  "hit_dice",
+  "speed",
+  "cr",
+  "abilities",
+  "passive",
+  "actions",
+  "notes"
+ ],
  "properties": {
   "description": {
    "type": "string",
@@ -11,16 +29,79 @@
    "format": "uri",
    "description": "A web address of the source monster, if there is one (Joseph, Dec 23). Empty: none given."
   },
+  "name": {
+   "type": "string",
+   "description": "Its name in the stat block."
+  },
+  "size": {
+   "type": "string",
+   "enum": [
+    "Tiny",
+    "Small",
+    "Medium",
+    "Large",
+    "Huge",
+    "Gargantuan"
+   ],
+   "description": "Its size."
+  },
+  "type": {
+   "type": "string",
+   "description": "Its creature type, e.g. Construct or Undead."
+  },
+  "alignment": {
+   "type": "string",
+   "description": "Its alignment."
+  },
   "ac": {
    "type": "integer",
    "minimum": 1,
    "maximum": 30,
    "description": "Its AC, from its monster entry (source) unless Joseph says otherwise. A fight can change it for its own monsters."
   },
+  "ac_type": {
+   "type": "string",
+   "description": "What its AC comes from, e.g. natural armor (empty: nothing printed)."
+  },
   "hp": {
    "type": "integer",
    "minimum": 1,
    "description": "Its HP: the maximum of its hit dice (monsters are at full HP unless Joseph says otherwise). A fight can change it for its own monsters."
+  },
+  "hit_dice": {
+   "type": "string",
+   "description": "Its hit dice, e.g. 8d8 (hp is their maximum unless Joseph says otherwise)."
+  },
+  "speed": {
+   "type": "object",
+   "required": [],
+   "description": "Its speeds in feet; only the ones it has.",
+   "properties": {
+    "walk": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "fly": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "climb": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "swim": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "burrow": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "cr": {
+   "type": "string",
+   "description": "Its challenge rating, as printed (e.g. 1, 1/2)."
   },
   "abilities": {
    "type": "object",
@@ -57,6 +138,161 @@
      "maximum": 30
     }
    }
+  },
+  "saves": {
+   "type": "string",
+   "description": "Saving throws, as printed (e.g. Wis +3, Cha +5)."
+  },
+  "skills": {
+   "type": "string",
+   "description": "Skills, as printed."
+  },
+  "vulnerable": {
+   "type": "string",
+   "description": "Damage vulnerabilities, as printed."
+  },
+  "resist": {
+   "type": "string",
+   "description": "Damage resistances, as printed."
+  },
+  "immune": {
+   "type": "string",
+   "description": "Damage immunities, as printed."
+  },
+  "condition_immune": {
+   "type": "string",
+   "description": "Condition immunities, as printed."
+  },
+  "senses": {
+   "type": "string",
+   "description": "Senses, as printed."
+  },
+  "languages": {
+   "type": "string",
+   "description": "Languages, as printed."
+  },
+  "passive": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Passive Perception."
+  },
+  "traits": {
+   "type": "array",
+   "description": "Its special traits, each a name and the text.",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "text"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "actions": {
+   "type": "array",
+   "minItems": 1,
+   "description": "Its actions. One with to_hit is an attack: the sims use the first as its weapon.",
+   "items": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "to_hit": {
+      "type": "integer"
+     },
+     "reach": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "range": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "damage": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "extra": {
+      "type": "string"
+     },
+     "extra_type": {
+      "type": "string"
+     },
+     "half_damage": {
+      "type": "string"
+     },
+     "effect": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "magic": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "bonus_actions": {
+   "type": "array",
+   "description": "Its bonus actions, each a name and the text.",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "text"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "reactions": {
+   "type": "array",
+   "description": "Its reactions, each a name and the text.",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "text"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "notes": {
+   "type": "string",
+   "description": "Where the stat block came from and Joseph's rulings on it."
   }
  }
 }

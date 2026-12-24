@@ -13,13 +13,35 @@ MONSTERS = [
     pytest.param("scarecrow", marks=[pytest.mark.scarecrow]),
 ]
 
-# the settings every monster has (lib/configs/monster.schema.json): every monster type is tested with these
+# the settings every monster has, its stat block among them (lib/configs/monster.schema.json): every monster type is tested with these
 ABILITIES = {"str": 11, "dex": 13, "con": 11, "int": 10, "wis": 10, "cha": 13}
 COMMON = {
     "description": (["", "a giant teddy bear"], [(None, "description: None should be text"), (5, "description: 5 should be text")]),
     "source": (["", "https://example.com/monsters/scarecrow", "http://example.com/x"], [("example.com/scarecrow", "source: 'example.com/scarecrow' should be a web address starting http:// or https://, or empty"), (None, "source: None should be text")]),
     "ac": ([1, 11, 13, 30], [(0, "ac: 0 is under the minimum of 1"), (31, "ac: 31 is over the maximum of 30"), (12.5, "ac: 12.5 should be a whole number"), ("13", "ac: '13' should be a whole number"), (None, "ac: None should be a whole number")]),
     "hp": ([1, 48, 64, 200], [(0, "hp: 0 is under the minimum of 1"), (-5, "hp: -5 is under the minimum of 1"), (True, "hp: True should be a whole number"), (None, "hp: None should be a whole number")]),
+    "name": (["Scarecrow", "Giant Teddy Bear"], [(None, "name: None should be text"), (3, "name: 3 should be text")]),
+    "size": (["Tiny", "Medium", "Gargantuan"], [("medium", "size: 'medium' should be one of: 'Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'"), (None, "size: None should be text")]),
+    "type": (["Construct", "Undead"], [(None, "type: None should be text")]),
+    "alignment": (["Chaotic Evil", "Unaligned"], [(None, "alignment: None should be text")]),
+    "ac_type": (["", "natural armor"], [(None, "ac_type: None should be text")]),
+    "hit_dice": (["8d8", "8d8 + 16"], [(8, "hit_dice: 8 should be text")]),
+    "speed": ([{"walk": 30}, {"walk": 0, "fly": 50}, {}], [({"walk": -5}, "speed.walk: -5 is under the minimum of 0"), ({"walk": "30 ft."}, "speed.walk: '30 ft.' should be a whole number"), ({"hover": 30}, "speed.hover: 30 is not a setting here; the settings are: burrow, climb, fly, swim, walk"), (30, "speed: 30 should be a group of settings")]),
+    "cr": (["1", "1/2", "10"], [(1, "cr: 1 should be text")]),
+    "saves": (["", "Wis +3, Cha +5"], [(3, "saves: 3 should be text")]),
+    "skills": (["", "Stealth +3"], [(None, "skills: None should be text")]),
+    "vulnerable": (["", "Fire"], [(["Fire"], "vulnerable: ['Fire'] should be text")]),
+    "resist": (["", "Bludgeoning, Piercing, and Slashing from Nonmagical Attacks"], [(None, "resist: None should be text")]),
+    "immune": (["", "Poison"], [(None, "immune: None should be text")]),
+    "condition_immune": (["", "Charmed, Frightened"], [(None, "condition_immune: None should be text")]),
+    "senses": (["", "Darkvision 60 ft."], [(60, "senses: 60 should be text")]),
+    "languages": (["", "understands the languages of its creator but can't speak"], [(None, "languages: None should be text")]),
+    "passive": ([0, 10, 15], [(-1, "passive: -1 is under the minimum of 0"), ("10", "passive: '10' should be a whole number")]),
+    "traits": ([[], [{"name": "False Appearance", "text": "It looks like an ordinary scarecrow."}]], [([{"name": "False Appearance"}], "traits[0].text: is missing (the defaults file gives every setting a value)"), ("False Appearance", "traits: 'False Appearance' should be a list")]),
+    "actions": ([[{"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}], [{"name": "Terrifying Glare", "text": "DC 11 Wis save or frightened."}]], [([], "actions: [] has fewer than 1 items"), ([{"text": "two claws"}], "actions[0].name: is missing (the defaults file gives every setting a value)"), ([dict({"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}, to_hit="+3")], "actions[0].to_hit: '+3' should be a whole number"), ([dict({"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}, dice="2d4")], "actions[0].dice: '2d4' is not a setting here; the settings are: damage, effect, extra, extra_type, half_damage, kind, magic, name, range, reach, target, text, to_hit, type")]),
+    "bonus_actions": ([[], [{"name": "Nimble Escape", "text": "It takes the Disengage action."}]], [([{"name": "Nimble Escape", "text": 5}], "bonus_actions[0].text: 5 should be text")]),
+    "reactions": ([[], [{"name": "Parry", "text": "+2 AC against one melee attack."}]], [(None, "reactions: None should be a list")]),
+    "notes": (["", "Monster Manual (2014)."], [(None, "notes: None should be text")]),
     "abilities": ([ABILITIES, dict(ABILITIES, str=1), dict(ABILITIES, cha=30)], [(dict(ABILITIES, str=0), "abilities.str: 0 is under the minimum of 1"), (dict(ABILITIES, wis=31), "abilities.wis: 31 is over the maximum of 30"), (dict(ABILITIES, dex="13"), "abilities.dex: '13' should be a whole number"), ({k: v for k, v in ABILITIES.items() if k != "cha"}, "abilities.cha: is missing (the defaults file gives every setting a value)"), (dict(ABILITIES, luck=5), "abilities.luck: 5 is not a setting here; the settings are: cha, con, dex, int, str, wis"), (None, "abilities: None should be a group of settings")]),
 }
 
@@ -67,9 +89,8 @@ class TestEachMonster:
     def test_a_fight_can_change_any_setting(self, key):
         for name, (good, _) in {**COMMON, **CASES[key]}.items():
             assert settings.monster(key, {name: good[-1]})[name] == good[-1], name
-    def test_ac_hp_and_abilities_match_its_stat_block(self, key):   # the stat block's AC, its maximum HP and abilities
-        block = json.load(open(os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json"), encoding="utf-8"))
-        assert {k: defaults(key)[k] for k in ("ac", "hp", "abilities")} == {k: block[k] for k in ("ac", "hp", "abilities")}
+    def test_its_stat_block_is_only_in_its_settings(self, key):   # one home for each fact (Joseph, Dec 23)
+        assert not os.path.exists(os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json"))
     def test_its_schema_inherits_monster(self, key):   # so it has every setting in COMMON (lib/configs/monster.schema.json)
         with open(settings.monster_files(key)[1], encoding="utf-8") as fh: assert json.load(fh)["inherits"] == "monster"
         assert set(settings.load_schema(settings.schema_file("monster"))["properties"]) == set(COMMON)

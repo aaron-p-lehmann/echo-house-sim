@@ -1,6 +1,6 @@
 """The angry spirits that wake when the nursery ward breaks, in the Children's Bedroom (Room 23) vs the party.
 Joseph, 2026-12-22: two carrionettes and a scarecrow. Runs on ../lib/engine.py through ../lib/haunts.py.
-Stat blocks: ../lib/monsters/carrionette.json (VRGtR), scarecrow.json (Monster Manual).
+Stat blocks: ../lib/monsters/carrionette.json (VRGtR); the scarecrow's (Monster Manual) is in its settings, ../lib/configs/monsters/scarecrow.defaults.json.
 python3 spirits.py --log --seed 7                one fight, blow by blow
 python3 spirits.py --fights 2000                 counts over many fights
 python3 spirits.py '{"level": 2}'                the level-2 party
@@ -189,7 +189,7 @@ def units(cfg):
     n = int(cfg["scarecrow"])
     for i in range(n):
         sc = engine.monster("scarecrow", brain=scarecrow, name="Scarecrow" if n == 1 else f"Scarecrow {i + 1}")
-        if cfg["hidden_scarecrows"]: sc.d.update(hidden=True)
+        sc.d.update(hidden=bool(cfg["hidden_scarecrows"]))
         sc.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
         sc.pos = tuple(cfg["scarecrow_at"] if i == 0 else cfg["scarecrow2_at"]); foes.append(sc)
         if cfg["scarecrow_ac"]: sc.ac = cfg["scarecrow_ac"]
