@@ -154,7 +154,7 @@ class Fight(
         self.countercharm_by = None
         self.turn_id = 0  # counts characters' turns (once-a-turn features)
         self.slowed = None  # the caster whose Slow is on the golem
-        self.golem = {
+        self.golem_settings = {
             **golem.golem_sim.settings.DEFAULT_GOLEM,
             **stage.get("golem", {}),
             **scenario.get("golem", {}),
@@ -478,8 +478,8 @@ def campaign(
     seed: int,
     verbose: bool = False,
 ) -> tuple[lib.settings.JsonObject, list[str]]:
-    # one fight -> (result, log lines). (The seed formula is the old first attempt's, so results
-    # stay the same.)
+    """One fight: its result and log lines. (The seed formula is the old first attempt's, so results
+    stay the same.)"""
     fight = Fight(party_data, scenario, seed * 10 + 1, verbose)
     result = fight.run()
     result["dropped"] = sorted(result["dropped"])

@@ -195,7 +195,7 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
         allowed: str = self.settings["cage_targets"]
         climber, near = (
             pc.zone is not None,
-            pc.zone is None and (pc.near or self.fight.golem["moves"]),
+            pc.zone is None and (pc.near or self.fight.golem_settings["moves"]),
         )
         return (
             (allowed == "climber" and climber)

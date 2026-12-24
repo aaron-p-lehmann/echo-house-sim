@@ -2,6 +2,7 @@
 attribute's type stated once here, the small helpers they all use, and the methods one mixin calls
 on another."""
 
+import abc
 import random
 import typing
 
@@ -21,13 +22,12 @@ type Actor = (
 )
 
 
-# Accepted until Joseph's refactor (PR #14): the helpers, and the methods the mixins call on one
-# another
+# The helpers every part of Fight uses, and the methods one part calls on another
 # pylint: disable-next=too-many-public-methods
-class FightBase:
+class FightBase(abc.ABC):
     """The fight's state and the helpers every part of it uses. Fight.__init__ (fight.py) sets every
-    attribute, with what it means; the methods declared under TYPE_CHECKING are defined in the mixin
-    each group names."""
+    attribute, with what it means. The abstract methods at the end are the ones one mixin calls
+    on another: each is defined in the mixin its group names."""
 
     rng: random.Random
     verbose: bool
@@ -45,26 +45,27 @@ class FightBase:
     turn_id: int
     slowed: golem.golem_sim.pc.PC | None
     rules: lib.settings.JsonObject
-    stake_on_ground: int
+    stake_on_ground: int = 0  # Fight.__init__ (fight.py) sets the real value
     cone: list[golem.golem_sim.pc.PC]
     seals: dict[str, int]
     crystal: int
     pool: int
-    lr_left: int
+    lr_left: int = 0  # Fight.__init__ (fight.py) sets the real value
     round: int
-    body_dmg: int
+    body_dmg: int = 0  # Fight.__init__ (fight.py) sets the real value
     sweep_block: bool
     skip_shake: bool
     faerie_fire: str | None
     ff_target: str | None
     bane: str | None
-    swats: int
+    swats: int = 0  # Fight.__init__ (fight.py) sets the real value
     result: lib.settings.JsonObject
     over: str | None
     mutations: list[golem.golem_sim.mutations.mutation.Mutation]
     bonus_used: bool
     blocked_logged: bool
     start_left: dict[str, lib.settings.JsonObject]
+    golem_settings: lib.settings.JsonObject
 
     def as_fight(self) -> "golem.golem_sim.fight.Fight":
         # every mixin is a part of Fight, so self is the whole fight (for functions that take one)
@@ -134,145 +135,175 @@ class FightBase:
         answers = [getattr(mutation, name)(*args) for mutation in self.mutations]
         return any(answers)
 
-    if typing.TYPE_CHECKING:
-        # The do-nothing declarations below only give each method's type; the mixins hold the code.
-        # pylint: disable=unused-argument
+    # The methods one mixin calls on another, so each part of Fight can call the others; the
+    # mixin in each group's comment holds the code.
+    # pylint: disable=unused-argument
 
-        # characters.py
-        def check(
-            self, pc: golem.golem_sim.pc.PC, bonus: int, dc: int, what: str, adv: int = 0
-        ) -> int:
-            ...
+    # characters.py
+    @abc.abstractmethod
+    def check(
+        self, pc: golem.golem_sim.pc.PC, bonus: int, dc: int, what: str, adv: int = 0
+    ) -> int:
+        ...
 
-        def save(
-            self, pc: golem.golem_sim.pc.PC, kinds: list[str], dc: int, what: str, adv: int = 0
-        ) -> int:
-            ...
+    @abc.abstractmethod
+    def save(
+        self, pc: golem.golem_sim.pc.PC, kinds: list[str], dc: int, what: str, adv: int = 0
+    ) -> int:
+        ...
 
-        def skill(self, pc: golem.golem_sim.pc.PC, dc: int, what: str, adv: int = 0) -> int:
-            ...
+    @abc.abstractmethod
+    def skill(self, pc: golem.golem_sim.pc.PC, dc: int, what: str, adv: int = 0) -> int:
+        ...
 
-        def hurt(self, pc: golem.golem_sim.pc.PC, amount: int, source: str) -> None:
-            ...
+    @abc.abstractmethod
+    def hurt(self, pc: golem.golem_sim.pc.PC, amount: int, source: str) -> None:
+        ...
 
-        def drop_conc(self, pc: golem.golem_sim.pc.PC) -> None:
-            ...
+    @abc.abstractmethod
+    def drop_conc(self, pc: golem.golem_sim.pc.PC) -> None:
+        ...
 
-        def heal(
-            self,
-            healer: golem.golem_sim.pc.PC,
-            pc: golem.golem_sim.pc.PC,
-            amount: int,
-            how: str,
-        ) -> None:
-            ...
+    @abc.abstractmethod
+    def heal(
+        self,
+        healer: golem.golem_sim.pc.PC,
+        pc: golem.golem_sim.pc.PC,
+        amount: int,
+        how: str,
+    ) -> None:
+        ...
 
-        def inspired_roll(self, pc: golem.golem_sim.pc.PC, kind: str) -> int:
-            ...
+    @abc.abstractmethod
+    def inspired_roll(self, pc: golem.golem_sim.pc.PC, kind: str) -> int:
+        ...
 
-        def spare_slot(self, pc: golem.golem_sim.pc.PC) -> bool:
-            ...
+    @abc.abstractmethod
+    def spare_slot(self, pc: golem.golem_sim.pc.PC) -> bool:
+        ...
 
-        def low(self, pc: golem.golem_sim.pc.PC) -> bool:
-            ...
+    @abc.abstractmethod
+    def low(self, pc: golem.golem_sim.pc.PC) -> bool:
+        ...
 
-        def drink(
-            self, pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC | None = None
-        ) -> None:
-            ...
+    @abc.abstractmethod
+    def drink(
+        self, pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC | None = None
+    ) -> None:
+        ...
 
-        # climbing.py
-        def fall(
-            self, pc: golem.golem_sim.pc.PC, why: str, extra_d10: bool = False, catch: bool = True
-        ) -> None:
-            ...
+    # climbing.py
+    @abc.abstractmethod
+    def fall(
+        self, pc: golem.golem_sim.pc.PC, why: str, extra_d10: bool = False, catch: bool = True
+    ) -> None:
+        ...
 
-        def goal(self, pc: golem.golem_sim.pc.PC) -> tuple[int | None, str]:
-            ...
+    @abc.abstractmethod
+    def goal(self, pc: golem.golem_sim.pc.PC) -> tuple[int | None, str]:
+        ...
 
-        # attacks.py
-        def booming(self, part: str) -> None:
-            ...
+    # attacks.py
+    @abc.abstractmethod
+    def booming(self, part: str) -> None:
+        ...
 
-        def palm_up(self) -> bool:
-            ...
+    @abc.abstractmethod
+    def palm_up(self) -> bool:
+        ...
 
-        def damage_target(
-            self,
-            pc: golem.golem_sim.pc.PC,
-            target: str,
-            dmg: int,
-            smashed: bool = False,
-            magic: int = 0,
-        ) -> None:
-            ...
+    @abc.abstractmethod
+    def damage_target(
+        self,
+        pc: golem.golem_sim.pc.PC,
+        target: str,
+        dmg: int,
+        smashed: bool = False,
+        magic: int = 0,
+    ) -> None:
+        ...
 
-        def hit_target(self, pc: golem.golem_sim.pc.PC, target: str, climber: bool = False) -> None:
-            ...
+    @abc.abstractmethod
+    def hit_target(self, pc: golem.golem_sim.pc.PC, target: str, climber: bool = False) -> None:
+        ...
 
-        def pick_target(self, pc: golem.golem_sim.pc.PC) -> str:
-            ...
+    @abc.abstractmethod
+    def pick_target(self, pc: golem.golem_sim.pc.PC) -> str:
+        ...
 
-        def threat(self, pc: golem.golem_sim.pc.PC) -> float:
-            ...
+    @abc.abstractmethod
+    def threat(self, pc: golem.golem_sim.pc.PC) -> float:
+        ...
 
-        # golem.py
-        def bane_d4(self) -> int:
-            ...
+    # golem.py
+    @abc.abstractmethod
+    def bane_d4(self) -> int:
+        ...
 
-        # feature_hooks.py
-        def everyone(self) -> list["golem.golem_sim.features.feature.Feature"]:
-            ...
+    # feature_hooks.py
+    @abc.abstractmethod
+    def everyone(self) -> list["golem.golem_sim.features.feature.Feature"]:
+        ...
 
-        def golem_part(self, target: str) -> bool:
-            ...
+    @abc.abstractmethod
+    def golem_part(self, target: str) -> bool:
+        ...
 
-        def first(self, pc: golem.golem_sim.pc.PC, hook: str, *args: object) -> bool:
-            ...
+    @abc.abstractmethod
+    def first(self, pc: golem.golem_sim.pc.PC, hook: str, *args: object) -> bool:
+        ...
 
-        def checkless(self, pc: golem.golem_sim.pc.PC, landing: bool = False) -> bool:
-            ...
+    @abc.abstractmethod
+    def checkless(self, pc: golem.golem_sim.pc.PC, landing: bool = False) -> bool:
+        ...
 
-        def dex_half(self, pc: golem.golem_sim.pc.PC, dmg: int, saved: bool) -> int:
-            ...
+    @abc.abstractmethod
+    def dex_half(self, pc: golem.golem_sim.pc.PC, dmg: int, saved: bool) -> int:
+        ...
 
-        def aura_bonus(self, pc: golem.golem_sim.pc.PC) -> int:
-            ...
+    @abc.abstractmethod
+    def aura_bonus(self, pc: golem.golem_sim.pc.PC) -> int:
+        ...
 
-        def golem_attack(
-            self,
-            target: golem.golem_sim.pc.PC,
-            weapon: lib.settings.JsonObject,
-            adv: int,
-            label: str,
-        ) -> tuple[bool, bool]:
-            ...
+    @abc.abstractmethod
+    def golem_attack(
+        self,
+        target: golem.golem_sim.pc.PC,
+        weapon: lib.settings.JsonObject,
+        adv: int,
+        label: str,
+    ) -> tuple[bool, bool]:
+        ...
 
-        # spellcasting.py
-        def ac(self, pc: golem.golem_sim.pc.PC) -> int:
-            ...
+    # spellcasting.py
+    @abc.abstractmethod
+    def ac(self, pc: golem.golem_sim.pc.PC) -> int:
+        ...
 
-        def speed(self, pc: golem.golem_sim.pc.PC) -> int:
-            ...
+    @abc.abstractmethod
+    def speed(self, pc: golem.golem_sim.pc.PC) -> int:
+        ...
 
-        def bless_die(self, pc: golem.golem_sim.pc.PC) -> int:
-            ...
+    @abc.abstractmethod
+    def bless_die(self, pc: golem.golem_sim.pc.PC) -> int:
+        ...
 
-        def golem_slowed(self, target: str) -> int:
-            ...
+    @abc.abstractmethod
+    def golem_slowed(self, target: str) -> int:
+        ...
 
-        def end_buffs(self, caster: golem.golem_sim.pc.PC) -> None:
-            ...
+    @abc.abstractmethod
+    def end_buffs(self, caster: golem.golem_sim.pc.PC) -> None:
+        ...
 
-        def can_cast(self, pc: golem.golem_sim.pc.PC) -> bool:
-            ...
+    @abc.abstractmethod
+    def can_cast(self, pc: golem.golem_sim.pc.PC) -> bool:
+        ...
 
-        def spoke(self, pc: golem.golem_sim.pc.PC) -> None:
-            ...
+    @abc.abstractmethod
+    def spoke(self, pc: golem.golem_sim.pc.PC) -> None:
+        ...
 
-        def feather_fall(self, pc: golem.golem_sim.pc.PC) -> bool:
-            ...
-
-    # last: after this line mypy reads the name golem in this class body as the attribute, not as
-    # the golem package the hints above go through
-    golem: lib.settings.JsonObject
+    @abc.abstractmethod
+    def feather_fall(self, pc: golem.golem_sim.pc.PC) -> bool:
+        ...
