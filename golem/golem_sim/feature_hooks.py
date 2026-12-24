@@ -2,7 +2,7 @@
 Fight."""
 
 from .dice import attack
-from .features import features_for
+from .features.feature_list import features_for
 
 
 class FeatureMixin:

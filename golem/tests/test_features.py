@@ -4,7 +4,10 @@ Run: python3 -m pytest golem/tests/test_features.py"""
 import pytest
 
 from golem.golem_sim.settings import ZONES
-from golem.golem_sim.features import Artificer, Monk, Paladin, Sorcerer
+from golem.golem_sim.features.artificer import Artificer
+from golem.golem_sim.features.monk import Monk
+from golem.golem_sim.features.paladin import Paladin
+from golem.golem_sim.features.sorcerer import Sorcerer
 from golem.tests.helpers import make_fight, pc
 
 pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, pytest.mark.present]

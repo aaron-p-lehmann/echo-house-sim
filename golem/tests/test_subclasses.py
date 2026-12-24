@@ -3,7 +3,10 @@
 import pytest
 
 from party.build_parties import party
-from golem.golem_sim.features import Artillerist, BattleSmith, Devotion, Vengeance
+from golem.golem_sim.features.artillerist import Artillerist
+from golem.golem_sim.features.battle_smith import BattleSmith
+from golem.golem_sim.features.devotion import Devotion
+from golem.golem_sim.features.vengeance import Vengeance
 from golem.golem_sim.fight import Fight
 from golem.golem_sim.settings import ZONES
 from golem.tests.helpers import ScriptedRng, pc

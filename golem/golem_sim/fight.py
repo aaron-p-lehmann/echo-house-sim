@@ -9,7 +9,7 @@ import copy
 import random
 
 from .dice import roll
-from .mutations import MUTATIONS
+from .mutations.mutation_list import MUTATIONS
 from .settings import DEFAULT_GOLEM, DEFAULT_RULES, DEFAULT_STATS, ZONES, load_stage, at_level
 from .pc import PC
 from .characters import CharacterMixin

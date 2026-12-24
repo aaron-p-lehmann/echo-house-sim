@@ -1,9 +1,9 @@
 """Class and subclass features as plugins (RULES.md sections 15-16).
 
-Each character gets one plugin for every entry in FEATURES that matches them: "common" (everyone),
-their class (data "class") and their subclass (data "subclass"). A plugin overrides only the hooks
-it needs; the fight calls every plugin's hook at that moment. Adding a subclass = one file here plus
-one line in FEATURES.
+Each character gets one plugin for every entry in feature_list.FEATURES that matches them: "common"
+(everyone), their class (data "class") and their subclass (data "subclass"). A plugin overrides only
+the hooks it needs; the fight calls every plugin's hook at that moment. Adding a subclass = one file
+here plus one line in feature_list.py.
 
 Hooks for the plugin's own character (self.pc):
     clear_condition()            start of turn: True if it spent the turn ending a condition
@@ -37,40 +37,3 @@ Hooks that help anyone (`ally`), from wherever the plugin's character is:
     turn_aside(ally, margin)     -> the hit's new margin over AC; below 0 = a miss (Cutting Words,
                                  Shield)
 """
-
-from .common import Common
-from .monk import Monk
-from .sun_soul import SunSoul
-from .paladin import Paladin
-from .devotion import Devotion
-from .vengeance import Vengeance
-from .bard import Bard
-from .lore import Lore
-from .valor import Valor
-from .artificer import Artificer
-from .artillerist import Artillerist
-from .battle_smith import BattleSmith
-from .sorcerer import Sorcerer
-
-# subclass plugins come before their class's, so a subclass's bonus action (Sun Bolts) wins the
-# choice
-FEATURES = {
-    "sun_soul": SunSoul,
-    "devotion": Devotion,
-    "vengeance": Vengeance,
-    "lore": Lore,
-    "valor": Valor,
-    "artillerist": Artillerist,
-    "battle_smith": BattleSmith,
-    "monk": Monk,
-    "paladin": Paladin,
-    "bard": Bard,
-    "artificer": Artificer,
-    "sorcerer": Sorcerer,
-}
-
-
-def features_for(fight, pc):
-    # pc -> their plugins: subclass, class, then common
-    names = [pc.data.get("subclass"), pc.data.get("class")]
-    return [FEATURES[name](fight, pc) for name in names if name in FEATURES] + [Common(fight, pc)]

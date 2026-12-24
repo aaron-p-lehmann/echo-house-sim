@@ -9,7 +9,7 @@ from pathlib import Path
 
 from golem.compare import run
 from golem.golem_sim.fight import load_stage, at_level
-from golem.golem_sim.mutations import MUTATIONS
+from golem.golem_sim.mutations.mutation_list import MUTATIONS
 from golem.golem_sim.settings import DEFAULT_RULES, DEFAULT_STATS, DEFAULT_GOLEM
 
 ROOT = Path(__file__).parent
