@@ -10,6 +10,7 @@ pytestmark = [pytest.mark.settings]
 
 # every monster type with a settings file, with its labels written out (so -m scarecrow picks its settings tests)
 MONSTERS = [
+    pytest.param("carrionette", marks=[pytest.mark.carrionette]),
     pytest.param("scarecrow", marks=[pytest.mark.scarecrow]),
 ]
 
@@ -47,6 +48,12 @@ COMMON = {
 
 # monster type -> its own settings -> (good values, [(bad value, the error message)])
 CASES = {
+    "carrionette": {
+        "hidden": ([True, False], [(1, "hidden: 1 should be true or false"), (None, "hidden: None should be true or false")]),
+        "needle_dc": ([1, 12, 15, 30], [(0, "needle_dc: 0 is under the minimum of 1"), (31, "needle_dc: 31 is over the maximum of 30"), ("15", "needle_dc: '15' should be a whole number")]),
+        "nimble_escape": ([True, False], [("yes", "nimble_escape: 'yes' should be true or false")]),
+        "soul_swap": ([True, False], [(0, "soul_swap: 0 should be true or false"), (None, "soul_swap: None should be true or false")]),
+    },
     "scarecrow": {
         "hidden": ([True, False], [(1, "hidden: 1 should be true or false"), ("yes", "hidden: 'yes' should be true or false"), (None, "hidden: None should be true or false")]),
         "glare": (['first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'], [("sometimes", "glare: 'sometimes' should be one of: \'first turn and out of reach\', \'first turn only\', \'out of reach only\', \'every turn\', \'never\'"), (True, "glare: True should be text")]),
