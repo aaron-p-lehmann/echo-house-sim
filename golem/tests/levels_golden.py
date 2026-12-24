@@ -8,12 +8,12 @@ from tests.helpers import ROOT
 from build_parties import party
 
 GOLDEN = ROOT / "tests" / "golden_levels.json"
-SUBS = {"blaze": "vengeance", "gnorma": "valor", "nokka": "battle_smith"}
+SUBS = {"blaze": "vengeance", "g'norma": "valor", "nokka": "battle_smith"}
 B = "blood_mutation"
 CASES = {
     "barovia_l5": (5, SUBS, "barovia", {}),
     "barovia_l6": (6, SUBS, "barovia", {}),
-    "barovia_l9_lore_devotion_artillerist": (9, {"blaze": "devotion", "gnorma": "lore", "nokka": "artillerist"}, "barovia", {}),
+    "barovia_l9_lore_devotion_artillerist": (9, {"blaze": "devotion", "g'norma": "lore", "nokka": "artillerist"}, "barovia", {}),
     "barovia_l5_action_find_ff_reveal": (5, SUBS, "barovia", {"mutation_settings": {B: {"find_seal_cost": "action", "faerie_fire_reveals": True}},
                                                               "strategies": {"Nokka": {"role": "support"}}}),
     "barovia_l5_spotter_drown": (5, SUBS, "barovia", {"mutation_settings": {B: {"submerged_casting": "drown", "draw_when": "always", "draw_covers": True}},

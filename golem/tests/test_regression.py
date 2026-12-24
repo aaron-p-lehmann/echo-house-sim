@@ -3,9 +3,12 @@
 A failure means fight behavior changed. If that was intended (a new rule), refresh the golden file:
     ../.venv/bin/python -m tests.update_golden   (and tests.levels_golden for higher levels)
 """
+import pytest
 import json
 
 from tests.update_golden import GOLDEN, fingerprints
+
+pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
 
 
 def test_all_scenarios_unchanged():

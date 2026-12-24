@@ -6,13 +6,16 @@ import pytest
 from build_parties import ROOT, build
 
 
+pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
+
+
 def char(name):
     c = json.loads((ROOT / "characters" / f"{name}.json").read_text())
     c["file"] = name
     return c
 
 
-@pytest.mark.parametrize("name, per_level", [("thun", 10), ("blaze", 13), ("gnorma", 12), ("nokka", 11), ("fauna", 10)])
+@pytest.mark.parametrize("name, per_level", [("thun", 10), ("blaze", 13), ("g'norma", 12), ("nokka", 11), ("fauna", 10)])
 def test_max_hp_house_rule(name, per_level):
     c = char(name)
     assert build(c, 10)["hp"] == c["base"]["hp"] + 8 * per_level
@@ -44,7 +47,7 @@ def test_paladin_by_level():
 @pytest.mark.parametrize("level, athletics", [(2, 0), (5, 0), (9, 1)])
 def test_bard_jack_of_all_trades(level, athletics):
     # Str -1 plus half her proficiency bonus, rounded down
-    assert build(char("gnorma"), level)["athletics"] == athletics
+    assert build(char("g'norma"), level)["athletics"] == athletics
 
 
 def test_ability_score_increase_moves_what_it_feeds():

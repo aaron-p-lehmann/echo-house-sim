@@ -1,10 +1,11 @@
-import unittest
+"""python3 -m pytest test_armor.py   (Mara's body in the Tower Chamber; the checks every fight gets are in ../test_fights.py)"""
+import pytest
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import armor
 
-class Smoke(unittest.TestCase):
-    def test_batch_runs_and_repeats(self):
-        a = armor.batch(n=50, seed=3); self.assertEqual(a, armor.batch(n=50, seed=3))
-    def test_freed_and_iago(self):
-        self.assertEqual(armor.batch({"held": False, "iago": True}, n=20)["fights"], 20)
+pytestmark = [pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]
 
-if __name__ == "__main__": unittest.main()
+class TestVariants:
+    def test_freed_and_iago(self):
+        assert armor.batch({"held": False, "iago": True}, n=20)["fights"] == 20

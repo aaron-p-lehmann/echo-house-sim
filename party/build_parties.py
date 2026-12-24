@@ -149,6 +149,10 @@ def party(level, plan=None, **subclasses):
     # plan = {"blaze": {"subclass": ..., "asi": {"4": {"cha": 2}}, "item": "weapon" or "armor"}} tries a whole build
     out = {}
     plan = plan or {}
+    files = {f.stem for f in (ROOT / "characters").glob("*.json") if not f.name.endswith(".choices.json")}
+    unknown = sorted((set(plan) | set(subclasses)) - files)
+    if unknown:   # a misspelt or old file name ("gnorma" for g'norma.json) would be skipped without a word
+        raise ValueError(f"no character file for: {', '.join(unknown)}; the files are: {', '.join(sorted(files))}")
     for f in sorted((ROOT / "characters").glob("*.json")):
         if f.name.endswith(".choices.json"):
             continue

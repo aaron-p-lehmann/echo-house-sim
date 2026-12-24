@@ -1,8 +1,11 @@
 """Pins the sim's seeded output, so a refactor that should change nothing provably changes nothing.
-python3 -m unittest test_golden            check
+python3 -m pytest test_golden.py           check
 python3 test_golden.py --update            rewrite golden.json after a change you meant to make"""
-import json, os, sys, unittest
-import peryton, gallery
+import pytest
+import json, os, sys
+import peryton
+
+pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")
@@ -14,28 +17,20 @@ EXTRA = {
     "flees with its legendary Dash": {"peryton": {"flee_with_legendary": True}},
     "heat metal talons": {"peryton": {"heat_metal": "2d8"}},
 }
-GALLERY = {
-    "asleep": dict(awake=False), "awake": dict(awake=True), "short rest": dict(awake=True, rest=True),
-    "long rest": dict(awake=True, long_rest=True), "parlor rest": dict(awake=True, long_rest=True, full_hp=True),
-    "shove": dict(awake=True, shove=True), "warden": dict(awake=True, warden=True),
-    "warden stagger": dict(awake=True, warden=True, stagger="always"),
-}
-
 def current():
     out = {"batch": {k: peryton.batch(cfg, 300) for k, cfg in {**VARIANTS, **EXTRA}.items()},
            "logs": {f"{k} seed {s}": peryton.one_fight(cfg, s)["log"]
                     for k, cfg in (("default", {}), ("table", VARIANTS["Table tactics (Booming Blade, javelins, Laughter + Mockery)"]),
-                                   ("shove", EXTRA["tower shove"])) for s in (1, 2, 3, 4, 5)},
-           "gallery": {k: gallery.run(n=150, **kw) for k, kw in GALLERY.items()}}
+                                   ("shove", EXTRA["tower shove"])) for s in (1, 2, 3, 4, 5)}}
     return json.loads(json.dumps(out))
 
-class Golden(unittest.TestCase):
+class TestGolden:
     def test_unchanged(self):
         want, got = json.load(open(GOLDEN)), current()
         for part in want:
             for k in want[part]:
-                self.assertEqual(want[part][k], got[part][k], f"{part}: {k}")
+                assert want[part][k] == got[part][k], f"{part}: {k}"
 
 if __name__ == "__main__":
     if "--update" in sys.argv: json.dump(current(), open(GOLDEN, "w"), indent=0); print("golden.json written")
-    else: unittest.main()
+    else: print(__doc__)

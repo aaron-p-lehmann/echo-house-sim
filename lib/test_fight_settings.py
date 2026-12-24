@@ -1,0 +1,90 @@
+"""python3 -m pytest lib/test_fight_settings.py   (each fight's settings: lib/configs/fights/, checked by settings.fight)"""
+import os
+import pytest
+import settings
+
+pytestmark = [pytest.mark.settings]
+
+# every fight with a settings file, with its labels written out
+FIGHTS = [
+    pytest.param("spirits", marks=[pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]),
+]
+
+
+def test_every_fight_with_a_settings_file_is_listed_once():
+    files = sorted(f[:-len(".schema.json")] for f in os.listdir(os.path.join(settings.CONFIGS, "fights")) if f.endswith(".schema.json"))
+    assert sorted(p.values[0] for p in FIGHTS) == files
+
+
+@pytest.mark.parametrize("key", FIGHTS)
+class TestEachFight:
+    def test_the_defaults_pass(self, key):
+        assert all(g["monsters"] for g in settings.fight(key).groups)
+    def test_its_monsters_pass_their_own_schemas(self, key):
+        for g in settings.fight(key).groups:
+            for m in g["monsters"]: settings.monster_of(m["monster"])
+    def test_it_inherits_the_plain_fight(self, key):   # so it gets every fight setting
+        assert settings.lineage({"inherits": f"fights/{key}"})[1] == [f"fights/{key}", "fight"]
+    def test_its_room_is_a_room_file(self, key):
+        assert os.path.exists(os.path.join(os.path.dirname(settings.CONFIGS), "rooms", settings.fight(key).room + ".json"))
+    def test_it_names_no_party(self, key):   # Joseph, Dec 23: the party and its level are given when the fight is run
+        assert not {"party", "level"} & set(settings.fight(key).as_dict())
+
+
+# a monster kind with no settings file: the first of no_monster_1, no_monster_2... that isn't one, so a new monster
+# file (a teddy_bear, say) can't make the test below pass a kind that now exists
+NOT_A_MONSTER = next(name for name in (f"no_monster_{i}" for i in range(1, 1000)) if not os.path.exists(settings.monster_files(name)[0]))
+
+
+def one(monster=None, **entry):
+    """One group with one scarecrow, with changes to its monster or to the rest of its entry."""
+    m = dict({"inherits": "monsters/scarecrow", "name": "Scarecrow"}, **(monster or {}))
+    return [{"name": "front", "monsters": [dict(dict(monster=m, position={"from": "room", "offset": [1, 1, 0]}, goes_for="", wakes=1), **entry)]}]
+
+
+AT = "groups[0].monsters[0]"
+@pytest.mark.parametrize("groups, message", [
+    (one({"inherits": f"monsters/{NOT_A_MONSTER}"}), f"{AT}.monster: {{'inherits': 'monsters/{NOT_A_MONSTER}', 'name': 'Scarecrow'}} can't be built: {AT}.monster: inherits 'monsters/{NOT_A_MONSTER}', but there is no "),
+    (one({"inherits": ""}), f"{AT}.monster: {{'inherits': '', 'name': 'Scarecrow'}} can't be built: {AT}.monster: nothing it inherits names a schema"),
+    (one({"ac": 0}), f"{AT}.monster.ac: 0 is under the minimum of 1"),
+    (one({"glare": "sometimes"}), f"{AT}.monster.glare: 'sometimes' should be one of: 'first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'"),
+    (one({"acc": 13}), f"{AT}.monster.acc: 13 is not a setting here; the settings are: "),
+    (one(wakes=0), f"{AT}.wakes: 0 is under the minimum of 1"),
+    (one(position={"from": "room", "offset": [1, 1]}), f"{AT}.position.offset: [1, 1] has fewer than 3 items"),
+    (one(position={"from": "room", "offset": [1, 1, 2]}), f"{AT}.position.offset: [1, 1, 2] should have a z from 0 to 1: Room 23 is 10 ft high"),
+    (one(position={"from": "first", "offset": [1, 1, -1]}), f"{AT}.position.offset: [1, 1, -1] should have a z from 0 to 1: Room 23 is 10 ft high"),
+    (one(position={"from": "room", "offset": [-1, 1, 0]}), f"{AT}.position.offset: [-1, 1, 0] should be a square in the room, with no part under 0"),
+    (one(position={"from": "middle", "offset": [1, 1, 0]}), f"{AT}.position.from: 'middle' should be one of: 'room', 'first', 'last'"),
+    (one(position={"offset": [1, 1, 0]}), f"{AT}.position.from: is missing (the defaults file gives every setting a value)"),
+    (one(goes_for="front"), f"{AT}.goes_for: 'front' should be one of: 'first', 'last', ''"),
+    (one(goes_for=None), f"{AT}.goes_for: None should be text"),
+    ([], "groups: [] has fewer than 1 items"),
+    ([{"name": "front", "monsters": []}], "groups[0].monsters: [] has fewer than 1 items"),
+    ([{"monsters": one()[0]["monsters"]}], "groups[0].name: is missing (the defaults file gives every setting a value)"),
+])
+def test_a_bad_group(groups, message):
+    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"groups": groups})
+    assert str(e.value).startswith(message), str(e.value)
+
+
+def test_a_room_that_isnt_one():
+    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"room": "99"})
+    assert str(e.value) == "room: '99' is not a room in lib/rooms"
+
+
+def test_a_monster_up_in_a_room_that_spans_floors():   # Joseph, Dec 24: the Foyer, the tower and the Amethyst Cavity
+    import house
+    assert house.height("2") == 20   # the Foyer, open to the floor above
+    assert settings.fight("spirits", {"room": "2", "groups": one(position={"from": "room", "offset": [6, 4, 3]})}).room == "2"
+    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"room": "2", "groups": one(position={"from": "room", "offset": [6, 4, 4]})})
+    assert str(e.value).endswith("should have a z from 0 to 3: Room 2 is 20 ft high")
+
+
+def test_a_monster_from_the_party_or_the_room():   # Joseph, Dec 24: a position can be relative to the party
+    for pos in ({"from": "room", "offset": [1, 1, 0]}, {"from": "first", "offset": [2, -2, 0]}, {"from": "last", "offset": [-3, 0, 0]}):
+        assert settings.fight("spirits", {"groups": one(position=pos)}).groups[0]["monsters"][0]["position"] == pos
+
+
+def test_a_fight_setting_that_isnt_one():
+    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"glare_first": True})
+    assert str(e.value).startswith("glare_first: True is not a setting here")

@@ -1,6 +1,6 @@
 """Compare variants of a scenario: win / retreat / wipe / timeout, deaths, rounds, staggers.
 
-    python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance gnorma=valor nokka=battle_smith \\
+    python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance "g'norma=valor" nokka=battle_smith \\
         --vary "web DC 17" '{"mutation_settings": {"blood_mutation": {"web_dc": 17}}}' \\
         --vary "no acid" '{"mutation_settings": {"blood_mutation": {"acid": null}}}'
 

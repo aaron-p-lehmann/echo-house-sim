@@ -1,0 +1,131 @@
+{
+  "inherits": "",
+  "title": "Settings every fight has (Joseph, Dec 23: the party and its level aren't part of a fight; they're given when it's run. how many monsters, where and when belong to the fight, which can change a monster's settings for itself)",
+  "type": "object",
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "What the fight is, in a line."
+    },
+    "room": {
+      "type": "string",
+      "description": "The room it's fought in, by number (lib/rooms/<number>.json), e.g. \"23\"."
+    },
+    "era": {
+      "type": "string",
+      "enum": [
+        "present",
+        "antiquity"
+      ],
+      "description": "Which era of the house it belongs to."
+    },
+    "party_formation": {
+      "type": "object",
+      "description": "Where the party starts, for any number of characters (Joseph, Dec 23: a party of 4 or 6 too): the first character on front, width characters to a row, each next one a row step along it, each new row a back step behind.",
+      "properties": {
+        "front": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "row": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "back": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "surprise": {
+      "type": "string",
+      "enum": [
+        "2014",
+        "2024",
+        "none"
+      ],
+      "description": "Whether the party is surprised: \"2014\" rules (it loses its first turn), \"2024\" rules (it rolls initiative with disadvantage) or \"none\"."
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Each group of monsters in the fight (Joseph, Dec 24): monsters in a group fight together (in the bedroom, one pincer each).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the group is called, for logs and tests (\"front\")."
+          },
+          "monsters": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Each monster in the group: the monster itself, where it starts, and its strategy.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "monster": {
+                  "type": "object",
+                  "description": "The monster itself, apart from its place and strategy in this fight: \"inherits\" names its kind (\"monsters/scarecrow\") and the rest is what this fight changes (its name, description, AC...). It's built and checked as a monster, against its own schema."
+                },
+                "position": {
+                  "type": "object",
+                  "description": "Where it starts. from \"room\": offset is the square itself, [x, y, z]. from \"first\" or \"last\": offset is squares from the start of the row of the party's first or last character, so it stays where it should for any party size (Joseph, Dec 24). z is 5-ft squares up from the floor, up to the room's height: the Foyer, the tower and the Amethyst Cavity span floors.",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "enum": [
+                        "room",
+                        "first",
+                        "last"
+                      ]
+                    },
+                    "offset": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
+                  }
+                },
+                "goes_for": {
+                  "type": "string",
+                  "enum": [
+                    "first",
+                    "last",
+                    ""
+                  ],
+                  "description": "The character it goes for: the first or the last in the marching order. Empty: none."
+                },
+                "wakes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The round it wakes and joins; 1: there from the start."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+[flake8]
+# flake8 with its own defaults for now; ./lint.sh flake8 runs it
+exclude = .git,__pycache__,.venv,.pytest_cache,results,reports

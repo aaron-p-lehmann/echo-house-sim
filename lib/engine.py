@@ -1,5 +1,5 @@
 """A general fight: any combatants on two sides, each played by a brain. Plain Python 3, stdlib only.
-PCs come from party/parties (party.load), monsters from lib/monsters/*.json (statblock). A sim picks the combatants,
+PCs come from party/parties (party.load), monsters from their settings or lib/monsters/*.json (statblock.find). A sim picks the combatants,
 the brains and the tactics; the engine does initiative, attacks, saves, damage, death saves, healing and the counts.
 
     f = Fight([pc("Thun", sheet), ..., monster("lady_mara_silva", brain=fighter)], grid.Grid(room), tactics, seed=1, log=True).run()
@@ -53,12 +53,14 @@ def party(level, names, overrides=None, potions=1):
 
 
 def monster(key, side="foes", brain=None, killable=True, name=None):
-    """A monster from lib/monsters/<key>.json; its first attack with to_hit is its weapon."""
-    m = statblock.load(os.path.join(HERE, "monsters", key + ".json"))
+    """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find), or its stat block itself as a dict
+    (a monster's settings with a fight's changes, as settings.monster(key, changes).as_dict() gives). Its first attack
+    with to_hit is its weapon."""
+    m = statblock.find(key) if isinstance(key, str) else key
     saves = {k: statblock.mod(v) for k, v in m["abilities"].items()}
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")): saves[ab.lower()] = int(b)
-    a = next(x for x in m["actions"] if "to_hit" in x)
-    d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic")), reach=a.get("reach", 5)))
+    a = next(x for x in m["actions"] if statblock.is_attack(x))
+    d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic")), reach=a.get("reach") or 5))
     sp = m.get("speed")   # its fastest way of moving, in squares (it used to be 6, 30 ft, for every monster)
     feet = [int(v) for v in (sp.values() if isinstance(sp, dict) else re.findall(r"\d+", str(sp or ""))) if str(v).isdigit()]
     if feet and max(feet) > 0 and "speed_sq" not in d: d["speed_sq"] = max(feet) // 5
