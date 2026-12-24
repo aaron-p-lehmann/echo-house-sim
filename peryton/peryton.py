@@ -204,8 +204,8 @@ def d20(adv: int = 0) -> int:
 
 
 # Accepted until Joseph's refactor (PR #14): a record of one character
-# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 @dataclasses.dataclass(eq=False)
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class PC:
     """A party member in the peryton fight: their sheet, hit points, AC, resources (slots, ki,
     potions and the like) and death saves."""

@@ -77,7 +77,7 @@ ROLE_TACTICS = {
 
 
 def limit(data: lib.settings.JsonObject) -> int:
-    # how many spells the class knows or prepares at this level
+    """How many spells the class knows or prepares at this level."""
     lvl, mod = data.get("level", 2), data.get("spell_mod", 0)
     by_class: dict[str | None, int] = {
         "bard": data.get("spells_known", 0) + 2 * secrets(data),

@@ -5,8 +5,8 @@ overrides are the fight's settings.
 """
 
 import lib.engine
-import party.load
 import lib.settings
+import party.load
 import spirits.spirits
 
 

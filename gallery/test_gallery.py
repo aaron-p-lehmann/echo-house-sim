@@ -62,6 +62,7 @@ class TestScene:  # Joseph, Dec 22 and 23
     def test_hidden_ones_roll_initiative_with_advantage(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """The hidden death's heads roll initiative with advantage; the characters roll plainly."""
         cfg, tactics = gallery.gallery.setup()
         us, room = gallery.gallery.units(cfg)
         battle = gallery.gallery.GalleryFight(us, room, tactics, seed=1)

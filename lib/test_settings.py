@@ -275,6 +275,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
     def test_it_gets_the_settings_of_the_schema_it_inherits(
         self, write: Writer, tmp_path: pathlib.Path
     ) -> None:
+        """A schema gets the settings of the schema it inherits, before its own, and loses the
+        inherits key."""
         write("monster.schema.json", dict(props(ac=WHOLE, hp=WHOLE), inherits=""))
         schema = lib.settings.load_schema(
             write(
@@ -356,6 +358,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
     def test_a_setting_given_again_keeps_what_it_doesnt_change(
         self, write: Writer, tmp_path: pathlib.Path
     ) -> None:
+        """A setting a schema gives again keeps the parts of the inherited rule it doesn't
+        change."""
         write(
             "monster.schema.json",
             dict(props(ac={"type": "integer", "minimum": 1, "maximum": 30}), inherits=""),

@@ -177,6 +177,8 @@ class _Batch:
 def batch(
     over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
 ) -> lib.settings.JsonObject:
+    """Counts over runs fights, with the settings changed by over; each fight gets the batch's
+    reserves."""
     cfg, tactics = setup(over)
     mk = _Batch(cfg)
 

@@ -298,6 +298,8 @@ class TestConcentration:
     def test_damage_calls_for_a_con_save_of_10_or_half_the_damage(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """Damage to a concentrating caster calls for a Con save of DC 10 or half the damage,
+        whichever is higher."""
         seen: list[tuple[str, str, int]] = []
 
         def save(target: lib.engine.Unit, ab: str, dc: int, _adv: int = 0) -> bool:
@@ -358,6 +360,7 @@ class TestLaughter:
         assert self.gn.conc is None
 
     def test_damage_gives_it_a_save_with_advantage(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Damage to a laughing creature gives it a save with advantage."""
         lib.testkit.d20s(self.fight, 15)
         save_advantages: list[int] = []
 
@@ -374,6 +377,8 @@ class TestLaughter:
 class TestOpportunityAttacks:
     """When moving away draws an opportunity attack, and what stops one."""
     def setup_method(self) -> None:
+        """Thun next to a foe, with the fight's attacks recorded in self.swings instead of
+        rolled."""
         self.thun = lib.testkit.hero(at=(2, 2))
         self.foe = lib.testkit.foe(at=(3, 2))
         self.fight = lib.testkit.fight(self.thun, self.foe)
@@ -425,6 +430,7 @@ class TestOpportunityAttacks:
     def test_booming_blade_hurts_the_marked_one_when_it_moves(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """Booming Blade hurts its marked target when it moves, and the mark goes."""
         monkeypatch.setattr(
             self.fight, "attack", types.MethodType(lib.engine.Fight.attack, self.fight)
         )

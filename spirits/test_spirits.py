@@ -119,6 +119,7 @@ class TestScene:  # Joseph, Dec 22
     def test_hidden_ones_roll_initiative_with_advantage(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """The hidden spirits roll initiative with advantage; the characters roll plainly."""
         cfg, tactics = spirits.spirits.setup()
         us, room = spirits.spirits.units(cfg, party())
         battle = spirits.spirits.BedroomFight(us, room, tactics, seed=1)
@@ -428,6 +429,7 @@ class TestScarecrowSettings:
             assert len(scared) == 1 and ("paralyzed" in scared[0].fx) == paralyzes
 
     def test_claw_dc(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The scarecrow's claw calls for a Wis save at the claw_dc setting."""
         battle, by = fight({"groups": monsters("scarecrow", claw_dc=17)})
         scarecrow = crow(by, "back")
         target = by["Character 1"]

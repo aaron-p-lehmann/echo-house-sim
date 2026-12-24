@@ -10,9 +10,9 @@ import lib.testkit
 pytestmark = [pytest.mark.haunts, pytest.mark.engine]
 
 
-def fight[FightType: lib.haunts.HauntFight](
-    *units: lib.engine.Unit, cls: type[FightType], **tactics: lib.settings.JsonValue
-) -> FightType:
+def fight[FightKind: lib.haunts.HauntFight](
+    *units: lib.engine.Unit, cls: type[FightKind], **tactics: lib.settings.JsonValue
+) -> FightKind:
     return cls(list(units), lib.testkit.room(), tactics, seed=1, log=True)
 
 
@@ -273,6 +273,8 @@ class TestBansheeCries:
     def test_the_deaf_cant_hear_it_and_wax_gives_advantage(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """Deaf characters can't hear the banshee's wail, and wax in the ears gives advantage on the
+        save."""
         self.thun.fx.add("deaf")
         self.gn.fx.add("muffled")
         seen: list[tuple[str, int]] = []

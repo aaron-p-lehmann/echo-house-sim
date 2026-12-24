@@ -115,7 +115,7 @@ def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid
         unit.pos = tuple(at)
     mara.pos = tuple(cfg["mara_at"])
     room = lib.grid.Grid(lib.house.room("26"))
-    room.cells |= {(column, row) for column, row in SHAFT}
+    room.cells |= {(cell[0], cell[1]) for cell in SHAFT}
     return us, room
 
 

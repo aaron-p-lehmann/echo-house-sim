@@ -28,7 +28,7 @@ def meta(
     option: str,
     cost: int = 1,
 ) -> bool:
-    # spend cost SP on a chosen Metamagic option -> True if done
+    """Spend cost SP on a chosen Metamagic option; True if done."""
     if pc.data.get("class") != "sorcerer" or not pc.data.get("features", {}).get("metamagic"):
         return False
     if not (pc.data.get("metamagic") or {}).get(option) or pc.sp < cost:

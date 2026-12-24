@@ -22,7 +22,6 @@ schema. A monster built on a scarecrow or a carrionette (say, a teddy bear that 
 scarecrow) plays like one."""
 
 import json
-import random
 import re
 import sys
 import typing
@@ -43,20 +42,7 @@ class SpiritFight(lib.haunts.HauntFight):
     the fight).
     """
 
-    # Accepted until Joseph's refactor (PR #14): the fight takes its units, grid and settings one by
-    # one
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-    def __init__(
-        self,
-        units: list[lib.engine.Unit],
-        grid: lib.grid.Grid,
-        tactics: lib.settings.JsonObject | None = None,
-        seed: int = 1,
-        log: bool = False,
-        rng: random.Random | None = None,
-    ) -> None:
-        super().__init__(units, grid, tactics, seed, log, rng)
-        self.swaps = 0  # soul swaps this fight (lineup.py counts them)
+    swaps: int = 0  # soul swaps this fight (lineup.py counts them)
 
     def attack(
         self,

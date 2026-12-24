@@ -273,10 +273,10 @@ def make_fight(
     tactics, units, grid, reserves = set_up_fight(name, module, base, over, party_state)
     if name == "ghouls":
         party_state.patch(units)
-        ghouls: lib.engine.Fight = module.GhoulFight(
-            units, grid, tactics, rng=rng, reserves=reserves, log=log
+        return typing.cast(
+            lib.engine.Fight,
+            module.GhoulFight(units, grid, tactics, rng=rng, reserves=reserves, log=log),
         )
-        return ghouls
     fight_class = fight_class_for(module, cls)
     party_state.patch(units)
     return fight_class(units, grid, tactics, rng=rng, log=log)

@@ -44,8 +44,8 @@ def test_slow_fall_once_per_round() -> None:
 
 
 def test_vertical_movement_still_rolls_but_does_not_fall(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Joseph 2026-12-06: Unarmored Movement (9) still rolls to climb; a miss by 5+ spends the
-    # movement, no fall
+    """Joseph 2026-12-06: Unarmored Movement (9) still rolls to climb; a miss by 5+ spends the
+    movement, no fall."""
     fight = golem.tests.helpers.make_fight(level=9, strategies={"Thun": {"role": "climb"}})
     thun = golem.tests.helpers.pc(fight, "Thun")
     calls: list[tuple[object, ...]] = []
@@ -59,6 +59,7 @@ def test_vertical_movement_still_rolls_but_does_not_fall(monkeypatch: pytest.Mon
 
 
 def test_checkless_climb_per_character(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A character with checkless_climb climbs without a check."""
     fight = golem.tests.helpers.make_fight(
         strategies={"Blaze": {"role": "climb", "checkless_climb": True}}
     )
@@ -120,6 +121,7 @@ def test_stillness_of_mind() -> None:
 
 
 def test_sun_bolt_bonus_spends_ki(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Thun's Radiant Sun Bolt as a bonus action spends 1 ki for the extra shots."""
     fight = golem.tests.helpers.make_fight(level=3, strategies={"Thun": {"area": "ceiling"}})
     thun = golem.tests.helpers.pc(fight, "Thun")
     ki = thun.ki
@@ -137,6 +139,7 @@ def test_sun_bolt_bonus_spends_ki(monkeypatch: pytest.MonkeyPatch) -> None:
 
 # ---------- Blaze (paladin) ----------
 def test_extra_attack(monkeypatch: pytest.MonkeyPatch) -> None:
+    """At level 5, Blaze swings twice in a turn."""
     fight = golem.tests.helpers.make_fight(level=5)
     blaze = golem.tests.helpers.pc(fight, "Blaze")
     blaze.near = True
@@ -207,6 +210,8 @@ def test_inspiration_die_grows(level: int, die: str) -> None:
 
 
 def test_countercharm_gives_advantage_on_fear_saves() -> None:
+    """With the poppets out, G'Norma's Countercharm gives a frightened ally advantage on fear
+    saves."""
     fight = golem.tests.helpers.make_fight(level=6, stage="first_smash_wicker_poppets")
     gnorma, thun = golem.tests.helpers.pc(fight, "G'Norma"), golem.tests.helpers.pc(fight, "Thun")
     thun.frightened = True

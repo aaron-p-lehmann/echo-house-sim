@@ -650,6 +650,7 @@ def test_stage_strategies_are_defaults_the_scenario_overrides() -> None:
 
 
 def test_own_move_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A character's own move list decides what they do."""
     fight = golem.tests.helpers.make_fight(
         strategies={"Nokka": {"moves": ["faerie_fire", "attack"]}}
     )
@@ -673,6 +674,7 @@ def test_unknown_move_is_an_error() -> None:
 def test_debuff_tactic_casts_attack_only_does_not(
     strategy: lib.settings.JsonObject, spells: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The debuff tactic casts on the golem; attack only doesn't."""
     fight = golem.tests.helpers.make_fight(strategies={"Nokka": strategy})
     casts: list[str] = []
     monkeypatch.setattr(

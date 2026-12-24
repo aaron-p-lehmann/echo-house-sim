@@ -78,8 +78,8 @@ class Spot:
 
 
 # Accepted until Joseph's refactor (PR #14): a record of one combatant
-# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 @dataclasses.dataclass(eq=False, repr=False)
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class Unit:
     """One combatant: a character, monster or captive, with its hit points, resources, effects and
     position. Its square (pos) is set when it's placed in a fight."""
@@ -873,9 +873,9 @@ def bodyguard(fight: Fight, me: Unit) -> None:
         fight.attack(me, target, me.data["weapon"])
 
 
-# Accepted until Joseph's refactor (PR #14): what a PC goes on for one turn
-# pylint: disable-next=too-many-instance-attributes
+# A record of what a PC goes on for one turn: one field for each thing they weigh
 @dataclasses.dataclass(eq=False)
+# pylint: disable-next=too-many-instance-attributes
 class Situation:
     """What a PC goes on this turn (size_up): the fight, the character, their sheet, the tactics,
     their foes, the prisoner still in the room (or None), the prisoner's rescuers, whether the party

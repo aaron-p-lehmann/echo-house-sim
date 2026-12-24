@@ -667,7 +667,7 @@ def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid
     ]
     room = lib.grid.Grid(lib.haunts.box(1, 1, "the face-stairs"))
     room.cells = (
-        {(column, row) for column, row in stairs_room(len(order))}
+        {(cell[0], cell[1]) for cell in stairs_room(len(order))}
         | {(column, 2) for column in range(-1, len(order) + 2)}
     )
     for unit in us:

@@ -36,8 +36,8 @@ def wounded(pc: golem.golem_sim.pc.PC) -> bool:
 def distance(
     fight: "golem.golem_sim.fight.Fight", one: golem.golem_sim.pc.PC, other: golem.golem_sim.pc.PC
 ) -> int:
-    # how far other is from one, roughly: themselves, standing together, the same spot, elsewhere
-    # on the floor; on the golem, by zones of climbing
+    """How far other is from one, roughly: themselves, standing together, the same spot, elsewhere
+    on the floor; on the golem, by zones of climbing."""
     if one is other:
         return 0
     if one.zone is not None and other.zone is not None:
@@ -104,6 +104,8 @@ def by_cure_wounds(
 def by_lay_on_hands(
     fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC
 ) -> bool | None:
+    """Lay on Hands on who if pc has some left and can reach them: True if it took the action, False
+    if the bonus action, None if not done."""
     if "lay_on_hands" not in pc.data.get("spells", []) or not pc.loh or not reach(fight, pc, who):
         return None
     amt = min(pc.loh, who.max_hp - who.hp)
