@@ -21,9 +21,9 @@ import random
 import re
 import types
 
-from lib import dice
-from lib import statblock
-from party.load import load_party
+import lib.dice
+import lib.statblock
+import party.load
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -119,14 +119,14 @@ def pc(name, sheet, potions=1):
         "potion": potions,
     }
     saves = {
-        **{ability: statblock.mod(score) for ability, score in sheet["abilities"].items()},
+        **{ability: lib.statblock.mod(score) for ability, score in sheet["abilities"].items()},
         **sheet["saves"],
     }
     return Unit(name, "party", sheet["hp"], sheet["ac"], sheet["init"], saves, sheet, pc_brain, res)
 
 
-def party(level, names, overrides=None, potions=1):
-    sheets = load_party(level)
+def party_units(level, names, overrides=None, potions=1):
+    sheets = party.load.load_party(level)
     return [
         pc(name, {**sheets[name], **(overrides or {}).get(name, {})}, potions) for name in names
     ]
@@ -136,11 +136,11 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find), or its stat
     block itself as a dict (a monster's settings with a fight's changes, as settings.monster(key,
     changes).as_dict() gives). Its first attack with to_hit is its weapon."""
-    block = statblock.find(key) if isinstance(key, str) else key
-    saves = {ability: statblock.mod(score) for ability, score in block["abilities"].items()}
+    block = lib.statblock.find(key) if isinstance(key, str) else key
+    saves = {ability: lib.statblock.mod(score) for ability, score in block["abilities"].items()}
     for ab, bonus in re.findall(r"(\w+) ([+-]\d+)", block.get("saves", "")):
         saves[ab.lower()] = int(bonus)
-    weapon_action = next(action for action in block["actions"] if statblock.is_attack(action))
+    weapon_action = next(action for action in block["actions"] if lib.statblock.is_attack(action))
     data = dict(
         block,
         weapon={
@@ -205,10 +205,10 @@ class Fight:
     # ---------- dice ----------
     def roll(self, expr, crit=False):
         """Rolls a dice expression ("2d6+3"); a crit doubles the dice, not the modifier."""
-        return dice.roll(self.rng, expr, crit)
+        return lib.dice.roll(self.rng, expr, crit)
 
     def d20(self, adv=0):
-        return dice.d20(self.rng, adv)
+        return lib.dice.d20(self.rng, adv)
 
     def log(self, *a):
         if self.logon:
@@ -603,7 +603,7 @@ class Fight:
         """Rolls initiative and plays rounds until there's a result or the round limit runs out (a
         timeout); returns the fight."""
         order = sorted(self.units, key=lambda unit: -(self.d20() + unit.init + unit.init / 100))
-        while self.result is None and dice.next_round(self):
+        while self.result is None and lib.dice.next_round(self):
             for unit in order:
                 self.log(f" {unit.name}")
                 self.turn(unit)
@@ -997,7 +997,8 @@ def try_free_prisoner(situation):
         return False
     if fight.approach(me, prisoner, 1):
         bonus = max(
-            statblock.mod(sheet["abilities"]["str"]), statblock.mod(sheet["abilities"]["dex"])
+            lib.statblock.mod(sheet["abilities"]["str"]),
+            lib.statblock.mod(sheet["abilities"]["dex"]),
         )
         if fight.d20() + bonus + sheet.get("prof", 2) >= prisoner.data["dc"]:
             prisoner.data["freed"] = True

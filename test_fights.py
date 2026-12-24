@@ -25,7 +25,9 @@ import os
 import random
 import pytest
 
+import lib.engine
 import lineup
+import party.load
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -37,6 +39,8 @@ RUNS = [name for name in ALL if name not in lineup.OWN_ENGINE]  # on lib/engine.
 # Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full
 # HP, unless I say otherwise." A fight on the settings keeps its own in its monsters' changes (the
 # bedroom's scarecrows at 48: Joseph, Dec 22), and its monsters' HP already come with them.
+# Fights whose folder's api.py runs another of the folder's sims, so the api check doesn't apply
+API_SERVES_ANOTHER_MODULE = {"tower": "mara/api.py serves mara.py, not armor.py"}
 HP_RULINGS = {
     ("gremlins stronger", "Gremlin"): (21, "back stronger once: +5 HP for each return"),
     ("gallery", "the warden"): (
@@ -91,7 +95,7 @@ def batch(name, runs, seed):
     when it's run: lineup.py's, at level 2."""
     sim = module(name)
     return (
-        sim.batch(lineup.PARTY, 2, settings(name), runs, seed)
+        sim.batch(party.load.PARTY, 2, settings(name), runs, seed)
         if getattr(sim, "FIGHT", None)
         else sim.batch(settings(name), runs, seed)
     )
@@ -100,14 +104,14 @@ def batch(name, runs, seed):
 def one_fight(name, seed):
     sim = module(name)
     if getattr(sim, "FIGHT", None):
-        return sim.one_fight(lineup.engine.party(2, lineup.PARTY), settings(name), seed)
+        return sim.one_fight(lib.engine.party_units(2, party.load.PARTY), settings(name), seed)
     return sim.one_fight(settings(name), seed=seed)
 
 
 def start(name, seed=1):
     """The fight as lineup.py sets it up on a fresh party, not yet run."""
-    party = lineup.Party(2)
-    return lineup.make_fight(name, {}, party, random.Random(seed))
+    party_state = lineup.Party(2)
+    return lineup.make_fight(name, {}, party_state, random.Random(seed))
 
 
 def everyone(fight):
@@ -224,19 +228,19 @@ class TestLineupChecks:
 
     def test_party_comes_out_within_bounds(self, fight):
         for seed in range(1, 7):
-            party = lineup.Party(2)
-            result = lineup.run_fight(fight, {}, party, random.Random(seed))[0]
+            party_state = lineup.Party(2)
+            result = lineup.run_fight(fight, {}, party_state, random.Random(seed))[0]
             assert result in LINEUP_RESULTS + RESULTS
-            for name, pc in party.pcs.items():
+            for name, pc in party_state.pcs.items():
                 assert 0 <= pc["hp"] <= pc["max"], f"seed {seed}: {name} at {pc['hp']}/{pc['max']}"
                 assert all(
                     amount >= 0 for amount in pc["res"].values()
                 ), f"seed {seed}: {name} {pc['res']}"
 
     def test_runs_with_one_character_missing(self, fight):
-        party = lineup.Party(2)
-        party.pcs["Iver"]["dead"] = True
-        result, battle, _ = lineup.run_fight(fight, {}, party, random.Random(2))
+        party_state = lineup.Party(2)
+        party_state.pcs["Iver"]["dead"] = True
+        result, battle, _ = lineup.run_fight(fight, {}, party_state, random.Random(2))
         assert result in LINEUP_RESULTS + RESULTS
         if battle is not None:
             assert "Iver" not in [unit.name for unit in battle.units if unit.pc]
@@ -317,10 +321,10 @@ class TestEngineChecks:
                 assert battle.round <= battle.tactics["max_rounds"]
 
     def test_api_matches_batch_and_one_fight(self, fight):
-        folder, modname = lineup.FIGHTS[fight][:2]
+        folder = lineup.FIGHTS[fight][0]
+        if fight in API_SERVES_ANOTHER_MODULE:
+            pytest.skip(API_SERVES_ANOTHER_MODULE[fight])
         api = lineup.load_module(folder, "api")
-        if api.batch.__module__ != f"{folder}.{modname}":
-            pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
         over = settings(fight)
         assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
         assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)

@@ -1,9 +1,9 @@
 """Features anyone can have: Extra Attack, and the Shield spell."""
 
-from .feature import Feature
+import golem.golem_sim.features.feature
 
 
-class Common(Feature):
+class Common(golem.golem_sim.features.feature.Feature):
     """Features anyone can have: Extra Attack, and the Shield spell."""
     def attacks(self, weapon):
         # Extra Attack (monk, paladin, Valor, Battle Smith): two weapon attacks, not with cantrips

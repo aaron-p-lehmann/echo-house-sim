@@ -3,12 +3,12 @@
 import json
 import os
 import re
-from pathlib import Path
+import pathlib
 
 import pytest
 
-from lib import settings
-from lib import statblock
+import lib.settings
+import lib.statblock
 
 pytestmark = [pytest.mark.statblock]
 
@@ -16,7 +16,7 @@ pytestmark = [pytest.mark.statblock]
 class TestDDB:
     """The brass peryton as D&D Beyond Create Monster fields (statblock.ddb)."""
     def test_fields_in_form_order_and_json_ready(self):
-        form = statblock.ddb("brass_peryton")
+        form = lib.statblock.ddb("brass_peryton")
         json.dumps(form)
         labels = [label for label, _ in form["fields"]]
         assert labels[:4] == ["Name", "Size", "Type", "Alignment"]
@@ -30,13 +30,12 @@ class TestDDB:
         )
 
     def test_dict_and_name_agree_and_text_matches_saved_sheet(self):
-        assert statblock.ddb("brass_peryton") == statblock.ddb(
-            statblock.load(os.path.join(statblock.MONSTERS, "brass_peryton.json"))
+        assert lib.statblock.ddb("brass_peryton") == lib.statblock.ddb(
+            lib.statblock.load(os.path.join(lib.statblock.MONSTERS, "brass_peryton.json"))
         )
-        assert (
-            statblock.ddb_text("brass_peryton")
-            == Path(statblock.MONSTERS, "..", "brass_peryton_ddb.md").read_text(encoding="utf-8")
-        )
+        assert lib.statblock.ddb_text("brass_peryton") == pathlib.Path(
+            lib.statblock.MONSTERS, "..", "brass_peryton_ddb.md"
+        ).read_text(encoding="utf-8")
 
 
 # Monsters whose HP isn't the maximum of their hit dice, and why. Joseph: monsters are at full HP
@@ -68,7 +67,7 @@ BLOCKS = [
 
 
 def test_every_stat_block_is_listed_once():
-    assert sorted(param.values[0] for param in BLOCKS) == statblock.keys()
+    assert sorted(param.values[0] for param in BLOCKS) == lib.statblock.keys()
 
 
 @pytest.mark.parametrize("key", BLOCKS)
@@ -77,7 +76,7 @@ def test_hp_is_the_maximum_of_its_hit_dice(key):
     isn't."""
     if key in HP_RULINGS:
         pytest.skip(HP_RULINGS[key])
-    block = statblock.find(key)
+    block = lib.statblock.find(key)
     # every die at its highest
     top = sum(
         (-1 if sign == "-" else 1) * (int(count or 1) * int(sides) if sides else int(flat))
@@ -91,8 +90,8 @@ def test_hp_is_the_maximum_of_its_hit_dice(key):
 @pytest.mark.parametrize("key", BLOCKS)
 # wherever it's kept, lib/monsters or its settings
 def test_every_stat_block_renders_for_dnd_beyond(key):
-    form = statblock.ddb(key)
-    assert dict(form["fields"])["Name"] == statblock.find(key)["name"] and form["sections"]
+    form = lib.statblock.ddb(key)
+    assert dict(form["fields"])["Name"] == lib.statblock.find(key)["name"] and form["sections"]
 
 
 class Reads(dict):
@@ -114,21 +113,27 @@ class Reads(dict):
 @pytest.mark.settings
 # Joseph, Dec 24: so every monster's settings can fill the form
 def test_every_field_ddb_reads_is_a_monster_setting():
-    block = Reads(settings.load_defaults(settings.defaults_file("monster")))
-    statblock.ddb(block)
-    assert block.read <= set(settings.load_schema(settings.schema_file("monster"))["properties"])
+    block = Reads(lib.settings.load_defaults(lib.settings.defaults_file("monster")))
+    lib.statblock.ddb(block)
+    assert block.read <= set(
+        lib.settings.load_schema(lib.settings.schema_file("monster"))["properties"]
+    )
     assert "legendary" in block.read and "vulnerable" in block.read
 
 
 # 0 means it doesn't move that way
 def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():
-    plain = settings.load_defaults(settings.defaults_file("monster"))
+    plain = lib.settings.load_defaults(lib.settings.defaults_file("monster"))
     assert (
-        dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], fly=50)))["fields"])["Movement"]
+        dict(lib.statblock.ddb(dict(plain, speed=dict(plain["speed"], fly=50)))["fields"])[
+            "Movement"
+        ]
         == "walk 30 ft., fly 50 ft."
     )
     assert (
-        dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], walk=0)))["fields"])["Movement"]
+        dict(lib.statblock.ddb(dict(plain, speed=dict(plain["speed"], walk=0)))["fields"])[
+            "Movement"
+        ]
         == "walk 0 ft."
     )
 
@@ -147,13 +152,13 @@ def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():
 def test_is_attack(action, attack):
     """An action is an attack by its to_hit in an old stat block, or by its kind in a monster with
     settings (even at +0)."""
-    assert statblock.is_attack(action) is attack
+    assert lib.statblock.is_attack(action) is attack
 
 
 def test_an_action_with_sentinels_renders_as_the_form_wants():
-    claw, glare = settings.monster("scarecrow").actions
-    assert statblock.render_action(claw).startswith(
+    claw, glare = lib.settings.monster("scarecrow").actions
+    assert lib.statblock.render_action(claw).startswith(
         "Claw. Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 6 (2d4 + 1) slashing"
         " damage."
     )
-    assert statblock.render_action(glare).startswith("Terrifying Glare. One creature")
+    assert lib.statblock.render_action(glare).startswith("Terrifying Glare. One creature")

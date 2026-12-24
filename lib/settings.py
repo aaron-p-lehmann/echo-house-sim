@@ -48,7 +48,7 @@ import functools
 import json
 import os
 
-from lib import house  # lib/house.py: the rooms
+import lib.house  # lib/house.py: the rooms
 
 # the defaults and schema files
 CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")
@@ -451,10 +451,10 @@ def fight(key, changes=None):
     dict) on top. Each monster in its groups is built and checked as a monster too, so a bad one
     names where it is (groups[1].monsters[0].monster.ac)."""
     fight_settings = checked({"inherits": f"fights/{key}"}, changes, where=f"fights/{key}")[0]
-    if fight_settings.room not in house.ROOMS:
+    if fight_settings.room not in lib.house.ROOMS:
         raise SettingError("room", fight_settings.room, "is not a room in lib/rooms")
     # how many 5-ft squares of air the room has, floor to the top of what it's open to
-    high = house.height(fight_settings.room) // 5
+    high = lib.house.height(fight_settings.room) // 5
     for group_index, group in enumerate(fight_settings.groups):
         for monster_index, entry in enumerate(group["monsters"]):
             here = f"groups[{group_index}].monsters[{monster_index}]"

@@ -7,11 +7,11 @@ python3 -m gallery.gallery --fights 2000           counts over many fights
 python3 -m gallery.gallery '{"heads": 0}'          the warden alone
 Stat blocks: ../lib/monsters/first_warden.json, gnashing_deaths_head.json."""
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import haunts
-from lib import house
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.haunts
+import lib.house
 
 # Fauna out, as in the other sims
 SCENE = {
@@ -69,8 +69,8 @@ SCENE = {
 def room():
     """The Gallery and the hallway, with the wall between them: the door is the 5 ft around x = 5 on
     the Gallery's south wall (y = 6)*, so from the hallway you see into the room only through it."""
-    layout = grid.Grid(house.room("4"))
-    layout.cells |= grid.Grid(house.room("hallway")).cells
+    layout = lib.grid.Grid(lib.house.room("4"))
+    layout.cells |= lib.grid.Grid(lib.house.room("hallway")).cells
     layout.furniture["wall west of the door"] = {
         "name": "wall west of the door", "lo": (3, 5.99), "hi": (4.49, 6.01)
     }
@@ -83,10 +83,10 @@ def room():
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party, the warden with its
     seals and crystal, and the death's heads."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
     foes = []
     if cfg["warden"]:
-        warden = engine.monster("first_warden", brain=haunts.warden, name="the warden")
+        warden = lib.engine.monster("first_warden", brain=lib.haunts.warden, name="the warden")
         warden.data["parts_left"] = [dict(part) for part in warden.data["parts"]]
         # palm, forehead, crystal
         for part, hp in zip(warden.data["parts_left"], cfg["warden_parts_hp"] or []):
@@ -116,8 +116,8 @@ def units(cfg):
         warden.pos = tuple(cfg["warden_at"])
         foes.append(warden)
     for index in range(cfg["heads"]):
-        head = engine.monster(
-            "gnashing_deaths_head", brain=haunts.head, name=f"Death's head {index + 1}"
+        head = lib.engine.monster(
+            "gnashing_deaths_head", brain=lib.haunts.head, name=f"Death's head {index + 1}"
         )
         action = head.data["actions"][0]
         head.data["weapon"] = dict(head.data["weapon"], dmg=f"{action['damage']}+{action['extra']}")
@@ -131,7 +131,7 @@ def units(cfg):
     return pcs + foes, room()
 
 
-class GalleryFight(haunts.HauntFight):
+class GalleryFight(lib.haunts.HauntFight):
     """The Gallery fight: the harp's pull on G'Norma, False Object initiative for whatever still
     sits still, and the warden's body, which takes no harm but can be staggered."""
     def __init__(self, *args, **kwargs):
@@ -354,7 +354,7 @@ def setup(over=None):
 
 def batch(over=None, runs=2000, seed=1):
     cfg, tactics = setup(over)
-    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=GalleryFight)
+    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=GalleryFight)
 
 
 def one_fight(over=None, seed=1):
@@ -365,7 +365,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

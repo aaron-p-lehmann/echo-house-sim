@@ -12,9 +12,9 @@ Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Ov
 stage or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
 """
 
-from .mutation import Mutation
-from ..dice import roll
-from ..settings import ZONES
+import golem.golem_sim.mutations.mutation
+import golem.golem_sim.dice
+import golem.golem_sim.settings
 
 
 def climber_back_on_floor(pc):
@@ -23,7 +23,7 @@ def climber_back_on_floor(pc):
 
 # Accepted until Joseph's refactor (PR #14): the Heart smash's state
 # pylint: disable-next=too-many-instance-attributes
-class HeartMutation(Mutation):
+class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
     """The Heart smash mutation; every setting is in DEFAULTS."""
     DEFAULTS = {
         # the coverings
@@ -153,8 +153,12 @@ class HeartMutation(Mutation):
         fire = self.fire(self.pieces())
         if self.settings["burning_blade"] and fire:
             for climber in fight.climbers():
-                if ZONES[climber.zone] == "Blade":
-                    fight.hurt(climber, roll(fight.rng, "+".join(fire)), "the burning blade")
+                if golem.golem_sim.settings.ZONES[climber.zone] == "Blade":
+                    fight.hurt(
+                        climber,
+                        golem.golem_sim.dice.roll(fight.rng, "+".join(fire)),
+                        "the burning blade",
+                    )
 
     def target_damage(self, pc, target, physical, magic):
         fight = self.fight
@@ -182,7 +186,7 @@ class HeartMutation(Mutation):
                 share = int((physical + magic) * self.settings["bond_crystal_share"])
             elif target != "body":
                 raw = (
-                    roll(fight.rng, self.settings["bond_seal_dice"])
+                    golem.golem_sim.dice.roll(fight.rng, self.settings["bond_seal_dice"])
                     if self.settings["coverings"]
                     else physical + magic
                 )
@@ -377,7 +381,7 @@ class HeartMutation(Mutation):
             if self.settings["backlash_to"] == "setter"
             else [victim for victim in fight.pcs if victim.up]
         ):
-            dmg = roll(fight.rng, dice)
+            dmg = golem.golem_sim.dice.roll(fight.rng, dice)
             if (
                 self.settings["backlash_save"]
                 and fight.save(

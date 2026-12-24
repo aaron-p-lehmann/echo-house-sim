@@ -13,10 +13,10 @@ import os
 import random
 import sys
 
-from banshee import banshee
-from golem.golem_sim.fight import campaign
-from party.build_parties import party
-from party.load import hit_dice
+import banshee.banshee
+import golem.golem_sim.fight
+import party.build_parties
+import party.load
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -57,11 +57,11 @@ def main():
 def run_chain(fights, rest):
     """Run the banshee fights, and the golem for the survivors of each win. Gives the results: the
     outcome tally, deaths in each fight, and the HP and characters going into the golem."""
-    cfg, tactics = banshee.setup()  # the tuned stairs fight (Dec 22): the defaults
+    cfg, tactics = banshee.banshee.setup()  # the tuned stairs fight (Dec 22): the defaults
     rng = random.Random(1)
     heal_rng = random.Random(2)
-    dice = hit_dice()
-    party_data = party(2, {})
+    dice = party.load.hit_dice()
+    party_data = party.build_parties.party(2, {})
     results = {
         "tally": {
             "banshee loss": 0,
@@ -77,7 +77,7 @@ def run_chain(fights, rest):
         "went": [],
     }
     for index in range(fights):
-        fight = banshee.Hooked(*banshee.units(cfg), tactics, rng=rng).run()
+        fight = banshee.banshee.Hooked(*banshee.banshee.units(cfg), tactics, rng=rng).run()
         pcs = [unit for unit in fight.units if unit.pc]
         results["banshee_deaths"] += sum(unit.dead for unit in pcs)
         if fight.result != "win":
@@ -104,7 +104,7 @@ def golem_fight(party_data, alive, start, index, results):
         "party": [member for member in GOLEM["party"] if member in start],
         "start": start,
     }
-    result = campaign(party_data, scen, index)[0]
+    result = golem.golem_sim.fight.campaign(party_data, scen, index)[0]
     count_outcome(results, "golem " + result["outcome"])
     results["golem_deaths"] += len(result["dead"])
     results["hp_in"].append(sum(survivor["hp"] for survivor in start.values()))

@@ -11,9 +11,9 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
+import pathlib
 
-from lib import settings
+import lib.settings
 
 
 def mod(score):
@@ -33,7 +33,7 @@ def spaced(dice):
 
 
 def load(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
 
 
 def save(block, ability):
@@ -85,8 +85,8 @@ def find(key):
     file, otherwise lib/monsters/<key>.json. A monster's settings also hold its own settings beside
     the stat block (the scarecrow's glare).
     """
-    if os.path.exists(settings.monster_files(key)[0]):
-        return settings.monster(key).as_dict()
+    if os.path.exists(lib.settings.monster_files(key)[0]):
+        return lib.settings.monster(key).as_dict()
     return load(os.path.join(MONSTERS, key + ".json"))
 
 
@@ -96,7 +96,7 @@ def keys():
     old = [name[:-5] for name in os.listdir(MONSTERS) if name.endswith(".json")]
     new = [
         name[: -len(".defaults.json")]
-        for name in os.listdir(os.path.join(settings.CONFIGS, "monsters"))
+        for name in os.listdir(os.path.join(lib.settings.CONFIGS, "monsters"))
         if name.endswith(".defaults.json")
     ]
     return sorted(set(old) | set(new))

@@ -1,8 +1,8 @@
 """Where the fight asks the characters' feature plugins (golem_sim/features/) for help. Part of
 Fight."""
 
-from .dice import attack
-from .features import features_for
+import golem.golem_sim.dice
+import golem.golem_sim.features.feature_list
 
 
 class FeatureMixin:
@@ -10,7 +10,7 @@ class FeatureMixin:
     reactions from anyone."""
     def add_features(self):
         for pc in self.pcs:
-            pc.feats = features_for(self, pc)
+            pc.feats = golem.golem_sim.features.feature_list.features_for(self, pc)
 
     def feature(self, pc, kind):
         # pc's plugin of this class (tests and reports)
@@ -76,7 +76,7 @@ class FeatureMixin:
         bane = self.bane_d4()
         adv = max(-1, min(1, adv + self.before_golem_attack(target)))
         ac = self.ac(target)
-        hit, crit, nat = attack(self.rng, weapon["hit"] - bane, ac, adv)
+        hit, crit, nat = golem.golem_sim.dice.attack(self.rng, weapon["hit"] - bane, ac, adv)
         total = nat + weapon["hit"] - bane
         self.log(
             f"  {label} at {target.name}: {nat}+{weapon['hit']}{f'-{bane} bane' if bane else ''}"

@@ -1,9 +1,9 @@
 """Oath of Devotion: Sacred Weapon."""
 
-from .feature import Feature, is_spell
+import golem.golem_sim.features.feature
 
 
-class Devotion(Feature):
+class Devotion(golem.golem_sim.features.feature.Feature):
     """The Oath of Devotion's Sacred Weapon."""
     sacred = False
 
@@ -19,4 +19,8 @@ class Devotion(Feature):
         return False
 
     def attack_mod(self, weapon, target):
-        return (self.pc.data["spell_mod"] if self.sacred and not is_spell(weapon) else 0), 0
+        return (
+            self.pc.data["spell_mod"]
+            if self.sacred and not golem.golem_sim.features.feature.is_spell(weapon)
+            else 0
+        ), 0

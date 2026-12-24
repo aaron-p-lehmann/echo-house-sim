@@ -36,7 +36,7 @@ Summarises the newest results of the current-rules scenarios (the `first_smash` 
 | `golem_sim/climbing.py` | Falls, choosing the next seal, a climber's turn. |
 | `golem_sim/attacks.py` | Hitting seals, the crystal and the body; choosing a ground target; Booming Blade; spells on the golem. |
 | `golem_sim/moves.py` | What a character does on their turn: the moves and the roles (ready-made move lists). See CONFIG.md, Roles and moves. |
-| `golem_sim/features/` | Class and subclass features as plugins, one file each (monk, sun_soul, paladin, vengeance, ...). Add a subclass by adding a file and one line in `features/__init__.py`. |
+| `golem_sim/features/` | Class and subclass features as plugins, one file each (monk, sun_soul, paladin, vengeance, ...). Add a subclass by adding a file and one line in `features/feature_list.py`. |
 | `golem_sim/spellbook.py`, `spellcasting.py` | The spell catalog and loadouts from tactics; every spell defined once with what it does in the fight (RULES.md section 19). |
 | `golem_sim/healing.py` | heal_low and everything about who needs healing, who can reach them, area heals, rescues, and the heals the retreat rule counts. |
 | `compare.py` | Compare variants of a scenario in one table (see Comparing variants). |
@@ -99,7 +99,7 @@ python3 -m golem.resources tepest_thun_climbs --level 6 --plan tepest_typical --
 
 - **Try a new plan:** copy a file in `scenarios/`, give it a new `name`, and change the party or strategies. CONFIG.md lists the options.
 - **Change the golem:** edit its stage file in `golems/`, or override single values in a scenario's `stats`, `golem` or `rules`.
-- **Add a later smash:** copy `golems/first_smash.json`, change the numbers, and list any mutations it needs. Write each new mutation as a subclass of `Mutation` in `golem_sim/mutations/` and register it in `MUTATIONS`.
+- **Add a later smash:** copy `golems/first_smash.json`, change the numbers, and list any mutations it needs. Write each new mutation as a subclass of `Mutation` in `golem_sim/mutations/` and register it in `MUTATIONS` in `golem_sim/mutations/mutation_list.py`.
 - **Leave someone out:** remove them from the scenario's `party`.
 
 ## What the numbers mean

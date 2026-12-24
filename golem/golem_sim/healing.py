@@ -5,8 +5,8 @@ spellcasting.py; this file decides who and when. Each heal source returns None i
 True if it took the action, False if it took the bonus action.
 """
 
-from .dice import roll
-from .settings import route
+import golem.golem_sim.dice
+import golem.golem_sim.settings
 
 HEAL_SPELLS = (
     "healing_word",
@@ -32,7 +32,7 @@ def distance(fight, one, other):
     if one is other:
         return 0
     if one.zone is not None and other.zone is not None:
-        return len(route(one.zone, other.zone))
+        return len(golem.golem_sim.settings.route(one.zone, other.zone))
     if fight.together(one, other):
         return 1
     return 2 if fight.spot(one) == fight.spot(other) else 3
@@ -61,7 +61,12 @@ def by_potion(fight, pc, who):
         return None
     if who is not pc and not who.up and who.potions:
         who.potions -= 1
-        fight.heal(pc, who, roll(fight.rng, "2d4+2"), f"{who.name}'s own potion of healing")
+        fight.heal(
+            pc,
+            who,
+            golem.golem_sim.dice.roll(fight.rng, "2d4+2"),
+            f"{who.name}'s own potion of healing",
+        )
         return True
     if not pc.potions:
         return None

@@ -7,10 +7,10 @@ Fresh belladonna makes her echo solid (Estate Metaphysics). Her numbers:
 lib/monsters/lady_mara_silva.json.
 """
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import house
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.house
 
 # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
 SCENE = {
@@ -57,12 +57,12 @@ SCENE = {
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party, Mara and her guards,
     Chamas if there's a rescue, and the screen unless cfg leaves it out."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
     # her guards give up when she falls
-    mara = engine.monster("lady_mara_silva", brain=engine.fighter)
+    mara = lib.engine.monster("lady_mara_silva", brain=lib.engine.fighter)
     mara.data["leader"] = True
     guards = [
-        engine.monster("mara_guard", brain=engine.bodyguard, name=f"Guard {index + 1}")
+        lib.engine.monster("mara_guard", brain=lib.engine.bodyguard, name=f"Guard {index + 1}")
         for index in range(cfg["guards"])
     ]
     # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
@@ -77,7 +77,7 @@ def units(cfg):
     us = pcs + [mara] + guards
     rescue = cfg["rescue"]
     if rescue:
-        chamas = engine.Unit(
+        chamas = lib.engine.Unit(
             "Chamas",
             "captive",
             rescue["max_hp"],
@@ -90,7 +90,7 @@ def units(cfg):
                 "dc": rescue["dc"],
                 "rescuers": rescue["rescuers"],
             },
-            engine.captive,
+            lib.engine.captive,
             {},
             killable=False,
         )
@@ -99,7 +99,7 @@ def units(cfg):
         us.append(chamas)
     for unit in us:
         unit.pos = tuple(cfg["at"][unit.name])
-    room = grid.Grid(house.room(cfg["room"]))
+    room = lib.grid.Grid(lib.house.room(cfg["room"]))
     if not cfg["screen"]:
         room.furniture.pop("screen", None)
     return us, room
@@ -113,22 +113,22 @@ def setup(over=None):
 
 def batch(over=None, runs=2000, seed=1):
     cfg, tactics = setup(over)
-    return engine.batch(lambda: units(cfg), tactics, runs, seed)
+    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed)
 
 
 def one_fight(over=None, seed=1):
     cfg, tactics = setup(over)
-    fight = engine.Fight(*units(cfg), tactics, seed=seed, log=True).run()
+    fight = lib.engine.Fight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
         "result": fight.result,
         "rounds": fight.round,
-        "log": [f"In the {house.room(cfg['room'])['name']}"] + fight.lines,
+        "log": [f"In the {lib.house.room(cfg['room'])['name']}"] + fight.lines,
     }
 
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

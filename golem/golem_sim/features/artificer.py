@@ -1,9 +1,9 @@
 """Artificer (2014 / Tasha's): Flash of Genius."""
 
-from .feature import Feature
+import golem.golem_sim.features.feature
 
 
-class Artificer(Feature):
+class Artificer(golem.golem_sim.features.feature.Feature):
     """The artificer's Flash of Genius."""
     def __init__(self, fight, pc):
         super().__init__(fight, pc)

@@ -3,7 +3,7 @@ D&D encounter simulator.
 
 Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests need pytest.
 
-Every code folder is a Python package (it has an `__init__.py`), and everything runs from this top folder. A script in a folder runs as a module, named by its folder and file: `python3 -m banshee.banshee --log --seed 7` runs `banshee/banshee.py`. Code imports the same way, `from lib import engine` or `from party.load import PARTY`, with no changes to Python's import path. `lineup.py` and `house_fights.py` stay plain scripts at the top: `python3 lineup.py ...`.
+Every code folder is a Python package (it has an `__init__.py`), and everything runs from this top folder. A script in a folder runs as a module, named by its folder and file: `python3 -m banshee.banshee --log --seed 7` runs `banshee/banshee.py`. Code imports the same way, by full path (`import lib.engine`, then `lib.engine.batch(...)`; see STYLE.md), with no changes to Python's import path. `lineup.py` and `house_fights.py` stay plain scripts at the top: `python3 lineup.py ...`.
 
 - `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. `python3 -m lib.statblock brass_peryton` prints one. Tests: `python3 -m pytest lib/test_statblock.py`
 - `party/`: the characters, shared by every sim: sheets, build plans, and the built party at each level (its own README).

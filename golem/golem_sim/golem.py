@@ -1,8 +1,8 @@
 """The golem: its turn, targeting, legendary actions (swat, sweep) and the Quake. Part of Fight
 (fight.py)."""
 
-from .dice import roll, damage
-from .settings import PARENT, ZONES
+import golem.golem_sim.dice
+import golem.golem_sim.settings
 
 
 class GolemMixin:
@@ -10,7 +10,7 @@ class GolemMixin:
     swats = 0  # Fight.__init__ (fight.py) sets the real value
 
     def bane_d4(self):
-        return roll(self.rng, "1d4") if self.bane else 0
+        return golem.golem_sim.dice.roll(self.rng, "1d4") if self.bane else 0
 
     def swattable(self, climber):
         # climber -> can the free hand reach them? Not while they're working a shoulder or back seal
@@ -24,8 +24,8 @@ class GolemMixin:
         for climber in self.climbers():
             if climber.to_palm:
                 climber.to_palm = False
-                if ZONES[climber.zone] in ("Legs", "Torso", "Shoulders"):
-                    climber.zone = ZONES.index("Palm")
+                if golem.golem_sim.settings.ZONES[climber.zone] in ("Legs", "Torso", "Shoulders"):
+                    climber.zone = golem.golem_sim.settings.ZONES.index("Palm")
                 self.log(f"  the hand carries {climber.name} to the Palm")
 
     def golem_turn(self):
@@ -46,7 +46,7 @@ class GolemMixin:
         self.shake_off(stunned)
         for climber in ([] if stunned else self.climbers()):
             if (
-                ZONES[climber.zone] == "Palm"
+                golem.golem_sim.settings.ZONES[climber.zone] == "Palm"
                 and not climber.on_hand
                 and (self.palm_up() or self.golem["crush_after_palm"])
             ):
@@ -103,7 +103,11 @@ class GolemMixin:
                     )
                     < 0
                 ):
-                    self.fall(climber, "shake-off", extra_d10=ZONES[climber.zone] == "Blade")
+                    self.fall(
+                        climber,
+                        "shake-off",
+                        extra_d10=golem.golem_sim.settings.ZONES[climber.zone] == "Blade",
+                    )
 
     def squeeze_palm(self, climber):
         """The hand closes on climber at the palm: with palm_grabs it crushes and holds them, to
@@ -112,7 +116,11 @@ class GolemMixin:
         # Tepest on: crushed and held, thrown next turn
         if self.st["palm_grabs"] and not climber.palm_held:
             if self.st["palm_crush"]:
-                self.hurt(climber, roll(self.rng, self.st["palm_crush"]), "palm crush")
+                self.hurt(
+                    climber,
+                    golem.golem_sim.dice.roll(self.rng, self.st["palm_crush"]),
+                    "palm crush",
+                )
             if climber.up and climber.zone is not None:
                 climber.restrained, climber.restrain_dc, climber.palm_held = (
                     True, self.st["dc"], True
@@ -123,11 +131,13 @@ class GolemMixin:
                 )
             return
         if self.st["palm_crush"] and not self.st["palm_grabs"]:
-            self.hurt(climber, roll(self.rng, self.st["palm_crush"]), "palm crush")
+            self.hurt(
+                climber, golem.golem_sim.dice.roll(self.rng, self.st["palm_crush"]), "palm crush"
+            )
         climber.palm_held = climber.restrained = False
         # then it throws them down
         if climber.up and climber.zone is not None and self.st["palm_throw"]:
-            dmg = roll(self.rng, self.st["palm_throw"])
+            dmg = golem.golem_sim.dice.roll(self.rng, self.st["palm_throw"])
             dc = self.st["palm_throw_dc"] or self.st["dc"]
             ok = self.save(climber, ["dex"], dc, "Dex save vs the throw") >= 0
             climber.zone, climber.near, climber.covered, climber.prone = (
@@ -235,7 +245,11 @@ class GolemMixin:
                 hit, crit = self.golem_attack(top, weapon, adv, "Broadsword")
                 if hit:
                     self.hurt(
-                        top, damage(self.rng, weapon["dice"], weapon["bonus"], crit), "broadsword"
+                        top,
+                        golem.golem_sim.dice.damage(
+                            self.rng, weapon["dice"], weapon["bonus"], crit
+                        ),
+                        "broadsword",
                     )
                     self.hook("sword_hit", top, crit, False)
                 self.blade_swing()
@@ -244,7 +258,9 @@ class GolemMixin:
             hit, crit = self.golem_attack(top, weapon, 1 if top.restrained else 0, "Crystal Bolt")
             if hit:
                 self.hurt(
-                    top, damage(self.rng, weapon["dice"], weapon["bonus"], crit), "crystal bolt"
+                    top,
+                    golem.golem_sim.dice.damage(self.rng, weapon["dice"], weapon["bonus"], crit),
+                    "crystal bolt",
                 )
 
     def blade_swing(self):
@@ -252,7 +268,7 @@ class GolemMixin:
         to hold)"""
         for climber in self.climbers():
             if (
-                ZONES[climber.zone] == "Blade"
+                golem.golem_sim.settings.ZONES[climber.zone] == "Blade"
                 and self.save(
                     climber, ["str", "dex"], self.st["dc"], "hold on to the swinging blade", -1
                 )
@@ -310,7 +326,10 @@ class GolemMixin:
                     or many
                     or (
                         self.golem["sweep_if_palm"]
-                        and any(ZONES[climber.zone] == "Palm" for climber in climbers)
+                        and any(
+                            golem.golem_sim.settings.ZONES[climber.zone] == "Palm"
+                            for climber in climbers
+                        )
                     )
                 )
             )
@@ -348,7 +367,7 @@ class GolemMixin:
             if not pc.up:
                 self.hurt(pc, 1, "sweep")
                 continue
-            dmg = roll(self.rng, dice)
+            dmg = golem.golem_sim.dice.roll(self.rng, dice)
             saved = self.save(pc, ["dex"], self.st["dc"], "Dex save vs Sweep") >= 0
             dmg = self.dex_half(pc, dmg, saved)
             self.hurt(pc, dmg, "sweep")
@@ -373,12 +392,16 @@ class GolemMixin:
             climber,
             weapon,
             1 if climber.restrained else 0,
-            f"LEGENDARY: Swat ({ZONES[climber.zone]})",
+            f"LEGENDARY: Swat ({golem.golem_sim.settings.ZONES[climber.zone]})",
         )
         if not hit:
             return
         if self.golem["swat_damage"]:
-            self.hurt(climber, damage(self.rng, weapon["dice"], weapon["bonus"], crit), "swat")
+            self.hurt(
+                climber,
+                golem.golem_sim.dice.damage(self.rng, weapon["dice"], weapon["bonus"], crit),
+                "swat",
+            )
         if not climber.up:
             return
         adv = self.inspired_roll(climber, "climb") + sum(
@@ -395,12 +418,12 @@ class GolemMixin:
         elif (
             margin >= 5
             and climber.strategy["swat_jump"]
-            and ZONES[climber.zone] in ("Legs", "Torso", "Shoulders")
+            and golem.golem_sim.settings.ZONES[climber.zone] in ("Legs", "Torso", "Shoulders")
             and self.palm_up()
         ):
             # beat the save by 5: jump onto the back of the hand, no check (Joseph). It puts them at
             # the palm seal, and the golem won't throw them before their next turn.
-            climber.zone, climber.on_hand = ZONES.index("Palm"), True
+            climber.zone, climber.on_hand = golem.golem_sim.settings.ZONES.index("Palm"), True
             self.log(f"  {climber.name} jumps onto the back of the hand, at the palm seal")
 
     def swat_holder(self, holder, can_swat, who="stake holder"):
@@ -419,7 +442,11 @@ class GolemMixin:
             if hit:
                 if self.golem["swat_damage"]:
                     self.hurt(
-                        holder, damage(self.rng, weapon["dice"], weapon["bonus"], crit), "swat"
+                        holder,
+                        golem.golem_sim.dice.damage(
+                            self.rng, weapon["dice"], weapon["bonus"], crit
+                        ),
+                        "swat",
                     )
                 if holder.up:
                     holder.prone = True
@@ -436,7 +463,9 @@ class GolemMixin:
             )
             if hit:
                 self.hurt(
-                    holder, damage(self.rng, weapon["dice"], weapon["bonus"], crit), "crystal bolt"
+                    holder,
+                    golem.golem_sim.dice.damage(self.rng, weapon["dice"], weapon["bonus"], crit),
+                    "crystal bolt",
                 )
         else:
             return
@@ -451,8 +480,12 @@ class GolemMixin:
                 continue
             if self.save(pc, ["dex"], self.st["dc"], "Dex save vs Quake") < 0:
                 if pc.zone is not None:
-                    parent = PARENT[ZONES[pc.zone]]
-                    pc.zone = None if parent is None else ZONES.index(parent)
+                    parent = golem.golem_sim.settings.PARENT[
+                        golem.golem_sim.settings.ZONES[pc.zone]
+                    ]
+                    pc.zone = (
+                        None if parent is None else golem.golem_sim.settings.ZONES.index(parent)
+                    )
                     self.log(f"  {pc.name} slips back to {pc.where}")
                 else:
                     pc.prone = True

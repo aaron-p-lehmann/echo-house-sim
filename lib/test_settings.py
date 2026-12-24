@@ -2,17 +2,7 @@
 
 import json
 import pytest
-from lib import settings
-from lib.settings import (
-    Settings,
-    SettingError,
-    SchemaError,
-    check,
-    check_schema,
-    load,
-    load_defaults,
-    load_schema,
-)
+import lib.settings
 
 pytestmark = [pytest.mark.settings]
 
@@ -96,77 +86,77 @@ class TestCheck:
     """Checking one value against one schema rule, and the SettingError a bad value raises."""
     @pytest.mark.parametrize("rule, value", PASS)
     def test_a_good_value_passes(self, rule, value):
-        assert check("x", value, rule) is value
+        assert lib.settings.check("x", value, rule) is value
 
     @pytest.mark.parametrize("rule, value, message", FAIL)
     def test_a_bad_value_raises_setting_error_with_a_message(self, rule, value, message):
-        with pytest.raises(SettingError) as raised:
-            check("x", value, rule)
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.check("x", value, rule)
         assert str(raised.value) == message
 
     def test_the_error_carries_the_setting_value_and_why(self):
-        with pytest.raises(SettingError) as raised:
-            check("ac", 0, {"minimum": 1})
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.check("ac", 0, {"minimum": 1})
         assert (
             (raised.value.setting, raised.value.value, raised.value.why)
             == ("ac", 0, "is under the minimum of 1")
         )
 
     def test_setting_error_is_a_value_error(self):
-        assert issubclass(SettingError, ValueError)
+        assert issubclass(lib.settings.SettingError, ValueError)
 
 
 class TestObject:
     """The Settings object: built from a dict and a schema, with every value checked."""
     def test_built_from_a_plain_dict(self):
-        built = Settings(GOOD, SCHEMA)
+        built = lib.settings.Settings(GOOD, SCHEMA)
         assert (built.ac, built["glare"]) == (13, "as now") and built.as_dict() == GOOD
 
     def test_as_dict_is_a_copy(self):
-        built = Settings(GOOD, SCHEMA)
+        built = lib.settings.Settings(GOOD, SCHEMA)
         plain = built.as_dict()
         plain["ac"] = 99
         assert built.ac == 13
 
     def test_changes_are_checked_like_the_rest(self):
-        assert Settings(GOOD, SCHEMA, {"ac": 15}).ac == 15
-        with pytest.raises(SettingError) as raised:
-            Settings(GOOD, SCHEMA, {"ac": 0})
+        assert lib.settings.Settings(GOOD, SCHEMA, {"ac": 15}).ac == 15
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.Settings(GOOD, SCHEMA, {"ac": 0})
         assert raised.value.setting == "ac"
 
     def test_changed_makes_a_new_checked_copy(self):
-        built = Settings(GOOD, SCHEMA)
+        built = lib.settings.Settings(GOOD, SCHEMA)
         changed = built.changed(hp=None)
         assert (built.hp, changed.hp) == (48, None)
-        with pytest.raises(SettingError):
+        with pytest.raises(lib.settings.SettingError):
             built.changed(hidden="yes")
 
     def test_a_missing_setting(self):
         data = dict(GOOD)
         del data["hp"]
-        with pytest.raises(SettingError) as raised:
-            Settings(data, SCHEMA)
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.Settings(data, SCHEMA)
         assert str(raised.value) == "hp: is missing (the defaults file gives every setting a value)"
 
     def test_an_unknown_setting(self):  # a typo shouldn't quietly do nothing
-        with pytest.raises(SettingError) as raised:
-            Settings(GOOD, SCHEMA, {"acc": 13})
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.Settings(GOOD, SCHEMA, {"acc": 13})
         assert str(raised.value).startswith(
             "acc: 13 is not a setting here; the settings are: ac, at, glare"
         )
 
     def test_not_a_dict(self):
-        with pytest.raises(SettingError):
-            Settings([1, 2], SCHEMA)
+        with pytest.raises(lib.settings.SettingError):
+            lib.settings.Settings([1, 2], SCHEMA)
 
     def test_unknown_name_as_an_attribute(self):
         with pytest.raises(AttributeError):
-            _ = Settings(GOOD, SCHEMA).speed
+            _ = lib.settings.Settings(GOOD, SCHEMA).speed
 
     def test_equal_when_the_values_are(self):
         assert (
-            Settings(GOOD, SCHEMA) == Settings(dict(GOOD), SCHEMA)
-            and Settings(GOOD, SCHEMA) != GOOD
+            lib.settings.Settings(GOOD, SCHEMA) == lib.settings.Settings(dict(GOOD), SCHEMA)
+            and lib.settings.Settings(GOOD, SCHEMA) != GOOD
         )
 
 
@@ -187,7 +177,7 @@ class TestFiles:
     """Loading settings and schemas from files, and errors that name the file."""
     def test_a_data_file_and_the_schema_it_names_make_settings(self, write, tmp_path):
         write("s.schema.json", dict(SCHEMA, inherits=""))
-        built = load(
+        built = lib.settings.load(
             write("d.defaults.json", dict(GOOD, inherits="", schema="s")), {"ac": 14}, str(tmp_path)
         )
         assert (
@@ -198,8 +188,8 @@ class TestFiles:
 
     def test_a_bad_default_raises_setting_error(self, write, tmp_path):
         write("s.schema.json", dict(SCHEMA, inherits=""))
-        with pytest.raises(SettingError) as raised:
-            load(
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.load(
                 write("d.defaults.json", dict(GOOD, ac="13", inherits="", schema="s")),
                 folder=str(tmp_path),
             )
@@ -207,20 +197,20 @@ class TestFiles:
 
     def test_a_missing_file_names_it(self, tmp_path):
         path = str(tmp_path / "nope.json")
-        with pytest.raises(SchemaError) as raised:
-            load_schema(path)
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.load_schema(path)
         assert str(raised.value) == f"{path}: no such schema file"
 
     def test_a_file_that_isnt_json_says_where(self, write):
         path = write("s.json", '{"type": "object",\n "properties": }')
-        with pytest.raises(SchemaError) as raised:
-            load_schema(path)
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.load_schema(path)
         assert str(raised.value) == f"{path}: not JSON (Expecting value, line 2, column 16)"
 
     def test_a_schema_file_is_checked_and_named(self, write):
         path = write("s.json", {"properties": {"ac": {"type": "int"}}})
-        with pytest.raises(SchemaError) as raised:
-            load_schema(path)
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.load_schema(path)
         assert str(raised.value).startswith(f"{path}: schema.ac: unknown type 'int'")
 
 
@@ -250,12 +240,12 @@ BAD_SCHEMAS = [
 
 class TestSchemaChecks:
     def test_the_test_schema_is_fine(self):
-        assert check_schema(SCHEMA) is SCHEMA
+        assert lib.settings.check_schema(SCHEMA) is SCHEMA
 
     @pytest.mark.parametrize("schema, start", BAD_SCHEMAS)
     def test_a_bad_schema(self, schema, start):
-        with pytest.raises(SchemaError) as raised:
-            check_schema(schema)
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.check_schema(schema)
         assert str(raised.value).startswith(start), str(raised.value)
 
 
@@ -270,7 +260,7 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
     """A schema that inherits another schema's settings."""
     def test_it_gets_the_settings_of_the_schema_it_inherits(self, write, tmp_path):
         write("monster.schema.json", dict(props(ac=WHOLE, hp=WHOLE), inherits=""))
-        schema = load_schema(
+        schema = lib.settings.load_schema(
             write(
                 "scarecrow.schema.json",
                 dict(props(hidden={"type": "boolean"}), title="Scarecrow", inherits="monster"),
@@ -291,18 +281,18 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
 
         def data(**d):
             return write("d.defaults.json", dict(d, inherits="", schema="x"))
-        assert load(data(ac=3, hidden=True), folder=str(tmp_path)).ac == 3
-        with pytest.raises(SettingError) as raised:
-            load(data(ac=0, hidden=True), folder=str(tmp_path))
+        assert lib.settings.load(data(ac=3, hidden=True), folder=str(tmp_path)).ac == 3
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.load(data(ac=0, hidden=True), folder=str(tmp_path))
         assert str(raised.value) == "ac: 0 is under the minimum of 1"
-        with pytest.raises(SettingError) as raised:
-            load(data(hidden=True), folder=str(tmp_path))
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.load(data(hidden=True), folder=str(tmp_path))
         assert str(raised.value) == "ac: is missing (the defaults file gives every setting a value)"
 
     def test_a_chain(self, write, tmp_path):
         write("creature.schema.json", dict(props(abilities={"type": "object"}), inherits=""))
         write("monster.schema.json", dict(props(ac=WHOLE), inherits="creature"))
-        schema = load_schema(
+        schema = lib.settings.load_schema(
             write("x.schema.json", dict(props(hidden={"type": "boolean"}), inherits="monster")),
             str(tmp_path),
         )
@@ -311,7 +301,7 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
     def test_a_name_in_a_folder(self, write, tmp_path):
         (tmp_path / "monsters").mkdir()
         write("monsters/scarecrow.schema.json", dict(props(ac=WHOLE), inherits=""))
-        schema = load_schema(
+        schema = lib.settings.load_schema(
             write("teddy.schema.json", dict(props(hugs=WHOLE), inherits="monsters/scarecrow")),
             str(tmp_path),
         )
@@ -330,13 +320,17 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
             ),
         )
         # in the inherited place
-        assert list(load_schema(schema, str(tmp_path))["properties"]) == ["ac", "hp", "hidden"]
+        assert list(lib.settings.load_schema(schema, str(tmp_path))["properties"]) == [
+            "ac",
+            "hp",
+            "hidden",
+        ]
 
         def data(**d):
             return write("d.defaults.json", dict(d, inherits="", schema="x"))
-        assert load(data(ac=25, hp=5, hidden=True), folder=str(tmp_path)).ac == 25
-        with pytest.raises(SettingError) as raised:
-            load(data(ac=5, hp=5, hidden=True), folder=str(tmp_path))
+        assert lib.settings.load(data(ac=25, hp=5, hidden=True), folder=str(tmp_path)).ac == 25
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.load(data(ac=5, hp=5, hidden=True), folder=str(tmp_path))
         # its own rule, not the inherited minimum of 1
         assert str(raised.value) == "ac: 5 is under the minimum of 20"
 
@@ -346,7 +340,7 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
             "monster.schema.json",
             dict(props(ac={"type": "integer", "minimum": 1, "maximum": 30}), inherits=""),
         )
-        rule = load_schema(
+        rule = lib.settings.load_schema(
             write("x.schema.json", dict(props(ac={"minimum": 13}), inherits="monster")),
             str(tmp_path),
         )["properties"]["ac"]
@@ -354,8 +348,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
 
     def test_a_name_with_no_file(self, write, tmp_path):
         path = write("x.schema.json", dict(props(), inherits="monstr"))
-        with pytest.raises(SchemaError) as raised:
-            load_schema(path, str(tmp_path))
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.load_schema(path, str(tmp_path))
         assert (
             str(raised.value)
             == f"{path}: inherits 'monstr', but there is no {tmp_path / 'monstr.schema.json'}"
@@ -364,8 +358,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
     def test_a_loop(self, write, tmp_path):
         write("a.schema.json", dict(props(), inherits="b"))
         path = write("b.schema.json", dict(props(), inherits="a"))
-        with pytest.raises(SchemaError) as raised:
-            load_schema(path, str(tmp_path))
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.load_schema(path, str(tmp_path))
         assert (
             str(raised.value)
             == f"{tmp_path / 'b.schema.json'}: inherits 'a', which leads back to it"
@@ -373,8 +367,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
 
     def test_itself(self, write, tmp_path):
         path = write("a.schema.json", dict(props(), inherits="a"))
-        with pytest.raises(SchemaError) as raised:
-            load_schema(path, str(tmp_path))
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.load_schema(path, str(tmp_path))
         assert str(raised.value) == f"{path}: inherits 'a', which leads back to it"
 
 
@@ -427,7 +421,9 @@ class TestData:
         return str(tmp_path)
 
     def test_the_chain_leaf_first(self, folder):
-        objs, names = settings.lineage({"inherits": "monsters/scarecrow", "name": "Teddy"}, folder)
+        objs, names = lib.settings.lineage(
+            {"inherits": "monsters/scarecrow", "name": "Teddy"}, folder
+        )
         assert (
             names == ["monsters/scarecrow", "monster"]
             and objs[0] == {"inherits": "monsters/scarecrow", "name": "Teddy"}
@@ -437,7 +433,7 @@ class TestData:
     def test_each_merged_onto_what_it_inherits(self, folder):
         """Each data object is merged onto what it inherits (groups merge, a list is replaced
         whole), and the nearest schema is used."""
-        values, schema, _ = settings.build(
+        values, schema, _ = lib.settings.build(
             {
                 "inherits": "monsters/scarecrow",
                 "name": "Teddy",
@@ -459,19 +455,19 @@ class TestData:
         assert schema == "monsters/scarecrow"
 
     def test_checked_against_the_nearest_schema(self, folder):
-        built, _ = settings.checked({"inherits": "monsters/scarecrow", "ac": 13}, folder=folder)
+        built, _ = lib.settings.checked({"inherits": "monsters/scarecrow", "ac": 13}, folder=folder)
         assert built.ac == 13 and built.glare is True
-        with pytest.raises(SettingError) as raised:
-            settings.checked({"inherits": "monsters/scarecrow", "glare": "yes"}, folder=folder)
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.checked({"inherits": "monsters/scarecrow", "glare": "yes"}, folder=folder)
         assert str(raised.value) == "glare: 'yes' should be true or false"
-        with pytest.raises(SettingError) as raised:
-            settings.checked({"inherits": "monsters/scarecrow", "acc": 13}, folder=folder)
+        with pytest.raises(lib.settings.SettingError) as raised:
+            lib.settings.checked({"inherits": "monsters/scarecrow", "acc": 13}, folder=folder)
         # a misspelt setting is still caught
         assert str(raised.value).startswith("acc: 13 is not a setting here")
 
     def test_a_file_is_built_the_same_way(self, write, folder):
         assert (
-            load_defaults(
+            lib.settings.load_defaults(
                 write("teddy.defaults.json", {"inherits": "monsters/scarecrow", "name": "Teddy"}),
                 folder,
             )["name"]
@@ -500,15 +496,15 @@ class TestData:
     def test_a_bad_chain(self, folder, obj, why):
         """A chain that can't be built (a missing file, a bad inherits, no schema, not an object)
         raises a SchemaError saying why."""
-        with pytest.raises(SchemaError) as raised:
-            settings.build(obj, folder)
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.build(obj, folder)
         assert str(raised.value) == why.format(folder=folder)
 
     def test_a_loop(self, write, folder):
         write("a.defaults.json", {"inherits": "b"})
         write("b.defaults.json", {"inherits": "a"})
-        with pytest.raises(SchemaError) as raised:
-            settings.build({"inherits": "a"}, folder)
+        with pytest.raises(lib.settings.SchemaError) as raised:
+            lib.settings.build({"inherits": "a"}, folder)
         assert (
             str(raised.value) == f"{folder}/b.defaults.json: inherits 'a', which leads back to it"
         )
@@ -528,7 +524,10 @@ class TestData:
 def test_every_setting_is_required_in_a_group_too(data, message):
     """Every setting in a group is required too, and a missing one is named by its full path."""
     schema = props(speed={"type": "object", "properties": {"walk": WHOLE, "fly": WHOLE}})
-    assert Settings({"speed": {"walk": 30, "fly": 1}}, schema).speed == {"walk": 30, "fly": 1}
-    with pytest.raises(SettingError) as raised:
-        Settings(data, schema)
+    assert lib.settings.Settings({"speed": {"walk": 30, "fly": 1}}, schema).speed == {
+        "walk": 30,
+        "fly": 1,
+    }
+    with pytest.raises(lib.settings.SettingError) as raised:
+        lib.settings.Settings(data, schema)
     assert str(raised.value) == message

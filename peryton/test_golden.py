@@ -5,18 +5,18 @@ python3 -m peryton.test_golden --update      rewrite golden.json after a change 
 import json
 import os
 import sys
-from pathlib import Path
+import pathlib
 
 import pytest
 
-from lib import jsonfmt
-from peryton import peryton
+import lib.jsonfmt
+import peryton.peryton
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")
-VARIANTS = json.loads(Path(HERE, "scenarios", "variants.json").read_text(encoding="utf-8"))
+VARIANTS = json.loads(pathlib.Path(HERE, "scenarios", "variants.json").read_text(encoding="utf-8"))
 EXTRA = {
     "tower shove": {"tactics": {"tower_shove": True}},
     "no upstairs reach (readied attacks)": {"tactics": {"upstairs_reach": False}},
@@ -30,9 +30,11 @@ def current():
     """What golden.json pins: the counts of 300 fights for every variant, and the logs of a few
     seeded fights."""
     out = {
-        "batch": {name: peryton.batch(cfg, 300) for name, cfg in {**VARIANTS, **EXTRA}.items()},
+        "batch": {
+            name: peryton.peryton.batch(cfg, 300) for name, cfg in {**VARIANTS, **EXTRA}.items()
+        },
         "logs": {
-            f"{name} seed {seed}": peryton.one_fight(cfg, seed)["log"]
+            f"{name} seed {seed}": peryton.peryton.one_fight(cfg, seed)["log"]
             for name, cfg in (
                 ("default", {}),
                 ("table", VARIANTS["Table tactics (Booming Blade, javelins, Laughter + Mockery)"]),
@@ -48,7 +50,7 @@ def current():
 # pylint: disable-next=too-few-public-methods
 class TestGolden:
     def test_unchanged(self):
-        want, got = json.loads(Path(GOLDEN).read_text(encoding="utf-8")), current()
+        want, got = json.loads(pathlib.Path(GOLDEN).read_text(encoding="utf-8")), current()
         for part in want:
             for key in want[part]:
                 assert want[part][key] == got[part][key], f"{part}: {key}"
@@ -56,7 +58,7 @@ class TestGolden:
 
 if __name__ == "__main__":
     if "--update" in sys.argv:
-        Path(GOLDEN).write_text(jsonfmt.dumps(current()), encoding="utf-8")
+        pathlib.Path(GOLDEN).write_text(lib.jsonfmt.dumps(current()), encoding="utf-8")
         print("golden.json written")
     else:
         print(__doc__)

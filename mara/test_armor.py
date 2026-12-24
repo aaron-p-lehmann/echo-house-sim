@@ -3,7 +3,7 @@
 
 import pytest
 
-from mara import armor
+import mara.armor
 
 pytestmark = [pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]
 
@@ -12,4 +12,4 @@ pytestmark = [pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]
 # pylint: disable-next=too-few-public-methods
 class TestVariants:
     def test_freed_and_iago(self):
-        assert armor.batch({"held": False, "iago": True}, runs=20)["fights"] == 20
+        assert mara.armor.batch({"held": False, "iago": True}, runs=20)["fights"] == 20

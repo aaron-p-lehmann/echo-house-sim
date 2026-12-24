@@ -5,9 +5,9 @@ Spells are named by their catalog key (spellbook.py), concentration too (pc.conc
 are kept in pc.fx as {spell: caster}; losing concentration ends the caster's.
 """
 
-from .dice import roll
-from .spellbook import CATALOG, TACTICS
-from .features.sorcerer import meta, spell_dice
+import golem.golem_sim.dice
+import golem.golem_sim.spellbook
+import golem.golem_sim.features.sorcerer
 
 CONC = {
     "bless",
@@ -53,7 +53,7 @@ class SpellMixin:
         return feet * 2 if "haste" in pc.fx else feet
 
     def bless_die(self, pc):
-        return roll(self.rng, "1d4") if "bless" in pc.fx else 0
+        return golem.golem_sim.dice.roll(self.rng, "1d4") if "bless" in pc.fx else 0
 
     def golem_slowed(self, target):
         # Slow: -2 AC on the golem's parts
@@ -98,7 +98,11 @@ class SpellMixin:
 
     def spoke(self, pc):
         # pc cast a spell: under the blood that costs their breath
-        if self.submerged(pc) and pc.drowning is None and not meta(self, pc, "subtle"):
+        if (
+            self.submerged(pc)
+            and pc.drowning is None
+            and not golem.golem_sim.features.sorcerer.meta(self, pc, "subtle")
+        ):
             pc.drowning = max(1, pc.data["saves"]["con"])
             self.log(f"  {pc.name} speaks under the blood and starts to drown")
 
@@ -108,8 +112,8 @@ class SpellMixin:
     def has_spell(self, pc, spell, level=None):
         # can pc cast spell now: known, a voice, a slot of its level or more (and, unless it heals,
         # not their last slot if keep_heal_slot)?
-        lvl = level or CATALOG[spell]["level"]
-        heal = CATALOG[spell]["tactic"] == "heal"
+        lvl = level or golem.golem_sim.spellbook.CATALOG[spell]["level"]
+        heal = golem.golem_sim.spellbook.CATALOG[spell]["tactic"] == "heal"
         if pc.bonus_spell == self.turn_id and not pc.quickening:
             # a leveled spell was cast as a bonus action
             return False
@@ -124,9 +128,11 @@ class SpellMixin:
         # spend a slot for spell (its own level or more) -> the slot's level
         pc.casts += 1
         if pc.quickening:
-            meta(self, pc, "quickened", 2)
+            golem.golem_sim.features.sorcerer.meta(self, pc, "quickened", 2)
         self.spoke(pc)
-        return pc.spend_slot(level or CATALOG.get(spell, {"level": 1})["level"])
+        return pc.spend_slot(
+            level or golem.golem_sim.spellbook.CATALOG.get(spell, {"level": 1})["level"]
+        )
 
     def concentrate(self, pc, spell):
         if pc.conc:
@@ -147,7 +153,12 @@ class SpellMixin:
             return None
         self.cast(pc, "healing_word")
         self.bonus_used = True
-        self.heal(pc, who, roll(self.rng, "1d4") + pc.data["spell_mod"], "Healing Word")
+        self.heal(
+            pc,
+            who,
+            golem.golem_sim.dice.roll(self.rng, "1d4") + pc.data["spell_mod"],
+            "Healing Word",
+        )
         return False
 
     def cure_wounds(self, pc, who):
@@ -169,24 +180,34 @@ class SpellMixin:
         self.heal(
             pc,
             who,
-            roll(self.rng, f"{lvl}d8") + pc.data["spell_mod"],
+            golem.golem_sim.dice.roll(self.rng, f"{lvl}d8") + pc.data["spell_mod"],
             "Cure Wounds" + (f" (level {lvl})" if lvl > 1 else ""),
         )
         return True
 
     def mass_healing_word(self, pc, targets):
-        # bonus action, 60 ft: up to six
+        """Mass Healing Word: a bonus action, 60 ft, up to six of targets (lowest HP first)."""
         self.cast(pc, "mass_healing_word")
         self.bonus_used = True
         for ally in sorted(targets, key=lambda ally: ally.hp)[:6]:
-            self.heal(pc, ally, roll(self.rng, "1d4") + pc.data["spell_mod"], "Mass Healing Word")
+            self.heal(
+                pc,
+                ally,
+                golem.golem_sim.dice.roll(self.rng, "1d4") + pc.data["spell_mod"],
+                "Mass Healing Word",
+            )
         return False
 
     def mass_cure_wounds(self, pc, targets):
-        # the action, a 30-ft sphere: up to six
+        """Mass Cure Wounds: the action, a 30-ft sphere, up to six of targets (lowest HP first)."""
         self.cast(pc, "mass_cure_wounds")
         for ally in sorted(targets, key=lambda ally: ally.hp)[:6]:
-            self.heal(pc, ally, roll(self.rng, "3d8") + pc.data["spell_mod"], "Mass Cure Wounds")
+            self.heal(
+                pc,
+                ally,
+                golem.golem_sim.dice.roll(self.rng, "3d8") + pc.data["spell_mod"],
+                "Mass Cure Wounds",
+            )
         return True
 
     def aura_of_vitality(self, pc, first):
@@ -208,7 +229,7 @@ class SpellMixin:
         ):
             return None
         self.bonus_used = True
-        self.heal(pc, who, roll(self.rng, "2d6"), "Aura of Vitality")
+        self.heal(pc, who, golem.golem_sim.dice.roll(self.rng, "2d6"), "Aura of Vitality")
         return False
 
     def feather_fall(self, pc):
@@ -277,16 +298,18 @@ class SpellMixin:
 
     def golem_save_roll(self, pc):
         # the golem's d20 against pc's spell: at disadvantage with Heightened Spell
-        nat = roll(self.rng, "1d20")
-        if meta(self, pc, "heightened", 3):
-            nat = min(nat, roll(self.rng, "1d20"))
+        nat = golem.golem_sim.dice.roll(self.rng, "1d20")
+        if golem.golem_sim.features.sorcerer.meta(self, pc, "heightened", 3):
+            nat = min(nat, golem.golem_sim.dice.roll(self.rng, "1d20"))
         return nat
 
     def slow_save(self):
         # at the end of each of its turns the golem repeats the Wis save against Slow
         if self.slowed:
             caster = self.slowed
-            total = roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
+            total = (
+                golem.golem_sim.dice.roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
+            )
             if total >= caster.data["spell_dc"]:
                 self.log(f"  the golem shakes off Slow (Wis {total})")
                 self.drop_conc(caster)
@@ -307,7 +330,12 @@ class SpellMixin:
 
     def cast_debuff(self, pc):
         # debuff tactic: the first of Faerie Fire, Slow, Bane that pc can cast
-        return any(self.golem_spell(pc, spell) for spell in TACTICS["debuff"]) or None
+        return (
+            any(
+                self.golem_spell(pc, spell) for spell in golem.golem_sim.spellbook.TACTICS["debuff"]
+            )
+            or None
+        )
 
     # ---------- buffs ----------
     def heroism(self, pc):
@@ -385,7 +413,7 @@ class SpellMixin:
     def cast_buff(self, pc):
         """Support tactic: the best support spell pc has that isn't up yet -> True if it took the
         action, False if a bonus action, None if nothing."""
-        for spell in TACTICS["support"]:
+        for spell in golem.golem_sim.spellbook.TACTICS["support"]:
             if not self.has_spell(pc, spell) or spell in ("aid", "longstrider", "feather_fall"):
                 continue
             if spell == "heroism":
@@ -415,7 +443,7 @@ class SpellMixin:
             who.fx[spell] = pc
             self.log(f"  {pc.name} casts {name(spell)} on {who.name}")
             twin = self.twin_target(spell, who)
-            if twin and meta(self, pc, "twinned", max(1, lvl)):
+            if twin and golem.golem_sim.features.sorcerer.meta(self, pc, "twinned", max(1, lvl)):
                 twin.fx[spell] = pc
                 self.log(f"  ...and on {twin.name} (Twinned)")
             if spell == "shield_of_faith":
@@ -428,7 +456,9 @@ class SpellMixin:
     def cast_attack_spell(self, pc):
         """Divine Favor as a bonus action; Shatter or Thunderwave as the action, keeping a slot for
         healing -> True if it took the action, else None."""
-        heals = any(heal in pc.data.get("spells", []) for heal in TACTICS["heal"])
+        heals = any(
+            heal in pc.data.get("spells", []) for heal in golem.golem_sim.spellbook.TACTICS["heal"]
+        )
         if self.has_spell(pc, "divine_favor") and not pc.conc and not self.bonus_used:
             self.cast(pc, "divine_favor")
             self.concentrate(pc, "divine_favor")
@@ -440,10 +470,14 @@ class SpellMixin:
             if self.has_spell(pc, spell) and (not near_only or (pc.near and not pc.covered)):
                 lvl = self.cast(pc, spell)
                 target = "body" if near_only else self.pick_target(pc)
-                dmg = spell_dice(self, pc, dice + lvl - CATALOG[spell]["level"], 8)
-                saved = roll(self.rng, "1d20") + self.st["con_save"] - self.bane_d4() >= pc.data[
-                    "spell_dc"
-                ] or (target == "crystal" and self.legendary_resist(name(spell)))
+                dmg = golem.golem_sim.features.sorcerer.spell_dice(
+                    self, pc, dice + lvl - golem.golem_sim.spellbook.CATALOG[spell]["level"], 8
+                )
+                saved = golem.golem_sim.dice.roll(self.rng, "1d20") + self.st[
+                    "con_save"
+                ] - self.bane_d4() >= pc.data["spell_dc"] or (
+                    target == "crystal" and self.legendary_resist(name(spell))
+                )
                 dmg = dmg // 2 if saved else dmg
                 self.log(
                     f"  {pc.name} casts {name(spell)} at the {target}: {dmg} thunder"

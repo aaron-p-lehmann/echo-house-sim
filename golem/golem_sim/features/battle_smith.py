@@ -1,11 +1,11 @@
 """Battle Smith: Steel Defender (Force-Empowered Rend, Deflect Attack), Arcane Jolt. Extra Attack
 and Shield are in common.py."""
 
-from .feature import Feature
-from ..dice import damage
+import golem.golem_sim.features.feature
+import golem.golem_sim.dice
 
 
-class BattleSmith(Feature):
+class BattleSmith(golem.golem_sim.features.feature.Feature):
     """The Battle Smith's Steel Defender and Arcane Jolt."""
     def __init__(self, fight, pc):
         super().__init__(fight, pc)
@@ -49,7 +49,7 @@ class BattleSmith(Feature):
         ):
             self.jolts -= 1
             self.jolt_turn = fight.turn_id
-            extra = damage(fight.rng, "2d6", 0, crit)
+            extra = golem.golem_sim.dice.damage(fight.rng, "2d6", 0, crit)
             self.log(f"  {pc.name} adds an Arcane Jolt ({self.jolts} left)")
             return 0, extra
         return 0, 0

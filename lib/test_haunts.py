@@ -2,27 +2,27 @@
                                           time, with the dice fixed)"""
 
 import pytest
-from lib import engine
-from lib import haunts
-from lib.testkit import foe, hero, room, d20s, damage
+import lib.engine
+import lib.haunts
+import lib.testkit
 
 pytestmark = [pytest.mark.haunts, pytest.mark.engine]
 
 
-def fight(*units, cls=haunts.HauntFight, **tactics):
-    return cls(list(units), room(), tactics, seed=1, log=True)
+def fight(*units, cls=lib.haunts.HauntFight, **tactics):
+    return cls(list(units), lib.testkit.room(), tactics, seed=1, log=True)
 
 
 class TestResistance:
     """Monster resistance and immunity to damage, by kind or by name."""
     def setup_method(self):
-        self.ghost = foe(
+        self.ghost = lib.testkit.foe(
             "Ghost",
             resist_nonmagical=True,
             resist_words=("Booming Blade",),
             immune_words=("Vicious Mockery",),
         )
-        self.fight = fight(hero(), self.ghost)
+        self.fight = fight(lib.testkit.hero(), self.ghost)
 
     def test_nonmagical_damage_is_halved_rounding_down(self):
         self.fight.hurt(self.ghost, 9, "Thun's quarterstaff")
@@ -58,8 +58,8 @@ class TestParts:
             {"name": "forehead", "hp": 5, "ac": 14},
             {"name": "crystal", "hp": 8, "ac": 12},
         ]
-        self.warden = foe("Warden", hp=18, ac=13, parts_left=parts)
-        self.thun = hero()
+        self.warden = lib.testkit.foe("Warden", hp=18, ac=13, parts_left=parts)
+        self.thun = lib.testkit.hero()
         self.fight = fight(self.thun, self.warden)
         self.fight.acting = self.thun
 
@@ -92,24 +92,24 @@ class TestFear:
     """Being frightened: disadvantage on attacks, and a Wis save at the end of each turn to end
     it."""
     def setup_method(self):
-        self.thun = hero(at=(1, 1))
-        self.monster = foe(at=(2, 1))
+        self.thun = lib.testkit.hero(at=(1, 1))
+        self.monster = lib.testkit.foe(at=(2, 1))
         self.fight = fight(self.thun, self.monster)
         self.thun.fx.add("frightened")
 
     def test_frightened_attacks_have_disadvantage(self):
-        seen = d20s(self.fight, 10)
-        staff = engine.make_weapon(self.thun.data["melee"], True)
+        seen = lib.testkit.d20s(self.fight, 10)
+        staff = lib.engine.make_weapon(self.thun.data["melee"], True)
         self.fight.attack(self.thun, self.monster, staff)
         assert seen[0] == -1
 
     def test_a_wisdom_save_at_the_end_of_each_turn_shakes_it_off(self):
         # 9 + 3 < 13
         self.fight.order = list(self.fight.units)
-        d20s(self.fight, 9)
+        lib.testkit.d20s(self.fight, 9)
         self.fight.turn(self.thun)
         assert "frightened" in self.thun.fx
-        d20s(self.fight, 10)
+        lib.testkit.d20s(self.fight, 10)
         self.fight.turn(self.thun)
         assert "frightened" not in self.thun.fx
 
@@ -121,11 +121,11 @@ class TestLoop:
         """Lair actions come first in each round, before anyone's turn."""
         seen = []
 
-        class Lair(haunts.HauntFight):
+        class Lair(lib.haunts.HauntFight):
             def lair(self):
                 seen.append(("lair", self.round))
 
-        thun, monster = hero(), foe()
+        thun, monster = lib.testkit.hero(), lib.testkit.foe()
         thun.brain = lambda fight, me: seen.append((me.name, fight.round))
         monster.brain = lambda fight, me: seen.append((me.name, fight.round))
         fight(thun, monster, cls=Lair, max_rounds=2).run()
@@ -133,7 +133,11 @@ class TestLoop:
         assert seen.index(("lair", 2)) == 3  # after both turns of round 1
 
     def test_a_unit_that_joins_acts_right_after_the_one_it_follows(self):
-        thun, first, late = hero(), foe("First"), foe("Late", at=(8, 8))
+        thun, first, late = (
+            lib.testkit.hero(),
+            lib.testkit.foe("First"),
+            lib.testkit.foe("Late", at=(8, 8)),
+        )
         battle = fight(thun, first)
         battle.order = [thun, first]
         battle.join(late, thun)
@@ -142,10 +146,10 @@ class TestLoop:
     def test_a_spell_tells_the_fight_who_cast_it(self):
         """A character casting a spell tells the fight who cast it, and the fight adds them to its
         casters."""
-        iver, monster = hero("Iver"), foe(at=(4, 1))
+        iver, monster = lib.testkit.hero("Iver"), lib.testkit.foe(at=(4, 1))
         casts = []
 
-        class Watch(haunts.HauntFight):
+        class Watch(lib.haunts.HauntFight):
             def on_cast(self, caster):
                 casts.append(caster.name)
 
@@ -156,7 +160,7 @@ class TestLoop:
         assert "Iver" in battle.casters
 
 
-class Stairs(haunts.EdgeFight):
+class Stairs(lib.haunts.EdgeFight):
     boss_name = "Boss"
 
 
@@ -164,8 +168,8 @@ class TestEdge:
     """Fights at an edge: falls to the landing, catching the edge, Feather Fall, the boss's
     legendary actions and Undead Fortitude."""
     def setup_method(self):
-        self.thun, self.iver = hero(at=(1, 1)), hero("Iver", (8, 8))
-        self.boss = foe("Boss", at=(2, 1))
+        self.thun, self.iver = lib.testkit.hero(at=(1, 1)), lib.testkit.hero("Iver", (8, 8))
+        self.boss = lib.testkit.foe("Boss", at=(2, 1))
         self.fight = fight(
             self.thun,
             self.iver,
@@ -177,7 +181,7 @@ class TestEdge:
         )
 
     def test_going_over_the_edge_is_a_fall_to_the_landing(self):
-        damage(self.fight, 7)
+        lib.testkit.damage(self.fight, 7)
         self.fight.over_edge(self.thun, "a kick")
         assert self.thun.pos == (5, 5)
         assert "prone" in self.thun.fx
@@ -205,10 +209,10 @@ class TestEdge:
         assert self.iver.reacted
 
     def test_quake_when_three_or_more_stand(self):
-        blaze = hero("Blaze", (3, 1))
+        blaze = lib.testkit.hero("Blaze", (3, 1))
         self.fight.units.append(blaze)
         self.boss.data["la_left"] = 2
-        d20s(self.fight, 1)
+        lib.testkit.d20s(self.fight, 1)
         self.fight.save = lambda *args, **kwargs: True
         self.fight.legendary(self.boss)
         assert self.boss.data["la_left"] == 0
@@ -217,7 +221,7 @@ class TestEdge:
     def test_otherwise_a_kick_at_whoever_is_beside_it(self):
         self.boss.data["la_left"] = 2
         self.fight.save = lambda *args, **kwargs: False
-        damage(self.fight, 3)
+        lib.testkit.damage(self.fight, 3)
         self.fight.legendary(self.boss)
         assert self.boss.data["la_left"] == 1
         assert self.thun.pos == (5, 5)
@@ -238,8 +242,8 @@ class TestEdge:
 class TestBansheeCries:
     """The banshee's Wail and Agonized Scream."""
     def setup_method(self):
-        self.thun, self.gn = hero(at=(1, 1)), hero("G'Norma", (2, 1))
-        self.banshee = foe("Banshee", hp=80, at=(4, 1))
+        self.thun, self.gn = lib.testkit.hero(at=(1, 1)), lib.testkit.hero("G'Norma", (2, 1))
+        self.banshee = lib.testkit.foe("Banshee", hp=80, at=(4, 1))
         self.fight = fight(
             self.thun, self.gn, self.banshee, wail_at=2, scream=True, scream_min_dice=2
         )
@@ -247,8 +251,8 @@ class TestBansheeCries:
     def test_the_wail_drops_whoever_fails_and_hurts_whoever_saves(self):
         saves = iter([False, True])
         self.fight.save = lambda *args, **kwargs: next(saves)
-        damage(self.fight, 9)
-        haunts.banshee(self.fight, self.banshee)
+        lib.testkit.damage(self.fight, 9)
+        lib.haunts.banshee(self.fight, self.banshee)
         assert (self.thun.hp, self.gn.hp) == (0, self.gn.max - 9)
 
     def test_the_deaf_cant_hear_it_and_wax_gives_advantage(self):
@@ -257,40 +261,40 @@ class TestBansheeCries:
         seen = []
         self.fight.tactics["wail_at"] = 1
         self.fight.save = lambda target, ab, dc, adv=0: seen.append((target.name, adv)) or True
-        damage(self.fight, 1)
-        haunts.banshee(self.fight, self.banshee)
+        lib.testkit.damage(self.fight, 1)
+        lib.haunts.banshee(self.fight, self.banshee)
         assert seen == [("G'Norma", 1)]
 
     def test_the_scream_rolls_a_d10_for_every_20_hp_she_has_lost(self):
         self.banshee.data["wailed"] = True
         self.banshee.hp = 30
-        rolls = damage(self.fight, 10)
+        rolls = lib.testkit.damage(self.fight, 10)
         self.fight.save = lambda *args, **kwargs: False
-        haunts.agonized_scream(self.fight, self.banshee, [self.thun, self.gn])
+        lib.haunts.agonized_scream(self.fight, self.banshee, [self.thun, self.gn])
         assert rolls[0] == ("2d10", False)
 
     def test_half_on_a_save(self):
         self.banshee.hp = 30
-        damage(self.fight, 10)
+        lib.testkit.damage(self.fight, 10)
         self.fight.save = lambda *args, **kwargs: True
-        haunts.agonized_scream(self.fight, self.banshee, [self.thun])
+        lib.haunts.agonized_scream(self.fight, self.banshee, [self.thun])
         assert self.thun.hp == self.thun.max - 5
 
     def test_held_until_she_has_lost_enough(self):
         # 30 lost is 1d10, under the 2 it waits for
         self.banshee.hp = 50
-        assert not haunts.agonized_scream(self.fight, self.banshee, [self.thun])
+        assert not lib.haunts.agonized_scream(self.fight, self.banshee, [self.thun])
 
     def test_iagos_aura_halves_it_or_soaks_it_on_a_save(self):
         """Iago's aura halves the Scream's damage for a character who fails the save, and the aura
         is then used up."""
-        iago = foe("Iago Drastrom", at=(1, 2))
+        iago = lib.testkit.foe("Iago Drastrom", at=(1, 2))
         iago.side = "party"
         iago.data["dampener_ready"] = True
         self.fight.units.append(iago)
         self.banshee.hp = 30
-        damage(self.fight, 10)
+        lib.testkit.damage(self.fight, 10)
         self.fight.save = lambda *args, **kwargs: False
-        haunts.agonized_scream(self.fight, self.banshee, [self.thun])
+        lib.haunts.agonized_scream(self.fight, self.banshee, [self.thun])
         assert self.thun.hp == self.thun.max - 5
         assert not iago.data["dampener_ready"]

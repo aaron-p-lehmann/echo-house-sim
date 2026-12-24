@@ -10,11 +10,11 @@ python3 -m ghouls.ghouls '{"effect": "frightened"}'  their claws frighten instea
                                                  (never paralysis: Joseph)
 """
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import haunts
-from lib import house
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.haunts
+import lib.house
 
 # Fauna out, as in the other sims
 SCENE = {
@@ -35,7 +35,7 @@ SCENE = {
 }
 
 
-class GhoulFight(haunts.HauntFight):
+class GhoulFight(lib.haunts.HauntFight):
     """The ghouls' fight: a ghoul's hit can leave its target poisoned or frightened (the effect
     tactic), and reserve ghouls come in as others drop, one for one or a wave at a time."""
     # Accepted until Joseph's refactor (PR #14): the fight takes its fighters, room and settings one
@@ -110,17 +110,19 @@ class GhoulFight(haunts.HauntFight):
 def units(cfg):
     """The fight's combatants, room and reserves, from its settings (cfg): the party, the first
     ghouls in the Family Room, and the rest waiting to come in."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
     gs = []
     for index in range(cfg["count"]):
-        ghoul = engine.monster("ghoul_poison", brain=engine.brute, name=f"Ghoul {index + 1}")
+        ghoul = lib.engine.monster(
+            "ghoul_poison", brain=lib.engine.brute, name=f"Ghoul {index + 1}"
+        )
         ghoul.data["ghoul"] = True
         gs.append(ghoul)
     for unit, at in zip(pcs, cfg["party_at"]):
         unit.pos = tuple(at)
     for unit, at in zip(gs[: cfg["at_once"]], cfg["ghouls_at"]):
         unit.pos = tuple(at)
-    return pcs + gs[:cfg["at_once"]], grid.Grid(house.room("22")), gs[cfg["at_once"]:]
+    return pcs + gs[:cfg["at_once"]], lib.grid.Grid(lib.house.room("22")), gs[cfg["at_once"]:]
 
 
 def setup(over=None):
@@ -155,7 +157,7 @@ def batch(over=None, runs=2000, seed=1):
 
     def fight(us, room, tac, rng=None):
         return GhoulFight(us, room, tac, rng=rng, reserves=mk.res)
-    return engine.batch(mk, tactics, runs, seed, fight=fight)
+    return lib.engine.batch(mk, tactics, runs, seed, fight=fight)
 
 
 def one_fight(over=None, seed=1):
@@ -171,7 +173,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

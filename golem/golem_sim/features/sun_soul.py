@@ -1,11 +1,11 @@
 """Way of the Sun Soul: Radiant Sun Bolt's bonus-action volley, Searing Arc Strike. (The Sun Bolt
 itself is Thun's ranged attack in his character file.)"""
 
-from .feature import Feature
-from ..dice import roll
+import golem.golem_sim.features.feature
+import golem.golem_sim.dice
 
 
-class SunSoul(Feature):
+class SunSoul(golem.golem_sim.features.feature.Feature):
     """The Way of the Sun Soul's Radiant Sun Bolt volley and Searing Arc Strike."""
     def after_attack(self, weapon, target, melee):
         fight, pc = self.fight, self.pc
@@ -34,8 +34,10 @@ class SunSoul(Feature):
             # 2 ki: Burning Hands at the golem's legs (its body)
             fight.bonus_used = True
             pc.ki -= 2
-            dmg = roll(fight.rng, "3d6")
-            saved = roll(fight.rng, "1d20") + fight.st["dex_save"] >= pc.data.get("ki_dc", 13)
+            dmg = golem.golem_sim.dice.roll(fight.rng, "3d6")
+            saved = golem.golem_sim.dice.roll(fight.rng, "1d20") + fight.st[
+                "dex_save"
+            ] >= pc.data.get("ki_dc", 13)
             dmg = dmg // 2 if saved else dmg
             self.log(
                 f"  {pc.name} uses Searing Arc Strike (ki left {pc.ki}): {dmg} fire"

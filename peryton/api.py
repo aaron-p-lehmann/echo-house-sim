@@ -4,9 +4,13 @@ files. simulate({"overrides": {"peryton": {...}, "party": {...}, "tactics": {...
 blow instead (peryton.one_fight).
 """
 
-from peryton.peryton import batch, one_fight
+import peryton.peryton
 
 
 def simulate(req):
     cfg, seed = req.get("overrides", {}), req.get("seed", 1)
-    return one_fight(cfg, seed) if req.get("log") else batch(cfg, req.get("fights", 2000), seed)
+    return (
+        peryton.peryton.one_fight(cfg, seed)
+        if req.get("log")
+        else peryton.peryton.batch(cfg, req.get("fights", 2000), seed)
+    )

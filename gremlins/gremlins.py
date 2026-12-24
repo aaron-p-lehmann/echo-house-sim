@@ -7,11 +7,11 @@ Stat blocks: ../lib/monsters/gremishka.json and gremishka_swarm.json (partly unc
 notes).
 """
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import haunts
-from lib import house
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.haunts
+import lib.house
 
 # Fauna: Heather wanders off
 SCENE = {
@@ -47,7 +47,7 @@ SCENE = {
 SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")
 
 
-class CellarFight(haunts.HauntFight):
+class CellarFight(lib.haunts.HauntFight):
     """The Wine Cellar fight: the gremlins' Magic Allergy to spells cast nearby, and the swarms it
     can make, which take half damage from weapons and turn spell attacks aside."""
     def on_cast(self, caster):
@@ -77,8 +77,8 @@ class CellarFight(haunts.HauntFight):
                 self.log(f"   {gremlin.name} EXPLODES into a swarm")
                 gremlin.hp = 0
                 gremlin.gone = True
-                sw = engine.monster(
-                    "gremishka_swarm", brain=haunts.gremlin, name=f"Swarm from {gremlin.name}"
+                sw = lib.engine.monster(
+                    "gremishka_swarm", brain=lib.haunts.gremlin, name=f"Swarm from {gremlin.name}"
                 )
                 # a swarm: weapons do half (handled in hurt below)
                 sw.data["resist_physical"] = True
@@ -126,7 +126,7 @@ class CellarFight(haunts.HauntFight):
     def hurt(self, target, amount, src, magic=False):
         if target.data.get("resist_physical") and target.up:
             # weapons do half
-            if not any(word in src for word in haunts.SPELL_WORDS + ("smite", "burst")):
+            if not any(word in src for word in lib.haunts.SPELL_WORDS + ("smite", "burst")):
                 amount //= 2
         super().hurt(target, amount, src, magic)
 
@@ -134,7 +134,7 @@ class CellarFight(haunts.HauntFight):
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party (weapons only if
     hold_spells) and the gremlins, raised by the stronger settings once per return."""
-    pcs = engine.party(cfg["level"], cfg["party"])
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
     # nothing magical to set the gremlins off: weapons only, no Cure Wounds either
     if cfg["hold_spells"]:
         for unit in pcs:
@@ -146,7 +146,9 @@ def units(cfg):
     returns = cfg["returns"]
     gs = []
     for index in range(cfg["count"]):
-        gremlin = engine.monster("gremishka", brain=haunts.gremlin, name=f"Gremlin {index + 1}")
+        gremlin = lib.engine.monster(
+            "gremishka", brain=lib.haunts.gremlin, name=f"Gremlin {index + 1}"
+        )
         gremlin.hp = gremlin.max = gremlin.max + up["hp"] * returns
         # Bite: 1d4+2 piercing plus 1d6 force
         weapon = gremlin.data["weapon"]
@@ -162,7 +164,7 @@ def units(cfg):
         unit.pos = tuple(at)
     for unit, at in zip(gs, cfg["gremlins_at"]):
         unit.pos = tuple(at)
-    return pcs + gs, grid.Grid(house.room(cfg["room"]))
+    return pcs + gs, lib.grid.Grid(lib.house.room(cfg["room"]))
 
 
 def setup(over=None):
@@ -175,7 +177,7 @@ def setup(over=None):
 
 def batch(over=None, runs=2000, seed=1):
     cfg, tactics = setup(over)
-    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=CellarFight)
+    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=CellarFight)
 
 
 def one_fight(over=None, seed=1):
@@ -190,7 +192,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

@@ -5,10 +5,10 @@ python3 -m iago.iago --log --seed 7          one fight, blow by blow
 python3 -m iago.iago --fights 2000           counts over many fights
 python3 -m iago.iago '{"gasping": true}'     he's still half-suffocated: he starts at half HP"""
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import haunts
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.haunts
 
 SCENE = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
@@ -21,14 +21,14 @@ SCENE = {
 
 
 def units(cfg):
-    pcs = engine.party(cfg["level"], cfg["party"])
-    iago = engine.monster("iago_drastrom", brain=haunts.blackguard)
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
+    iago = lib.engine.monster("iago_drastrom", brain=lib.haunts.blackguard)
     iago.res["slots"] = iago.data["slots"]
     if cfg["gasping"]: iago.hp = iago.max // 2  # noqa: E701  # pylint: disable=multiple-statements
     for unit, at in zip(pcs, cfg["party_at"]):
         unit.pos = tuple(at)
     iago.pos = tuple(cfg["iago_at"])
-    return pcs + [iago], grid.Grid(haunts.box(8, 8, "the grounds"))
+    return pcs + [iago], lib.grid.Grid(lib.haunts.box(8, 8, "the grounds"))
 
 
 def setup(over=None):
@@ -38,12 +38,12 @@ def setup(over=None):
 
 def batch(over=None, runs=2000, seed=1):
     cfg, tactics = setup(over)
-    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=haunts.HauntFight)
+    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=lib.haunts.HauntFight)
 
 
 def one_fight(over=None, seed=1):
     cfg, tactics = setup(over)
-    fight = haunts.HauntFight(*units(cfg), tactics, seed=seed, log=True).run()
+    fight = lib.haunts.HauntFight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
         "result": fight.result,
         "rounds": fight.round,
@@ -53,7 +53,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

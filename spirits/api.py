@@ -4,16 +4,16 @@ files. simulate({"party": ["Thun", ...], "level": 2, "overrides": {...}, "fights
 overrides are the fight's settings.
 """
 
-from lib import engine
-from party.load import PARTY
-from spirits.spirits import batch, one_fight
+import lib.engine
+import party.load
+import spirits.spirits
 
 
 def simulate(req):
     over, seed = req.get("overrides", {}), req.get("seed", 1)
-    party, level = req.get("party", PARTY), req.get("level", 2)
+    party_names, level = req.get("party", party.load.PARTY), req.get("level", 2)
     return (
-        one_fight(engine.party(level, party), over, seed)
+        spirits.spirits.one_fight(lib.engine.party_units(level, party_names), over, seed)
         if req.get("log")
-        else batch(party, level, over, req.get("fights", 2000), seed)
+        else spirits.spirits.batch(party_names, level, over, req.get("fights", 2000), seed)
     )

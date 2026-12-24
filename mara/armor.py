@@ -8,11 +8,11 @@ through ../lib/haunts.py. From the repo's top folder:
                                                            Dampener)
 Her numbers: ../lib/monsters/lady_mara_silva.json; lair actions from NPCs & Entities."""
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import haunts
-from lib import house
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.haunts
+import lib.house
 
 SCENE = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
@@ -41,7 +41,7 @@ SCENE = {
 SHAFT = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]
 
 
-class TowerFight(haunts.EdgeFight):
+class TowerFight(lib.haunts.EdgeFight):
     """Mara's physical form in the Tower Chamber: an EdgeFight with her lair actions, never the same
     one twice running."""
     boss_name = "Lady Mara Silva"
@@ -77,7 +77,7 @@ class TowerFight(haunts.EdgeFight):
             made = self.save(target, "wis", 13)
             damage = self.roll(f"{missing}d10")
             damage = damage // 2 if made else damage
-            damp = haunts.dampener(self, target)
+            damp = lib.haunts.dampener(self, target)
             if damp:
                 damage = int(damage * (damp[1] if made else damp[0]))
             self.hurt(target, damage, "Agonized Scream", magic=True)
@@ -89,8 +89,8 @@ def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party, Mara with her crossbow
     (held to the pentagram if cfg says so), and Iago when cfg says so; the room takes in the tower
     shaft."""
-    pcs = engine.party(cfg["level"], cfg["party"])
-    mara = engine.monster("lady_mara_silva", brain=haunts.warlord)
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
+    mara = lib.engine.monster("lady_mara_silva", brain=lib.haunts.warlord)
     mara.data["leader"] = True
     xb = next(action for action in mara.data["actions"] if action["name"] == "Light Crossbow")
     mara.data["crossbow"] = {
@@ -109,11 +109,11 @@ def units(cfg):
             unit.start["potion"] = 0
     us = pcs + [mara]
     if cfg["iago"]:
-        us.append(haunts.iago_ally(cfg["iago_at"]))
+        us.append(lib.haunts.iago_ally(cfg["iago_at"]))
     for unit, at in zip(pcs, cfg["party_at"]):
         unit.pos = tuple(at)
     mara.pos = tuple(cfg["mara_at"])
-    room = grid.Grid(house.room("26"))
+    room = lib.grid.Grid(lib.house.room("26"))
     room.cells |= {tuple(cell) for cell in SHAFT}
     return us, room
 
@@ -135,7 +135,7 @@ def setup(over=None):
 
 def batch(over=None, runs=2000, seed=1):
     cfg, tactics = setup(over)
-    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=TowerFight)
+    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=TowerFight)
 
 
 def one_fight(over=None, seed=1):
@@ -150,7 +150,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

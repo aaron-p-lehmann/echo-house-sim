@@ -1,11 +1,11 @@
 """Monk (2014): Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning Strike,
 Evasion, Stillness of Mind, Unarmored Movement up walls."""
 
-from .feature import Feature
-from ..dice import roll
+import golem.golem_sim.features.feature
+import golem.golem_sim.dice
 
 
-class Monk(Feature):
+class Monk(golem.golem_sim.features.feature.Feature):
     """The monk's features: Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning
     Strike, Evasion, Stillness of Mind and Unarmored Movement."""
     def clear_condition(self):
@@ -56,7 +56,7 @@ class Monk(Feature):
         ):
             return
         pc.ki -= 1
-        total = roll(fight.rng, "1d20") + fight.st["con_save"]
+        total = golem.golem_sim.dice.roll(fight.rng, "1d20") + fight.st["con_save"]
         dc = pc.data.get("ki_dc", 13)
         self.log(
             f"  {pc.name} uses Stunning Strike (ki left {pc.ki}): golem's Con save {total} vs DC"

@@ -12,8 +12,8 @@ Every move is a function (fight, pc) -> True if it took the action. Healing is i
 in spellcasting.py.
 """
 
-from .healing import HEALS, heal_low, rescue
-from .spellbook import ROLE_TACTICS
+import golem.golem_sim.healing
+import golem.golem_sim.spellbook
 
 
 def duck(fight, pc):
@@ -164,8 +164,8 @@ MOVES = {
     "stand": stand,
     "class_action": class_action,
     "take_stake": take_stake,
-    "heal_low": heal_low,
-    "rescue": rescue,
+    "heal_low": golem.golem_sim.healing.heal_low,
+    "rescue": golem.golem_sim.healing.rescue,
     "pull_up": pull_up,
     "inspire": inspire,
     "faerie_fire": faerie_fire,
@@ -209,7 +209,9 @@ def moves_for(pc):
         return ["stand", "attack"]  # holding the stake below: just keep firing it
     if pc.strategy["role"] in ROLES:
         return ROLES[pc.strategy["role"]]
-    return tactic_moves(pc.strategy.get("tactics") or ROLE_TACTICS[pc.strategy["role"]])
+    return tactic_moves(
+        pc.strategy.get("tactics") or golem.golem_sim.spellbook.ROLE_TACTICS[pc.strategy["role"]]
+    )
 
 
 def run_moves(fight, pc, moves=None):
@@ -220,13 +222,22 @@ def run_moves(fight, pc, moves=None):
 
 
 def check_moves(pc):
+    """Raise ValueError if pc's strategy names a move, healing source, tactic or role the sim
+    doesn't have."""
     names = pc.strategy.get("moves") or []
     bad = (
         [move for move in names if move not in MOVES]
-        + [source for source in pc.strategy["heal_with"] if source not in HEALS]
+        + [
+            source
+            for source in pc.strategy["heal_with"]
+            if source not in golem.golem_sim.healing.HEALS
+        ]
         + [tactic for tactic in (pc.strategy.get("tactics") or []) if tactic not in TACTIC_MOVES]
     )
-    if bad or (pc.strategy["role"] not in ROLES and pc.strategy["role"] not in ROLE_TACTICS):
+    if bad or (
+        pc.strategy["role"] not in ROLES
+        and pc.strategy["role"] not in golem.golem_sim.spellbook.ROLE_TACTICS
+    ):
         raise ValueError(
             f"{pc.name}: unknown move(s) {bad} or role '{pc.strategy['role']}'."
             f" Moves: {sorted(MOVES)}"

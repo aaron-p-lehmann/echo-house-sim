@@ -1,9 +1,9 @@
 """python3 -m pytest gallery/test_gallery.py  (Joseph's rulings for the Gallery fight, Room 4)"""
 
 import pytest
-from gallery import gallery
-from lib import haunts
-from lib.testkit import d20s
+import gallery.gallery
+import lib.haunts
+import lib.testkit
 
 pytestmark = [pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]
 
@@ -11,9 +11,9 @@ pytestmark = [pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, p
 def fight(over=None, seed=1):
     """A Gallery fight set up as it starts, ready for single turns: round 2, the harp already
     checked."""
-    cfg, tactics = gallery.setup(over)
-    us, room = gallery.units(cfg)
-    battle = gallery.GalleryFight(us, room, tactics, seed=seed, log=True)
+    cfg, tactics = gallery.gallery.setup(over)
+    us, room = gallery.gallery.units(cfg)
+    battle = gallery.gallery.GalleryFight(us, room, tactics, seed=seed, log=True)
     battle.order = list(us)
     battle.round = 2
     battle.harp_checked = True
@@ -27,7 +27,9 @@ class TestScene:  # Joseph, Dec 22 and 23
         battle, by = fight()
         heads = [unit for unit in battle.units if unit.name.startswith("Death's head")]
         assert len(heads) == 3
-        assert all(list(head.pos) in gallery.SCENE["heads_at"] and head.hp == 25 for head in heads)
+        assert all(
+            list(head.pos) in gallery.gallery.SCENE["heads_at"] and head.hp == 25 for head in heads
+        )
         # at the harp, beside it
         assert by["the warden"].pos == (3, 4)
         assert by["G'Norma"].pos == (3, 5)
@@ -54,10 +56,10 @@ class TestScene:  # Joseph, Dec 22 and 23
         assert battle.foes_of(by["Thun"]) == []  # the party targets none of them until they move
 
     def test_hidden_ones_roll_initiative_with_advantage(self):
-        cfg, tactics = gallery.setup()
-        us, room = gallery.units(cfg)
-        battle = gallery.GalleryFight(us, room, tactics, seed=1)
-        seen = d20s(battle, 10)
+        cfg, tactics = gallery.gallery.setup()
+        us, room = gallery.gallery.units(cfg)
+        battle = gallery.gallery.GalleryFight(us, room, tactics, seed=1)
+        seen = lib.testkit.d20s(battle, 10)
         battle.run_sorted = lambda: battle
         want = [0 if unit.pc else 1 for unit in us]
         battle.run()
@@ -101,7 +103,7 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
         warden = by["the warden"]
         blaze = by["Blaze"]
         warden.data["hidden"] = False
-        d20s(battle, 15)  # hits AC 11
+        lib.testkit.d20s(battle, 15)  # hits AC 11
         slots = blaze.res["slots"] + blaze.res["free_smite"]
         battle.turn(blaze)
         assert blaze.res["slots"] + blaze.res["free_smite"] == slots - 1
@@ -149,7 +151,7 @@ class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
         warden = self.warden
         warden.data.pop("aiming_body")
         warden.data["staggered"] = True
-        d20s(self.fight, 20)
+        lib.testkit.d20s(self.fight, 20)
         hp = {unit.name: unit.hp for unit in self.fight.units if unit.pc}
         self.fight.turn(warden)
         assert "   the warden is staggered and doesn't attack" in self.fight.lines
@@ -211,7 +213,7 @@ class TestHeads:  # Joseph, Dec 22
             unit.data["hidden"] = False
         # every bite misses: we only want whom it picks
         head = self.head = self.by["Death's head 1"]
-        d20s(self.fight, 1)
+        lib.testkit.d20s(self.fight, 1)
         self.by["Death's head 2"].pos = self.by["Death's head 3"].pos = (4, 11)
         for unit in self.fight.units:
             if unit.pc:
@@ -225,7 +227,7 @@ class TestHeads:  # Joseph, Dec 22
 
     def test_bites_whoever_shares_its_square_before_a_caster_beside_it(self):
         self.fight.casters = {"Iver"}
-        haunts.head(self.fight, self.head)
+        lib.haunts.head(self.fight, self.head)
         assert self.head.target is self.thun
 
     def test_casters_first_among_equals(self):
@@ -233,14 +235,14 @@ class TestHeads:  # Joseph, Dec 22
         self.head.pos = (3, 4)  # both beside it now, neither in its square
         self.thun.pos = (4, 4)
         self.iver.pos = (4, 5)
-        haunts.head(self.fight, self.head)
+        lib.haunts.head(self.fight, self.head)
         assert self.head.target is self.iver
 
     def test_caster_in_its_own_square_first(self):
         self.fight.casters = {"Iver"}
         self.iver.pos = self.head.pos
         self.thun.pos = (4, 5)
-        haunts.head(self.fight, self.head)
+        lib.haunts.head(self.fight, self.head)
         assert self.head.target is self.iver
 
 
@@ -256,7 +258,7 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
         self.fight.save = (
             lambda target, ab, dc, adv=0: calls.append((target.name, ab, dc, adv)) or saved
         )
-        seen = d20s(self.fight, perform)
+        seen = lib.testkit.d20s(self.fight, perform)
         self.fight.harp_start()
         return calls, seen
 
@@ -300,10 +302,10 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
         self.harp(False, 20)
         assert not self.fight.harp_turn(blaze)  # she has the song: he fights instead
         self.harp(False, 1)
-        d20s(self.fight, 8)  # 8 + 3 = 11: not enough
+        lib.testkit.d20s(self.fight, 8)  # 8 + 3 = 11: not enough
         assert self.fight.harp_turn(blaze)
         assert self.gnorma.data["harping"]
-        d20s(self.fight, 9)  # 9 + 3 = 12: DC 12 Str
+        lib.testkit.d20s(self.fight, 9)  # 9 + 3 = 12: DC 12 Str
         assert self.fight.harp_turn(blaze)
         assert self.gnorma.data["harping"] == 0
 
@@ -327,4 +329,4 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
 # pylint: disable-next=too-few-public-methods
 class TestStandard:
     def test_four_heads_is_much_deadlier(self):
-        assert gallery.batch({"heads": 4}, runs=500, seed=11)["win"] < 450
+        assert gallery.gallery.batch({"heads": 4}, runs=500, seed=11)["win"] < 450

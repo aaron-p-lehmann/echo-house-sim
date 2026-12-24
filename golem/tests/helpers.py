@@ -2,13 +2,13 @@
 
 import json
 import random
-from pathlib import Path
+import pathlib
 
-from golem import shared
-from golem.golem_sim.fight import Fight
+import golem.shared
+import golem.golem_sim.fight
 
-ROOT = Path(__file__).parent.parent
-PARTY = json.loads((shared.PARTY / "parties" / "party_l2.json").read_text())
+ROOT = pathlib.Path(__file__).parent.parent
+PARTY = json.loads((golem.shared.PARTY / "parties" / "party_l2.json").read_text())
 
 
 class ScriptedRng(random.Random):
@@ -29,7 +29,7 @@ def make_fight(
     strategies=None,
     stage="first_smash",
     rules=None,
-    golem=None,
+    golem_settings=None,
     stats=None,
     dice=(),
     level=2,
@@ -41,15 +41,15 @@ def make_fight(
         "party": list(party),
         "strategies": strategies or {},
         "rules": rules or {},
-        "golem": golem or {},
+        "golem": golem_settings or {},
         "stats": stats or {},
     }
     party_data = (
         PARTY
         if level == 2
-        else json.loads((shared.PARTY / "parties" / f"party_l{level}.json").read_text())
+        else json.loads((golem.shared.PARTY / "parties" / f"party_l{level}.json").read_text())
     )
-    fight = Fight(party_data, sc, 0)
+    fight = golem.golem_sim.fight.Fight(party_data, sc, 0)
     fight.rng = ScriptedRng(*dice)
     fight.round = 1
     return fight

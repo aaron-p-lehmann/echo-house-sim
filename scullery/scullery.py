@@ -8,11 +8,11 @@
 
 import math
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import haunts
-from lib import house
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.haunts
+import lib.house
 
 # Fauna out, as in the other sims
 SCENE = {
@@ -33,7 +33,7 @@ SCENE = {
 FIRE = ("skillet's fire", "Cinders", "Grease", "Soot")
 
 
-class KitchenFight(haunts.HauntFight):
+class KitchenFight(lib.haunts.HauntFight):
     """Mother Scullery's fight: a blinded attacker has disadvantage and a blinded target gives
     advantage, Blaze resists her fire (Hellish Resistance), and her escape counts as fled, not a
     win."""
@@ -159,8 +159,8 @@ def cone_hits(fight, foe, cone_kind):
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party and Mother Scullery with
     her Scorching Cinders, in the Kitchen and the hall outside it."""
-    pcs = engine.party(cfg["level"], cfg["party"])
-    mother = engine.monster("mother_scullery", brain=scullery)
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
+    mother = lib.engine.monster("mother_scullery", brain=scullery)
     cinders = next(
         action for action in mother.data["actions"] if action["name"] == "Scorching Cinders"
     )
@@ -176,8 +176,8 @@ def units(cfg):
     mother.pos = tuple(cfg["scullery_at"])
     for unit, at in zip(pcs, cfg["party_at"]):
         unit.pos = tuple(at)
-    room = grid.Grid(house.room("10"))
-    room.cells |= grid.Grid(house.room("9")).cells
+    room = lib.grid.Grid(lib.house.room("10"))
+    room.cells |= lib.grid.Grid(lib.house.room("9")).cells
     return pcs + [mother], room
 
 
@@ -188,7 +188,7 @@ def setup(over=None):
 
 def batch(over=None, runs=2000, seed=1):
     cfg, tactics = setup(over)
-    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=KitchenFight)
+    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=KitchenFight)
 
 
 def one_fight(over=None, seed=1):
@@ -199,7 +199,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

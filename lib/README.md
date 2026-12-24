@@ -6,7 +6,7 @@ Shared code for Joseph's encounter sims (peryton/ and golem/). Plain Python 3, n
 - `monsters/*.json`: one stat block per file, for the monsters that don't have settings yet. Sims read their numbers through `find` (and `attack`, `mod`, `avg`), so the sim and the printed stat block can't drift apart. A monster that gets settings moves its stat block into them, and its file here goes (the scarecrow and the carrionette so far).
 - `brass_peryton_ddb.md`: the peryton, ready to type into D&D Beyond.
 
-To use it from another sim, add `../lib` to `sys.path` and `import statblock`.
+To use it from another sim, `import lib.statblock` (everything runs from the repo's top folder).
 
 ## Settings (`settings.py`, `configs/`)
 

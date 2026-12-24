@@ -1,11 +1,11 @@
 """Paladin (2014): Divine Smite, Aura of Protection, Aura of Courage. (Lay on Hands is a heal; see
 the moves.)"""
 
-from .feature import Feature
-from ..dice import damage
+import golem.golem_sim.features.feature
+import golem.golem_sim.dice
 
 
-class Paladin(Feature):
+class Paladin(golem.golem_sim.features.feature.Feature):
     """The paladin's Divine Smite, Aura of Protection and Aura of Courage."""
     def smite_dice(self):
         """Divine Smite on a melee hit -> the number of d8s (0 = none). 2014: a slot, no bonus
@@ -34,7 +34,7 @@ class Paladin(Feature):
         dice = self.smite_dice()
         if not dice:
             return 0, 0
-        extra = damage(self.fight.rng, f"{dice}d8", 0, crit)
+        extra = golem.golem_sim.dice.damage(self.fight.rng, f"{dice}d8", 0, crit)
         self.log(f"  {self.pc.name} smites (+{extra})")
         return 0, extra
 

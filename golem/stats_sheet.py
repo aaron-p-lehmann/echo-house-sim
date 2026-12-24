@@ -4,15 +4,14 @@ python3 -m golem.stats_sheet [--fights 1000]
 """
 
 import argparse
-from multiprocessing import Pool
-from pathlib import Path
+import multiprocessing
+import pathlib
 
-from golem.compare import run
-from golem.golem_sim.fight import load_stage, at_level
-from golem.golem_sim.mutations import MUTATIONS
-from golem.golem_sim.settings import DEFAULT_RULES, DEFAULT_STATS, DEFAULT_GOLEM
+import golem.compare
+import golem.golem_sim.settings
+import golem.golem_sim.mutations.mutation_list
 
-ROOT = Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent
 FIGHTS = [
     ("first_smash", 2, ["first_smash_thun_duck9", "first_smash_no_climber"]),
     ("barovia", 5, ["barovia_thun_climbs", "barovia_no_thun"]),
@@ -40,15 +39,15 @@ def atk(attack):
 def block(name, level):
     """The STATS.md lines (Markdown) for the golem stage name at party level: its seals, crystal,
     DCs, attacks and legendary actions."""
-    stage = at_level(load_stage(name), level)
-    st, rules, golem = (
-        {**DEFAULT_STATS, **stage.get("stats", {})},
-        {**DEFAULT_RULES, **stage.get("rules", {})},
-        {**DEFAULT_GOLEM, **stage.get("golem", {})},
+    stage = golem.golem_sim.settings.at_level(golem.golem_sim.settings.load_stage(name), level)
+    st, rules, golem_settings = (
+        {**golem.golem_sim.settings.DEFAULT_STATS, **stage.get("stats", {})},
+        {**golem.golem_sim.settings.DEFAULT_RULES, **stage.get("rules", {})},
+        {**golem.golem_sim.settings.DEFAULT_GOLEM, **stage.get("golem", {})},
     )
     ms = {
         mutation: {
-            **MUTATIONS[mutation].DEFAULTS,
+            **golem.golem_sim.mutations.mutation_list.MUTATIONS[mutation].DEFAULTS,
             **stage.get("mutation_settings", {}).get(mutation, {}),
         }
         for mutation in stage.get("mutations", [])
@@ -70,7 +69,7 @@ def block(name, level):
             f"- **Broadsword** {atk(st['broadsword'])}. **Crystal Bolt** {atk(st['bolt'])}"
             f"{' (only once every seal is broken)' if st['bolt_after_seals'] else ''}."
         ),
-        legendary_line(st, rules, golem),
+        legendary_line(st, rules, golem_settings),
         (
             "- **Stake:**"
             + (
@@ -93,7 +92,7 @@ def block(name, level):
     if "heart_mutation" in ms:
         heart = ms["heart_mutation"]
         out[0] = coverings_line(seals, heart, st, rules)
-        out.append(heart_line(heart, st, rules, golem))
+        out.append(heart_line(heart, st, rules, golem_settings))
     return out
 
 
@@ -106,11 +105,12 @@ def seals_at(seals, level):
     return seals
 
 
-def legendary_line(st, rules, golem):
+def legendary_line(st, rules, golem_settings):
     """The legendary actions line: Swat, Sweep, Bolt at a stake holder, and palm crush."""
     return (
         "- **Legendary (3 a round):** Swat (1)"
-        f" {atk(st['swat']) if golem['swat_damage'] else 'no damage'}, knock-off save; Sweep (2)"
+        f" {atk(st['swat']) if golem_settings['swat_damage'] else 'no damage'}, knock-off save;"
+        " Sweep (2)"
         f" {st['sweep_dice']}, {st['sweep_dice_two_handed']} two-handed"
         + ("; Bolt at a prone stake holder (2) when nobody climbs." if rules["stake"] else ".")
         + (
@@ -178,7 +178,7 @@ def coverings_line(seals, heart, st, rules):
     )
 
 
-def heart_line(heart, st, rules, golem):
+def heart_line(heart, st, rules, golem_settings):
     """The heart smash's own line: the climbing save, backlash, zap, and the crystal's flare."""
     return (
         f"- **Heart:** climbing is a {(rules['climb_save'] or 'climb').title()} save,"
@@ -188,7 +188,7 @@ def heart_line(heart, st, rules, golem):
         f" {int(heart['backlash_heals'] * 100)}% heals the crystal); +1 legendary per"
         f" {round(1 / heart['legendary_per_piece'])} pieces;"
         f" zap ({heart['zap_cost']}) DC {heart['zap_dc']}"
-        f" Con; Sweeps whenever it catches {golem['sweep_if_catches_more_than'] + 1}+."
+        f" Con; Sweeps whenever it catches {golem_settings['sweep_if_catches_more_than'] + 1}+."
         + (
             f" The crystal flares to {rules['crystal_after_seals']} HP"
             " when the last piece goes in."
@@ -215,8 +215,8 @@ def main():
         for _, lvl, scs in FIGHTS
         for sc in scs
     ]
-    with Pool() as pool:
-        res = pool.map(run, jobs)
+    with multiprocessing.Pool() as pool:
+        res = pool.map(golem.compare.run, jobs)
     lines = [
         "# Golem stats (generated)",
         "",

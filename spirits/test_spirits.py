@@ -4,10 +4,9 @@ The party here is plain test characters (testkit.party), "Character 1" at the fr
 order, so no test depends on who is in Joseph's party."""
 
 import pytest
-from spirits import spirits
-from lib import haunts
-from lib import testkit
-from lib.testkit import d20s
+import spirits.spirits
+import lib.haunts
+import lib.testkit
 
 pytestmark = [
     pytest.mark.carrionette,
@@ -20,7 +19,7 @@ pytestmark = [
 def monsters(kind, **changes):
     """The fight's groups, with changes to the settings of every monster of one kind (a
     carrionette's soul_swap...)."""
-    cfg, _ = spirits.setup()
+    cfg, _ = spirits.spirits.setup()
     return [
         dict(
             group,
@@ -52,23 +51,23 @@ def toy(by, team):
 
 
 def party(count=5):
-    return testkit.party(count)  # the fight puts them in its formation
+    return lib.testkit.party(count)  # the fight puts them in its formation
 
 
 def fight(over=None, seed=1, count=5):
     """A bedroom fight set up as it starts, with count test characters, ready for single turns
     (round 1, nobody has acted yet)."""
-    cfg, tactics = spirits.setup(over)
-    us, room = spirits.units(cfg, party(count))
-    battle = spirits.BedroomFight(us, room, tactics, seed=seed, log=True)
+    cfg, tactics = spirits.spirits.setup(over)
+    us, room = spirits.spirits.units(cfg, party(count))
+    battle = spirits.spirits.BedroomFight(us, room, tactics, seed=seed, log=True)
     battle.order = list(us)
     battle.round = 1
     return battle, {unit.name: unit for unit in us}
 
 
 def logs(over=None, seeds=range(1, 31)):
-    spirits.setup(over)  # checks the settings
-    fights = (spirits.one_fight(party(), over, seed=seed) for seed in seeds)
+    spirits.spirits.setup(over)  # checks the settings
+    fights = (spirits.spirits.one_fight(party(), over, seed=seed) for seed in seeds)
     return "\n".join(line for result in fights for line in result["log"])
 
 
@@ -108,12 +107,12 @@ class TestScene:  # Joseph, Dec 22
         assert battle.foes_of(by["Character 1"]) == []
 
     def test_hidden_ones_roll_initiative_with_advantage(self, monkeypatch):
-        cfg, tactics = spirits.setup()
-        us, room = spirits.units(cfg, party())
-        battle = spirits.BedroomFight(us, room, tactics, seed=1)
-        seen = d20s(battle, 10)
+        cfg, tactics = spirits.spirits.setup()
+        us, room = spirits.spirits.units(cfg, party())
+        battle = spirits.spirits.BedroomFight(us, room, tactics, seed=1)
+        seen = lib.testkit.d20s(battle, 10)
         want = [0 if unit.pc else 1 for unit in us]
-        monkeypatch.setattr(haunts.HauntFight, "run_sorted", lambda self: self)
+        monkeypatch.setattr(lib.haunts.HauntFight, "run_sorted", lambda self: self)
         battle.run()
         assert seen == want
 
@@ -149,20 +148,20 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         for team, want in (("front", "Character 1"), ("back", f"Character {count}")):
             doll = toy(by, team)
             doll.move = 5
-            d20s(battle, 1)
-            spirits.carrionette(battle, doll)
+            lib.testkit.d20s(battle, 1)
+            spirits.spirits.carrionette(battle, doll)
             assert doll.claim == want, team
 
     # the back team moves up when the last one drops
     def test_the_last_character_is_the_last_one_standing(self):
         battle, by = fight()
         by["Character 5"].hp = 0
-        assert spirits.goes_for(battle, crow(by, "back")) is by["Character 4"]
+        assert spirits.spirits.goes_for(battle, crow(by, "back")) is by["Character 4"]
 
     def test_needles_then_falls_back_out_of_reach(self):
         self.front.pos = (11, 9)
-        d20s(self.fight, 15)
-        spirits.carrionette(self.fight, self.carrionette)
+        lib.testkit.d20s(self.fight, 15)
+        spirits.spirits.carrionette(self.fight, self.carrionette)
         assert any(f"{self.carrionette.name}'s Silver Needle" in line for line in self.fight.lines)
         pcs = [pc for pc in self.fight.units if pc.pc]
         # never left on the front line
@@ -173,7 +172,7 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         self.carrionette.pos = (12, 9)
         self.carrionette.data["hidden"] = False
         self.carrionette.move = 5
-        spirits.fall_back(self.fight, self.carrionette)
+        spirits.spirits.fall_back(self.fight, self.carrionette)
         assert not self.front.reacted
         assert not any("opportunity attack" in line for line in self.fight.lines)
 
@@ -186,8 +185,8 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         doll.pos = (12, 9)
         doll.data["hidden"] = False
         doll.move = 5
-        d20s(battle, 1)
-        spirits.fall_back(battle, doll)
+        lib.testkit.d20s(battle, 1)
+        spirits.spirits.fall_back(battle, doll)
         assert any("Character 1: opportunity attack" in line for line in battle.lines)
 
     def test_carrionette_goes_for_whoever_its_scarecrow_scared(self):
@@ -213,7 +212,7 @@ class TestCurse:
     def needle(self, saved):
         calls = []
         self.fight.save = lambda target, ab, dc, adv=0: calls.append((ab, dc)) or saved
-        d20s(self.fight, 15)
+        lib.testkit.d20s(self.fight, 15)
         self.fight.attack(self.carrionette, self.front, self.carrionette.data["weapon"])
         return calls
 
@@ -238,7 +237,7 @@ class TestCurse:
 
         def rec(_fight, _attacker, _target, weapon, *_more, **_named):
             return hits.append(weapon["hit"]) or False
-        monkeypatch.setattr(haunts.HauntFight, "attack", rec)
+        monkeypatch.setattr(lib.haunts.HauntFight, "attack", rec)
         for _ in range(200):
             self.fight.attack(
                 self.front,
@@ -249,7 +248,7 @@ class TestCurse:
 
     def test_cursed_saves_lose_a_d4(self):  # the sim's stand-in for ability checks
         self.front.saves["wis"] = 3
-        d20s(self.fight, 12)  # 12 + 3 = 15 against DC 15
+        lib.testkit.d20s(self.fight, 12)  # 12 + 3 = 15 against DC 15
         assert self.fight.save(self.front, "wis", 15)
         self.front.fx.add("cursed")
         assert not any(self.fight.save(self.front, "wis", 15) for _ in range(100))
@@ -269,7 +268,7 @@ class TestScarecrows:  # Joseph, Dec 22
         """A scarecrow that acts before every character glares: one character is paralyzed, and the
         scarecrow is no longer hidden."""
         self.fight.save = lambda target, ab, dc, adv=0: False
-        spirits.scarecrow(self.fight, self.scarecrow)
+        spirits.spirits.scarecrow(self.fight, self.scarecrow)
         scared = [
             unit
             for unit in self.fight.units
@@ -286,11 +285,11 @@ class TestScarecrows:  # Joseph, Dec 22
         self.fight.save = lambda target, ab, dc, adv=0: True
         swings = []
         monkeypatch.setattr(
-            spirits.SpiritFight,
+            spirits.spirits.SpiritFight,
             "attack",
             lambda fight, attacker, target, weapon, adv=0, extra=None: swings.append(target.name),
         )
-        spirits.scarecrow(self.fight, self.scarecrow)
+        spirits.spirits.scarecrow(self.fight, self.scarecrow)
         assert swings == ["Character 1", "Character 1"]
 
     def test_fright_lasts_to_the_end_of_its_next_turn(self):
@@ -312,7 +311,7 @@ class TestScarecrows:  # Joseph, Dec 22
         assert "  Character 1 is paralyzed" in self.fight.lines
         advs = []
         monkeypatch.setattr(
-            haunts.HauntFight,
+            lib.haunts.HauntFight,
             "attack",
             lambda fight, attacker, target, weapon, adv=0, extra=None: advs.append(adv) or False,
         )
@@ -361,7 +360,7 @@ class TestScarecrowSettings:
         by["Character 1"].pos = (11, 8) if beside else (11, 15)
         if not beside:
             scarecrow.move = 0  # it can't get to anyone this turn
-        spirits.scarecrow(battle, scarecrow)
+        spirits.spirits.scarecrow(battle, scarecrow)
         assert (
             any(unit.data.get("scared_until") == scarecrow.name for unit in battle.units) == glares
         )
@@ -371,7 +370,7 @@ class TestScarecrowSettings:
     def test_glare_paralyzes_or_only_frightens(self):
         for paralyzes in (True, False):
             battle, _, scarecrow, _ = self.scarecrow(glare_paralyzes=paralyzes)
-            spirits.scarecrow(battle, scarecrow)
+            spirits.spirits.scarecrow(battle, scarecrow)
             scared = [
                 unit for unit in battle.units if unit.data.get("scared_until") == scarecrow.name
             ]
@@ -384,7 +383,7 @@ class TestScarecrowSettings:
         target.pos = (11, 8)
         calls = []
         battle.save = lambda target, ab, dc, adv=0: calls.append((ab, dc)) or True
-        d20s(battle, 20)
+        lib.testkit.d20s(battle, 20)
         battle.attack(scarecrow, target, scarecrow.data["weapon"])
         assert calls == [("wis", 17)]
 
@@ -399,7 +398,7 @@ class TestScarecrowSettings:
         # the lowest AC in reach, but already frightened
         first.data = dict(first.data, scared_until=crow(by, "front").name)
         first.ac = 1
-        spirits.scarecrow(battle, scarecrow)
+        spirits.spirits.scarecrow(battle, scarecrow)
         assert swings == ["Character 2", "Character 2"]
 
 
@@ -418,18 +417,18 @@ def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch):
     battle.save = lambda target, ab, dc, adv=0: True
     swings = []
     monkeypatch.setattr(
-        spirits.SpiritFight,
+        spirits.spirits.SpiritFight,
         "attack",
         lambda fight, attacker, target, weapon, adv=0, extra=None: swings.append(target.name),
     )
-    spirits.scarecrow(battle, scarecrow)
+    spirits.spirits.scarecrow(battle, scarecrow)
     # the back team's scarecrow goes for the last character
     assert swings == ["Character 5", "Character 5"]
 
 
 # a name and a description in the fiction (Joseph, Dec 23)
 def test_the_fights_changes_reach_its_monsters():
-    cfg, _ = spirits.setup()
+    cfg, _ = spirits.spirits.setup()
     _, by = fight()
     for group in cfg["groups"]:
         for entry in group["monsters"]:

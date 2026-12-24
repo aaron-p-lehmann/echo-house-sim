@@ -4,7 +4,7 @@ lower-left corner on the map's grid. Furniture (from the map) blocks sight and m
 removed (knocked over).
 """
 
-from collections import deque
+import collections
 
 STEPS = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 
@@ -89,7 +89,7 @@ class Grid:
     def paths(self, start, walls):
         """Fewest steps from start to every square it can reach; walls = squares it can't pass
         (enemies)."""
-        prev, queue = {start: None}, deque([start])
+        prev, queue = {start: None}, collections.deque([start])
         while queue:
             square = queue.popleft()
             for dx, dy in STEPS:

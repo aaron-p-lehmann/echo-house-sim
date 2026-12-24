@@ -25,15 +25,15 @@ import json
 import re
 import sys
 
-from lib import engine
-from lib import grid
-from lib import haunts
-from lib import house
-from lib import settings
-from party.load import PARTY, members  # the parties in parties.json; Joseph's is the default
+import lib.engine
+import lib.grid
+import lib.haunts
+import lib.house
+import lib.settings
+import party.load  # the parties in parties.json; Joseph's is the default
 
 
-class SpiritFight(haunts.HauntFight):
+class SpiritFight(lib.haunts.HauntFight):
     """Cursed (the needle; Joseph, Dec 22): -1d4 on attack rolls and saving throws, and speed -10
     ft. Scared (the scarecrow): disadvantage on attack rolls until the end of the scarecrow's next
     turn. A swapped character fights for the spirits with their own weapon and no class features
@@ -324,7 +324,7 @@ def scarecrow(fight, me):
     if (glare == "every turn" or first) and glare_at(fight, me):
         return
     # its end of the pincer first (Joseph, Dec 23)
-    me.target = goes_for(fight, me) or engine.pick_target(fight, me)
+    me.target = goes_for(fight, me) or lib.engine.pick_target(fight, me)
     if me.data["claw_target"] == "nearest not yet frightened" and not goes_for(fight, me):
         calm = [foe for foe in fight.foes_of(me) if foe.up and foe.data.get("scared_until") is None]
         if calm:
@@ -346,17 +346,17 @@ def units(cfg, pcs):
     here.
     """
     foes, late, placed = gather_monsters(cfg)
-    room = grid.Grid(house.room(cfg["room"]))
+    room = lib.grid.Grid(lib.house.room(cfg["room"]))
     room.late = late
     pf = cfg["party_formation"]  # any party size (Joseph, Dec 23)
-    squares = grid.formation(room, pf["front"], pf["width"], pf["row"], pf["back"], len(pcs))
+    squares = lib.grid.formation(room, pf["front"], pf["width"], pf["row"], pf["back"], len(pcs))
     # marching order
     for index, (unit, at) in enumerate(zip(pcs, squares)):
         unit.pos = at
         unit.data = dict(unit.data, order=index + 1)
     taken = list(squares)
     for unit, pos in placed:
-        unit.pos = grid.nearest_open(room, monster_square(pos, pf, len(pcs)), taken)
+        unit.pos = lib.grid.nearest_open(room, monster_square(pos, pf, len(pcs)), taken)
         taken.append(unit.pos)
     if cfg["start_cursed"]:
         for unit in pcs:
@@ -385,15 +385,15 @@ def gather_monsters(cfg):
 def spirit_monster(name):
     """The monster called name, from its settings, with its brain and its rules: a carrionette's
     needle, a scarecrow's resistances and fire weakness."""
-    st, kinds = settings.monster_of(name)
+    st, kinds = lib.settings.monster_of(name)
     monster = st.as_dict()
     if "monsters/carrionette" in kinds:  # a carrionette, or a monster built on one
-        unit = engine.monster(monster, brain=carrionette)
+        unit = lib.engine.monster(monster, brain=carrionette)
         action = unit.data["actions"][0]
         unit.data["weapon"] = dict(unit.data["weapon"], dmg=f"{action['damage']}+{action['extra']}")
         unit.data.update(needle=True, resist_words=("Vicious Mockery",))  # resists psychic
     elif "monsters/scarecrow" in kinds:
-        unit = engine.monster(monster, brain=scarecrow)
+        unit = lib.engine.monster(monster, brain=scarecrow)
         unit.data.update(
             scarecrow=True,
             resist_nonmagical=True,
@@ -469,22 +469,26 @@ FIGHT = "spirits"
 def setup(changes=None):
     """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight
     plays by."""
-    cfg = settings.fight(FIGHT, changes).as_dict()
+    cfg = lib.settings.fight(FIGHT, changes).as_dict()
     return cfg, {"surprise": cfg["surprise"], "team_up": cfg["team_up"]}
 
 
-def batch(party, level, over=None, runs=2000, seed=1):
+def batch(party_names, level, over=None, runs=2000, seed=1):
     """Counts over runs fights. party: the characters' names (party/), in marching order, at level
     (Joseph, Dec 23: the party and its level are given when the fight is run, not kept in its
     settings)."""
     cfg, tactics = setup(over)
-    return engine.batch(
-        lambda: units(cfg, engine.party(level, party)), tactics, runs, seed, fight=BedroomFight
+    return lib.engine.batch(
+        lambda: units(cfg, lib.engine.party_units(level, party_names)),
+        tactics,
+        runs,
+        seed,
+        fight=BedroomFight,
     )
 
 
 def one_fight(pcs, over=None, seed=1):
-    """One fight with its log. pcs: the party's units, in marching order (engine.party(level,
+    """One fight with its log. pcs: the party's units, in marching order (engine.party_units(level,
     names), or test characters)."""
     cfg, tactics = setup(over)
     fight = BedroomFight(*units(cfg, pcs), tactics, seed=seed, log=True).run()
@@ -504,11 +508,17 @@ def main():
         return int(args[args.index(flag) + 1]) if flag in args else default
     # a party in parties.json, or names with commas
     who = args[args.index("--party") + 1] if "--party" in args else None
-    names = PARTY if who is None else who.split(",") if "," in who else members(who)
+    names = (
+        party.load.PARTY
+        if who is None
+        else who.split(",") if "," in who else party.load.members(who)
+    )
     if "--log" in args:
         print(
             "\n".join(
-                one_fight(engine.party(opt("--level", 2), names), over, opt("--seed", 1))["log"]
+                one_fight(
+                    lib.engine.party_units(opt("--level", 2), names), over, opt("--seed", 1)
+                )["log"]
             )
         )
     else:
