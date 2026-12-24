@@ -21,7 +21,7 @@
   "monsters": [
     {
       "monster": "carrionette",
-      "name": "Carrionette 1",
+      "name": "Danny the Dalmatian",
       "team": "back",
       "near": "last",
       "offset": [
@@ -30,11 +30,13 @@
       ],
       "goes_for": "last",
       "wakes": 1,
-      "changes": {}
+      "changes": {
+        "description": "A lovable stuffed dog."
+      }
     },
     {
       "monster": "carrionette",
-      "name": "Carrionette 2",
+      "name": "Thumbelina",
       "team": "front",
       "near": "first",
       "offset": [
@@ -43,7 +45,9 @@
       ],
       "goes_for": "first",
       "wakes": 1,
-      "changes": {}
+      "changes": {
+        "description": "A porcelain ballerina dancing in a wind-up rose."
+      }
     },
     {
       "monster": "scarecrow",

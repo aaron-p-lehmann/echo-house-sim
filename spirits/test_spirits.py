@@ -12,6 +12,10 @@ def monsters(kind, **changes):
     cfg, _ = spirits.setup()
     return [dict(m, changes={**m["changes"], **changes}) if m["monster"] == kind else m for m in cfg["monsters"]]
 
+def toy(by, team):
+    """The carrionette on a team ("front" or "back"), whatever this fight names it."""
+    return next(u for u in by.values() if u.d.get("needle") and u.d.get("team") == team)
+
 def party(cfg, n=5):
     return testkit.party(n)   # the fight puts them in its formation
 
@@ -28,7 +32,7 @@ def logs(over=None, seeds=range(1, 31)):
 class TestScene:   # Joseph, Dec 22
     def test_two_carrionettes_at_full_hp_and_two_scarecrows_at_ac_13_and_75_percent(self):
         f, by = fight()
-        for n in ("Carrionette 1", "Carrionette 2"): assert (by[n].hp, by[n].ac, by[n].d["speed_sq"]) == (42, 15, 5)
+        for t in ("front", "back"): assert (toy(by, t).hp, toy(by, t).ac, toy(by, t).d["speed_sq"]) == (42, 15, 5)
         for n in ("Scarecrow 1", "Scarecrow 2"): assert (by[n].hp, by[n].ac) == (48, 13)
     @pytest.mark.parametrize("n", [3, 4, 5, 6, 8])
     def test_a_pincer_for_any_party_size(self, n):   # Joseph, Dec 23: a team at each end of the party, all four awake at once
@@ -57,22 +61,22 @@ class TestScene:   # Joseph, Dec 22
 
 class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
     def setup_method(self):
-        self.f, self.by = fight(); self.c = self.by["Carrionette 1"]; self.front = self.by["Character 1"]; self.c.move = 5
+        self.f, self.by = fight(); self.c = toy(self.by, "back"); self.front = self.by["Character 1"]; self.c.move = 5
     def test_never_soul_swap_in_a_fight(self):   # "That would be a major plot point"
         assert "SOUL SWAP" not in logs({"start_cursed": True})
         assert "SOUL SWAP" in logs({"start_cursed": True, "monsters": monsters("carrionette", soul_swap=True)})   # so the test can see one
     @pytest.mark.parametrize("n", [4, 5, 6])
     def test_each_team_goes_for_its_end_of_the_party(self, n):   # Joseph, Dec 23: one team on the first, one on the last
         f, by = fight(n=n); last = by[f"Character {n}"]
-        for name, want in (("Carrionette 2", "Character 1"), ("Carrionette 1", f"Character {n}")):
-            c = by[name]; c.move = 5; d20s(f, 1); spirits.carrionette(f, c)
-            assert c.claim == want, name
+        for team, want in (("front", "Character 1"), ("back", f"Character {n}")):
+            c = toy(by, team); c.move = 5; d20s(f, 1); spirits.carrionette(f, c)
+            assert c.claim == want, team
     def test_the_last_character_is_the_last_one_standing(self):   # the back team moves up when the last one drops
         f, by = fight(); by["Character 5"].hp = 0
         assert spirits.goes_for(f, by["Scarecrow 1"]) is by["Character 4"]
     def test_needles_then_falls_back_out_of_reach(self):
         self.front.pos = (11, 9); d20s(self.f, 15); spirits.carrionette(self.f, self.c)
-        assert any("Carrionette 1's Silver Needle" in l for l in self.f.lines)
+        assert any(f"{self.c.name}'s Silver Needle" in l for l in self.f.lines)
         pcs = [x for x in self.f.units if x.pc]
         assert all(self.f.dist(self.c, x) >= 2 for x in pcs)   # never left on the front line
     def test_free_disengage_draws_no_opportunity_attack(self):
@@ -80,17 +84,17 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         spirits.fall_back(self.f, self.c)
         assert not self.front.reacted; assert not any("opportunity attack" in l for l in self.f.lines)
     def test_without_it_falling_back_draws_one(self):
-        f, by = fight({"monsters": monsters("carrionette", nimble_escape=False)}); c = by["Carrionette 1"]; front = by["Character 1"]
+        f, by = fight({"monsters": monsters("carrionette", nimble_escape=False)}); c = toy(by, "back"); front = by["Character 1"]
         front.pos = (11, 9); c.pos = (12, 9); c.d["hidden"] = False; c.move = 5; d20s(f, 1)
         spirits.fall_back(f, c)
         assert any("Character 1: opportunity attack" in l for l in f.lines)
     def test_carrionette_goes_for_whoever_its_scarecrow_scared(self):
         back = self.by["Character 5"]; self.f.scare(back, self.by["Scarecrow 2"], "Terrifying Glare")   # the front team's
-        assert self.by["Carrionette 2"].d["mark"] == "Character 5"; assert self.c.d.get("mark") != "Character 5"
+        assert toy(self.by, "front").d["mark"] == "Character 5"; assert self.c.d.get("mark") != "Character 5"
 
 class TestCurse:   # Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on attack and ability rolls, DC 15 Cha
     def setup_method(self):
-        self.f, self.by = fight(); self.c = self.by["Carrionette 1"]; self.front = self.by["Character 1"]; self.c.move = 5
+        self.f, self.by = fight(); self.c = toy(self.by, "back"); self.front = self.by["Character 1"]; self.c.move = 5
         self.front.pos = (11, 9); self.c.pos = (12, 9)
     def needle(self, saved):
         calls = []; self.f.save = lambda t, ab, dc, adv=0: calls.append((ab, dc)) or saved
@@ -189,3 +193,10 @@ def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch): 
     monkeypatch.setattr(spirits.SpiritFight, "attack", lambda s_, a, t, w, adv=0, extra=None: swings.append(t.name))
     spirits.scarecrow(f, s)
     assert swings == ["Character 5", "Character 5"]   # the back team's scarecrow goes for the last character
+
+
+def test_the_fights_changes_reach_its_monsters():   # a name and a description in the fiction (Joseph, Dec 23)
+    cfg, _ = spirits.setup(); f, by = fight()
+    for m in cfg["monsters"]:
+        u = by[m["name"]]
+        for k, v in m["changes"].items(): assert u.d[k] == v, (m["name"], k)
