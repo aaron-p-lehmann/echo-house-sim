@@ -1,0 +1,15 @@
+{
+  "title": "The angry spirits in the Children's Bedroom (Room 23): the bedroom fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "team_up": {
+      "type": "boolean",
+      "description": "When a scarecrow frightens someone, the carrionette on its team tries to curse them (Joseph, Dec 22: yes)."
+    },
+    "start_cursed": {
+      "type": "boolean",
+      "description": "Every character starts the fight already cursed by the needle, to see the most the curse can do (off in play)."
+    }
+  }
+}

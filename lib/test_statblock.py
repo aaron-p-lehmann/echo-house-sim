@@ -1,7 +1,7 @@
 """python3 -m pytest lib/test_statblock.py"""
-import glob, json, os, re
+import json, os, re
 import pytest
-import statblock
+import settings, statblock
 
 pytestmark = [pytest.mark.statblock]
 
@@ -27,7 +27,7 @@ HP_RULINGS = {
     "crystal_golem_first_smash": "its life is its seals and crystal, so it has no hit dice",
 }
 
-# every stat block in lib/monsters, with its monster's label written out
+# every stat block (lib/monsters, or a monster's settings in lib/configs/monsters), with its monster's label written out
 BLOCKS = [
     pytest.param("brass_peryton", marks=[pytest.mark.peryton]),
     pytest.param("carrionette", marks=[pytest.mark.carrionette]),
@@ -47,15 +47,60 @@ BLOCKS = [
 
 
 def test_every_stat_block_is_listed_once():
-    files = sorted(os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(statblock.MONSTERS, "*.json")))
-    assert sorted(p.values[0] for p in BLOCKS) == files
+    assert sorted(p.values[0] for p in BLOCKS) == statblock.keys()
 
 
 @pytest.mark.parametrize("key", BLOCKS)
 def test_hp_is_the_maximum_of_its_hit_dice(key):
     if key in HP_RULINGS: pytest.skip(HP_RULINGS[key])
-    m = statblock.load(os.path.join(statblock.MONSTERS, key + ".json"))
+    m = statblock.find(key)
     top = sum((-1 if s == "-" else 1) * (int(n or 1) * int(d) if d else int(k))   # every die at its highest
               for s, n, d, k in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", m["hit_dice"].replace(" ", "")))
     assert m["hp"] == top, f"{m['name']}: {m['hit_dice']}"
 
+
+
+@pytest.mark.parametrize("key", BLOCKS)
+def test_every_stat_block_renders_for_dnd_beyond(key):   # wherever it's kept, lib/monsters or its settings
+    d = statblock.ddb(key)
+    assert dict(d["fields"])["Name"] == statblock.find(key)["name"] and d["sections"]
+
+
+class Reads(dict):
+    """A stat block that notes every field read from it (ddb reads them with [] and .get)."""
+    def __init__(s, *a):
+        super().__init__(*a); s.read = set()
+    def __getitem__(s, key):
+        s.read.add(key); return super().__getitem__(key)
+    def get(s, key, default=None):
+        s.read.add(key); return super().get(key, default)
+
+
+@pytest.mark.settings
+def test_every_field_ddb_reads_is_a_monster_setting():   # Joseph, Dec 24: so every monster's settings can fill the form
+    m = Reads(settings.load_defaults(settings.defaults_file("monster")))
+    statblock.ddb(m)
+    assert m.read <= set(settings.load_schema(settings.schema_file("monster"))["properties"])
+    assert "legendary" in m.read and "vulnerable" in m.read
+
+
+def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():   # 0 means it doesn't move that way
+    plain = settings.load_defaults(settings.defaults_file("monster"))
+    assert dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], fly=50)))["fields"])["Movement"] == "walk 30 ft., fly 50 ft."
+    assert dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], walk=0)))["fields"])["Movement"] == "walk 0 ft."
+
+
+@pytest.mark.parametrize("action, attack", [
+    ({"name": "Claw", "to_hit": 3}, True),                      # an old stat block in lib/monsters: an attack has a to_hit
+    ({"name": "Glare", "text": "Frightened."}, False),
+    ({"name": "Claw", "kind": "Melee Weapon", "to_hit": 0}, True),   # a monster with settings: its kind says so, +0 or not
+    ({"name": "Glare", "kind": "", "to_hit": 0}, False),
+])
+def test_is_attack(action, attack):
+    assert statblock.is_attack(action) is attack
+
+
+def test_an_action_with_sentinels_renders_as_the_form_wants():
+    claw, glare = settings.monster("scarecrow").actions
+    assert statblock.render_action(claw).startswith("Claw. Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 6 (2d4 + 1) slashing damage.")
+    assert statblock.render_action(glare).startswith("Terrifying Glare. One creature")

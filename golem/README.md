@@ -81,7 +81,7 @@ Rule tests check what we decided (falls and catches for every zone, the palm thr
 ## Comparing variants
 
 ```bash
-python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance gnorma=valor nokka=battle_smith \
+python3 compare.py barovia_thun_climbs --level 5 --sub blaze=vengeance "g'norma=valor" nokka=battle_smith \
     --item Blaze=weapon Thun=weapon "G'Norma=armor" \
     --vary "web DC 17" '{"mutation_settings": {"blood_mutation": {"web_dc": 17}}}' \
     --vary "Nokka under the ceiling" '{"strategies": {"Nokka": {"area": "ceiling"}}}'

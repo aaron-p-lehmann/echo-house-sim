@@ -66,3 +66,22 @@ class Grid:
         out = []
         while end is not None: out.append(end); end = prev[end]
         return out[::-1]
+
+
+def formation(grid, front, width, row, back, n):
+    """Squares for n characters in marching order, any party size (Joseph, Dec 23). The first stands on front; each
+    row holds width characters, the next one row step further along it; each row starts one back step behind the last.
+    A square that's off the floor, or taken, moves to the nearest open one. -> [(x, y), ...], the front first."""
+    out = []
+    for i in range(n):
+        r, c = divmod(i, width)
+        want = (front[0] + r * back[0] + c * row[0], front[1] + r * back[1] + c * row[1])
+        out.append(nearest_open(grid, want, out))
+    return out
+
+
+def nearest_open(grid, want, taken=()):
+    """want if it's on the floor and not taken, else the nearest square that is (ties: the lowest y, then x)."""
+    free = [c for c in grid.cells if c not in taken]
+    if not free: raise ValueError("no open square left in the room")
+    return want if want in free else min(free, key=lambda c: (Grid.dist(c, want), c[1], c[0]))

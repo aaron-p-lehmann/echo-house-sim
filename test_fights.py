@@ -14,7 +14,7 @@ The fights on lib/engine.py, as each sim runs on a fresh party:
 - the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources below 0
 - no fight runs past the round cap without being called a timeout
 - each sim's api.simulate gives the same answers as its batch and one_fight
-- the tuned fights stay near Joseph's standard (STANDARDS)"""
+- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results, not targets)"""
 import os, random, sys
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,18 +27,20 @@ ALL = list(lineup.FIGHTS)
 RUNS = [n for n in ALL if n not in lineup.OWN_ENGINE]   # on lib/engine.py
 
 # Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full HP, unless I say otherwise."
+# A fight on the settings keeps its own in its monsters' changes (the bedroom's scarecrows at 48: Joseph, Dec 22), and
+# its monsters' HP already come with them.
 HP_RULINGS = {
-    ("spirits", "Scarecrow"): (48, "Joseph, Dec 22: both scarecrows at 75% of their 64"),
     ("gremlins stronger", "Gremlin"): (21, "back stronger once: +5 HP for each return"),
     ("gallery", "the warden"): (41, "its life is its seals and crystal: 12, 12 and 17 (Joseph, Dec 23)"),
 }
 
-# Joseph's standards for the tuned fights: 1000 fights at seed 11 on a fresh party, with lineup.py's settings.
-# Bands are wide on purpose; widen them when a fight is retuned.
+# The results of the settings Joseph picked for the tuned fights, so a change that moves them by accident shows. Not
+# targets he set: each "why" is what his pick gave when he chose it. 1000 fights at seed 11 on a fresh party, with
+# lineup.py's settings. Bands are wide on purpose; move them when a fight is retuned.
 STANDARDS = {
-    "gallery": dict(wins=(950, 1000), deaths_at_most=250, why="Joseph, Dec 23: 97.5% wins, 0.15 deaths (with staggering about 97.8% and 0.13)"),
-    "spirits": dict(wins=(930, 1000), deaths_at_most=300, why="Joseph, Dec 22: 96% wins, 0.20 deaths"),
-    "banshee stairs": dict(wins=(610, 750), rounds=(4, 6), why="Joseph, Dec 22 pick with his Dec 23 default (belladonna after someone drops): about 68% in about 5 rounds"),
+    "gallery": dict(wins=(950, 1000), deaths_at_most=250, why="Joseph's Dec 23 pick (3 heads, seals and crystal 12, 12 and 17) gave 97.5% wins, 0.15 deaths; with staggering, about 97.8% and 0.13"),
+    "spirits": dict(wins=(930, 1000), deaths_at_most=300, why="Joseph's Dec 22 pick gave 96% wins, 0.20 deaths; the Dec 23 pincer gives 96.4% and 0.20"),
+    "banshee stairs": dict(wins=(610, 750), rounds=(4, 6), why="Joseph's Dec 22 pick with his Dec 23 default (belladonna after someone drops) gave about 68% in about 5 rounds"),
 }
 
 
@@ -47,6 +49,17 @@ def module(name):
     return lineup._mod(folder, modname)
 
 def settings(name): return dict(lineup.FIGHTS[name][2])
+
+def batch(name, n, seed):
+    """The fight's own batch(). A fight on the settings (its module has FIGHT) is given the party when it's run:
+    lineup.py's, at level 2."""
+    m = module(name)
+    return m.batch(lineup.PARTY, 2, settings(name), n, seed) if getattr(m, "FIGHT", None) else m.batch(settings(name), n, seed)
+
+def one_fight(name, seed):
+    m = module(name)
+    if getattr(m, "FIGHT", None): return m.one_fight(lineup.engine.party(2, lineup.PARTY), settings(name), seed)
+    return m.one_fight(settings(name), seed=seed)
 
 def start(name, seed=1):
     """The fight as lineup.py sets it up on a fresh party, not yet run."""
@@ -121,16 +134,15 @@ class TestEngineChecks:
     """Checks for the fights on lib/engine.py."""
 
     def test_seeded_runs_repeat(self, fight):
-        m = module(fight)
-        a, b = m.batch(settings(fight), 30, 3), m.batch(settings(fight), 30, 3)
+        a, b = batch(fight, 30, 3), batch(fight, 30, 3)
         assert a == b; assert a["fights"] == 30
 
     def test_every_fight_has_one_result(self, fight):
-        r = module(fight).batch(settings(fight), 40, 5)
+        r = batch(fight, 40, 5)
         assert sum(r.get(k, 0) for k in RESULTS) == r["fights"], {k: r.get(k) for k in RESULTS}
 
     def test_log_starts_at_round_1_and_ends_with_the_result(self, fight):
-        r = module(fight).one_fight(settings(fight), seed=2)
+        r = one_fight(fight, 2)
         assert r["result"] in RESULTS
         assert "-- Round 1" in r["log"]
         assert r["log"][-1] == f"== {r['result']} after {r['rounds']} rounds"
@@ -168,15 +180,15 @@ class TestEngineChecks:
         api = lineup._mod(folder, "api")
         if api.batch.__module__ != modname: pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
         over = settings(fight)
-        assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == m.batch(over, 20, 4)
-        assert api.simulate({"overrides": over, "seed": 4, "log": True}) == m.one_fight(over, 4)
+        assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
+        assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)
 
 
 @pytest.mark.parametrize("fight", each(STANDARDS))
-def test_near_the_standard(fight):
-    """Only the fights Joseph has tuned have a standard."""
+def test_near_what_joseph_picked(fight):
+    """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are listed)."""
     s = STANDARDS[fight]
-    r = module(fight).batch(settings(fight), 1000, 11)
+    r = batch(fight, 1000, 11)
     lo, hi = s["wins"]; assert lo <= r["win"] <= hi, f"{r['win']} wins in 1000 ({s['why']})"
     if "deaths_at_most" in s: assert r["pc_deaths"] <= s["deaths_at_most"], s["why"]
     if "rounds" in s:

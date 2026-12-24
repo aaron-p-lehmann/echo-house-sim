@@ -1,0 +1,3 @@
+[MAIN]
+# pylint with its own defaults for now; ./lint.sh pylint runs it
+ignore-paths = ^(\.git|\.venv|\.pytest_cache|results|reports)/.*$

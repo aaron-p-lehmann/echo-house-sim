@@ -19,10 +19,12 @@ Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirement
 
 All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder. Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
 
+The linters: `./lint.sh` checks that every JSON file is indented two spaces and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one). They aren't part of the tests, and GitHub doesn't run them yet, since the existing code doesn't pass them.
+
 ## Tests
 
 - `lib/test_engine.py` and `lib/test_haunts.py`: the engine's rules one at a time, with the dice fixed: advantage, crits, death saves, opportunity attacks, line of sight, healing and potions, concentration, resistances, parts, fear, falls and legendary actions.
-- `test_fights.py`: the checks every fight in `lineup.py` gets. Every fight, the golem and peryton included, is run through `lineup.py` (repeatable, one result each, the party within bounds, one character missing). The fights on `lib/engine.py` also get: seeded runs repeat, every fight has one result, the log, monsters at full HP (the stat block's maximum, unless Joseph said otherwise: `HP_RULINGS`), a fresh party, nothing below 0, the round cap, `api.py`, and the tuned fights' standards (`STANDARDS`). A new fight gets all of them by being added to `lineup.FIGHTS` and a line with its labels to `FIGHTS` in `test_fights.py`.
+- `test_fights.py`: the checks every fight in `lineup.py` gets. Every fight, the golem and peryton included, is run through `lineup.py` (repeatable, one result each, the party within bounds, one character missing). The fights on `lib/engine.py` also get: seeded runs repeat, every fight has one result, the log, monsters at full HP (the stat block's maximum, unless Joseph said otherwise: `HP_RULINGS`), a fresh party, nothing below 0, the round cap, `api.py`, and the tuned fights' results staying near what Joseph's picks gave when he chose them (`STANDARDS`; results to catch accidental changes, not targets he set). A new fight gets all of them by being added to `lineup.FIGHTS` and a line with its labels to `FIGHTS` in `test_fights.py`.
 - `lib/test_statblock.py` checks every stat block in `lib/monsters/` the same way (HP is its hit dice's maximum).
 - Each fight's folder keeps only the tests of Joseph's rulings for that fight.
 - `lib/testkit.py`: what the tests share: small fights to test one rule in (`foe`, `hero`, `room`, `fight`) and fixed dice (`d20s`, `damage`). Tests that only differ by their values are parametrized (`@pytest.mark.parametrize`), and pytest's own fixtures (`monkeypatch`, and `ready` in `test_fights.py`) do the setting up.

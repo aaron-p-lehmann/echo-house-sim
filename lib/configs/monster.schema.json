@@ -1,62 +1,309 @@
 {
- "title": "Settings every monster has (Joseph, Dec 23: a description, a source, the six abilities, HP and AC)",
- "type": "object",
- "properties": {
-  "description": {
-   "type": "string",
-   "description": "What it is in the game fiction, when that isn't the stat block's creature (Joseph, Dec 23: a scarecrow's numbers can be a giant teddy bear). Empty: it is what the stat block says."
-  },
-  "source": {
-   "type": "string",
-   "format": "uri",
-   "description": "A web address of the source monster, if there is one (Joseph, Dec 23). Empty: none given."
-  },
-  "ac": {
-   "type": "integer",
-   "minimum": 1,
-   "maximum": 30,
-   "description": "Its AC, from its monster entry (source) unless Joseph says otherwise. A fight can change it for its own monsters."
-  },
-  "hp": {
-   "type": "integer",
-   "minimum": 1,
-   "description": "Its HP: the maximum of its hit dice (monsters are at full HP unless Joseph says otherwise). A fight can change it for its own monsters."
-  },
-  "abilities": {
-   "type": "object",
-   "description": "Its six ability scores, from its monster entry.",
-   "properties": {
-    "str": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 30
+  "inherits": "",
+  "title": "Settings every monster has: its stat block, a description and a source (Joseph, Dec 23). Every one must be given; monster.defaults.json gives them all a value (Joseph, Dec 24).",
+  "type": "object",
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "What it is in the game fiction, when that isn't the stat block's creature (Joseph, Dec 23: a scarecrow's numbers can be a giant teddy bear). Empty: it is what the stat block says."
     },
-    "dex": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 30
+    "source": {
+      "type": "string",
+      "format": "uri",
+      "description": "A web address of the source monster, if there is one (Joseph, Dec 23). Empty: none given."
     },
-    "con": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 30
+    "name": {
+      "type": "string",
+      "description": "Its name in the stat block."
     },
-    "int": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 30
+    "size": {
+      "type": "string",
+      "enum": [
+        "Tiny",
+        "Small",
+        "Medium",
+        "Large",
+        "Huge",
+        "Gargantuan"
+      ],
+      "description": "Its size."
     },
-    "wis": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 30
+    "type": {
+      "type": "string",
+      "description": "Its creature type, e.g. Construct or Undead."
     },
-    "cha": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 30
+    "alignment": {
+      "type": "string",
+      "description": "Its alignment."
+    },
+    "ac": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Its AC, from its monster entry (source) unless Joseph says otherwise. A fight can change it for its own monsters."
+    },
+    "ac_type": {
+      "type": "string",
+      "description": "What its AC comes from, e.g. natural armor (empty: nothing printed)."
+    },
+    "hp": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Its HP: the maximum of its hit dice (monsters are at full HP unless Joseph says otherwise). A fight can change it for its own monsters."
+    },
+    "hit_dice": {
+      "type": "string",
+      "description": "Its hit dice, e.g. 8d8 (hp is their maximum unless Joseph says otherwise)."
+    },
+    "speed": {
+      "type": "object",
+      "description": "Its speeds in feet, every one of them: 0 means it doesn't move that way (the plain monster walks 30 ft and nothing else).",
+      "properties": {
+        "walk": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fly": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "climb": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "swim": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "burrow": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "cr": {
+      "type": "string",
+      "description": "Its challenge rating, as printed (e.g. 1, 1/2)."
+    },
+    "abilities": {
+      "type": "object",
+      "description": "Its six ability scores, from its monster entry.",
+      "properties": {
+        "str": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "dex": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "con": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "int": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "wis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "cha": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        }
+      }
+    },
+    "saves": {
+      "type": "string",
+      "description": "Saving throws, as printed (e.g. Wis +3, Cha +5)."
+    },
+    "skills": {
+      "type": "string",
+      "description": "Skills, as printed."
+    },
+    "vulnerable": {
+      "type": "string",
+      "description": "Damage vulnerabilities, as printed."
+    },
+    "resist": {
+      "type": "string",
+      "description": "Damage resistances, as printed."
+    },
+    "immune": {
+      "type": "string",
+      "description": "Damage immunities, as printed."
+    },
+    "condition_immune": {
+      "type": "string",
+      "description": "Condition immunities, as printed."
+    },
+    "senses": {
+      "type": "string",
+      "description": "Senses, as printed."
+    },
+    "languages": {
+      "type": "string",
+      "description": "Languages, as printed."
+    },
+    "passive": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Passive Perception."
+    },
+    "traits": {
+      "type": "array",
+      "description": "Its special traits, each a name and the text. None is an empty list.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "description": "Its actions. Every action gives every field, with a value meaning none where it has none (0, empty text, false). One with a kind is an attack: the sims use the first attack as its weapon. It may have no actions (the shrieker has only a reaction).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "text": {
+            "type": "string",
+            "description": "What it does, as the stat block says it; empty when the other fields say it all."
+          },
+          "kind": {
+            "type": "string",
+            "description": "What kind of attack it is, as D&D Beyond's form names it; empty when it isn't an attack (the scarecrow's Terrifying Glare). The sims use the first attack as its weapon.",
+            "enum": [
+              "",
+              "Melee Weapon",
+              "Ranged Weapon",
+              "Melee or Ranged Weapon",
+              "Melee Spell",
+              "Ranged Spell"
+            ]
+          },
+          "to_hit": {
+            "type": "integer",
+            "description": "Its bonus to hit (0 is +0); 0 when it isn't an attack."
+          },
+          "reach": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Its reach in feet; 0 when it has none (a ranged attack, or not an attack)."
+          },
+          "range": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Its range in feet; 0 when it has none (a melee attack, or not an attack)."
+          },
+          "damage": {
+            "type": "string",
+            "description": "Its damage dice and bonus (\"2d4+1\"); empty when it does none."
+          },
+          "type": {
+            "type": "string",
+            "description": "Its damage type; empty when it does none."
+          },
+          "extra": {
+            "type": "string",
+            "description": "Damage on top, of another type (\"1d6\"); empty when there is none."
+          },
+          "extra_type": {
+            "type": "string",
+            "description": "The extra damage's type; empty when there is none."
+          },
+          "half_damage": {
+            "type": "string",
+            "description": "Damage it does on a miss or a made save; empty when there is none."
+          },
+          "effect": {
+            "type": "string",
+            "description": "What else a hit does (a save and a condition); empty when nothing."
+          },
+          "target": {
+            "type": "string",
+            "description": "Who it can hit, when it isn't one target (\"one creature on the ground\"); empty means one target."
+          },
+          "magic": {
+            "type": "boolean",
+            "description": "Whether its damage counts as magical; false when not."
+          }
+        }
+      }
+    },
+    "bonus_actions": {
+      "type": "array",
+      "description": "Its bonus actions, each a name and the text. None is an empty list.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "reactions": {
+      "type": "array",
+      "description": "Its reactions, each a name and the text. None is an empty list.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "legendary": {
+      "type": "object",
+      "description": "Its legendary actions: the intro text (how many it takes a round) and each action, a name and the text. None is an empty intro and no actions.",
+      "properties": {
+        "intro": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Where the stat block came from and Joseph's rulings on it."
     }
-   }
   }
- }
 }
