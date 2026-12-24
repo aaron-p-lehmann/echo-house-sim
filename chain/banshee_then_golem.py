@@ -39,32 +39,32 @@ with open(
     GOLEM = json.load(golem_file)
 
 
-def left_after(u, rest, rng, dice):
+def left_after(unit, rest, rng, dice):
     """What one survivor takes into the golem fight, in the golem sim's start format."""
-    hp = u.hp
+    hp = unit.hp
     if rest == "short":
-        die, con = dice[u.name]
+        die, con = dice[unit.name]
         for _ in range(2):  # two Hit Dice at level 2
-            if hp < u.max:
-                hp = min(u.max, hp + max(1, rng.randint(1, die) + con))
+            if hp < unit.max:
+                hp = min(unit.max, hp + max(1, rng.randint(1, die) + con))
     out = {
         "hp": hp,
-        "slots": {"1": u.res["slots"]},
-        "lay_on_hands": u.res["loh"],
-        "potions": u.res["potion"],
-        "sorcery_points": u.res["sp"],
-        "bardic_inspiration": u.res["bi"],
-        "ki": u.start["ki"] if rest == "short" else u.res["ki"],
+        "slots": {"1": unit.res["slots"]},
+        "lay_on_hands": unit.res["loh"],
+        "potions": unit.res["potion"],
+        "sorcery_points": unit.res["sp"],
+        "bardic_inspiration": unit.res["bi"],
+        "ki": unit.start["ki"] if rest == "short" else unit.res["ki"],
     }
     return out
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    n = int(a[a.index("--fights") + 1]) if "--fights" in a else 2000
-    rest = a[a.index("--rest") + 1] if "--rest" in a else "short"
-    cfg, t = banshee.setup(BANSHEE)
+    args = sys.argv[1:]
+    fights = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
+    rest = args[args.index("--rest") + 1] if "--rest" in args else "short"
+    cfg, tactics = banshee.setup(BANSHEE)
     rng = random.Random(1)
     heal_rng = random.Random(2)
     dice = hit_dice()
@@ -80,28 +80,32 @@ def main():
     deaths_b = deaths_g = 0
     hp_in = []
     went = []
-    for i in range(n):
-        f = banshee.Hooked(*banshee.units(cfg), t, rng=rng).run()
-        pcs = [u for u in f.units if u.pc]
-        deaths_b += sum(u.dead for u in pcs)
-        if f.result != "win":
-            tally["banshee " + f.result] = tally.get("banshee " + f.result, 0) + 1
+    for index in range(fights):
+        fight = banshee.Hooked(*banshee.units(cfg), tactics, rng=rng).run()
+        pcs = [unit for unit in fight.units if unit.pc]
+        deaths_b += sum(unit.dead for unit in pcs)
+        if fight.result != "win":
+            tally["banshee " + fight.result] = tally.get("banshee " + fight.result, 0) + 1
             continue
-        alive = [u for u in pcs if not u.dead and (rest == "short" or u.hp > 0)]
-        start = {u.name: left_after(u, rest, heal_rng, dice) for u in alive}
+        alive = [unit for unit in pcs if not unit.dead and (rest == "short" or unit.hp > 0)]
+        start = {unit.name: left_after(unit, rest, heal_rng, dice) for unit in alive}
         if not alive:
             tally["golem wipe"] += 1
             continue
-        scen = {**GOLEM, "party": [x for x in GOLEM["party"] if x in start], "start": start}
-        r = campaign(party_data, scen, i)[0]
-        tally["golem " + r["outcome"]] = tally.get("golem " + r["outcome"], 0) + 1
-        deaths_g += len(r["dead"])
-        hp_in.append(sum(s["hp"] for s in start.values()))
+        scen = {
+            **GOLEM,
+            "party": [member for member in GOLEM["party"] if member in start],
+            "start": start,
+        }
+        result = campaign(party_data, scen, index)[0]
+        tally["golem " + result["outcome"]] = tally.get("golem " + result["outcome"], 0) + 1
+        deaths_g += len(result["dead"])
+        hp_in.append(sum(survivor["hp"] for survivor in start.values()))
         went.append(len(alive))
-    print(f"{n} banshee fights, then the golem for every win (rest: {rest})")
-    for k, v in tally.items():
-        print(f"  {k:16s} {100 * v / n:5.1f}%")
-    print(f"  deaths per run: banshee {deaths_b / n:.2f}, golem {deaths_g / n:.2f}")
+    print(f"{fights} banshee fights, then the golem for every win (rest: {rest})")
+    for outcome, count in tally.items():
+        print(f"  {outcome:16s} {100 * count / fights:5.1f}%")
+    print(f"  deaths per run: banshee {deaths_b / fights:.2f}, golem {deaths_g / fights:.2f}")
     if hp_in:
         print(
             f"  going into the golem: {sum(went) / len(went):.1f} characters,"

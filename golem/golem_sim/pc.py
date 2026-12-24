@@ -24,7 +24,7 @@ class PC:
         self.ds_ok = self.ds_fail = 0
         self.slots = data.get("slots", 0)
         self.slot_levels = {
-            int(k): v for k, v in data.get("slot_levels", {"1": self.slots}).items()
+            int(level): count for level, count in data.get("slot_levels", {"1": self.slots}).items()
         }
         self.free_smite = data.get("free_smite", 0)
         self.loh = data.get("lay_on_hands", 0)

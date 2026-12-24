@@ -54,32 +54,34 @@ class TowerFight(haunts.EdgeFight):
            missing (12 HP each), DC 13 Wis half.
         2. Phantom Tactical Shift: she moves without provoking (no effect while held; the sim skips
            it then). (Warlord's Command needs an ally echo or guard; she has none here.)"""
-        m = next((x for x in self.units if x.name == "Lady Mara Silva" and x.up), None)
-        if not m: return  # noqa: E701  # pylint: disable=multiple-statements
-        for x in self.units:
+        mara = next(
+            (unit for unit in self.units if unit.name == "Lady Mara Silva" and unit.up), None
+        )
+        if not mara: return  # noqa: E701  # pylint: disable=multiple-statements
+        for unit in self.units:
             if (
-                x.name == "Iago Drastrom"
-                and x.up
-                and not x.d.get("dampener_ready")
+                unit.name == "Iago Drastrom"
+                and unit.up
+                and not unit.d.get("dampener_ready")
                 and self.rng.randint(1, 6) == 1
             ):
-                x.d["dampener_ready"] = True
-        missing = (m.max - m.hp) // (m.max // 5)
+                unit.d["dampener_ready"] = True
+        missing = (mara.max - mara.hp) // (mara.max // 5)
         if self.last_lair == "scream" or not missing:
             self.last_lair = "shift"
             self.log(" (lair) Phantom Tactical Shift")
             return
         self.last_lair = "scream"
-        hit = [x for x in self.foes_of(m) if x.up and self.dist(m, x) <= 6]
+        hit = [foe for foe in self.foes_of(mara) if foe.up and self.dist(mara, foe) <= 6]
         self.log(f" (lair) Agonized Scream ({missing}d10) at {len(hit)} within 30 ft")
-        for t in hit:
-            made = self.save(t, "wis", 13)
-            n = self.roll(f"{missing}d10")
-            n = n // 2 if made else n
-            damp = haunts.dampener(self, t)
+        for target in hit:
+            made = self.save(target, "wis", 13)
+            damage = self.roll(f"{missing}d10")
+            damage = damage // 2 if made else damage
+            damp = haunts.dampener(self, target)
             if damp:
-                n = int(n * (damp[1] if made else damp[0]))
-            self.hurt(t, n, "Agonized Scream", magic=True)
+                damage = int(damage * (damp[1] if made else damp[0]))
+            self.hurt(target, damage, "Agonized Scream", magic=True)
 
     last_lair = None
 
@@ -89,10 +91,10 @@ def units(cfg):
     (held to the pentagram if cfg says so), and Iago when cfg says so; the room takes in the tower
     shaft."""
     pcs = engine.party(cfg["level"], cfg["party"])
-    m = engine.monster("lady_mara_silva", brain=haunts.warlord)
-    m.d["leader"] = True
-    xb = next(a for a in m.d["actions"] if a["name"] == "Light Crossbow")
-    m.d["crossbow"] = {
+    mara = engine.monster("lady_mara_silva", brain=haunts.warlord)
+    mara.d["leader"] = True
+    xb = next(action for action in mara.d["actions"] if action["name"] == "Light Crossbow")
+    mara.d["crossbow"] = {
         "name": "light crossbow",
         "hit": xb["to_hit"],
         "dmg": xb["damage"],
@@ -101,24 +103,24 @@ def units(cfg):
         "reach": 5,
     }
     if cfg["held"]:
-        m.d["held_to"] = {tuple(c) for c in cfg["pentagram"]}
-    for u in pcs:
-        if u.name in cfg["no_potion"]:
-            u.res["potion"] = 0
-            u.start["potion"] = 0
-    us = pcs + [m]
+        mara.d["held_to"] = {tuple(cell) for cell in cfg["pentagram"]}
+    for unit in pcs:
+        if unit.name in cfg["no_potion"]:
+            unit.res["potion"] = 0
+            unit.start["potion"] = 0
+    us = pcs + [mara]
     if cfg["iago"]:
-        i = engine.monster("iago_drastrom", side="party", brain=haunts.ally)
-        i.res["slots"] = i.d["slots"]
-        i.d["dampener_ready"] = True
-        i.pos = tuple(cfg["iago_at"])
-        us.append(i)
-    for u, at in zip(pcs, cfg["party_at"]):
-        u.pos = tuple(at)
-    m.pos = tuple(cfg["mara_at"])
-    g = grid.Grid(house.room("26"))
-    g.cells |= {tuple(c) for c in SHAFT}
-    return us, g
+        iago = engine.monster("iago_drastrom", side="party", brain=haunts.ally)
+        iago.res["slots"] = iago.d["slots"]
+        iago.d["dampener_ready"] = True
+        iago.pos = tuple(cfg["iago_at"])
+        us.append(iago)
+    for unit, at in zip(pcs, cfg["party_at"]):
+        unit.pos = tuple(at)
+    mara.pos = tuple(cfg["mara_at"])
+    room = grid.Grid(house.room("26"))
+    room.cells |= {tuple(cell) for cell in SHAFT}
+    return us, room
 
 
 def setup(over=None):
@@ -136,25 +138,29 @@ def setup(over=None):
     }
 
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over)
-    return engine.batch(lambda: units(cfg), t, n, seed, fight=TowerFight)
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
+    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=TowerFight)
 
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over)
-    f = TowerFight(*units(cfg), t, seed=seed, log=True).run()
-    return {"result": f.result, "rounds": f.round, "log": ["In the Tower Chamber"] + f.lines}
+    cfg, tactics = setup(over)
+    fight = TowerFight(*units(cfg), tactics, seed=seed, log=True).run()
+    return {
+        "result": fight.result,
+        "rounds": fight.round,
+        "log": ["In the Tower Chamber"] + fight.lines,
+    }
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    args = sys.argv[1:]
+    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(k, d):
-        return int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a:
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

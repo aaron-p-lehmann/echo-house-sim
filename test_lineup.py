@@ -9,15 +9,15 @@ pytestmark = [pytest.mark.lineup]
 class TestSmoke:
     """Quick checks that lineups run, repeat with the same seed, log, and refuse an unknown name."""
     def test_runs_and_repeats(self):
-        a = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3)
-        b = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3)
-        assert a == b
-        assert "Gallery" in a
+        first = lineup.report("gallery, short rest, gremlins, ghouls", count=20, seed=3)
+        second = lineup.report("gallery, short rest, gremlins, ghouls", count=20, seed=3)
+        assert first == second
+        assert "Gallery" in first
 
     def test_every_fight_runs(self):
         for name in lineup.FIGHTS:
             if name != "golem":
-                lineup.runs(name, n=2, seed=1)
+                lineup.runs(name, count=2, seed=1)
 
     def test_log(self):
         assert "Round 1" in lineup.one_log("scullery, long rest, iago", seed=2)

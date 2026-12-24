@@ -22,15 +22,29 @@ class TestMara:
     """Checks on Mara's breakfast fight: the counts, her sheet, her tricks, the guards, the rescue,
     the screen and where everyone starts."""
     def test_counts_add_up_and_are_json(self):
-        r = api.simulate({"fights": 200, "overrides": {"guards": 2}})
-        json.dumps(r)
-        assert r["win"] + r["loss"] + r["escaped"] + r["withdrew"] + r["timeout"] == 200
-        assert r["used_potion"] <= r["had_potion"]
+        result = api.simulate({"fights": 200, "overrides": {"guards": 2}})
+        json.dumps(result)
+        assert (
+            result["win"]
+            + result["loss"]
+            + result["escaped"]
+            + result["withdrew"]
+            + result["timeout"]
+            == 200
+        )
+        assert result["used_potion"] <= result["had_potion"]
 
     def test_sheet_numbers(self):
-        m = engine.monster("lady_mara_silva")
+        monster = engine.monster("lady_mara_silva")
         assert (
-            (m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"])
+            (
+                monster.hp,
+                monster.ac,
+                monster.init,
+                monster.saves["str"],
+                monster.saves["con"],
+                monster.res["sup"],
+            )
             == (60, 18, 6, 7, 5, 5)
         )
 
@@ -41,7 +55,7 @@ class TestMara:
         assert mara.batch({"haste": "always"}, 300)["loss"] > mara.batch({}, 300)["loss"]
 
     def test_trip_and_riposte_happen(self):
-        log = "\n".join(line for s in range(1, 30) for line in mara.one_fight(seed=s)["log"])
+        log = "\n".join(line for seed in range(1, 30) for line in mara.one_fight(seed=seed)["log"])
         assert "Trip Attack" in log
         assert "ripostes" in log
 
@@ -51,22 +65,22 @@ class TestMara:
         both guards standing."""
         log = "\n".join(
             line
-            for s in range(1, 30)
-            for line in mara.one_fight({"tactics": {"focus": "Lady Mara Silva"}}, seed=s)["log"]
+            for seed in range(1, 30)
+            for line in mara.one_fight({"tactics": {"focus": "Lady Mara Silva"}}, seed=seed)["log"]
         )
         assert "intercepts" in log
         assert "is stopped (Sentinel)" in log
         assert ": Sentinel" in log
-        cfg, t = mara.setup()
-        us, g = mara.units(cfg)
-        f = engine.Fight(us, g, t)
+        cfg, tactics = mara.setup()
+        us, room = mara.units(cfg)
+        fight = engine.Fight(us, room, tactics)
         us[5].hp = 0
-        f.check()
-        assert f.result == "win"  # Mara down, both guards standing
+        fight.check()
+        assert fight.result == "win"  # Mara down, both guards standing
 
     def test_rescue(self):  # Joseph, 2026-12-13: they came to save Chamas
-        r = mara.batch(n=100)
-        assert r["captive_out"] > 0
+        result = mara.batch(runs=100)
+        assert result["captive_out"] > 0
         assert "captive_out" not in mara.batch({"rescue": None}, 100)
         log = "\n".join(line for sd in range(1, 30) for line in mara.one_fight(seed=sd)["log"])
         assert "Chamas gets out of the room" in log
@@ -78,21 +92,21 @@ class TestMara:
         """The screen blocks the view between Iver and Mara until it's gone, and with
         wait_behind_screen someone waits behind it."""
         cfg, _ = mara.setup()
-        us, g = mara.units(cfg)
-        at = {u.name: u.pos for u in us}
-        assert not g.sees(at["Iver"], at["Lady Mara Silva"])
-        assert g.sees(at["Iver"], at["Guard 1"])
-        g.furniture.pop("screen")
-        assert g.sees(at["Iver"], at["Lady Mara Silva"])
+        us, room = mara.units(cfg)
+        at = {unit.name: unit.pos for unit in us}
+        assert not room.sees(at["Iver"], at["Lady Mara Silva"])
+        assert room.sees(at["Iver"], at["Guard 1"])
+        room.furniture.pop("screen")
+        assert room.sees(at["Iver"], at["Lady Mara Silva"])
         log = "\n".join(
             line
-            for s in range(1, 10)
-            for line in mara.one_fight({"tactics": {"wait_behind_screen": True}}, seed=s)["log"]
+            for seed in range(1, 10)
+            for line in mara.one_fight({"tactics": {"wait_behind_screen": True}}, seed=seed)["log"]
         )
         assert "waits behind the screen" in log
 
     def test_positions(self):
         cfg, _ = mara.setup()
-        us, g = mara.units(cfg)
-        assert len({u.pos for u in us}) == len(us)
-        assert all(u.pos in g.cells for u in us)
+        us, room = mara.units(cfg)
+        assert len({unit.pos for unit in us}) == len(us)
+        assert all(unit.pos in room.cells for unit in us)

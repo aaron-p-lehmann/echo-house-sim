@@ -63,45 +63,50 @@ def units(cfg):
     Chamas if there's a rescue, and the screen unless cfg leaves it out."""
     pcs = engine.party(cfg["level"], cfg["party"])
     # her guards give up when she falls
-    m = engine.monster("lady_mara_silva", brain=engine.fighter)
-    m.d["leader"] = True
+    mara = engine.monster("lady_mara_silva", brain=engine.fighter)
+    mara.d["leader"] = True
     guards = [
-        engine.monster("mara_guard", brain=engine.bodyguard, name=f"Guard {i + 1}")
-        for i in range(cfg["guards"])
+        engine.monster("mara_guard", brain=engine.bodyguard, name=f"Guard {index + 1}")
+        for index in range(cfg["guards"])
     ]
     # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
-    for i, g in enumerate(guards):
-        g.d.update(
-            ward=m.name,
+    for index, guard in enumerate(guards):
+        guard.d.update(
+            ward=mara.name,
             **({
                 "interception": True,
                 "saves_reaction": True,
-            } if i % 2 == 0 else {"sentinel": True}),
+            } if index % 2 == 0 else {"sentinel": True}),
         )
-    us = pcs + [m] + guards
-    r = cfg["rescue"]
-    if r:
-        c = engine.Unit(
+    us = pcs + [mara] + guards
+    rescue = cfg["rescue"]
+    if rescue:
+        chamas = engine.Unit(
             "Chamas",
             "captive",
-            r["max_hp"],
-            r["ac"],
+            rescue["max_hp"],
+            rescue["ac"],
             0,
             {},
-            {"freed": False, "exit": r["exit"], "dc": r["dc"], "rescuers": r["rescuers"]},
+            {
+                "freed": False,
+                "exit": rescue["exit"],
+                "dc": rescue["dc"],
+                "rescuers": rescue["rescuers"],
+            },
             engine.captive,
             {},
             killable=False,
         )
-        c.hp = r["hp"]
-        cfg["at"] = {**cfg["at"], "Chamas": r["at"]}
-        us.append(c)
-    for u in us:
-        u.pos = tuple(cfg["at"][u.name])
-    g = grid.Grid(house.room(cfg["room"]))
+        chamas.hp = rescue["hp"]
+        cfg["at"] = {**cfg["at"], "Chamas": rescue["at"]}
+        us.append(chamas)
+    for unit in us:
+        unit.pos = tuple(cfg["at"][unit.name])
+    room = grid.Grid(house.room(cfg["room"]))
     if not cfg["screen"]:
-        g.furniture.pop("screen", None)
-    return us, g
+        room.furniture.pop("screen", None)
+    return us, room
 
 
 def setup(over=None):
@@ -110,29 +115,29 @@ def setup(over=None):
     return cfg, {"mindless": True, **cfg.get("tactics", {}), "haste": cfg["haste"]}
 
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over)
-    return engine.batch(lambda: units(cfg), t, n, seed)
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
+    return engine.batch(lambda: units(cfg), tactics, runs, seed)
 
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over)
-    f = engine.Fight(*units(cfg), t, seed=seed, log=True).run()
+    cfg, tactics = setup(over)
+    fight = engine.Fight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
-        "result": f.result,
-        "rounds": f.round,
-        "log": [f"In the {house.room(cfg['room'])['name']}"] + f.lines,
+        "result": fight.result,
+        "rounds": fight.round,
+        "log": [f"In the {house.room(cfg['room'])['name']}"] + fight.lines,
     }
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    args = sys.argv[1:]
+    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(k, d):
-        return int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a:
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

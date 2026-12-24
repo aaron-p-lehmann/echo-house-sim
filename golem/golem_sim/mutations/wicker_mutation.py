@@ -69,23 +69,22 @@ class WickerMutation(Mutation):
 
     def __init__(self, fight, settings=None):
         super().__init__(fight, settings)
-        f = fight
         if self.s["difficult_terrain"]:
-            f.climb_dc_bonus = self.s["terrain_dc"]
-        self.base_sword = f.st["broadsword"]["dice"]
-        self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
-        self.base_bolt = f.st["bolt"]["dice"] if f.st["bolt"] else None
+            fight.climb_dc_bonus = self.s["terrain_dc"]
+        self.base_sword = fight.st["broadsword"]["dice"]
+        self.base_sweep = (fight.st["sweep_dice"], fight.st["sweep_dice_two_handed"])
+        self.base_bolt = fight.st["bolt"]["dice"] if fight.st["bolt"] else None
         self.burning_until = 0  # last round it's alight
         self.caged = {}  # PC -> damage the cage has taken
         self.pickup = None  # a climber it just swatted to the floor, to cage next
         self.cages = 0
-        f.st["cage_ac"] = self.s["cage_ac"]
+        fight.st["cage_ac"] = self.s["cage_ac"]
 
     def burning(self):
-        r = self.fight.round
-        return r <= self.burning_until or (
+        now = self.fight.round
+        return now <= self.burning_until or (
             self.s["spread_round"] is not None
-            and r >= self.s["spread_round"]
+            and now >= self.s["spread_round"]
             and self.burning_until > 0
         )
 
@@ -99,23 +98,23 @@ class WickerMutation(Mutation):
     def set_fire(self, on):
         # the bolt carries the fire in its dice; the sword's fire is dealt separately (sword_hit),
         # so a burning poppet can shield its double from it and fire resistance applies
-        f = self.fight
+        fight = self.fight
         if self.s["fire_on_bolt"] and self.base_bolt:
-            f.st["bolt"]["dice"] = self.base_bolt + (("+" + self.s["sword_fire"]) if on else "")
+            fight.st["bolt"]["dice"] = self.base_bolt + (("+" + self.s["sword_fire"]) if on else "")
 
     def sword_hit(self, pc, crit, saved):
         if not self.burning() or pc.dead:
             return
-        f = self.fight
+        fight = self.fight
         dice = self.s["sword_fire"]
         if crit:
             dice = "+".join([dice, dice])
-        dmg = roll(f.rng, dice)
+        dmg = roll(fight.rng, dice)
         if saved:
             if not self.s["fire_on_sweep"]:
                 return
             dmg //= 2
-        f.burn(pc, dmg, "the burning sword")
+        fight.burn(pc, dmg, "the burning sword")
 
     # ---------- burning ----------
     def round_start(self):
@@ -123,20 +122,22 @@ class WickerMutation(Mutation):
         self.set_fire(self.burning())
 
     def lair_action(self):
-        f = self.fight
-        r = self.s["burn_rounds"]
+        fight = self.fight
+        rounds = self.s["burn_rounds"]
         if self.spread():
             # already burning for good: the lair does something else
             return False
-        if not self.s["burn"] or not (r == "every" or (r == "even") == (f.round % 2 == 0)):
+        if not self.s["burn"] or not (
+            rounds == "every" or (rounds == "even") == (fight.round % 2 == 0)
+        ):
             return False
-        self.burning_until = f.round + self.s["burn_duration"] - 1
+        self.burning_until = fight.round + self.s["burn_duration"] - 1
         self.set_fire(True)
-        f.log("Lair: the wicker golem bursts into flame")
+        fight.log("Lair: the wicker golem bursts into flame")
         return True
 
     def turn_end(self, actor):
-        f = self.fight
+        fight = self.fight
         # broke out with a Strength check this turn
         if actor in self.caged and not actor.restrained:
             self.release(actor, "they break out of the cage")
@@ -151,33 +152,33 @@ class WickerMutation(Mutation):
             and not actor.airborne
             and actor not in self.caged
         ):
-            f.burn(actor, self.s["floor_fire"], "the burning floor")
+            fight.burn(actor, self.s["floor_fire"], "the burning floor")
         if self.s["fire_tick"] == "golem_turn" and actor != "golem":
             return
-        for c in f.climbers():
-            f.burn(c, self.s["climber_fire"], "the burning wicker")
+        for climber in fight.climbers():
+            fight.burn(climber, self.s["climber_fire"], "the burning wicker")
         if self.s["cage_fire"]:
-            for p in list(self.caged):
-                if not p.dead:
-                    f.burn(p, self.s["climber_fire"], "burning in the cage")
+            for prisoner in list(self.caged):
+                if not prisoner.dead:
+                    fight.burn(prisoner, self.s["climber_fire"], "burning in the cage")
 
     # ---------- the cage ----------
-    def grabbable(self, p):
-        if not p.up or p in self.caged or p.covered:
+    def grabbable(self, pc):
+        if not pc.up or pc in self.caged or pc.covered:
             return False
-        t = self.s["cage_targets"]
-        climber, near = p.zone is not None, p.zone is None and (p.near or self.fight.g["moves"])
+        allowed = self.s["cage_targets"]
+        climber, near = pc.zone is not None, pc.zone is None and (pc.near or self.fight.g["moves"])
         return (
-            (t == "climber" and climber)
-            or (t == "near" and near)
-            or (t == "near_or_climber" and (climber or near))
+            (allowed == "climber" and climber)
+            or (allowed == "near" and near)
+            or (allowed == "near_or_climber" and (climber or near))
         )
 
     def can_cage(self):
-        f = self.fight
+        fight = self.fight
         return (
             self.s["cage"]
-            and f.pool >= self.s["cage_cost"]
+            and fight.pool >= self.s["cage_cost"]
             and self.cages < self.s["cages_per_round"]
             and len(self.caged) < self.s["cage_capacity"]
         )
@@ -190,19 +191,19 @@ class WickerMutation(Mutation):
         return False
 
     def legendary(self):
-        f = self.fight
+        fight = self.fight
         if not self.can_cage():
             return False
-        p = self.pickup
+        pc = self.pickup
         self.pickup = None
-        if p is not None and p.up and p.zone is None and p not in self.caged and not p.covered:
-            self.grab(p)  # the climber it just swatted to the floor
+        if pc is not None and pc.up and pc.zone is None and pc not in self.caged and not pc.covered:
+            self.grab(pc)  # the climber it just swatted to the floor
             return True
-        targets = [p for p in f.pcs if self.grabbable(p)]
+        targets = [pc for pc in fight.pcs if self.grabbable(pc)]
         if not targets:
             return False
         target = max(
-            targets, key=lambda p: (p.has_stake, p.window_dmg, p.total_dmg, f.rng.random())
+            targets, key=lambda pc: (pc.has_stake, pc.window_dmg, pc.total_dmg, fight.rng.random())
         )
         self.grab(target)
         return True
@@ -210,14 +211,16 @@ class WickerMutation(Mutation):
     def grab(self, target):
         """Legendary cage: an attack roll to grab target and shut them in the wicker cage in its
         chest, restrained and out of reach of sword and sweep."""
-        f = self.fight
-        f.pool -= self.s["cage_cost"]
+        fight = self.fight
+        fight.pool -= self.s["cage_cost"]
         self.cages += 1
-        bonus = self.s["cage_hit"] if self.s["cage_hit"] is not None else f.st["broadsword"]["hit"]
-        hit, _, nat = attack(
-            f.rng, bonus, f.ac(target), 1 if (target.prone or target.restrained) else 0
+        bonus = (
+            self.s["cage_hit"] if self.s["cage_hit"] is not None else fight.st["broadsword"]["hit"]
         )
-        f.log(
+        hit, _, nat = attack(
+            fight.rng, bonus, fight.ac(target), 1 if (target.prone or target.restrained) else 0
+        )
+        fight.log(
             f"  LEGENDARY: the golem grabs for {target.name}: {nat}+{bonus} vs AC {target.d['ac']}"
             f" -> {'hit' if hit else 'miss'}"
         )
@@ -227,7 +230,7 @@ class WickerMutation(Mutation):
             # inside the chest: out of reach of sword and sweep
             target.covered = True
             target.cage_home = (target.near, target.s["area"] == "ceiling")
-            f.log(f"  {target.name} is shut in the wicker cage in its chest")
+            fight.log(f"  {target.name} is shut in the wicker cage in its chest")
 
     def ground_target(self, pc):
         if self.caged and self.s["free_caged"] and pc not in self.caged:
@@ -249,14 +252,14 @@ class WickerMutation(Mutation):
     def prisoner_turn(self, pc):
         # a prisoner smashes at the cage as if it were a seal (Joseph), unless a Strength check is
         # the better bet
-        f = self.fight
+        fight = self.fight
         if pc not in self.caged or not self.s["prisoner_smashes"]:
             return False
         if max(pc.d["athletics"], pc.d["str_mod"]) + 10.5 >= self.s["cage_break_dc"]:
             return False  # strong enough: the engine's Strength check
-        dmg = max(0, roll(f.rng, f.rules["smash_dice"]) + pc.d["str_mod"])
+        dmg = max(0, roll(fight.rng, fight.rules["smash_dice"]) + pc.d["str_mod"])
         self.caged[pc] += dmg
-        f.log(
+        fight.log(
             f"  {pc.name} smashes the cage from inside: {dmg}"
             f" ({self.caged[pc]}/{self.s['cage_hp']})"
         )
@@ -274,15 +277,15 @@ class WickerMutation(Mutation):
     def release(self, pc, why):
         """Free pc from the cage (why is the reason, for the log): out on the golem's chest, or
         dropping out of it, depending on the freed_to setting."""
-        f = self.fight
+        fight = self.fight
         self.caged.pop(pc, None)
         near, covered = getattr(pc, "cage_home", (True, False))
         pc.covered, pc.near = covered, near
-        f.log(f"  {pc.name} is free: {why}")
+        fight.log(f"  {pc.name} is free: {why}")
         if pc.up:
             pc.zone = ZONES.index("Torso")
             pc.near, pc.covered = True, False
             if self.s["freed_to"] == "drop":
-                f.fall(pc, "dropping out of the cage", catch=False)
+                fight.fall(pc, "dropping out of the cage", catch=False)
             else:
-                f.log(f"  {pc.name} is out on the golem's chest")
+                fight.log(f"  {pc.name} is out on the golem's chest")

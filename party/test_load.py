@@ -7,7 +7,9 @@ import load
 pytestmark = [pytest.mark.party]
 
 CHARACTERS = sorted(
-    p for p in (load.ROOT / "characters").glob("*.json") if not p.name.endswith(".choices.json")
+    path
+    for path in (load.ROOT / "characters").glob("*.json")
+    if not path.name.endswith(".choices.json")
 )
 
 
@@ -18,7 +20,7 @@ def test_every_member_has_a_character_file_named_for_them(party):
         assert json.loads(load.character_file(name).read_text(encoding="utf-8"))["name"] == name
 
 
-@pytest.mark.parametrize("path", CHARACTERS, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.name)
 def test_every_character_file_is_named_for_its_character(path):
     name = json.loads(path.read_text(encoding="utf-8"))["name"]
     assert (
@@ -42,7 +44,7 @@ def test_every_party_is_a_list_of_names():
         assert (
             isinstance(party, str)
             and names
-            and all(isinstance(n, str) for n in names)
+            and all(isinstance(name, str) for name in names)
             and len(set(names)) == len(names)
         ), party
 
@@ -58,20 +60,20 @@ def folder_fixture(tmp_path, monkeypatch):
 
 def test_a_party_that_isnt_there(folder):
     (folder / "parties.json").write_text(json.dumps({"Echo House": ["Thun"]}))
-    with pytest.raises(ValueError) as e:
+    with pytest.raises(ValueError) as error:
         load.members("Bedroom Five")
     assert (
-        str(e.value)
+        str(error.value)
         == "no party called 'Bedroom Five' in parties.json; the parties are: Echo House"
     )
 
 
 def test_a_member_with_no_character_file(folder):
     (folder / "parties.json").write_text(json.dumps({"Echo House": ["Thun", "G'Norma"]}))
-    with pytest.raises(ValueError) as e:
+    with pytest.raises(ValueError) as error:
         load.members("Echo House")
     assert (
-        str(e.value)
+        str(error.value)
         == "'Echo House' in parties.json has no character file for: G'Norma (g'norma.json)"
     )
 
@@ -80,9 +82,9 @@ def test_a_member_with_no_character_file(folder):
 def test_a_build_for_a_character_file_that_isnt_there():
     import build_parties
 
-    with pytest.raises(ValueError) as e:
+    with pytest.raises(ValueError) as error:
         build_parties.party(2, gnorma="lore")
-    assert str(e.value).startswith(
+    assert str(error.value).startswith(
         "no character file for: gnorma; the files are: blaze, fauna, g'norma, "
     )
     assert build_parties.party(2, **{"g'norma": "lore"})["G'Norma"]["subclass"] == "lore"

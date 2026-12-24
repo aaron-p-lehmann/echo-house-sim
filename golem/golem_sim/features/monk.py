@@ -27,43 +27,43 @@ class Monk(Feature):
 
     def after_attack(self, weapon, target, melee):
         # Martial Arts: an unarmed strike as a bonus action; Flurry of Blows (1 ki) on the body
-        f, pc = self.f, self.pc
-        if not (melee and "bonus_attack" in pc.d and f.target_hp(target) > 0):
+        fight, pc = self.f, self.pc
+        if not (melee and "bonus_attack" in pc.d and fight.target_hp(target) > 0):
             return False
-        f.bonus_used = True
-        flurry = pc.ki and (target == "body" or f.rules["allow_flurry_on_seals"])
+        fight.bonus_used = True
+        flurry = pc.ki and (target == "body" or fight.rules["allow_flurry_on_seals"])
         if flurry:
             pc.ki -= 1
             self.log(f"  {pc.name} uses Flurry of Blows (ki left {pc.ki})")
         for _ in range(2 if flurry else 1):
-            if f.target_hp(target) > 0:
-                f.weapon_attack(pc, pc.d["bonus_attack"], target)
+            if fight.target_hp(target) > 0:
+                fight.weapon_attack(pc, pc.d["bonus_attack"], target)
         return True
 
     def after_hit(self, weapon, target):
         # Stunning Strike: after a melee weapon hit on the golem's body once every seal is broken, 1
         # ki: Con save or stunned until the end of the monk's next turn (Joseph: punching a seal,
         # covering or the crystal doesn't stun it)
-        f, pc = self.f, self.pc
+        fight, pc = self.f, self.pc
         melee = weapon is pc.d.get("melee") or weapon is pc.d.get("bonus_attack")
         if not (
             melee
             and self.on("stunning_strike", "stunning_strike")
             and pc.ki
-            and not f.golem_stunned
+            and not fight.golem_stunned
             and target == "body"
-            and not any(v > 0 for v in f.seals.values())
+            and not any(hp > 0 for hp in fight.seals.values())
         ):
             return
         pc.ki -= 1
-        total = roll(f.rng, "1d20") + f.st["con_save"]
+        total = roll(fight.rng, "1d20") + fight.st["con_save"]
         dc = pc.d.get("ki_dc", 13)
         self.log(
             f"  {pc.name} uses Stunning Strike (ki left {pc.ki}): golem's Con save {total} vs DC"
             f" {dc}"
         )
-        if total < dc and not f.legendary_resist("Stunning Strike"):
-            f.golem_stunned, f.stun_fresh = pc, True
+        if total < dc and not fight.legendary_resist("Stunning Strike"):
+            fight.golem_stunned, fight.stun_fresh = pc, True
             self.log("  THE GOLEM IS STUNNED until the end of " + pc.name + "'s next turn")
 
     def fall_damage(self, dmg):

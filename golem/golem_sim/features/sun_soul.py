@@ -8,21 +8,21 @@ from ..dice import roll
 class SunSoul(Feature):
     """The Way of the Sun Soul's Radiant Sun Bolt volley and Searing Arc Strike."""
     def after_attack(self, weapon, target, melee):
-        f, pc = self.f, self.pc
-        if f.bonus_used or not pc.ki:
+        fight, pc = self.f, self.pc
+        if fight.bonus_used or not pc.ki:
             return False
         if (
             not melee
             and weapon.get("name") == "Radiant Sun Bolt"
             and pc.s["sun_bolt_bonus"]
-            and f.target_hp(target) > 0
+            and fight.target_hp(target) > 0
         ):
-            f.bonus_used = True  # 1 ki: two more Sun Bolts
+            fight.bonus_used = True  # 1 ki: two more Sun Bolts
             pc.ki -= 1
             self.log(f"  {pc.name} spends 1 ki for two more Sun Bolts (ki left {pc.ki})")
             for _ in range(2):
-                if f.target_hp(target) > 0:
-                    f.weapon_attack(pc, weapon, target)
+                if fight.target_hp(target) > 0:
+                    fight.weapon_attack(pc, weapon, target)
             return True
         if (
             self.on("searing_arc_strike", "searing_arc_strike")
@@ -32,15 +32,15 @@ class SunSoul(Feature):
             and not pc.covered
         ):
             # 2 ki: Burning Hands at the golem's legs (its body)
-            f.bonus_used = True
+            fight.bonus_used = True
             pc.ki -= 2
-            dmg = roll(f.rng, "3d6")
-            saved = roll(f.rng, "1d20") + f.st["dex_save"] >= pc.d.get("ki_dc", 13)
+            dmg = roll(fight.rng, "3d6")
+            saved = roll(fight.rng, "1d20") + fight.st["dex_save"] >= pc.d.get("ki_dc", 13)
             dmg = dmg // 2 if saved else dmg
             self.log(
                 f"  {pc.name} uses Searing Arc Strike (ki left {pc.ki}): {dmg} fire"
                 + (" (saved)" if saved else "")
             )
-            f.damage_target(pc, "body", 0, magic=dmg)
+            fight.damage_target(pc, "body", 0, magic=dmg)
             return True
         return False

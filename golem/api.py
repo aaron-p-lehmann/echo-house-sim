@@ -31,42 +31,49 @@ def merge(base, extra):
     mutation_settings and strategies one level deeper, _plan by character, and anything else
     replaces."""
     out = dict(base)
-    for k, v in extra.items():
-        if k in ("rules", "stats", "golem"):
-            out[k] = {**base.get(k, {}), **v}
-        elif k in ("mutation_settings", "strategies"):
-            out[k] = {**base.get(k, {})}
-            for name, sub in v.items():
-                out[k][name] = {**base.get(k, {}).get(name, {}), **sub}
+    for key, value in extra.items():
+        if key in ("rules", "stats", "golem"):
+            out[key] = {**base.get(key, {}), **value}
+        elif key in ("mutation_settings", "strategies"):
+            out[key] = {**base.get(key, {})}
+            for name, sub in value.items():
+                out[key][name] = {**base.get(key, {}).get(name, {}), **sub}
         # change the build plan: {"blaze": {"asi": {"4": {"str": 2}}}}
-        elif k == "_plan":
-            out[k] = {n: {**base.get("_plan", {}).get(n, {}), **sub} for n, sub in v.items()}
+        elif key == "_plan":
+            out[key] = {
+                character: {**base.get("_plan", {}).get(character, {}), **sub}
+                for character, sub in value.items()
+            }
         else:
-            out[k] = v
+            out[key] = value
     return out
 
 
-def plus_one(d, item):
+def plus_one(data, item):
     """A character's numbers with a +1 item: armor adds 1 to AC, anything else adds 1 to the melee
     weapon's attack and damage."""
-    d = dict(d)
+    data = dict(data)
     if item == "armor":
-        d["ac"] += 1
+        data["ac"] += 1
     else:
-        w = dict(d["melee"])
-        w["hit"] += 1
-        w["dmg"] = (
-            re.sub(r"\+(\d+)$", lambda m: f"+{int(m.group(1)) + 1}", w["dmg"])
-            if "+" in w["dmg"]
-            else w["dmg"] + "+1"
+        weapon = dict(data["melee"])
+        weapon["hit"] += 1
+        weapon["dmg"] = (
+            re.sub(r"\+(\d+)$", lambda m: f"+{int(m.group(1)) + 1}", weapon["dmg"])
+            if "+" in weapon["dmg"]
+            else weapon["dmg"] + "+1"
         )
-        d["melee"] = w
-    return d
+        data["melee"] = weapon
+    return data
 
 
-def _load(kind, x):
+def _load(kind, source):
     base = shared.PARTY if kind == "plans" else ROOT
-    return json.loads((base / kind / f"{x}.json").read_text()) if isinstance(x, str) else (x or {})
+    return (
+        json.loads((base / kind / f"{source}.json").read_text())
+        if isinstance(source, str)
+        else (source or {})
+    )
 
 
 def default_level(scenario):
@@ -83,28 +90,32 @@ def simulate(req):
     blow by blow when log is set."""
     scenario = merge(_load("scenarios", req["scenario"]), req.get("overrides", {}))
     level = req.get("level") or default_level(scenario)
-    plan = {k: v for k, v in _load("plans", req.get("plan")).items() if not k.startswith("_")}
+    plan = {
+        character: choices
+        for character, choices in _load("plans", req.get("plan")).items()
+        if not character.startswith("_")
+    }
     party_data = party(level, {**plan, **scenario.get("_plan", {})}, **req.get("subclasses", {}))
-    for n, item in req.get("items", {}).items():
-        party_data[n] = plus_one(party_data[n], item)
+    for name, item in req.get("items", {}).items():
+        party_data[name] = plus_one(party_data[name], item)
     seed = req.get("seed", 0)
     if req.get("log"):
-        r, lines = campaign(party_data, scenario, seed, verbose=True)
-        return {"level": level, "result": r, "log": lines}
+        result, lines = campaign(party_data, scenario, seed, verbose=True)
+        return {"level": level, "result": result, "log": lines}
     fights = req.get("fights", 1000)
-    rs = [campaign(party_data, scenario, seed + i)[0] for i in range(fights)]
-    c = collections.Counter(r["outcome"] for r in rs)
+    rs = [campaign(party_data, scenario, seed + offset)[0] for offset in range(fights)]
+    outcomes = collections.Counter(result["outcome"] for result in rs)
 
-    def pct(x):
-        return 100 * x / fights
+    def pct(count):
+        return 100 * count / fights
     return {
         "level": level,
         "fights": fights,
-        "win": pct(c["win"]),
-        "retreat": pct(c["retreat"]),
-        "wipe": pct(c["wipe"]),
-        "timeout": pct(c["timeout"]),
-        "someone_dies": pct(sum(bool(r["dead"]) for r in rs)),
-        "rounds": statistics.mean(r["rounds"] for r in rs),
-        "staggers": statistics.mean(r["staggers"] for r in rs),
+        "win": pct(outcomes["win"]),
+        "retreat": pct(outcomes["retreat"]),
+        "wipe": pct(outcomes["wipe"]),
+        "timeout": pct(outcomes["timeout"]),
+        "someone_dies": pct(sum(bool(result["dead"]) for result in rs)),
+        "rounds": statistics.mean(result["rounds"] for result in rs),
+        "staggers": statistics.mean(result["staggers"] for result in rs),
     }

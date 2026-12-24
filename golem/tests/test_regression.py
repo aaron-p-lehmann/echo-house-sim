@@ -15,7 +15,9 @@ pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
 def test_all_scenarios_unchanged():
     expected = json.loads(GOLDEN.read_text())
     actual = fingerprints()
-    changed = sorted(k for k in expected.keys() | actual.keys() if expected.get(k) != actual.get(k))
+    changed = sorted(
+        key for key in expected.keys() | actual.keys() if expected.get(key) != actual.get(key)
+    )
     assert changed == [], "results changed for: " + ", ".join(changed)
 
 
@@ -25,7 +27,9 @@ def test_higher_levels_unchanged():
 
     expected = json.loads(LG.read_text())
     actual = level_prints()
-    changed = sorted(k for k in expected.keys() | actual.keys() if expected.get(k) != actual.get(k))
+    changed = sorted(
+        key for key in expected.keys() | actual.keys() if expected.get(key) != actual.get(key)
+    )
     assert changed == [], (
         "results changed for: " + ", ".join(changed) + " (refresh: python -m tests.levels_golden)"
     )

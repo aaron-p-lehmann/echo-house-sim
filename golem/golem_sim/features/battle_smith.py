@@ -24,11 +24,11 @@ class BattleSmith(Feature):
     def turn_end(self):
         # bonus action: Force-Empowered Rend at the legs: the knee seal if there is one, else the
         # body
-        f, pc = self.f, self.pc
-        if f.bonus_used or not self.defender_ready():
+        fight, pc = self.f, self.pc
+        if fight.bonus_used or not self.defender_ready():
             return
-        f.bonus_used = True
-        target = "knee" if f.seals.get("knee", 0) > 0 and not f.rules["stake"] else "body"
+        fight.bonus_used = True
+        target = "knee" if fight.seals.get("knee", 0) > 0 and not fight.rules["stake"] else "body"
         weapon = {
             "name": "Steel Defender's Rend",
             "hit": pc.d["spell_dc"] - 8,
@@ -36,20 +36,20 @@ class BattleSmith(Feature):
             "magic": True,
             "defender": True,
         }
-        f.weapon_attack(pc, weapon, target)
+        fight.weapon_attack(pc, weapon, target)
 
     def on_hit(self, weapon, target, crit):
         # Arcane Jolt: +2d6 force on a hit with a magic weapon or the defender, once a turn
-        f, pc = self.f, self.pc
+        fight, pc = self.f, self.pc
         if (
             self.on("arcane_jolt", "arcane_jolt")
             and self.jolts
-            and self.jolt_turn != f.turn_id
+            and self.jolt_turn != fight.turn_id
             and (weapon.get("magic_weapon") or weapon.get("defender"))
         ):
             self.jolts -= 1
-            self.jolt_turn = f.turn_id
-            extra = damage(f.rng, "2d6", 0, crit)
+            self.jolt_turn = fight.turn_id
+            extra = damage(fight.rng, "2d6", 0, crit)
             self.log(f"  {pc.name} adds an Arcane Jolt ({self.jolts} left)")
             return 0, extra
         return 0, 0
@@ -57,16 +57,16 @@ class BattleSmith(Feature):
     def before_golem_attack(self, ally):
         # Deflect Attack: disadvantage on one attack a round at someone in the sword's reach (where
         # it stands)
-        f = self.f
+        fight = self.f
         if (
             ally.zone is None
             and ally.near
             and not ally.covered
             and self.defender_ready()
             and self.pc.up
-            and self.defender_round != f.round
+            and self.defender_round != fight.round
         ):
-            self.defender_round = f.round
+            self.defender_round = fight.round
             self.log(
                 f"  {self.pc.name}'s steel defender deflects the attack on {ally.name}"
                 " (disadvantage)"

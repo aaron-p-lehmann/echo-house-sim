@@ -230,20 +230,20 @@ DEFAULT_RULES = {
 }
 
 
-def lineage(z):
-    # zone name (or None = ground) -> [None, "Legs", ..., z]
-    return [None] if z is None else lineage(PARENT[z]) + [z]
+def lineage(zone):
+    # zone name (or None = ground) -> [None, "Legs", ..., zone]
+    return [None] if zone is None else lineage(PARENT[zone]) + [zone]
 
 
-def route(a, b):
-    # zone indices (None = ground) -> list of zone indices to step through, ending at b
-    la = lineage(None if a is None else ZONES[a])
-    lb = lineage(None if b is None else ZONES[b])
-    i = 0
-    while i < min(len(la), len(lb)) and la[i] == lb[i]:
-        i += 1
-    steps = la[i - 1:-1][::-1] + lb[i:]  # up to the common zone, then down to b
-    return [None if z is None else ZONES.index(z) for z in steps]
+def route(start, end):
+    # zone indices (None = ground) -> list of zone indices to step through, ending at end
+    la = lineage(None if start is None else ZONES[start])
+    lb = lineage(None if end is None else ZONES[end])
+    shared = 0
+    while shared < min(len(la), len(lb)) and la[shared] == lb[shared]:
+        shared += 1
+    steps = la[shared - 1:-1][::-1] + lb[shared:]  # up to the common zone, then down to end
+    return [None if zone is None else ZONES.index(zone) for zone in steps]
 
 
 def load_stage(name):
@@ -258,15 +258,17 @@ def load_stage(name):
     merged = {
         **parent,
         **{
-            k: v
-            for k, v in stage.items()
-            if k not in ("stats", "golem", "rules", "mutation_settings", "strategies")
+            key: value
+            for key, value in stage.items()
+            if key not in ("stats", "golem", "rules", "mutation_settings", "strategies")
         },
     }
-    for k in ("stats", "golem", "rules", "mutation_settings"):
-        merged[k] = {**parent.get(k, {}), **stage.get(k, {})}
+    for key in ("stats", "golem", "rules", "mutation_settings"):
+        merged[key] = {**parent.get(key, {}), **stage.get(key, {})}
     ps, cs = parent.get("strategies", {}), stage.get("strategies", {})  # per character
-    merged["strategies"] = {n: {**ps.get(n, {}), **cs.get(n, {})} for n in {*ps, *cs}}
+    merged["strategies"] = {
+        character: {**ps.get(character, {}), **cs.get(character, {})} for character in {*ps, *cs}
+    }
     return merged
 
 
@@ -275,8 +277,10 @@ def at_level(stage, level):
     # party level only
     over = stage.get("by_level", {}).get(str(level), {})
     stage = {**stage}
-    for k in ("stats", "golem", "rules"):
-        stage[k] = {**stage.get(k, {}), **over.get(k, {})}
+    for key in ("stats", "golem", "rules"):
+        stage[key] = {**stage.get(key, {}), **over.get(key, {})}
     ms, mo = stage.get("mutation_settings", {}), over.get("mutation_settings", {})
-    stage["mutation_settings"] = {m: {**ms.get(m, {}), **mo.get(m, {})} for m in {*ms, *mo}}
+    stage["mutation_settings"] = {
+        mutation: {**ms.get(mutation, {}), **mo.get(mutation, {})} for mutation in {*ms, *mo}
+    }
     return stage

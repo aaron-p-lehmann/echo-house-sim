@@ -27,11 +27,11 @@ def members(party):
         raise ValueError(
             f"no party called {party!r} in parties.json; the parties are: {', '.join(every)}"
         )
-    missing = [n for n in every[party] if not character_file(n).exists()]
+    missing = [name for name in every[party] if not character_file(name).exists()]
     if missing:
         raise ValueError(
             f"{party!r} in parties.json has no character file for: "
-            + ", ".join(f"{n} ({character_file(n).name})" for n in missing)
+            + ", ".join(f"{name} ({character_file(name).name})" for name in missing)
         )
     return list(every[party])
 
@@ -44,16 +44,16 @@ PARTY = members(next(iter(parties())))
 
 def load_party(level):
     data = json.loads((ROOT / "parties" / f"party_l{level}.json").read_text())
-    return {name: d for name, d in data.items() if not name.startswith("_")}
+    return {name: character for name, character in data.items() if not name.startswith("_")}
 
 
 def hit_dice():
     """{"Thun": (8, 2), ...}: each character's Hit Die size and Con modifier, from
     characters/*.json."""
     out = {}
-    for f in sorted((ROOT / "characters").glob("*.json")):
-        if f.name.endswith(".choices.json"):
+    for path in sorted((ROOT / "characters").glob("*.json")):
+        if path.name.endswith(".choices.json"):
             continue
-        d = json.loads(f.read_text())
-        out[d["name"]] = (d["hit_die"], d["con_mod"])
+        char = json.loads(path.read_text())
+        out[char["name"]] = (char["hit_die"], char["con_mod"])
     return out

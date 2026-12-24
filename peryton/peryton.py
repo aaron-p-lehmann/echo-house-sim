@@ -54,30 +54,30 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from load import load_party
 
 
-def _weapon(w):  # shared sheet weapon -> (bonus, damage, magical)
+def _weapon(weapon):  # shared sheet weapon -> (bonus, damage, magical)
     return (
-        f"+{w['hit']}",
-        w["dmg"],
-        bool(w.get("magic") or w.get("magic_weapon") or "+1" in w.get("name", "")),
+        f"+{weapon['hit']}",
+        weapon["dmg"],
+        bool(weapon.get("magic") or weapon.get("magic_weapon") or "+1" in weapon.get("name", "")),
     )
 
 
-def from_sheet(d):
+def from_sheet(sheet):
     """A character from party/parties/party_lN.json in this sim's shape."""
-    o = {
-        "hp": d["hp"],
-        "ac": d["ac"],
-        "init": d["init"],
-        "melee": _weapon(d["melee"]),
-        "ranged": _weapon(d["ranged"]),
-        "dex_save": d["saves"]["dex"],
-        "con": d["saves"]["con"],
-        "ath": d["athletics"],
+    char = {
+        "hp": sheet["hp"],
+        "ac": sheet["ac"],
+        "init": sheet["init"],
+        "melee": _weapon(sheet["melee"]),
+        "ranged": _weapon(sheet["ranged"]),
+        "dex_save": sheet["saves"]["dex"],
+        "con": sheet["saves"]["con"],
+        "ath": sheet["athletics"],
     }
-    if "bonus_attack" in d:
-        o["bonus"] = _weapon(d["bonus_attack"])
-    if "ammo" in d["ranged"]:
-        o["javelins"] = d["ranged"]["ammo"]
+    if "bonus_attack" in sheet:
+        char["bonus"] = _weapon(sheet["bonus_attack"])
+    if "ammo" in sheet["ranged"]:
+        char["javelins"] = sheet["ranged"]["ammo"]
     for mine, theirs in (
         ("ki", "ki"),
         ("slots", "slots"),
@@ -86,16 +86,17 @@ def from_sheet(d):
         ("bi", "bardic_inspiration"),
         ("sp", "sorcery_points"),
     ):
-        if theirs in d: o[mine] = d[theirs]  # noqa: E701  # pylint: disable=multiple-statements
-    if "bane" in d.get("spells", []):
-        o["bane_dc"] = d["spell_dc"]
-    if "faerie_fire" in d.get("spells", []):
-        o["ff_dc"] = d["spell_dc"]
-    if "cure_wounds" in d.get("spells", []):
-        o["heal_mod"] = d["spell_mod"]
-    if "control_flames" in d.get("cantrips", []):
-        o["control_flames"] = True
-    return o
+        if theirs in sheet:
+            char[mine] = sheet[theirs]
+    if "bane" in sheet.get("spells", []):
+        char["bane_dc"] = sheet["spell_dc"]
+    if "faerie_fire" in sheet.get("spells", []):
+        char["ff_dc"] = sheet["spell_dc"]
+    if "cure_wounds" in sheet.get("spells", []):
+        char["heal_mod"] = sheet["spell_mod"]
+    if "control_flames" in sheet.get("cantrips", []):
+        char["control_flames"] = True
+    return char
 
 
 # This fight's departures from the shared sheets (Joseph, 2026-12-13: the sheets are correct
@@ -104,9 +105,9 @@ PARTY_OVERRIDES = {
     "Nokka": {"slots": 0},  # both slots spent on Detect Magic before the fight
 }
 PARTY = {
-    n: {**from_sheet(d), **PARTY_OVERRIDES.get(n, {})}
-    for n, d in load_party(2).items()
-    if n != "Fauna"
+    name: {**from_sheet(sheet), **PARTY_OVERRIDES.get(name, {})}
+    for name, sheet in load_party(2).items()
+    if name != "Fauna"
 }
 
 TACTICS = {
@@ -149,17 +150,17 @@ PHASE_ROOM = {"air": "2", "fallen": "2", "tower": "5a"}
 
 
 def scene(rid):
-    h = house.height(rid)
+    height = house.height(rid)
     return {
         "room": rid,
         "name": house.room(rid)["name"],
-        "height": h,
-        "airborne": h >= 20,
+        "height": height,
+        "airborne": height >= 20,
         "refuge": next(
             (
-                house.room(e)["name"]
-                for e in sorted(house.exits(rid, indoor=True))
-                if house.warded(e)
+                house.room(exit_room)["name"]
+                for exit_room in sorted(house.exits(rid, indoor=True))
+                if house.warded(exit_room)
             ),
             None,
         ),
@@ -172,30 +173,34 @@ RNG = contextvars.ContextVar("rng", default=random)
 
 def roll(expr, crit=False):
     total = 0
-    for sign, n, d, k in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", expr):
-        v = (
-            sum(RNG.get().randint(1, int(d)) for _ in range(int(n or 1) * (2 if crit else 1)))
-            if d
-            else int(k)
+    for sign, count, sides, flat in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", expr):
+        value = (
+            sum(
+                RNG.get().randint(1, int(sides))
+                for _ in range(int(count or 1) * (2 if crit else 1))
+            )
+            if sides
+            else int(flat)
         )
-        total += -v if sign == "-" else v
+        total += -value if sign == "-" else value
     return total
 
 
 def d20(adv=0):
-    a, b = RNG.get().randint(1, 20), RNG.get().randint(1, 20)
-    return max(a, b) if adv > 0 else min(a, b) if adv < 0 else a
+    first, second = RNG.get().randint(1, 20), RNG.get().randint(1, 20)
+    return max(first, second) if adv > 0 else min(first, second) if adv < 0 else first
 
 
 class PC:
     """A party member in the peryton fight: their sheet, hit points, AC, resources (slots, ki,
     potions and the like) and death saves."""
-    def __init__(self, name, d, potions):
-        self.name, self.d = name, d
-        self.hp = self.max = d["hp"]
-        self.ac = d["ac"]
+    def __init__(self, name, sheet, potions):
+        self.name, self.d = name, sheet
+        self.hp = self.max = sheet["hp"]
+        self.ac = sheet["ac"]
         self.res = {
-            k: d.get(k, 0) for k in ("slots", "ki", "loh", "bi", "free_smite", "javelins", "sp")
+            key: sheet.get(key, 0)
+            for key in ("slots", "ki", "loh", "bi", "free_smite", "javelins", "sp")
         }
         self.res["potion"] = potions
         self.start = dict(self.res)
@@ -217,8 +222,11 @@ class Fight:
         self.t = {**TACTICS, **cfg.get("tactics", {})}
         # how the foyer part went, when it flees up the tower
         self.foyer_rounds, self.foyer_res, self.foyer_result = None, None, None
-        pd = {k: {**PARTY[k], **cfg.get("party", {}).get(k, {})} for k in self.t["party"]}
-        self.pcs = [PC(n, d, self.t["potions_each"]) for n, d in pd.items()]
+        pd = {
+            name: {**PARTY[name], **cfg.get("party", {}).get(name, {})}
+            for name in self.t["party"]
+        }
+        self.pcs = [PC(name, sheet, self.t["potions_each"]) for name, sheet in pd.items()]
         self.hp = self.p["hp"]
         self.phase = "air"
         self.grappled_by = None
@@ -238,12 +246,12 @@ class Fight:
         self.bb_mark = self.laugh = self.mocked = False
         self.barrier_left = self.t["barrier_tries"]
 
-    def log(self, *a):
+    def log(self, *parts):
         if self.logon:
-            self.lines.append(" ".join(str(x) for x in a))
+            self.lines.append(" ".join(str(part) for part in parts))
 
     def up(self):
-        return [c for c in self.pcs if c.up and not c.away]
+        return [pc for pc in self.pcs if pc.up and not pc.away]
 
     def here(self):
         return scene(self.t["flee_to"] if self.phase == "room" else PHASE_ROOM[self.phase])
@@ -252,84 +260,84 @@ class Fight:
         return self.here()["height"] // 10  # the tower's top floor
 
     # ---------- damage ----------
-    def hurt_peryton(self, who, n, magical):
+    def hurt_peryton(self, who, damage, magical):
         if self.p["resist_nonmagical"] and not magical:
-            n //= 2
-        self.hp -= n
-        self.dmg_by[who] = self.dmg_by.get(who, 0) + n
-        self.log(f"   {who} deals {n} -> peryton {max(self.hp, 0)}/{self.p['hp']}")
+            damage //= 2
+        self.hp -= damage
+        self.dmg_by[who] = self.dmg_by.get(who, 0) + damage
+        self.log(f"   {who} deals {damage} -> peryton {max(self.hp, 0)}/{self.p['hp']}")
         if self.hp <= 0 and not self.result:
             self.result = "win"
-        if self.laugh and n > 0 and d20(1) + self.p["wis"] >= self.gnorma_dc():
+        if self.laugh and damage > 0 and d20(1) + self.p["wis"] >= self.gnorma_dc():
             self.end_laugh("the pain snaps it out of the laughter")
 
-    def hurt_pc(self, c, n, src):
-        """Deal n damage from src to character c. A hit on a downed character is a failed death
+    def hurt_pc(self, pc, damage, src):
+        """Deal damage from src to character pc. A hit on a downed character is a failed death
         save; dropping to 0 ends their concentration and grapple, and a lighter hit may still break
         concentration."""
-        if not c.up:
-            c.saves[1] += 1
-            self.log(f"   {c.name} (down) hit by {src}: failed death save")
-            self.check_dead(c)
+        if not pc.up:
+            pc.saves[1] += 1
+            self.log(f"   {pc.name} (down) hit by {src}: failed death save")
+            self.check_dead(pc)
             return
-        c.hp -= n
-        self.log(f"   {c.name} takes {n} from {src} -> {max(c.hp, 0)}/{c.max}")
-        if c.hp <= 0:
-            if -c.hp >= c.max:
-                c.dead = True
-                self.log(f"   {c.name} DIES (massive damage)")
-            c.hp = 0
-            self.drop_conc(c)
-            if self.grappled_by is c:
+        pc.hp -= damage
+        self.log(f"   {pc.name} takes {damage} from {src} -> {max(pc.hp, 0)}/{pc.max}")
+        if pc.hp <= 0:
+            if -pc.hp >= pc.max:
+                pc.dead = True
+                self.log(f"   {pc.name} DIES (massive damage)")
+            pc.hp = 0
+            self.drop_conc(pc)
+            if self.grappled_by is pc:
                 self.grappled_by = None
-            self.log(f"   {c.name} drops")
-        elif c.conc and d20() + c.d["con"] < max(10, n // 2):
-            self.drop_conc(c)
+            self.log(f"   {pc.name} drops")
+        elif pc.conc and d20() + pc.d["con"] < max(10, damage // 2):
+            self.drop_conc(pc)
 
-    def drop_conc(self, c):
-        if c.conc == "bane": self.bane = False  # noqa: E701  # pylint: disable=multiple-statements
-        if c.conc == "ff": self.ff = False  # noqa: E701  # pylint: disable=multiple-statements
-        if c.conc == "laugh":
+    def drop_conc(self, pc):
+        if pc.conc == "bane": self.bane = False  # noqa: E701  # pylint: disable=multiple-statements
+        if pc.conc == "ff": self.ff = False  # noqa: E701  # pylint: disable=multiple-statements
+        if pc.conc == "laugh":
             self.laugh = False
-        if c.conc:
-            self.log(f"   {c.name} loses {c.conc}")
-        c.conc = None
+        if pc.conc:
+            self.log(f"   {pc.name} loses {pc.conc}")
+        pc.conc = None
 
-    def check_dead(self, c):
-        if c.saves[1] >= 3:
-            c.dead = True
-            self.log(f"   {c.name} DIES")
+    def check_dead(self, pc):
+        if pc.saves[1] >= 3:
+            pc.dead = True
+            self.log(f"   {pc.name} DIES")
 
-    def heal(self, c, n, src):
-        if c.dead: return  # noqa: E701  # pylint: disable=multiple-statements
-        if c.hp == 0: c.saves = [0, 0]  # noqa: E701  # pylint: disable=multiple-statements
-        c.hp = min(c.max, c.hp + n)
-        self.log(f"   {src} heals {c.name} {n} -> {c.hp}/{c.max}")
+    def heal(self, pc, amount, src):
+        if pc.dead: return  # noqa: E701  # pylint: disable=multiple-statements
+        if pc.hp == 0: pc.saves = [0, 0]  # noqa: E701  # pylint: disable=multiple-statements
+        pc.hp = min(pc.max, pc.hp + amount)
+        self.log(f"   {src} heals {pc.name} {amount} -> {pc.hp}/{pc.max}")
 
     # ---------- the peryton ----------
-    def p_attack(self, c, bonus_dice=None):
-        """The peryton's gore and talons against character c. bonus_dice (its dive) add to the first
-        hit, and red-hot plumage or Heat Metal add fire."""
+    def p_attack(self, pc, bonus_dice=None):
+        """The peryton's gore and talons against character pc. bonus_dice (its dive) add to the
+        first hit, and red-hot plumage or Heat Metal add fire."""
         adv = 0
         hit_any = False
         for name, dmg in (("gore", self.p["gore"]), ("talons", self.p["talons"])):
-            if not c.up: break  # noqa: E701  # pylint: disable=multiple-statements
-            r = d20(-1 if self.mocked else adv)
-            crit = r == 20
+            if not pc.up: break  # noqa: E701  # pylint: disable=multiple-statements
+            natural = d20(-1 if self.mocked else adv)
+            crit = natural == 20
             self.mocked = False
-            tot = r + self.p["atk"] - (roll("1d4") if self.bane else 0)
-            if crit or tot >= c.ac:
-                n = roll(dmg, crit) + (
+            tot = natural + self.p["atk"] - (roll("1d4") if self.bane else 0)
+            if crit or tot >= pc.ac:
+                damage = roll(dmg, crit) + (
                     roll(self.p["plumage"], crit) if self.p["plumage"] and self.plumage_left else 0
                 )
                 if bonus_dice and not hit_any:
-                    n += roll(bonus_dice, crit)
+                    damage += roll(bonus_dice, crit)
                 hit_any = True
-                self.hurt_pc(c, n, name)
-                if name == "talons" and self.p["heat_metal"] and c.up:
-                    self.hurt_pc(c, roll(self.p["heat_metal"]), "heat metal")
+                self.hurt_pc(pc, damage, name)
+                if name == "talons" and self.p["heat_metal"] and pc.up:
+                    self.hurt_pc(pc, roll(self.p["heat_metal"]), "heat metal")
             else:
-                self.log(f"   {name} misses {c.name}")
+                self.log(f"   {name} misses {pc.name}")
 
     def pick_target(self):
         """Pick the character the peryton attacks, by the tactics' target setting: screen, random,
@@ -337,17 +345,17 @@ class Fight:
         up = self.up()
         # Joseph: Nokka on its first turn, then the melee characters attacking it
         if self.p["target"] == "screen":
-            nokka = [c for c in up if c.name == "Nokka"]
-            screen = [c for c in up if c.name in self.melee_on_it]
+            nokka = [pc for pc in up if pc.name == "Nokka"]
+            screen = [pc for pc in up if pc.name in self.melee_on_it]
             # *Nokka is also the fallback
             if nokka and (self.p_turns == 1 or not screen):
                 return nokka[0]
-            return min(screen or up, key=lambda c: (c.ac, c.hp))
+            return min(screen or up, key=lambda pc: (pc.ac, pc.hp))
         if self.p["target"] == "random":
             return RNG.get().choice(up)
         if self.p["target"] == "lowest_ac":
-            return min(up, key=lambda c: (c.ac, c.hp))
-        return min(up, key=lambda c: (c.hp, c.ac))
+            return min(up, key=lambda pc: (pc.ac, pc.hp))
+        return min(up, key=lambda pc: (pc.hp, pc.ac))
 
     def peryton_turn(self):
         """The peryton's whole turn: recharge and light its plumage, then either lie laughing and
@@ -384,19 +392,20 @@ class Fight:
     # someone still standing who can heal with Lay on Hands or a spell slot
     def magic_healer(self):
         return any(
-            (a.name == "Blaze" and a.res["loh"])
-            or (a.name in ("G'Norma", "Nokka") and a.res["slots"])
-            for a in self.up()
+            (pc.name == "Blaze" and pc.res["loh"])
+            or (pc.name in ("G'Norma", "Nokka") and pc.res["slots"])
+            for pc in self.up()
         )
 
     def gnorma_dc(self):
-        return next((c.d.get("spell_dc", 13) for c in self.pcs if c.name == "G'Norma"), 13)
+        return next((pc.d.get("spell_dc", 13) for pc in self.pcs if pc.name == "G'Norma"), 13)
 
     def end_laugh(self, why):
         self.laugh = False
         self.log(f"   {why}")
-        for c in self.pcs:
-            if c.conc == "laugh": c.conc = None  # noqa: E701  # pylint: disable=multiple-statements
+        for pc in self.pcs:
+            if pc.conc == "laugh":
+                pc.conc = None
 
     def p_turn(self):
         """What the peryton does on its turn: struggle against a grapple, flee when hurt enough,
@@ -408,13 +417,13 @@ class Fight:
         ):
             self.breath_ready = True
         if self.phase == "fallen":
-            g = self.grappled_by
-            if g and g.up:
-                theirs = d20() + max(g.d["ath"], 0)
+            grappler = self.grappled_by
+            if grappler and grappler.up:
+                theirs = d20() + max(grappler.d["ath"], 0)
                 mine = d20() + self.p["str_check"]
                 burn = self.p["heat_metal"] or (self.p["plumage"] if self.plumage_left else None)
                 if burn:
-                    self.hurt_pc(g, roll(burn), "red-hot brass (grappling)")
+                    self.hurt_pc(grappler, roll(burn), "red-hot brass (grappling)")
                 if mine > theirs and self.result is None:
                     self.log("  peryton breaks the grapple and flees toward the tower")
                     self.result = "escaped"
@@ -454,68 +463,82 @@ class Fight:
             return
         if self.breath_ready and len(self.up()) >= 2:
             self.breath_ready = False
-            k = min(
+            count = min(
                 len(self.up()),
                 RNG.get().randint(2, 2 if self.phase == "tower" else self.p["breath_cone_max"]),
             )
-            self.log(f"  peryton breathes fire on {k}")
-            for c in RNG.get().sample(self.up(), k):
-                r = d20() + c.d["dex_save"] - 0
-                if r < self.p["breath_dc"] and c.has_bi and r + roll("1d6") >= self.p["breath_dc"]:
-                    c.has_bi = False
-                    r = 99
-                n = roll(self.p["breath"])
-                self.hurt_pc(c, n if r < self.p["breath_dc"] else n // 2, "fire breath")
+            self.log(f"  peryton breathes fire on {count}")
+            for target in RNG.get().sample(self.up(), count):
+                save = d20() + target.d["dex_save"] - 0
+                if (
+                    save < self.p["breath_dc"]
+                    and target.has_bi
+                    and save + roll("1d6") >= self.p["breath_dc"]
+                ):
+                    target.has_bi = False
+                    save = 99
+                damage = roll(self.p["breath"])
+                self.hurt_pc(
+                    target, damage if save < self.p["breath_dc"] else damage // 2, "fire breath"
+                )
             return
         if self.phase == "tower" and self.t["tower_shove"] and self.shove():
             return
-        c = self.pick_target()
-        self.log(f"  peryton dives at {c.name}")
-        for r in self.pcs:  # readied melee attacks as it dives into reach
+        target = self.pick_target()
+        self.log(f"  peryton dives at {target.name}")
+        for attacker in self.pcs:  # readied melee attacks as it dives into reach
             reach = self.t["tower_ready_reach"] if self.phase == "tower" else self.t["ready_reach"]
-            if r.up and r.ready and (r is c or RNG.get().random() < reach):
-                r.ready = False
-                self.log(f"   {r.name}'s readied attack:")
-                self.pc_attack(r, r.d["melee"], smite=True)
+            if (
+                attacker.up
+                and attacker.ready
+                and (attacker is target or RNG.get().random() < reach)
+            ):
+                attacker.ready = False
+                self.log(f"   {attacker.name}'s readied attack:")
+                self.pc_attack(attacker, attacker.d["melee"], smite=True)
                 if self.result: return  # noqa: E701  # pylint: disable=multiple-statements
         if not self.here()["airborne"]:
-            self.log(f"  peryton attacks {c.name}")
-            self.p_attack(c)
+            self.log(f"  peryton attacks {target.name}")
+            self.p_attack(target)
             return
-        self.p_attack(c, self.p["dive"] if self.p["dive_ok"] else None)
+        self.p_attack(target, self.p["dive"] if self.p["dive_ok"] else None)
         self.log("  peryton flies back up out of reach")
 
     def cornered(self):
         """It can't leave the house (Joseph, 2026-12-13), so outdoor doors are no way out; the
         indoor ones are blocked while Thun or Blaze stands in the room."""
         ways = house.exits(self.t["flee_to"], indoor=True)
-        return not ways or any(c.name in ("Thun", "Blaze") for c in self.up())
+        return not ways or any(pc.name in ("Thun", "Blaze") for pc in self.up())
 
     def shove(self):
         """Variant: a melee character who has reached its perch (4th floor) gets shoved into the
         open shaft (contested: its Athletics vs their Athletics or Acrobatics; a 30-ft fall, 3d6,
         unless Iver casts Feather Fall).
         """
-        top = [c for c in self.up() if c.name in ("Thun", "Blaze") and c.floor == self.perch()]
+        top = [pc for pc in self.up() if pc.name in ("Thun", "Blaze") and pc.floor == self.perch()]
         if not top: return False  # noqa: E701  # pylint: disable=multiple-statements
-        c = min(top, key=lambda c: max(c.d["ath"], c.d["dex_save"]))
-        self.log(f"  peryton tries to shove {c.name} off the stairs")
+        pc = min(top, key=lambda pc: max(pc.d["ath"], pc.d["dex_save"]))
+        self.log(f"  peryton tries to shove {pc.name} off the stairs")
         self.shoves += 1
-        if d20() + self.p["str_check"] <= d20() + max(c.d["ath"], c.d["dex_save"]):
+        if d20() + self.p["str_check"] <= d20() + max(pc.d["ath"], pc.d["dex_save"]):
             self.log("   it holds on")
             return True
-        c.floor = 1
-        c.ready = False
+        pc.floor = 1
+        pc.ready = False
         self.shoved += 1
         if not self.feather_fall():
-            self.hurt_pc(c, roll(f"{self.perch() - 1}d6"), "the fall")
+            self.hurt_pc(pc, roll(f"{self.perch() - 1}d6"), "the fall")
         return True
 
     def feather_fall(self):
         """Iver casts Feather Fall if standing with a slot or 2 sorcery points to spend -> True,
         else False."""
         it = next(
-            (x for x in self.up() if x.name == "Iver" and (x.res["slots"] or x.res["sp"] >= 2)),
+            (
+                pc
+                for pc in self.up()
+                if pc.name == "Iver" and (pc.res["slots"] or pc.res["sp"] >= 2)
+            ),
             None,
         )
         if not it: return False  # noqa: E701  # pylint: disable=multiple-statements
@@ -538,12 +561,12 @@ class Fight:
                 " the floor, prone"
             )
             return
-        n = roll(self.p["fall"]) if self.p["fall"] else 0
+        damage = roll(self.p["fall"]) if self.p["fall"] else 0
         self.log(
             "  peryton flees south and slams into the Parlor ward; it falls prone in the doorway"
         )
-        if n:
-            self.hurt_peryton("fall", n, False)
+        if damage:
+            self.hurt_peryton("fall", damage, False)
 
     def end_of_turn(self, who):  # legendary Dash
         if self.result or self.phase != "air" or self.legendary <= 0:
@@ -554,146 +577,146 @@ class Fight:
             self.flee()
 
     # ---------- the party ----------
-    def pc_attack(self, c, weapon, smite=False, adv=0):
-        """Character c attacks the peryton with weapon (bonus, damage, magical), adding Bardic
+    def pc_attack(self, pc, weapon, smite=False, adv=0):
+        """Character pc attacks the peryton with weapon (bonus, damage, magical), adding Bardic
         Inspiration to a near miss and Blaze's smite on a hit -> True if it hit."""
         bonus, dmg, magical = weapon
-        if weapon in (c.d["melee"], c.d.get("bonus")):
-            self.melee_on_it.add(c.name)
-        melee = weapon in (c.d["melee"], c.d.get("bonus"))
+        if weapon in (pc.d["melee"], pc.d.get("bonus")):
+            self.melee_on_it.add(pc.name)
+        melee = weapon in (pc.d["melee"], pc.d.get("bonus"))
         if self.laugh:
             adv = 1 if melee else -1  # prone
         if self.ff:
             adv = max(adv, 0) + 1 if adv >= 0 else 0
         ac = self.p["ac"] - (self.p["dex"] if self.phase == "fallen" else 0)
-        r = d20(adv)
-        crit = r == 20
-        tot = r + int(bonus)
-        if not crit and tot < ac and c.has_bi and tot + 6 >= ac:
-            c.has_bi = False
+        natural = d20(adv)
+        crit = natural == 20
+        tot = natural + int(bonus)
+        if not crit and tot < ac and pc.has_bi and tot + 6 >= ac:
+            pc.has_bi = False
             tot += roll("1d6")
         if not (crit or tot >= ac):
-            self.log(f"   {c.name} misses")
+            self.log(f"   {pc.name} misses")
             return False
-        self.hurt_peryton(c.name, roll(dmg, crit), magical)
-        if c.name == "Thun" and weapon is c.d["melee"] and self.t["booming_blade"]:
+        self.hurt_peryton(pc.name, roll(dmg, crit), magical)
+        if pc.name == "Thun" and weapon is pc.d["melee"] and self.t["booming_blade"]:
             self.bb_mark = True
-        if smite and c.name == "Blaze" and not self.result:
-            if c.res["free_smite"]:
-                c.res["free_smite"] -= 1
+        if smite and pc.name == "Blaze" and not self.result:
+            if pc.res["free_smite"]:
+                pc.res["free_smite"] -= 1
                 self.hurt_peryton("Blaze (smite)", roll("2d8", crit), True)
-            elif c.res["slots"]:
-                c.res["slots"] -= 1
+            elif pc.res["slots"]:
+                pc.res["slots"] -= 1
                 self.hurt_peryton("Blaze (smite)", roll("2d8", crit), True)
         return True
 
-    def shoot(self, c):
-        """Character c's ranged turn: G'Norma may use Vicious Mockery, Iver casts Magic Missile
+    def shoot(self, pc):
+        """Character pc's ranged turn: G'Norma may use Vicious Mockery, Iver casts Magic Missile
         while a slot or sorcery points remain, and anyone else uses their ranged weapon."""
         if (
-            c.name == "G'Norma"
+            pc.name == "G'Norma"
             and self.t["gnorma_table"]
             and (self.laugh or RNG.get().random() < 0.5)
         ):
             self.log("   G'Norma: Vicious Mockery")
-            if d20() + self.p["wis"] < c.d["bane_dc"]:
+            if d20() + self.p["wis"] < pc.d["bane_dc"]:
                 self.mocked = True
                 self.hurt_peryton("G'Norma", roll("1d4"), True)
             return None
-        if c.name == "Iver" and (c.res["slots"] or c.res["sp"] >= 2):
-            if c.res["slots"]:
-                c.res["slots"] -= 1
+        if pc.name == "Iver" and (pc.res["slots"] or pc.res["sp"] >= 2):
+            if pc.res["slots"]:
+                pc.res["slots"] -= 1
             else:
-                c.res["sp"] -= 2  # Flexible Casting: 2 sorcery points -> a 1st-level slot
+                pc.res["sp"] -= 2  # Flexible Casting: 2 sorcery points -> a 1st-level slot
             self.log("   Iver: Magic Missile")
             self.hurt_peryton("Iver", roll("3d4+3"), True)
             return True
-        return self.pc_attack(c, c.d["ranged"])
+        return self.pc_attack(pc, pc.d["ranged"])
 
-    def pc_turn(self, c):
-        """Character c's turn: death saves if down, else heal someone (magic before potions), drink
-        a potion, retreat, cast a buff, or attack."""
-        if c.dead or c.away: return  # noqa: E701  # pylint: disable=multiple-statements
-        if not c.up:
-            r = d20()
-            if r == 20:
-                c.hp = 1
-                c.saves = [0, 0]
-                self.log(f"  {c.name} rolls a 20 and gets up")
+    def pc_turn(self, pc):
+        """Character pc's turn: death saves if down, else heal someone (magic before potions),
+        drink a potion, retreat, cast a buff, or attack."""
+        if pc.dead or pc.away: return  # noqa: E701  # pylint: disable=multiple-statements
+        if not pc.up:
+            natural = d20()
+            if natural == 20:
+                pc.hp = 1
+                pc.saves = [0, 0]
+                self.log(f"  {pc.name} rolls a 20 and gets up")
                 return
-            if r == 1:
-                c.saves[1] += 2
-            elif r < 10:
-                c.saves[1] += 1
+            if natural == 1:
+                pc.saves[1] += 2
+            elif natural < 10:
+                pc.saves[1] += 1
             else:
-                c.saves[0] += 1
-            self.check_dead(c)
-            if c.saves[0] >= 3:
-                c.saves = [0, 0]
-                c.dead = False
+                pc.saves[0] += 1
+            self.check_dead(pc)
+            if pc.saves[0] >= 3:
+                pc.saves = [0, 0]
+                pc.dead = False
             return
-        c.ready = False
+        pc.ready = False
         # Booming Blade lasts until the start of his next turn
-        if c.name == "Thun":
+        if pc.name == "Thun":
             self.bb_mark = False
-        down = [a for a in self.pcs if not a.up and not a.dead and not a.away]
+        down = [ally for ally in self.pcs if not ally.up and not ally.dead and not ally.away]
         # healing: magic before potions, since slots and Lay on Hands come back after a long rest
         # (Joseph, 2026-12-13)
         hurt = (
             down
             or sorted(
-                (a for a in self.up() if a.hp <= a.max * self.t["heal_at"]),
-                key=lambda a: a.hp / a.max,
+                (ally for ally in self.up() if ally.hp <= ally.max * self.t["heal_at"]),
+                key=lambda ally: ally.hp / ally.max,
             )
         )[:1]
-        if hurt and c.name == "Blaze" and c.res["loh"]:  # Lay on Hands takes his action
+        if hurt and pc.name == "Blaze" and pc.res["loh"]:  # Lay on Hands takes his action
             tgt = hurt[0]
-            n = min(c.res["loh"], tgt.max - tgt.hp if tgt.up else 5)
-            c.res["loh"] -= n
-            self.heal(tgt, n, "Lay on Hands")
+            amount = min(pc.res["loh"], tgt.max - tgt.hp if tgt.up else 5)
+            pc.res["loh"] -= amount
+            self.heal(tgt, amount, "Lay on Hands")
             return
-        if hurt and c.name in ("G'Norma", "Nokka") and c.res["slots"]:
-            c.res["slots"] -= 1
-            self.heal(hurt[0], roll("1d8") + c.d["heal_mod"], f"{c.name} (Cure Wounds)")
+        if hurt and pc.name in ("G'Norma", "Nokka") and pc.res["slots"]:
+            pc.res["slots"] -= 1
+            self.heal(hurt[0], roll("1d8") + pc.d["heal_mod"], f"{pc.name} (Cure Wounds)")
             return
-        if down and c.res["potion"] and not self.magic_healer():
-            c.res["potion"] -= 1
-            self.heal(down[0], roll("2d4+2"), f"{c.name}'s potion")
+        if down and pc.res["potion"] and not self.magic_healer():
+            pc.res["potion"] -= 1
+            self.heal(down[0], roll("2d4+2"), f"{pc.name}'s potion")
             return
         if (
-            c.hp <= c.max * self.t["heal_at"]
-            and c.res["potion"]
+            pc.hp <= pc.max * self.t["heal_at"]
+            and pc.res["potion"]
             and self.phase in ("air", "tower", "room")
             and not self.magic_healer()
         ):
-            c.res["potion"] -= 1
-            self.heal(c, roll("2d4+2"), "potion")
+            pc.res["potion"] -= 1
+            self.heal(pc, roll("2d4+2"), "potion")
             return
         if (
             self.phase == "air"
             and self.t["retreat_at"]
-            and c.hp <= c.max * self.t["retreat_at"]
-            and not c.res["potion"]
+            and pc.hp <= pc.max * self.t["retreat_at"]
+            and not pc.res["potion"]
             and self.here()["refuge"]
         ):
             # rejoins for the tower
-            c.away = True
-            self.drop_conc(c)
-            self.log(f"  {c.name} retreats into the {self.here()['refuge']}")
+            pc.away = True
+            self.drop_conc(pc)
+            self.log(f"  {pc.name} retreats into the {self.here()['refuge']}")
             return
         # buffs
-        if c.name == "G'Norma":
+        if pc.name == "G'Norma":
             if (
                 self.t["gnorma_table"]
                 and not self.laugh
-                and not c.conc
-                and c.res["slots"] >= 2
+                and not pc.conc
+                and pc.res["slots"] >= 2
                 and self.phase in ("air", "tower", "room")
             ):
-                c.res["slots"] -= 1
-                if d20() + self.p["wis"] < c.d["bane_dc"]:
+                pc.res["slots"] -= 1
+                if d20() + self.p["wis"] < pc.d["bane_dc"]:
                     self.laugh = True
-                    c.conc = "laugh"
+                    pc.conc = "laugh"
                     self.log("  G'Norma: Tasha's Hideous Laughter, it collapses laughing")
                     # no fall damage: it hovers within reach of the stair, under 10 ft up (Joseph,
                     # Dec 12)
@@ -704,163 +727,168 @@ class Fight:
                 self.t["bane"]
                 and not self.t["gnorma_table"]
                 and not self.bane
-                and c.res["slots"] >= 2
+                and pc.res["slots"] >= 2
                 and self.phase in ("air", "tower", "room")
             ):
-                c.res["slots"] -= 1
-                if d20() + 0 < c.d["bane_dc"]:
+                pc.res["slots"] -= 1
+                if d20() + 0 < pc.d["bane_dc"]:
                     self.bane = True
-                    c.conc = "bane"
+                    pc.conc = "bane"
                     self.log("  G'Norma: Bane takes hold")
                 else:
                     self.log("  G'Norma: Bane fails")
                 return
-            if c.res["bi"]:
-                tgt = next((a for a in self.up() if a is not c and not a.has_bi), None)
+            if pc.res["bi"]:
+                tgt = next((ally for ally in self.up() if ally is not pc and not ally.has_bi), None)
                 if tgt:
-                    c.res["bi"] -= 1
+                    pc.res["bi"] -= 1
                     tgt.has_bi = True
         if (
-            c.name == "Nokka"
+            pc.name == "Nokka"
             and self.t["faerie_fire"]
             and not self.ff
-            and c.res["slots"] >= 2
+            and pc.res["slots"] >= 2
             and self.phase in ("air", "tower", "room")
         ):
-            c.res["slots"] -= 1
-            if d20() + self.p["dex"] < c.d["ff_dc"]:
+            pc.res["slots"] -= 1
+            if d20() + self.p["dex"] < pc.d["ff_dc"]:
                 self.ff = True
-                c.conc = "ff"
+                pc.conc = "ff"
                 self.log("  Nokka: Faerie Fire outlines it")
             else:
                 self.log("  Nokka: Faerie Fire misses")
             return
         if (
-            c.name == "Iver"
+            pc.name == "Iver"
             and self.t["iver_snuff"]
-            and c.d.get("control_flames")
+            and pc.d.get("control_flames")
             and self.plumage_left
         ):
             self.plumage_left = 0
             self.log("  Iver: control flame snuffs the searing plumage")
             return
         if self.phase == "tower":
-            self.tower_pc(c)
+            self.tower_pc(pc)
             return
         if self.phase == "room":  # cornered in a 10-ft room: everyone can reach it
             if (
-                c.name == "Blaze"
+                pc.name == "Blaze"
                 and self.t["blaze_javelins"]
-                and c.res["javelins"]
+                and pc.res["javelins"]
                 and not self.laugh
             ):
-                c.res["javelins"] -= 1
+                pc.res["javelins"] -= 1
                 self.log("  Blaze throws a javelin")
-                self.pc_attack(c, c.d["ranged"])
+                self.pc_attack(pc, pc.d["ranged"])
                 return
-            if c.name in ("Thun", "Blaze"):
-                self.log(f"  {c.name} attacks it")
-                self.strike(c)
+            if pc.name in ("Thun", "Blaze"):
+                self.log(f"  {pc.name} attacks it")
+                self.strike(pc)
                 return
-            self.log(f"  {c.name} shoots")
-            self.shoot(c)
+            self.log(f"  {pc.name} shoots")
+            self.shoot(pc)
             return
         if self.phase == "fallen":
-            g = self.t["grappler"]
-            if c.name == g and self.grappled_by is None:
+            grappler = self.t["grappler"]
+            if pc.name == grappler and self.grappled_by is None:
                 theirs = d20() + self.p["str_check"]
-                if d20() + c.d["ath"] >= theirs:
-                    self.grappled_by = c
-                    self.log(f"  {c.name} grapples the fallen peryton")
+                if d20() + pc.d["ath"] >= theirs:
+                    self.grappled_by = pc
+                    self.log(f"  {pc.name} grapples the fallen peryton")
                 else:
-                    self.log(f"  {c.name} fails to grapple it")
+                    self.log(f"  {pc.name} fails to grapple it")
                 return
-            if self.grappled_by is c:
+            if self.grappled_by is pc:
                 return  # holding on
-            melee = c.name in ("Thun", "Blaze")
-            self.log(f"  {c.name} attacks the fallen peryton")
+            melee = pc.name in ("Thun", "Blaze")
+            self.log(f"  {pc.name} attacks the fallen peryton")
             if melee:
-                self.strike(c, adv=1)
+                self.strike(pc, adv=1)
             else:
-                self.shoot(c)  # they step adjacent: prone adv and point-blank disadv cancel
+                self.shoot(pc)  # they step adjacent: prone adv and point-blank disadv cancel
             return
         # the peryton is in the air, up at the second story
-        if c.name == "Blaze" and self.t["blaze_javelins"] and c.res["javelins"] and not self.laugh:
-            c.res["javelins"] -= 1
+        if (
+            pc.name == "Blaze"
+            and self.t["blaze_javelins"]
+            and pc.res["javelins"]
+            and not self.laugh
+        ):
+            pc.res["javelins"] -= 1
             self.log("  Blaze throws a javelin")
-            self.pc_attack(c, c.d["ranged"])
+            self.pc_attack(pc, pc.d["ranged"])
             return
-        if c.name in ("Thun", "Blaze"):
+        if pc.name in ("Thun", "Blaze"):
             if not self.t["upstairs_reach"]:
-                c.ready = True
-                self.log(f"  {c.name} readies an attack")
+                pc.ready = True
+                self.log(f"  {pc.name} readies an attack")
                 return
             # Joseph: reachable on the second story
-            self.log(f"  {c.name} runs up the curved stair and attacks it")
-            self.strike(c)
+            self.log(f"  {pc.name} runs up the curved stair and attacks it")
+            self.strike(pc)
             return
-        self.log(f"  {c.name} shoots")
-        self.shoot(c)
+        self.log(f"  {pc.name} shoots")
+        self.shoot(pc)
 
-    def tower_pc(self, c):
+    def tower_pc(self, pc):
         """The tower: a 4x4 open shaft four stories high. The peryton perches at the top between
         dives. Melee characters climb the stairs (one floor per move, two with a Dash); ranged ones
         shoot from below.
         """
 
         def step():
-            c.floor += 1
-            if c.floor == 3 and not c.checked:
-                c.checked = True
-                if d20() + c.d["ath"] < self.t["tower_dc"]:
-                    self.log(f"  {c.name} is pushed off the stairs")
-                    c.floor = 1
+            pc.floor += 1
+            if pc.floor == 3 and not pc.checked:
+                pc.checked = True
+                if d20() + pc.d["ath"] < self.t["tower_dc"]:
+                    self.log(f"  {pc.name} is pushed off the stairs")
+                    pc.floor = 1
                     if self.feather_fall():
                         return False
-                    self.hurt_pc(c, roll(self.t["tower_fall"]), "the fall")
+                    self.hurt_pc(pc, roll(self.t["tower_fall"]), "the fall")
                     return False
             return True
 
-        if c.name == "Blaze" and self.t["blaze_javelins"] and c.res["javelins"] and c.floor < 4:
-            c.res["javelins"] -= 1
+        if pc.name == "Blaze" and self.t["blaze_javelins"] and pc.res["javelins"] and pc.floor < 4:
+            pc.res["javelins"] -= 1
             self.log("  Blaze throws a javelin up the shaft")
-            self.pc_attack(c, c.d["ranged"])
+            self.pc_attack(pc, pc.d["ranged"])
             return
-        if c.name not in ("Thun", "Blaze"):
-            self.log(f"  {c.name} shoots up the shaft")
-            self.shoot(c)
+        if pc.name not in ("Thun", "Blaze"):
+            self.log(f"  {pc.name} shoots up the shaft")
+            self.shoot(pc)
             return
         self.melee_turns += 1
         top = self.perch()
-        if c.floor < top:
+        if pc.floor < top:
             self.climb_turns += 1
             if not step(): return  # noqa: E701  # pylint: disable=multiple-statements
-            if c.floor < top:
+            if pc.floor < top:
                 step()
-                self.log(f"  {c.name} dashes up the stairs to floor {c.floor}")
-                if c.floor < top:
-                    c.ready = True
+                self.log(f"  {pc.name} dashes up the stairs to floor {pc.floor}")
+                if pc.floor < top:
+                    pc.ready = True
                 return
-        self.log(f"  {c.name} attacks it on its perch")
-        self.strike(c)
+        self.log(f"  {pc.name} attacks it on its perch")
+        self.strike(pc)
 
     # a melee turn: Blaze smites on a hit; Thun adds his Martial Arts strike and Flurry
-    def strike(self, c, adv=0):
-        self.pc_attack(c, c.d["melee"], smite=True, adv=adv)
-        if c.name == "Thun" and not self.result:
-            if c.res["ki"]:
-                c.res["ki"] -= 1
-                self.pc_attack(c, c.d["bonus"], adv=adv)
+    def strike(self, pc, adv=0):
+        self.pc_attack(pc, pc.d["melee"], smite=True, adv=adv)
+        if pc.name == "Thun" and not self.result:
+            if pc.res["ki"]:
+                pc.res["ki"] -= 1
+                self.pc_attack(pc, pc.d["bonus"], adv=adv)
             if not self.result:
-                self.pc_attack(c, c.d["bonus"], adv=adv)
+                self.pc_attack(pc, pc.d["bonus"], adv=adv)
 
     # everyone still standing starts at the bottom of the shaft; downed characters stay behind
     def tower_start(self):
-        for c in self.pcs:
-            c.away = not c.up
-            c.floor = 1
-            c.checked = False
-            c.ready = False
+        for pc in self.pcs:
+            pc.away = not pc.up
+            pc.floor = 1
+            pc.checked = False
+            pc.ready = False
 
     def tower_run(self, order):
         self.foyer_rounds, self.foyer_res = self.round, self.resources()
@@ -872,9 +900,9 @@ class Fight:
 
     def room_run(self, order):  # it fled into a room off the hall and the party follows it in
         self.foyer_rounds, self.foyer_res = self.round, self.resources()
-        for c in self.pcs:
-            c.away = not c.up
-            c.ready = False
+        for pc in self.pcs:
+            pc.away = not pc.up
+            pc.ready = False
         self.phase, self.result, self.round = "room", None, 0
         self.log(f"== The {self.here()['name']} (downed characters stay behind in the Foyer)")
         self.loop(order)
@@ -882,7 +910,7 @@ class Fight:
     def run(self):
         """Roll initiative and run the fight (the foyer, then the room or tower it flees to, or the
         tower alone) -> this Fight."""
-        order = [(d20() + c.d["init"], c) for c in self.pcs] + [(d20() + self.p["init"], None)]
+        order = [(d20() + pc.d["init"], pc) for pc in self.pcs] + [(d20() + self.p["init"], None)]
         order.sort(key=lambda x: -x[0])
         self.foyer_rounds = None
         # the tower fight on its own: it perches at the top from the start
@@ -910,94 +938,118 @@ class Fight:
                 self.result = "timeout"
                 break
             self.log(f"-- Round {self.round}")
-            for _, c in order:
+            for _, actor in order:
                 if self.result: break  # noqa: E701  # pylint: disable=multiple-statements
-                if c is None:
+                if actor is None:
                     self.log(" Peryton")
                     self.peryton_turn()
                 else:
-                    self.log(f" {c.name}")
-                    self.pc_turn(c)
-                    self.end_of_turn(c)
+                    self.log(f" {actor.name}")
+                    self.pc_turn(actor)
+                    self.end_of_turn(actor)
                 if not self.up() and self.result is None:
                     self.result = "loss"
 
     def resources(self):
-        lost = sum(c.max - c.hp for c in self.pcs) / sum(c.max for c in self.pcs)
-        w = {"slots": 1, "ki": 1, "loh": 0.2, "bi": 1, "free_smite": 1, "potion": 1, "sp": 0.5}
-        tot = sum(c.start[k] * weight for c in self.pcs for k, weight in w.items())
-        spent = sum((c.start[k] - c.res[k]) * weight for c in self.pcs for k, weight in w.items())
+        lost = sum(pc.max - pc.hp for pc in self.pcs) / sum(pc.max for pc in self.pcs)
+        weights = {
+            "slots": 1,
+            "ki": 1,
+            "loh": 0.2,
+            "bi": 1,
+            "free_smite": 1,
+            "potion": 1,
+            "sp": 0.5,
+        }
+        tot = sum(pc.start[key] * weight for pc in self.pcs for key, weight in weights.items())
+        spent = sum(
+            (pc.start[key] - pc.res[key]) * weight
+            for pc in self.pcs
+            for key, weight in weights.items()
+        )
         return lost, spent / tot if tot else 0
 
 
-def batch(cfg, n, seed=1):
-    """Run n fights from cfg with a fixed seed -> a summary of win, loss and flee rates, rounds, hit
-    points lost and resources spent."""
+def batch(cfg, count, seed=1):
+    """Run count fights from cfg with a fixed seed -> a summary of win, loss and flee rates, rounds,
+    hit points lost and resources spent."""
     RNG.set(random.Random(seed))
     out = []
-    for _ in range(n):
-        f = Fight(cfg).run()
-        hp, ex = f.resources()
+    for _ in range(count):
+        fight = Fight(cfg).run()
+        hp, ex = fight.resources()
         cat = {
-            k: (sum(c.start[k] - c.res[k] for c in f.pcs), sum(c.start[k] for c in f.pcs))
-            for k in ("slots", "ki", "loh", "bi", "free_smite", "potion", "sp")
+            key: (
+                sum(pc.start[key] - pc.res[key] for pc in fight.pcs),
+                sum(pc.start[key] for pc in fight.pcs),
+            )
+            for key in ("slots", "ki", "loh", "bi", "free_smite", "potion", "sp")
         }
-        tw = f.foyer_rounds is not None
+        tw = fight.foyer_rounds is not None
         out.append(
             {
-                "result": f.foyer_result,
-                "rounds": f.foyer_rounds if tw else f.round,
-                "tower": f.result if tw else None,
-                "t_rounds": f.round if tw else 0,
-                "foyer_combo": sum(f.foyer_res) / 2 if tw else (hp + ex) / 2,
+                "result": fight.foyer_result,
+                "rounds": fight.foyer_rounds if tw else fight.round,
+                "tower": fight.result if tw else None,
+                "t_rounds": fight.round if tw else 0,
+                "foyer_combo": sum(fight.foyer_res) / 2 if tw else (hp + ex) / 2,
                 "hp": hp,
                 "ex": ex,
                 "combo": (hp + ex) / 2,
                 "cat": cat,
-                "drops": sum(1 for c in f.pcs if c.hp == 0 or c.dead),
-                "dead": sum(c.dead for c in f.pcs),
+                "drops": sum(1 for pc in fight.pcs if pc.hp == 0 or pc.dead),
+                "dead": sum(pc.dead for pc in fight.pcs),
             }
         )
-    w = [o for o in out if o["result"] in ("win", "escaped")]  # fleeing counts as a party win
+    # fleeing counts as a party win
+    wins = [row for row in out if row["result"] in ("win", "escaped")]
 
     def pct(xs):
-        return 100 * len(xs) / n
+        return 100 * len(xs) / count
 
-    def m(k):
-        return 100 * statistics_mean([o[k] for o in out])
+    def m(key):
+        return 100 * statistics_mean([row[key] for row in out])
     catpct = {
-        k: 100 * sum(o["cat"][k][0] for o in out) / max(1, sum(o["cat"][k][1] for o in out))
-        for k in out[0]["cat"]
+        key: 100
+        * sum(row["cat"][key][0] for row in out)
+        / max(1, sum(row["cat"][key][1] for row in out))
+        for key in out[0]["cat"]
     }
     return {
-        "n": n,
-        "win": pct(w),
-        "killed": pct([o for o in out if o["result"] == "win"]),
-        "fled": pct([o for o in out if o["result"] == "escaped"]),
-        "loss": pct([o for o in out if o["result"] in ("loss", "timeout")]),
-        "win_3_6": pct([o for o in w if 3 <= o["rounds"] <= 6]),
-        "win_half": pct([o for o in w if o["combo"] >= 0.5]),
-        "target": pct([o for o in w if 3 <= o["rounds"] <= 6 and o["combo"] >= 0.5]),
-        "rounds": statistics_mean([o["rounds"] for o in w]),
+        "n": count,
+        "win": pct(wins),
+        "killed": pct([row for row in out if row["result"] == "win"]),
+        "fled": pct([row for row in out if row["result"] == "escaped"]),
+        "loss": pct([row for row in out if row["result"] in ("loss", "timeout")]),
+        "win_3_6": pct([row for row in wins if 3 <= row["rounds"] <= 6]),
+        "win_half": pct([row for row in wins if row["combo"] >= 0.5]),
+        "target": pct([row for row in wins if 3 <= row["rounds"] <= 6 and row["combo"] >= 0.5]),
+        "rounds": statistics_mean([row["rounds"] for row in wins]),
         "combo": m("combo"),
         "hp_lost": m("hp"),
         "spent": m("ex"),
-        **{"used_" + k: v for k, v in catpct.items()},
+        **{"used_" + key: value for key, value in catpct.items()},
         "foyer_combo": m("foyer_combo"),
-        "t_kill": pct([o for o in out if o["tower"] == "win"]),
-        "t_loss": pct([o for o in out if o["tower"] in ("loss", "timeout")]),
-        "t_rounds": statistics_mean([o["t_rounds"] for o in out if o["tower"]]),
-        "drop": pct([o for o in out if o["drops"]]),
-        "death": pct([o for o in out if o["dead"]]),
+        "t_kill": pct([row for row in out if row["tower"] == "win"]),
+        "t_loss": pct([row for row in out if row["tower"] in ("loss", "timeout")]),
+        "t_rounds": statistics_mean([row["t_rounds"] for row in out if row["tower"]]),
+        "drop": pct([row for row in out if row["drops"]]),
+        "death": pct([row for row in out if row["dead"]]),
     }
 
 
 def one_fight(cfg, seed=1):
     # one fight, blow by blow -> {"result", "round", "hp_lost", "spent", "log"}
     RNG.set(random.Random(seed))
-    f = Fight(cfg, log=True).run()
-    hp, ex = f.resources()
-    return {"result": f.result, "round": f.round, "hp_lost": hp, "spent": ex, "log": f.lines}
+    fight = Fight(cfg, log=True).run()
+    hp, ex = fight.resources()
+    return {
+        "result": fight.result,
+        "round": fight.round,
+        "hp_lost": hp,
+        "spent": ex,
+        "log": fight.lines,
+    }
 
 
 def statistics_mean(xs):
@@ -1013,15 +1065,17 @@ def main():
         else {}
     )
     if "--log" in args:
-        r = one_fight(cfg, int(args[args.index("--seed") + 1]) if "--seed" in args else 1)
-        print("\n".join(r["log"]))
+        result = one_fight(cfg, int(args[args.index("--seed") + 1]) if "--seed" in args else 1)
+        print("\n".join(result["log"]))
         print(
-            f"Result: {'fled (party win)' if r['result'] == 'escaped' else r['result']} in round"
-            f" {r['round']}; party HP lost {r['hp_lost']:.0%}, expendables spent {r['spent']:.0%}"
+            "Result:"
+            f" {'fled (party win)' if result['result'] == 'escaped' else result['result']} in"
+            f" round {result['round']}; party HP lost {result['hp_lost']:.0%}, expendables spent"
+            f" {result['spent']:.0%}"
         )
     else:
-        n = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
-        print(json.dumps(batch(cfg, n), indent=1))
+        count = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
+        print(json.dumps(batch(cfg, count), indent=1))
 
 
 if __name__ == "__main__":

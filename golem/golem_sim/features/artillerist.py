@@ -23,20 +23,24 @@ class Artillerist(Feature):
         return False
 
     def turn_end(self):
-        f, pc = self.f, self.pc
-        if not self.cannon or f.bonus_used:
+        fight, pc = self.f, self.pc
+        if not self.cannon or fight.bonus_used:
             return
-        f.bonus_used = True  # the bonus action fires it
+        fight.bonus_used = True  # the bonus action fires it
         # temp HP to him and whoever stands with him
         if self.cannon == "protector":
-            amt = roll(f.rng, "1d8") + pc.d["spell_mod"]
-            for p in [q for q in f.pcs if q.up and (q is pc or f.together(q, pc))]:
-                p.temp = max(p.temp, amt)
+            amt = roll(fight.rng, "1d8") + pc.d["spell_mod"]
+            for ally in [
+                friend
+                for friend in fight.pcs
+                if friend.up and (friend is pc or fight.together(friend, pc))
+            ]:
+                ally.temp = max(ally.temp, amt)
             self.log(f"  {pc.name}'s cannon (Protector) gives {amt} temp HP to those near it")
             return
-        target = f.pick_target(pc)
-        if f.target_hp(target) <= 0:
+        target = fight.pick_target(pc)
+        if fight.target_hp(target) <= 0:
             return
         dice = "3d8" if self.on("explosive_cannon") else "2d8"  # Explosive Cannon: +1d8
         weapon = {"name": "Force Ballista", "hit": pc.d["spell_dc"] - 8, "dmg": dice, "magic": True}
-        f.weapon_attack(pc, weapon, target)
+        fight.weapon_attack(pc, weapon, target)

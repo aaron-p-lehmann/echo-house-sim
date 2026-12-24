@@ -16,35 +16,39 @@ STAIRS = lineup.BANSHEE_STAIRS  # the tuned stairs fight (Dec 22)
 
 
 def fight(over=None, seed=1):
-    cfg, t = banshee.setup({**STAIRS, **(over or {})})
-    us, g = banshee.units(cfg)
-    f = banshee.Hooked(us, g, t, seed=seed, log=True)
-    f.order = list(us)
-    f.round = 3
-    by = {u.name: u for u in us}
-    return f, by, by["Mara's Banshee"]
+    cfg, tactics = banshee.setup({**STAIRS, **(over or {})})
+    us, room = banshee.units(cfg)
+    battle = banshee.Hooked(us, room, tactics, seed=seed, log=True)
+    battle.order = list(us)
+    battle.round = 3
+    by = {unit.name: unit for unit in us}
+    return battle, by, by["Mara's Banshee"]
 
 
 def logs(over=None, seeds=range(1, 41)):
-    return [banshee.one_fight({**STAIRS, **(over or {})}, seed=s)["log"] for s in seeds]
+    return [banshee.one_fight({**STAIRS, **(over or {})}, seed=seed)["log"] for seed in seeds]
 
 
 # the stairs fight as lineup.py runs it gets the shared checks (../test_fights.py); this is the
 # older default
 class TestSmoke:
     def test_the_default_settings_still_run(self):
-        r = banshee.one_fight(seed=2)
-        assert r["result"] in ("win", "loss", "timeout", "escaped")
-        assert r["log"]
+        result = banshee.one_fight(seed=2)
+        assert result["result"] in ("win", "loss", "timeout", "escaped")
+        assert result["log"]
 
 
 class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on the stairs
     """The banshee waits until the characters are all on the stairs before the fight starts."""
     def test_everyone_is_on_the_stairs_when_it_starts(self):
-        f, by, _ = fight()
-        steps = sorted(u.pos[0] for u in f.units if u.pc and u.name != STAIRS["flier"])
+        battle, by, _ = fight()
+        steps = sorted(
+            unit.pos[0] for unit in battle.units if unit.pc and unit.name != STAIRS["flier"]
+        )
         assert steps == [1, 2, 3, 4]  # single file on the steps, nobody still up top
-        assert all(u.pos[1] == 0 for u in f.units if u.pc and u.name != STAIRS["flier"])
+        assert all(
+            unit.pos[1] == 0 for unit in battle.units if unit.pc and unit.name != STAIRS["flier"]
+        )
         assert by[STAIRS["flier"]].d["flying"]  # Nokka, down in the well with them
 
     # after earlier fights, only those still standing come down
@@ -53,11 +57,11 @@ class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on th
             {**STAIRS, "party": ["Thun", "G'Norma", "Iver"], "file": ["Thun", "G'Norma", "Iver"]}
         )
         us, _ = banshee.units(cfg)
-        assert sorted(u.pos for u in us if u.pc) == [(1, 0), (2, 0), (3, 0)]
+        assert sorted(unit.pos for unit in us if unit.pc) == [(1, 0), (2, 0), (3, 0)]
 
     def test_she_first_acts_in_round_1_with_all_of_them_there(self):
         for log in logs(seeds=range(1, 11)):
-            first = next(i for i, l in enumerate(log) if "Mara's Banshee" in l)
+            first = next(index for index, line in enumerate(log) if "Mara's Banshee" in line)
             assert first > log.index("-- Round 1")
 
 
@@ -71,20 +75,20 @@ class TestNumbers:  # NPCs & Entities, Mara's banshee (Joseph, Dec 21 and 22)
         assert not STAIRS.get("wail_recharge", banshee.SCENE["wail_recharge"])
         for log in logs():
             assert sum("she WAILS" in line for line in log) <= 1
-        f, _, b = fight()
-        b.turns = 3
-        b.d["wailed"] = True
-        f.t["wail_at"] = 1
-        banshee.patterned(f, b)
+        battle, _, boss = fight()
+        boss.turns = 3
+        boss.d["wailed"] = True
+        battle.t["wail_at"] = 1
+        banshee.patterned(battle, boss)
         # with everyone in earshot, she still doesn't wail again
-        assert not any("WAILS" in line for line in f.lines)
+        assert not any("WAILS" in line for line in battle.lines)
 
 
 class TestScream:  # Joseph, Dec 21 and 22: recharge 6, held until it would roll 3d10
     """The Agonized Scream: held until it would roll 3d10, and recharging on a 6."""
     def setup_method(self):
         self.f, self.by, self.b = fight()
-        self.hearing = [x for x in self.f.units if x.pc]
+        self.hearing = [unit for unit in self.f.units if unit.pc]
 
     def test_held_until_she_has_lost_60(self):
         self.b.hp = 21
@@ -125,7 +129,7 @@ class TestWax:  # Joseph, Dec 22: wax in the ears gives advantage on the save, n
 
     def test_on_the_scream(self):
         self.b.hp = 20
-        haunts.agonized_scream(self.f, self.b, [x for x in self.f.units if x.pc])
+        haunts.agonized_scream(self.f, self.b, [unit for unit in self.f.units if unit.pc])
         assert ("Thun", "wis", 1) in self.calls
         assert ("Blaze", "wis", 0) in self.calls
 
@@ -140,10 +144,10 @@ class TestFallen:  # Joseph, Dec 22
         self.f.d20 = lambda adv=0: 1  # every touch misses
 
     def drop(self, *names):
-        for n in names:
-            u = self.by[n]
-            u.d = dict(u.d, fallen=True)
-            u.pos = (0, 3)
+        for name in names:
+            unit = self.by[name]
+            unit.d = dict(unit.d, fallen=True)
+            unit.pos = (0, 3)
 
     def test_she_leaves_the_fallen_alone(self):
         self.drop("Blaze", "G'Norma", "Nokka", "Iver")
@@ -158,27 +162,27 @@ class TestFallen:  # Joseph, Dec 22
         assert self.b.target is not self.by["Thun"]
 
     def test_a_fall_from_the_last_flight_does_no_damage(self):
-        for x, hurt in ((1, False), (2, False), (3, True)):
-            f, _, _ = fight({"catch": False})
-            u = next(u for u in f.units if u.pc and u.pos == (x, 0))
-            hp = u.hp
-            f.fall(u, "the quake")
-            assert u.d["fallen"]
-            assert (u.hp < hp) == hurt, f"from step {x}"
+        for step, hurt in ((1, False), (2, False), (3, True)):
+            battle, _, _ = fight({"catch": False})
+            unit = next(unit for unit in battle.units if unit.pc and unit.pos == (step, 0))
+            hp = unit.hp
+            battle.fall(unit, "the quake")
+            assert unit.d["fallen"]
+            assert (unit.hp < hp) == hurt, f"from step {step}"
 
     def test_a_healer_on_the_last_flight_jumps_down_unhurt(self):
         """Blaze, on the last flight, jumps down into the well unhurt to heal Thun, who has
         fallen."""
         # Thun leads, Blaze is second, on the last flight
-        f, by, _ = fight()
+        battle, by, _ = fight()
         thun = by["Thun"]
         blaze = by["Blaze"]
         thun.hp = 0
         thun.d = dict(thun.d, fallen=True)
         thun.pos = (0, 3)
         hp = blaze.hp
-        blaze.brain(f, blaze)
-        assert any("Blaze jumps off the last flight" in line for line in f.lines)
+        blaze.brain(battle, blaze)
+        assert any("Blaze jumps off the last flight" in line for line in battle.lines)
         assert blaze.hp == hp
         assert blaze.d["in_well"]
         assert thun.hp > 0  # and heals him
@@ -186,9 +190,9 @@ class TestFallen:  # Joseph, Dec 22
 
 class TestStandard:  # the Dec 23 standard itself is checked in ../test_fights.py (STANDARDS)
     def test_without_the_belladonna_it_is_the_dec_22_fight(self):  # about 61% in about 6 rounds
-        r = banshee.batch({**STAIRS, "belladonna_when": "never"}, n=1000, seed=11)
-        assert 540 <= r["win"] <= 680, r["win"]
-        assert 5 <= r["avg_rounds_to_win"] <= 7
+        result = banshee.batch({**STAIRS, "belladonna_when": "never"}, runs=1000, seed=11)
+        assert 540 <= result["win"] <= 680, result["win"]
+        assert 5 <= result["avg_rounds_to_win"] <= 7
 
 
 class TestBelladonnaDrop:
@@ -222,131 +226,132 @@ class TestDropRulings:
     """Joseph's Dec 23 ruling, checked one rule at a time on a fight that's set up but not run."""
 
     def fight(self, **over):
-        cfg, t = banshee.setup({**TestBelladonnaDrop.STAIRS, **over})
-        f = banshee.Hooked(*banshee.units(cfg), t, seed=5, log=True)
-        by = {u.name: u for u in f.units}
-        return f, by["Mara's Banshee"], by
+        cfg, tactics = banshee.setup({**TestBelladonnaDrop.STAIRS, **over})
+        battle = banshee.Hooked(*banshee.units(cfg), tactics, seed=5, log=True)
+        by = {unit.name: unit for unit in battle.units}
+        return battle, by["Mara's Banshee"], by
 
     def test_belladonna_makes_her_solid_and_drops_her_to_the_base(self):
         """Belladonna makes the banshee solid with no resistances, and drops her to the base of the
         stairs with broken legs, taking up to 2d6."""
-        f, b, by = self.fight()
-        assert b.d["incorporeal"]
-        f.drop(b, by["G'Norma"])
-        assert not b.d["incorporeal"]
-        assert not b.d["resist_nonmagical"]
-        assert b.d["resist_words"] == ()
+        battle, boss, by = self.fight()
+        assert boss.d["incorporeal"]
+        battle.drop(boss, by["G'Norma"])
+        assert not boss.d["incorporeal"]
+        assert not boss.d["resist_nonmagical"]
+        assert boss.d["resist_words"] == ()
         # the base of the stairs, still Room 30
-        assert list(b.pos) in [list(c) for c in banshee.LANDING]
-        assert b.hp < 80
-        assert b.hp >= 80 - 12  # the fall: 2d6
+        assert list(boss.pos) in [list(cell) for cell in banshee.LANDING]
+        assert boss.hp < 80
+        assert boss.hp >= 80 - 12  # the fall: 2d6
         # her legs are broken: she can't move
-        assert b.d["speed_sq"] == 0
+        assert boss.d["speed_sq"] == 0
 
     def test_no_resistance_once_solid(self):
-        f, b, by = self.fight(drop_fall="0")
-        f.drop(b, by["G'Norma"])
-        hp = b.hp
-        f.hurt(b, 10, "Thun's quarterstaff")
-        assert b.hp == hp - 10
+        battle, boss, by = self.fight(drop_fall="0")
+        battle.drop(boss, by["G'Norma"])
+        hp = boss.hp
+        battle.hurt(boss, 10, "Thun's quarterstaff")
+        assert boss.hp == hp - 10
 
     def test_without_the_flower_she_still_resists(self):
-        f, b, _ = self.fight()
-        f.hurt(b, 10, "Thun's quarterstaff")
-        assert b.hp == 75
+        battle, boss, _ = self.fight()
+        battle.hurt(boss, 10, "Thun's quarterstaff")
+        assert boss.hp == 75
 
     def test_she_only_touches_whoever_is_beside_her(self):
         """Once dropped, she touches only someone beside her, and nobody is yet."""
-        f, b, by = self.fight(drop_fall="0")
-        f.drop(b, by["G'Norma"])
-        b.turns = 3
-        b.d["wailed"] = True
-        b.recharge = {}
-        f.t = dict(f.t, scream=False)
-        hp = {u.name: u.hp for u in f.units if u.pc}
-        banshee.patterned(f, b)
-        assert hp == {u.name: u.hp for u in f.units if u.pc}  # nobody beside her yet: no touch
-        assert b.target is None
+        battle, boss, by = self.fight(drop_fall="0")
+        battle.drop(boss, by["G'Norma"])
+        boss.turns = 3
+        boss.d["wailed"] = True
+        boss.recharge = {}
+        battle.t = dict(battle.t, scream=False)
+        hp = {unit.name: unit.hp for unit in battle.units if unit.pc}
+        banshee.patterned(battle, boss)
+        # nobody beside her yet: no touch
+        assert hp == {unit.name: unit.hp for unit in battle.units if unit.pc}
+        assert boss.target is None
 
     def test_she_leaves_the_fallen_alone_and_touches_who_came_down(self):
         """At the base of the stairs she leaves a fallen character alone and touches one who came
         down into the well."""
-        f, b, by = self.fight(drop_fall="0")
-        f.drop(b, by["G'Norma"])
-        b.turns = 3
-        b.d["wailed"] = True
-        f.t = dict(f.t, scream=False)
+        battle, boss, by = self.fight(drop_fall="0")
+        battle.drop(boss, by["G'Norma"])
+        boss.turns = 3
+        boss.d["wailed"] = True
+        battle.t = dict(battle.t, scream=False)
         fell, came = by["Iver"], by["Thun"]
-        spots = [(b.pos[0] - 1, 3), (b.pos[0] + 1, 3)]
+        spots = [(boss.pos[0] - 1, 3), (boss.pos[0] + 1, 3)]
         fell.pos, came.pos = spots
         fell.d = dict(fell.d, fallen=True)
         came.d = dict(came.d, in_well=True)
-        banshee.patterned(f, b)
-        assert b.target is came
+        banshee.patterned(battle, boss)
+        assert boss.target is came
 
     def test_melee_jump_down_from_the_last_flight_unhurt(self):
-        f, b, by = self.fight(drop_fall="0")
-        f.drop(b, by["G'Norma"])
+        battle, boss, by = self.fight(drop_fall="0")
+        battle.drop(boss, by["G'Norma"])
         thun = by["Thun"]
         hp = thun.hp
         thun.move = 0
-        thun.brain(f, thun)
+        thun.brain(battle, thun)
         assert thun.d.get("in_well")
-        assert f.dist(thun, b) <= 1
+        assert battle.dist(thun, boss) <= 1
         assert thun.hp == hp
 
     def test_ranged_stay_on_the_steps(self):
-        f, b, by = self.fight(drop_fall="0")
-        f.drop(b, by["G'Norma"])
+        battle, boss, by = self.fight(drop_fall="0")
+        battle.drop(boss, by["G'Norma"])
         iver = by["Iver"]
         at = iver.pos
-        iver.brain(f, iver)
+        iver.brain(battle, iver)
         assert iver.pos == at
 
     def test_first_turn(self):
-        f, b, by = self.fight(belladonna_when="first turn")
-        f.round = 1
-        f.turn(by["G'Norma"])
-        assert b.d.get("solid")
+        battle, boss, by = self.fight(belladonna_when="first turn")
+        battle.round = 1
+        battle.turn(by["G'Norma"])
+        assert boss.d.get("solid")
 
     def test_after_wail(self):
-        f, b, by = self.fight(belladonna_when="after wail")
-        f.round = 1
-        f.turn(by["G'Norma"])
-        assert b.d["incorporeal"]
-        b.d["wailed"] = True
-        f.turn(by["G'Norma"])
-        assert b.d.get("solid")
+        battle, boss, by = self.fight(belladonna_when="after wail")
+        battle.round = 1
+        battle.turn(by["G'Norma"])
+        assert boss.d["incorporeal"]
+        boss.d["wailed"] = True
+        battle.turn(by["G'Norma"])
+        assert boss.d.get("solid")
 
     def test_after_someone_drops_is_the_default(self):
         """By default G'Norma uses the belladonna only after someone drops; a Wail alone isn't
         enough."""
         assert banshee.SCENE["belladonna_when"] == "after drop"
         assert "belladonna_when" not in STAIRS
-        f, b, by = self.fight(belladonna_when="after drop")
-        f.round = 1
-        f.turn(by["G'Norma"])
-        assert b.d["incorporeal"]
+        battle, boss, by = self.fight(belladonna_when="after drop")
+        battle.round = 1
+        battle.turn(by["G'Norma"])
+        assert boss.d["incorporeal"]
         # a Wail alone isn't enough
-        b.d["wailed"] = True
-        f.turn(by["G'Norma"])
-        assert b.d["incorporeal"]
-        f.hurt(by["Iver"], 99, "Corrupting Touch")
+        boss.d["wailed"] = True
+        battle.turn(by["G'Norma"])
+        assert boss.d["incorporeal"]
+        battle.hurt(by["Iver"], 99, "Corrupting Touch")
         assert not by["Iver"].up
-        f.turn(by["G'Norma"])
-        assert b.d.get("solid")
+        battle.turn(by["G'Norma"])
+        assert boss.d.get("solid")
 
     def test_never(self):
-        f, b, by = self.fight(belladonna_when="never")
-        f.hurt(by["Iver"], 99, "Corrupting Touch")
-        b.d["wailed"] = True
-        f.round = 1
-        f.turn(by["G'Norma"])
-        assert b.d["incorporeal"]
+        battle, boss, by = self.fight(belladonna_when="never")
+        battle.hurt(by["Iver"], 99, "Corrupting Touch")
+        boss.d["wailed"] = True
+        battle.round = 1
+        battle.turn(by["G'Norma"])
+        assert boss.d["incorporeal"]
 
     def test_the_drop_needs_her_within_10_ft(self):
-        f, b, by = self.fight(belladonna_when="first turn")
-        b.pos = (b.pos[0] + 6, b.pos[1])
-        f.round = 1
-        f.turn(by["G'Norma"])
-        assert b.d["incorporeal"]
+        battle, boss, by = self.fight(belladonna_when="first turn")
+        boss.pos = (boss.pos[0] + 6, boss.pos[1])
+        battle.round = 1
+        battle.turn(by["G'Norma"])
+        assert boss.d["incorporeal"]

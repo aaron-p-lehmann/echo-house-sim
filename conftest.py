@@ -11,9 +11,9 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for d in ("party", "lib"):
-    if os.path.join(HERE, d) not in sys.path:
-        sys.path.insert(0, os.path.join(HERE, d))
+for folder in ("party", "lib"):
+    if os.path.join(HERE, folder) not in sys.path:
+        sys.path.insert(0, os.path.join(HERE, folder))
 import pytest
 
 

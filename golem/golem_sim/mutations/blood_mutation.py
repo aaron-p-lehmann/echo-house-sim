@@ -94,11 +94,11 @@ class BloodMutation(Mutation):
         self.draws = 0
 
     def lair_action(self):
-        f = self.fight
-        r = self.s["spread_rounds"]
-        if r == "every" or (r == "even") == (f.round % 2 == 0):
+        fight = self.fight
+        spread = self.s["spread_rounds"]
+        if spread == "every" or (spread == "even") == (fight.round % 2 == 0):
             if not self.blood_up:
-                f.log("Lair: blood pours from the ceiling, the walls and the seals")
+                fight.log("Lair: blood pours from the ceiling, the walls and the seals")
             self.blood_up = True
             self.obscured = self.s["obscures_seals"]
             if self.s["marks_last"] == "spread":
@@ -109,7 +109,7 @@ class BloodMutation(Mutation):
 
     def sword_hit(self, pc, crit, saved):
         # the sweep (and the sword) sprays blood over whoever it hits on the ground
-        f = self.fight
+        fight = self.fight
         if (
             self.s["sweep_splash"]
             and self.blood_up
@@ -119,13 +119,13 @@ class BloodMutation(Mutation):
             and not pc.restrained
             and self.in_blood(pc)
         ):
-            if f.save(pc, ["dex"], self.dc(), "Dex save vs the splashing blood") < 0:
+            if fight.save(pc, ["dex"], self.dc(), "Dex save vs the splashing blood") < 0:
                 pc.restrained, pc.restrain_dc = True, self.dc()
-                f.log(f"  {pc.name} is splashed and stuck in the blood (restrained)")
+                fight.log(f"  {pc.name} is splashed and stuck in the blood (restrained)")
 
     def turn_end(self, actor):
         # acidic blood burns whoever ends their turn in it
-        f = self.fight
+        fight = self.fight
         if (
             not (self.s["acid"] and self.blood_up)
             or not hasattr(actor, "d")
@@ -135,19 +135,21 @@ class BloodMutation(Mutation):
             return
         if not self.in_blood(actor) or (not actor.up and not self.s["acid_hits_downed"]):
             return
-        f.hurt(actor, roll(f.rng, self.s["acid"]), "acidic blood")
+        fight.hurt(actor, roll(fight.rng, self.s["acid"]), "acidic blood")
 
     # ---------- the seals hidden in the blood ----------
     def hidden(self, pc, target):
         # is this seal hidden from pc? (not found by them, not marked by a spotter, not lit by
         # Faerie Fire)
-        f = self.fight
+        fight = self.fight
         return (
             self.obscured
-            and target in f.seals
+            and target in fight.seals
             and target not in pc.found
             and target not in self.marked
-            and not (self.s["faerie_fire_reveals"] and f.faerie_fire and f.ff_target == target)
+            and not (
+                self.s["faerie_fire_reveals"] and fight.faerie_fire and fight.ff_target == target
+            )
         )
 
     def obscures(self, pc, target):
@@ -159,54 +161,58 @@ class BloodMutation(Mutation):
     def before_smash(self, pc, target):
         # a climber at a hidden seal has to find it first (find_seal_cost) -> True if that took the
         # action
-        f = self.fight
+        fight = self.fight
         cost = self.s["find_seal_cost"]
         if not self.hidden(pc, target) or cost == "none":
             return False
         pc.found.add(target)  # feeling around in the blood for it
-        if cost == "check" and not f.bonus_used:  # a bonus action and a Perception check
-            f.bonus_used = True
+        if cost == "check" and not fight.bonus_used:  # a bonus action and a Perception check
+            fight.bonus_used = True
             bonus = pc.d.get("perception", pc.d["saves"]["wis"])
             if (
-                f.check(
+                fight.check(
                     pc,
                     bonus,
-                    self.s["find_dc"] or f.st["dc"],
+                    self.s["find_dc"] or fight.st["dc"],
                     f"Perception to find the {target} seal",
                 )
                 < 0
             ):
-                f.log(f"  {pc.name} keeps feeling for it (action)")
+                fight.log(f"  {pc.name} keeps feeling for it (action)")
                 return True
             return False
-        f.log(f"  {pc.name} feels around in the blood for the {target} seal ({cost})")
-        if cost != "bonus" or f.bonus_used:
+        fight.log(f"  {pc.name} feels around in the blood for the {target} seal ({cost})")
+        if cost != "bonus" or fight.bonus_used:
             return True
-        f.bonus_used = True
+        fight.bonus_used = True
         return False
 
     def spot_turn(self, pc):
         # a flyer hovers by the golem, finds seals hidden in the blood and marks them for the
         # climbers -> True if they spent the turn on it (else they fight as usual)
-        f = self.fight
-        hidden = [s for s in f.seals if f.seals[s] > 0 and self.obscured and s not in self.marked]
+        fight = self.fight
+        hidden = [
+            seal
+            for seal in fight.seals
+            if fight.seals[seal] > 0 and self.obscured and seal not in self.marked
+        ]
         if not hidden or not pc.d["fly"] or pc.restrained:
             self.hover[pc.name] = 0
             return False
         up = self.hover.get(pc.name, 0)
-        wanted = [f.goal(c)[1] for c in f.climbers()]
-        target = next((s for s in wanted if s in hidden), None) or min(
-            hidden, key=lambda s: abs(HEIGHT[SEAL_ZONE[s]] - up)
+        wanted = [fight.goal(climber)[1] for climber in fight.climbers()]
+        target = next((seal for seal in wanted if seal in hidden), None) or min(
+            hidden, key=lambda seal: abs(HEIGHT[SEAL_ZONE[seal]] - up)
         )
         height = HEIGHT[SEAL_ZONE[target]]
         speed = pc.d["fly"]
         if abs(height - up) > speed:  # not there yet: fly up (or down) toward it
             self.hover[pc.name] = up + (speed if height > up else -speed)
-            f.log(f"  {pc.name} flies toward the {target} seal ({self.hover[pc.name]} ft up)")
+            fight.log(f"  {pc.name} flies toward the {target} seal ({self.hover[pc.name]} ft up)")
             return True
         self.hover[pc.name] = height
         self.marked.add(target)
-        f.log(f"  {pc.name} flies to the {target} seal, finds it in the blood and marks it")
+        fight.log(f"  {pc.name} flies to the {target} seal, finds it in the blood and marks it")
         return True
 
     def submerges(self, pc):
@@ -221,60 +227,64 @@ class BloodMutation(Mutation):
 
     def cover_found(self):
         # fresh blood covers every found seal but one a climber is still at (keeps_found_seal)
-        for p in self.fight.pcs:
-            p.found = {
-                s
-                for s in p.found
+        for pc in self.fight.pcs:
+            pc.found = {
+                seal
+                for seal in pc.found
                 if self.s["keeps_found_seal"] == "always"
-                or (self.s["keeps_found_seal"] and p.up and p.zone == ZONES.index(SEAL_ZONE[s]))
+                or (
+                    self.s["keeps_found_seal"]
+                    and pc.up
+                    and pc.zone == ZONES.index(SEAL_ZONE[seal])
+                )
             }
 
     def pc_turn_start(self, pc):
-        f = self.fight
+        fight = self.fight
         if self.blood_up and self.s["web"] and not pc.restrained and self.in_blood(pc):
             # lying in the web: stuck, no save (Joseph)
             if pc.prone and self.s["prone_stuck"]:
                 pc.restrained, pc.restrain_dc = True, self.dc()
-                f.log(f"  {pc.name} is lying in the blood: stuck (restrained)")
-            elif f.save(pc, ["dex"], self.dc(), "Dex save vs the blood") < 0:
+                fight.log(f"  {pc.name} is lying in the blood: stuck (restrained)")
+            elif fight.save(pc, ["dex"], self.dc(), "Dex save vs the blood") < 0:
                 pc.restrained, pc.restrain_dc = True, self.dc()
-                f.log(f"  {pc.name} is stuck in the blood (restrained)")
+                fight.log(f"  {pc.name} is stuck in the blood (restrained)")
 
     def damaged(self):
-        f = self.fight
-        return 0 < f.crystal < f.rules["crystal_hp"] or (
+        fight = self.fight
+        return 0 < fight.crystal < fight.rules["crystal_hp"] or (
             self.s["draw_heals_seals"]
-            and any(0 < hp < f.rules["seal_hp"] for hp in f.seals.values())
+            and any(0 < hp < fight.rules["seal_hp"] for hp in fight.seals.values())
         )
 
     def legendary(self):
-        f = self.fight
+        fight = self.fight
         if not (
             self.s["draw"]
             and self.blood_up
-            and f.pool >= self.s["draw_cost"]
+            and fight.pool >= self.s["draw_cost"]
             and self.draws < self.s["draws_per_round"]
         ):
             return False
         if self.s["draw_when"] == "damaged" and not self.damaged():
             return False
-        f.pool -= self.s["draw_cost"]
+        fight.pool -= self.s["draw_cost"]
         self.draws += 1
-        f.log("  LEGENDARY: the golem draws the blood into itself")
+        fight.log("  LEGENDARY: the golem draws the blood into itself")
         total = 0
-        for p in f.pcs:
-            if not p.up:
+        for pc in fight.pcs:
+            if not pc.up:
                 continue
-            if p.zone is not None:
+            if pc.zone is not None:
                 dice = self.s["draw_climber_dice"]
-            elif self.in_blood(p):
+            elif self.in_blood(pc):
                 dice = self.s["draw_ground_dice"]
             else:
                 continue
-            dmg = roll(f.rng, dice)
-            before = p.hp
-            f.hurt(p, dmg, "blood draw")
-            total += before - p.hp
+            dmg = roll(fight.rng, dice)
+            before = pc.hp
+            fight.hurt(pc, dmg, "blood draw")
+            total += before - pc.hp
         self.heal(total)
         # the blood soaks into the seals and covers them
         if self.s["draw_covers"]:
@@ -284,26 +294,26 @@ class BloodMutation(Mutation):
             self.obscured = False
         if self.s["draw_clears_web"]:
             self.blood_up = False
-            for p in f.pcs:
-                p.restrained = False
+            for pc in fight.pcs:
+                pc.restrained = False
         return True
 
     def heal(self, amount):
         """Damage drawn (amount) heals the crystal (capped) and then damaged seals; broken seals
         stay broken."""
-        f = self.fight
-        cap = int(self.s["draw_heal_cap"] * f.rules["crystal_hp"])
-        if 0 < f.crystal < f.rules["crystal_hp"]:
-            h = min(amount, cap, f.rules["crystal_hp"] - f.crystal)
-            f.crystal += h
-            amount -= h
-            f.log(f"  the crystal heals {h}")
+        fight = self.fight
+        cap = int(self.s["draw_heal_cap"] * fight.rules["crystal_hp"])
+        if 0 < fight.crystal < fight.rules["crystal_hp"]:
+            healed = min(amount, cap, fight.rules["crystal_hp"] - fight.crystal)
+            fight.crystal += healed
+            amount -= healed
+            fight.log(f"  the crystal heals {healed}")
         if self.s["draw_heals_seals"]:
-            for seal, hp in f.seals.items():
+            for seal, hp in fight.seals.items():
                 if amount <= 0:
                     break
-                if 0 < hp < f.rules["seal_hp"]:
-                    h = min(amount, f.rules["seal_hp"] - hp)
-                    f.seals[seal] += h
-                    amount -= h
-                    f.log(f"  the {seal} seal heals {h}")
+                if 0 < hp < fight.rules["seal_hp"]:
+                    healed = min(amount, fight.rules["seal_hp"] - hp)
+                    fight.seals[seal] += healed
+                    amount -= healed
+                    fight.log(f"  the {seal} seal heals {healed}")

@@ -47,11 +47,11 @@ def make_fight(
         if level == 2
         else json.loads((shared.PARTY / "parties" / f"party_l{level}.json").read_text())
     )
-    f = Fight(party_data, sc, 0)
-    f.rng = ScriptedRng(*dice)
-    f.round = 1
-    return f
+    fight = Fight(party_data, sc, 0)
+    fight.rng = ScriptedRng(*dice)
+    fight.round = 1
+    return fight
 
 
-def pc(f, name):
-    return next(p for p in f.pcs if p.name == name)
+def pc(fight, name):
+    return next(character for character in fight.pcs if character.name == name)

@@ -20,43 +20,43 @@ from . import Feature
 SLOT_COST = {1: 2, 2: 3, 3: 5}
 
 
-def meta(f, pc, option, cost=1):
+def meta(fight, pc, option, cost=1):
     # spend cost SP on a chosen Metamagic option -> True if done
     if pc.d.get("class") != "sorcerer" or not pc.d.get("features", {}).get("metamagic"):
         return False
     if not (pc.d.get("metamagic") or {}).get(option) or pc.sp < cost:
         return False
     pc.sp -= cost
-    f.log(f"  {pc.name} uses {option.title()} Spell ({cost} SP, {pc.sp} left)")
+    fight.log(f"  {pc.name} uses {option.title()} Spell ({cost} SP, {pc.sp} left)")
     return True
 
 
-def spell_dice(f, pc, n, size):
+def spell_dice(fight, pc, count, size):
     # damage dice of a leveled spell, with Empowered Spell rerolling the low ones
-    dice = [f.rng.randint(1, size) for _ in range(n)]
-    low = sorted(range(n), key=lambda i: dice[i])[: max(1, (pc.d.get("spell_mod", 0)))]
-    low = [i for i in low if dice[i] <= size // 2]
-    if low and meta(f, pc, "empowered"):
-        for i in low:
-            dice[i] = f.rng.randint(1, size)
+    dice = [fight.rng.randint(1, size) for _ in range(count)]
+    low = sorted(range(count), key=lambda index: dice[index])[: max(1, (pc.d.get("spell_mod", 0)))]
+    low = [index for index in low if dice[index] <= size // 2]
+    if low and meta(fight, pc, "empowered"):
+        for index in low:
+            dice[index] = fight.rng.randint(1, size)
     return sum(dice)
 
 
 class Sorcerer(Feature):
     """The sorcerer's Font of Magic and Metamagic, spending sorcery points when they help."""
     def turn_start(self):
-        f, pc = self.f, self.pc
-        if f.bonus_used or not pc.up:
+        fight, pc = self.f, self.pc
+        if fight.bonus_used or not pc.up:
             return False
-        if pc.slots == 0 and f.can_cast(pc):  # Font of Magic: make a slot
+        if pc.slots == 0 and fight.can_cast(pc):  # Font of Magic: make a slot
             for lvl in sorted(SLOT_COST, reverse=True):
                 if pc.sp >= SLOT_COST[lvl] and str(lvl) in {
-                    str(k) for k in pc.d.get("slot_levels", {})
+                    str(level) for level in pc.d.get("slot_levels", {})
                 }:
                     pc.sp -= SLOT_COST[lvl]
                     pc.slot_levels[lvl] = pc.slot_levels.get(lvl, 0) + 1
                     pc.slots += 1
-                    f.bonus_used = True
+                    fight.bonus_used = True
                     self.log(
                         f"  {pc.name} turns {SLOT_COST[lvl]} sorcery points into a level-{lvl} slot"
                         f" ({pc.sp} left)"
@@ -71,10 +71,10 @@ class Sorcerer(Feature):
             # cast_buff / cast_debuff spend Quickened if they cast
             pc.quickening = True
             try:
-                f.cast_buff(pc) or f.cast_debuff(pc)
+                fight.cast_buff(pc) or fight.cast_debuff(pc)
             finally:
                 pc.quickening = False
             if pc.casts > before:
-                f.bonus_used = True
-                pc.bonus_spell = f.turn_id  # no other leveled spell this turn
+                fight.bonus_used = True
+                pc.bonus_spell = fight.turn_id  # no other leveled spell this turn
         return False

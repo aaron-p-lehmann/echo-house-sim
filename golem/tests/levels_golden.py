@@ -12,7 +12,7 @@ from build_parties import party
 
 GOLDEN = ROOT / "tests" / "golden_levels.json"
 SUBS = {"blaze": "vengeance", "g'norma": "valor", "nokka": "battle_smith"}
-B = "blood_mutation"
+BLOOD = "blood_mutation"
 CASES = {
     "barovia_l5": (5, SUBS, "barovia", {}),
     "barovia_l6": (6, SUBS, "barovia", {}),
@@ -27,7 +27,7 @@ CASES = {
         SUBS,
         "barovia",
         {
-            "mutation_settings": {B: {"find_seal_cost": "action", "faerie_fire_reveals": True}},
+            "mutation_settings": {BLOOD: {"find_seal_cost": "action", "faerie_fire_reveals": True}},
             "strategies": {"Nokka": {"role": "support"}},
         },
     ),
@@ -37,7 +37,7 @@ CASES = {
         "barovia",
         {
             "mutation_settings": {
-                B: {"submerged_casting": "drown", "draw_when": "always", "draw_covers": True}
+                BLOOD: {"submerged_casting": "drown", "draw_when": "always", "draw_covers": True}
             },
             "strategies": {"Nokka": {"role": "spot"}},
         },
@@ -81,15 +81,18 @@ def fingerprints():
             "rules": {**extra.get("rules", {})},
             "mutation_settings": extra.get("mutation_settings", {}),
             "strategies": {
-                n: {**base["strategies"].get(n, {}), **extra.get("strategies", {}).get(n, {})}
-                for n in base["party"]
+                pc_name: {
+                    **base["strategies"].get(pc_name, {}),
+                    **extra.get("strategies", {}).get(pc_name, {}),
+                }
+                for pc_name in base["party"]
             },
         }
         # pylint: enable=no-member
-        h = hashlib.sha256()
-        for i in range(40):
-            h.update(json.dumps(campaign(party_data, sc, i)[0], sort_keys=True).encode())
-        out[name] = h.hexdigest()[:16]
+        hasher = hashlib.sha256()
+        for seed in range(40):
+            hasher.update(json.dumps(campaign(party_data, sc, seed)[0], sort_keys=True).encode())
+        out[name] = hasher.hexdigest()[:16]
     return out
 
 

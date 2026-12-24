@@ -33,7 +33,7 @@ import lineup
 RESULTS = ("win", "loss", "escaped", "withdrew", "timeout", "fled")
 LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
 ALL = list(lineup.FIGHTS)
-RUNS = [n for n in ALL if n not in lineup.OWN_ENGINE]  # on lib/engine.py
+RUNS = [name for name in ALL if name not in lineup.OWN_ENGINE]  # on lib/engine.py
 
 # Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full
 # HP, unless I say otherwise." A fight on the settings keeps its own in its monsters' changes (the
@@ -87,22 +87,22 @@ def settings(name):
     return dict(lineup.FIGHTS[name][2])
 
 
-def batch(name, n, seed):
+def batch(name, runs, seed):
     """The fight's own batch(). A fight on the settings (its module has FIGHT) is given the party
     when it's run: lineup.py's, at level 2."""
-    m = module(name)
+    sim = module(name)
     return (
-        m.batch(lineup.PARTY, 2, settings(name), n, seed)
-        if getattr(m, "FIGHT", None)
-        else m.batch(settings(name), n, seed)
+        sim.batch(lineup.PARTY, 2, settings(name), runs, seed)
+        if getattr(sim, "FIGHT", None)
+        else sim.batch(settings(name), runs, seed)
     )
 
 
 def one_fight(name, seed):
-    m = module(name)
-    if getattr(m, "FIGHT", None):
-        return m.one_fight(lineup.engine.party(2, lineup.PARTY), settings(name), seed)
-    return m.one_fight(settings(name), seed=seed)
+    sim = module(name)
+    if getattr(sim, "FIGHT", None):
+        return sim.one_fight(lineup.engine.party(2, lineup.PARTY), settings(name), seed)
+    return sim.one_fight(settings(name), seed=seed)
 
 
 def start(name, seed=1):
@@ -111,10 +111,14 @@ def start(name, seed=1):
     return lineup.make_fight(name, {}, party, random.Random(seed))
 
 
-def everyone(f):
+def everyone(fight):
     """Everyone in the fight, including those who come in later (ghoul reserves, toys still
     waking)."""
-    return list(f.units) + list(getattr(f, "reserves", [])) + list(getattr(f.grid, "late", []))
+    return (
+        list(fight.units)
+        + list(getattr(fight, "reserves", []))
+        + list(getattr(fight.grid, "late", []))
+    )
 
 
 # every lineup fight, with its labels written out (so -m ghoul or -m room_22 picks its checks)
@@ -199,7 +203,7 @@ FIGHTS = [
 
 def each(names):
     """The fights in names, as their pytest parameters from FIGHTS."""
-    return [p for p in FIGHTS if p.values[0] in names]
+    return [param for param in FIGHTS if param.values[0] in names]
 
 
 @pytest.fixture(name="ready")
@@ -213,28 +217,30 @@ class TestLineupChecks:
     """Checks for every fight, run through lineup.py."""
 
     def test_lineup_runs_repeat(self, fight):
-        assert lineup.runs(fight, n=12, seed=3)[1] == lineup.runs(fight, n=12, seed=3)[1]
+        assert lineup.runs(fight, count=12, seed=3)[1] == lineup.runs(fight, count=12, seed=3)[1]
 
     def test_lineup_counts_every_fight_once(self, fight):
-        t = lineup.runs(fight, n=12, seed=4)[1][0]
-        assert sum(t[k] for k in LINEUP_RESULTS) == t["reached"], t
+        totals = lineup.runs(fight, count=12, seed=4)[1][0]
+        assert sum(totals[result] for result in LINEUP_RESULTS) == totals["reached"], totals
 
     def test_party_comes_out_within_bounds(self, fight):
         for seed in range(1, 7):
             party = lineup.Party(2)
             result = lineup.run_fight(fight, {}, party, random.Random(seed))[0]
             assert result in LINEUP_RESULTS + RESULTS
-            for n, p in party.pcs.items():
-                assert 0 <= p["hp"] <= p["max"], f"seed {seed}: {n} at {p['hp']}/{p['max']}"
-                assert all(v >= 0 for v in p["res"].values()), f"seed {seed}: {n} {p['res']}"
+            for name, pc in party.pcs.items():
+                assert 0 <= pc["hp"] <= pc["max"], f"seed {seed}: {name} at {pc['hp']}/{pc['max']}"
+                assert all(
+                    amount >= 0 for amount in pc["res"].values()
+                ), f"seed {seed}: {name} {pc['res']}"
 
     def test_runs_with_one_character_missing(self, fight):
         party = lineup.Party(2)
         party.pcs["Iver"]["dead"] = True
-        result, f, _ = lineup.run_fight(fight, {}, party, random.Random(2))
+        result, battle, _ = lineup.run_fight(fight, {}, party, random.Random(2))
         assert result in LINEUP_RESULTS + RESULTS
-        if f is not None:
-            assert "Iver" not in [u.name for u in f.units if u.pc]
+        if battle is not None:
+            assert "Iver" not in [unit.name for unit in battle.units if unit.pc]
 
     def test_lineup_log(self, fight):
         log = lineup.one_log(fight, seed=2).splitlines()
@@ -247,61 +253,67 @@ class TestEngineChecks:
     """Checks for the fights on lib/engine.py."""
 
     def test_seeded_runs_repeat(self, fight):
-        a, b = batch(fight, 30, 3), batch(fight, 30, 3)
-        assert a == b
-        assert a["fights"] == 30
+        first, second = batch(fight, 30, 3), batch(fight, 30, 3)
+        assert first == second
+        assert first["fights"] == 30
 
     def test_every_fight_has_one_result(self, fight):
-        r = batch(fight, 40, 5)
-        assert sum(r.get(k, 0) for k in RESULTS) == r["fights"], {k: r.get(k) for k in RESULTS}
+        counts = batch(fight, 40, 5)
+        assert sum(counts.get(key, 0) for key in RESULTS) == counts["fights"], {
+            key: counts.get(key) for key in RESULTS
+        }
 
     def test_log_starts_at_round_1_and_ends_with_the_result(self, fight):
-        r = one_fight(fight, 2)
-        assert r["result"] in RESULTS
-        assert "-- Round 1" in r["log"]
-        assert r["log"][-1] == f"== {r['result']} after {r['rounds']} rounds"
+        outcome = one_fight(fight, 2)
+        assert outcome["result"] in RESULTS
+        assert "-- Round 1" in outcome["log"]
+        assert outcome["log"][-1] == f"== {outcome['result']} after {outcome['rounds']} rounds"
 
     def test_monsters_start_at_full_hp(self, fight, ready):
         """Every monster starts at full HP, and its maximum is its stat block's HP unless HP_RULINGS
         gives another."""
-        for u in everyone(ready):
-            if u.pc or u.side == "captive":
+        for unit in everyone(ready):
+            if unit.pc or unit.side == "captive":
                 continue
-            assert u.hp == u.max, f"{u.name} starts hurt"
+            assert unit.hp == unit.max, f"{unit.name} starts hurt"
             ruling = next(
                 (
-                    v
-                    for (where, who), v in HP_RULINGS.items()
-                    if where == fight and u.name.startswith(who)
+                    value
+                    for (where, who), value in HP_RULINGS.items()
+                    if where == fight and unit.name.startswith(who)
                 ),
                 None,
             )
-            want, why = ruling if ruling else (u.d["hp"], "its stat block's HP")
-            assert u.max == want, f"{u.name}: {why}"
+            want, why = ruling if ruling else (unit.d["hp"], "its stat block's HP")
+            assert unit.max == want, f"{unit.name}: {why}"
 
     def test_party_starts_fresh(self, ready):
-        for u in ready.units:
-            if not u.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
-            assert u.hp == u.max, u.name
-            assert u.res == u.start, u.name
-            assert (u.ds, u.dead) == ([0, 0], False), u.name
+        for unit in ready.units:
+            if not unit.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
+            assert unit.hp == unit.max, unit.name
+            assert unit.res == unit.start, unit.name
+            assert (unit.ds, unit.dead) == ([0, 0], False), unit.name
 
     def test_nothing_goes_below_zero_or_over_full(self, fight):
         for seed in range(1, 9):
-            f = start(fight, seed).run()
-            for u in everyone(f):
-                assert 0 <= u.hp <= u.max, f"seed {seed}: {u.name} ends at {u.hp}/{u.max}"
-                assert all(v >= 0 for v in u.res.values()), f"seed {seed}: {u.name} {u.res}"
-                if u.dead:
-                    assert u.hp == 0, f"seed {seed}: {u.name} is dead with HP"
+            battle = start(fight, seed).run()
+            for unit in everyone(battle):
+                assert (
+                    0 <= unit.hp <= unit.max
+                ), f"seed {seed}: {unit.name} ends at {unit.hp}/{unit.max}"
+                assert all(
+                    amount >= 0 for amount in unit.res.values()
+                ), f"seed {seed}: {unit.name} {unit.res}"
+                if unit.dead:
+                    assert unit.hp == 0, f"seed {seed}: {unit.name} is dead with HP"
 
     def test_round_cap(self, fight):
         for seed in range(1, 9):
-            f = start(fight, seed).run()
-            if f.result == "timeout":
-                assert f.round == f.t["max_rounds"] + 1
+            battle = start(fight, seed).run()
+            if battle.result == "timeout":
+                assert battle.round == battle.t["max_rounds"] + 1
             else:
-                assert f.round <= f.t["max_rounds"]
+                assert battle.round <= battle.t["max_rounds"]
 
     def test_api_matches_batch_and_one_fight(self, fight):
         folder, modname = lineup.FIGHTS[fight][:2]
@@ -317,24 +329,26 @@ class TestEngineChecks:
 def test_near_what_joseph_picked(fight):
     """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are
     listed)."""
-    s = STANDARDS[fight]
-    r = batch(fight, 1000, 11)
-    lo, hi = s["wins"]
-    assert lo <= r["win"] <= hi, f"{r['win']} wins in 1000 ({s['why']})"
-    if "deaths_at_most" in s:
-        assert r["pc_deaths"] <= s["deaths_at_most"], s["why"]
-    if "rounds" in s:
-        lo, hi = s["rounds"]
-        assert lo <= r["avg_rounds_to_win"] <= hi, f"{r['avg_rounds_to_win']} rounds ({s['why']})"
+    standard = STANDARDS[fight]
+    counts = batch(fight, 1000, 11)
+    lo, hi = standard["wins"]
+    assert lo <= counts["win"] <= hi, f"{counts['win']} wins in 1000 ({standard['why']})"
+    if "deaths_at_most" in standard:
+        assert counts["pc_deaths"] <= standard["deaths_at_most"], standard["why"]
+    if "rounds" in standard:
+        lo, hi = standard["rounds"]
+        assert (
+            lo <= counts["avg_rounds_to_win"] <= hi
+        ), f"{counts['avg_rounds_to_win']} rounds ({standard['why']})"
 
 
 class TestRegistry:
     pytestmark = [pytest.mark.shared, pytest.mark.lineup]
 
     def test_every_lineup_fight_is_listed_once(self):
-        names = [p.values[0] for p in FIGHTS]
+        names = [param.values[0] for param in FIGHTS]
         assert sorted(names) == sorted(lineup.FIGHTS)
 
     def test_rulings_and_standards_name_real_fights(self):
-        assert not {f for f, _ in HP_RULINGS} - set(RUNS)
+        assert not {name for name, _ in HP_RULINGS} - set(RUNS)
         assert not set(STANDARDS) - set(RUNS)

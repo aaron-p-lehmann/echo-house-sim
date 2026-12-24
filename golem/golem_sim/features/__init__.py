@@ -167,4 +167,4 @@ FEATURES = {
 def features_for(fight, pc):
     # pc -> their plugins: subclass, class, then common
     names = [pc.d.get("subclass"), pc.d.get("class")]
-    return [FEATURES[n](fight, pc) for n in names if n in FEATURES] + [Common(fight, pc)]
+    return [FEATURES[name](fight, pc) for name in names if name in FEATURES] + [Common(fight, pc)]

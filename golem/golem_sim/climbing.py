@@ -13,8 +13,8 @@ class ClimbingMixin:
     def fall(self, pc, why, extra_d10=False, catch=True):
         """Character pc falls from their zone: a flyer flies down unhurt, others may make a Dex save
         to catch a lower zone (CATCH), else take 1d6 per 10 ft and land prone."""
-        z = ZONES[pc.zone]
-        self.log(f"  {pc.name} falls from {z} ({why})")
+        zone = ZONES[pc.zone]
+        self.log(f"  {pc.name} falls from {zone} ({why})")
         if pc.palm_held:  # out of the closed hand
             pc.palm_held = pc.restrained = False
         if pc.d["fly"]:
@@ -27,10 +27,10 @@ class ClimbingMixin:
         if (
             catch
             and pc.up
-            and CATCH[z]
+            and CATCH[zone]
             and self.save(pc, ["dex"], self.st["climb_dc"], "Dex save to catch a lower zone") >= 0
         ):
-            pc.zone = ZONES.index(CATCH[z][0])
+            pc.zone = ZONES.index(CATCH[zone][0])
             self.log(f"  {pc.name} catches hold at {pc.where}")
             return
         pc.zone, pc.near, pc.covered, pc.prone = None, True, False, True
@@ -38,14 +38,14 @@ class ClimbingMixin:
             pc.prone = False
             self.hook("blown", pc, "drifting down under Feather Fall")
             return
-        dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
+        dice = f"{HEIGHT[zone] // 10}d6" + ("+1d10" if extra_d10 else "")
         dmg = roll(self.rng, dice)
         for ft in pc.feats:  # e.g. Slow Fall
             cut = ft.fall_damage(dmg)
             if cut < dmg and self.hook("blown", pc, "slowing their fall"):
                 return
             dmg = cut
-        self.hurt(pc, dmg, f"fall from {z}, {dice}")
+        self.hurt(pc, dmg, f"fall from {zone}, {dice}")
 
     def climb_check(self, pc, what, adv=0, landing=False):
         """A climb check for pc -> its margin, or 0 (a pass) for a checkless climber; a Con save
@@ -55,7 +55,7 @@ class ClimbingMixin:
             return 0
         # the wicker's footing doesn't bother a flyer (Joseph)
         bonus = 0 if pc.d["fly"] else self.climb_dc_bonus
-        bonus += sum(m.climb_dc_extra(pc) for m in self.mutations)
+        bonus += sum(mutation.climb_dc_extra(pc) for mutation in self.mutations)
         # the Heart golem's energy body: holding on is a Con save (Joseph)
         if self.rules["climb_save"]:
             return self.save(pc, [self.rules["climb_save"]], self.st["climb_dc"] + bonus, what, adv)
@@ -67,11 +67,13 @@ class ClimbingMixin:
         """A climber's next target -> (zone index, name): the nearest unbroken seal at or below
         them, else the nearest above; "highest_first" goes for the highest seal; then the
         crystal."""
-        seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in self.seals if self.seals[s] > 0]
-        if seals and all(self.hook("climber_skips", pc, s) for _, s in seals):
+        seals = [
+            (ZONES.index(SEAL_ZONE[seal]), seal) for seal in self.seals if self.seals[seal] > 0
+        ]
+        if seals and all(self.hook("climber_skips", pc, seal) for _, seal in seals):
             # nothing left for this climber (Heart: no piece in hand)
             return pc.zone, "body"
-        seals = [t for t in seals if not self.hook("climber_skips", pc, t[1])]
+        seals = [entry for entry in seals if not self.hook("climber_skips", pc, entry[1])]
         if not seals:
             return ZONES.index("Blade"), "crystal"
         if isinstance(pc.s["seal_order"], list):  # e.g. ["shoulder", "palm", "knee"]
@@ -79,10 +81,13 @@ class ClimbingMixin:
                 if self.seals.get(name, 0) > 0:
                     return ZONES.index(SEAL_ZONE[name]), name
         if pc.s["seal_order"] == "highest_first":
-            return max(seals, key=lambda t: HEIGHT[ZONES[t[0]]])
+            return max(seals, key=lambda entry: HEIGHT[ZONES[entry[0]]])
         here = 0 if pc.zone is None else HEIGHT[ZONES[pc.zone]]
         # nearest first (fewest zones to climb), going down before up (N)
-        return min(seals, key=lambda t: (len(route(pc.zone, t[0])), HEIGHT[ZONES[t[0]]] > here))
+        return min(
+            seals,
+            key=lambda entry: (len(route(pc.zone, entry[0])), HEIGHT[ZONES[entry[0]]] > here),
+        )
 
     def climber_turn(self, pc, descend=False):
         """A climber's turn: climb zone by zone toward their goal (Dashing if needed; failing by 5

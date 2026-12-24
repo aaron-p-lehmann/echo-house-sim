@@ -39,114 +39,124 @@ class KitchenFight(haunts.HauntFight):
     """Mother Scullery's fight: a blinded attacker has disadvantage and a blinded target gives
     advantage, Blaze resists her fire (Hellish Resistance), and her escape counts as fled, not a
     win."""
-    def attack(self, a, t, w, adv=0, extra=None):
-        if "blinded" in a.fx: adv -= 1  # noqa: E701  # pylint: disable=multiple-statements
-        if "blinded" in t.fx: adv += 1  # noqa: E701  # pylint: disable=multiple-statements
-        return super().attack(a, t, w, adv, extra)
+    def attack(self, attacker, target, weapon, adv=0, extra=None):
+        if "blinded" in attacker.fx: adv -= 1  # noqa: E701  # pylint: disable=multiple-statements
+        if "blinded" in target.fx: adv += 1  # noqa: E701  # pylint: disable=multiple-statements
+        return super().attack(attacker, target, weapon, adv, extra)
 
-    def hurt(self, t, n, src, magic=False):
+    def hurt(self, target, amount, src, magic=False):
         # tiefling: Hellish Resistance
-        if t.name == "Blaze" and any(w in src for w in FIRE):
-            n //= 2
-        super().hurt(t, n, src, magic)
+        if target.name == "Blaze" and any(word in src for word in FIRE):
+            amount //= 2
+        super().hurt(target, amount, src, magic)
 
     def check(self):
         super().check()
-        m = next((x for x in self.units if x.name == "Mother Scullery"), None)
-        if m and m.gone and self.result == "win":
+        mother = next((unit for unit in self.units if unit.name == "Mother Scullery"), None)
+        if mother and mother.gone and self.result == "win":
             self.result = "fled"
 
 
-def cone(f, me, t):
-    """Who a 15-ft cone aimed at t catches: t, and anyone within 3 squares of her within about 27
-    degrees of the line to t (a 5e cone is as wide as it is long)*."""
-    vx, vy = t.pos[0] - me.pos[0], t.pos[1] - me.pos[1]
+def cone(fight, me, target):
+    """Who a 15-ft cone aimed at target catches: target, and anyone within 3 squares of her within
+    about 27 degrees of the line to target (a 5e cone is as wide as it is long)*."""
+    vx, vy = target.pos[0] - me.pos[0], target.pos[1] - me.pos[1]
     out = []
-    for x in f.foes_of(me):
-        if f.dist(me, x) > 3: continue  # noqa: E701  # pylint: disable=multiple-statements
-        ux, uy = x.pos[0] - me.pos[0], x.pos[1] - me.pos[1]
-        if x is t or (
+    for foe in fight.foes_of(me):
+        if fight.dist(me, foe) > 3: continue  # noqa: E701  # pylint: disable=multiple-statements
+        ux, uy = foe.pos[0] - me.pos[0], foe.pos[1] - me.pos[1]
+        if foe is target or (
             math.hypot(ux, uy)
             and math.degrees(abs(math.atan2(vx * uy - vy * ux, vx * ux + vy * uy))) <= 27
         ):
-            out.append(x)
+            out.append(foe)
     return out
 
 
-def scullery(f, me):
+def scullery(fight, me):
     """Joseph, 2026-12-22: she stays within reach of the chimney so she can duck out whenever she
     wants. Each turn: recharge rolls; at flee_at she steps into the hearth and is gone; else she
     takes the square beside the hearth that puts the most characters in her reach, then a cone
     (Grease first, then Soot) if it would catch two or more, else her Multiattack: the skillet at
     someone beside her (lowest AC) plus Scorching Cinders (at the same target, or the nearest
     character she can see if nobody is beside her)."""
-    d = me.d
-    hearth = tuple(f.t["hearth"])
-    for k in ("grease", "soot"):
-        if not d.get(k + "_ready", True) and f.rng.randint(1, 6) >= 5:
-            d[k + "_ready"] = True
-    if f.t.get("flee_at") and me.hp <= me.max * f.t["flee_at"]:
+    data = me.d
+    hearth = tuple(fight.t["hearth"])
+    for kind in ("grease", "soot"):
+        if not data.get(kind + "_ready", True) and fight.rng.randint(1, 6) >= 5:
+            data[kind + "_ready"] = True
+    if fight.t.get("flee_at") and me.hp <= me.max * fight.t["flee_at"]:
         me.gone = True
-        f.log("   she steps into the hearth and rides the smoke away")
+        fight.log("   she steps into the hearth and rides the smoke away")
         return
-    foes = f.foes_of(me)
+    foes = fight.foes_of(me)
     if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
-    taken = f.taken(me)
-    spots = [c for c in f.grid.cells if f.grid.dist(c, hearth) <= 1 and c not in taken]
+    taken = fight.taken(me)
+    spots = [
+        cell
+        for cell in fight.grid.cells
+        if fight.grid.dist(cell, hearth) <= 1 and cell not in taken
+    ]
     if spots:  # *she moves freely between these squares (no opportunity attacks counted)
         me.pos = max(
             spots,
-            key=lambda c: (
-                sum(f.grid.dist(c, x.pos) <= 1 for x in foes),
-                -min(f.grid.dist(c, x.pos) for x in foes),
-                c == me.pos,
+            key=lambda cell: (
+                sum(fight.grid.dist(cell, foe.pos) <= 1 for foe in foes),
+                -min(fight.grid.dist(cell, foe.pos) for foe in foes),
+                cell == me.pos,
             ),
         )
-    close = [x for x in foes if f.within(me, x, 1)]
-    t = min(close, key=lambda x: (x.ac, x.hp)) if close else min(foes, key=lambda x: f.dist(me, x))
-    for k, dc, ab, dmg, fx, name in (
+    close = [foe for foe in foes if fight.within(me, foe, 1)]
+    target = (
+        min(close, key=lambda foe: (foe.ac, foe.hp))
+        if close
+        else min(foes, key=lambda foe: fight.dist(me, foe))
+    )
+    for kind, dc, ab, dmg, fx, name in (
         ("grease", 13, "dex", "3d6", "prone", "Scorching Grease"),
         ("soot", 12, "con", "2d6", "blinded", "Soot and Cinder Cloud"),
     ):
-        if d.get(k + "_ready", True) and f.dist(me, t) <= 3:
-            hit = cone(f, me, t)
+        if data.get(kind + "_ready", True) and fight.dist(me, target) <= 3:
+            hit = cone(fight, me, target)
             if len(hit) >= 2:
-                d[k + "_ready"] = False
-                f.log(f"   {name} ({len(hit)} caught)")
-                for x in hit:
-                    if not f.save(x, ab, dc):
-                        x.fx.add(fx)
-                        f.hurt(x, f.roll(dmg), name, magic=True)
-                        if x.up:
-                            f.log(f"   {x.name} is {fx}")
+                data[kind + "_ready"] = False
+                fight.log(f"   {name} ({len(hit)} caught)")
+                for foe in hit:
+                    if not fight.save(foe, ab, dc):
+                        foe.fx.add(fx)
+                        fight.hurt(foe, fight.roll(dmg), name, magic=True)
+                        if foe.up:
+                            fight.log(f"   {foe.name} is {fx}")
                 return
-    if close and f.attack(me, t, d["weapon"]) and t.up:
-        f.hurt(t, f.roll("1d6"), "Mother Scullery's skillet's fire", magic=True)
-    if t.up and f.sees(me, t) and f.dist(me, t) <= 6:
-        f.attack(me, t, d["cinders"])
+    if close and fight.attack(me, target, data["weapon"]) and target.up:
+        fight.hurt(target, fight.roll("1d6"), "Mother Scullery's skillet's fire", magic=True)
+    if target.up and fight.sees(me, target) and fight.dist(me, target) <= 6:
+        fight.attack(me, target, data["cinders"])
 
 
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party and Mother Scullery with
     her Scorching Cinders, in the Kitchen and the hall outside it."""
     pcs = engine.party(cfg["level"], cfg["party"])
-    m = engine.monster("mother_scullery", brain=scullery)
-    c = next(a for a in m.d["actions"] if a["name"] == "Scorching Cinders")
-    m.d["cinders"] = {
+    mother = engine.monster("mother_scullery", brain=scullery)
+    cinders = next(
+        action for action in mother.d["actions"] if action["name"] == "Scorching Cinders"
+    )
+    mother.d["cinders"] = {
         "name": "Scorching Cinders",
-        "hit": c["to_hit"],
-        "dmg": c["damage"],
+        "hit": cinders["to_hit"],
+        "dmg": cinders["damage"],
         "melee": False,
         "magic": True,
         "reach": 5,
         "range": 30,
     }
-    m.pos = tuple(cfg["scullery_at"])
-    for u, at in zip(pcs, cfg["party_at"]):
-        u.pos = tuple(at)
-    g = grid.Grid(house.room("10"))
-    g.cells |= grid.Grid(house.room("9")).cells
-    return pcs + [m], g
+    mother.pos = tuple(cfg["scullery_at"])
+    for unit, at in zip(pcs, cfg["party_at"]):
+        unit.pos = tuple(at)
+    room = grid.Grid(house.room("10"))
+    room.cells |= grid.Grid(house.room("9")).cells
+    return pcs + [mother], room
 
 
 def setup(over=None):
@@ -154,25 +164,25 @@ def setup(over=None):
     return cfg, {**cfg.get("tactics", {}), "flee_at": cfg["flee_at"], "hearth": cfg["hearth"]}
 
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over)
-    return engine.batch(lambda: units(cfg), t, n, seed, fight=KitchenFight)
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
+    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=KitchenFight)
 
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over)
-    f = KitchenFight(*units(cfg), t, seed=seed, log=True).run()
-    return {"result": f.result, "rounds": f.round, "log": ["In the Kitchen"] + f.lines}
+    cfg, tactics = setup(over)
+    fight = KitchenFight(*units(cfg), tactics, seed=seed, log=True).run()
+    return {"result": fight.result, "rounds": fight.round, "log": ["In the Kitchen"] + fight.lines}
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    args = sys.argv[1:]
+    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(k, d):
-        return int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a:
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

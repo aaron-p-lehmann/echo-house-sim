@@ -108,14 +108,14 @@ CATCH_DC = None
 LANDING = [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3)]
 
 
-def stairs_room(n):
+def stairs_room(steps):
     """The face-stairs as a line of steps: her step at x=0, the party's from x=1 up, and the landing
     below, cut off. Beside the steps (y=1) is the open shaft, air only a flier can use."""
     cells = (
-        [[x, 0] for x in range(1, n + 1)]
+        [[column, 0] for column in range(1, steps + 1)]
         + [[0, 0]]
-        + [list(c) for c in LANDING]
-        + [[x, 1] for x in range(0, n + 2)]
+        + [list(cell) for cell in LANDING]
+        + [[column, 1] for column in range(0, steps + 2)]
     )
     return cells
 
@@ -130,227 +130,245 @@ class BansheeFight(haunts.EdgeFight):
         self.someone_dropped = False  # for belladonna_when "after drop"
         self.going = set()  # who is going over the edge this turn
 
-    def turn(self, u):
+    def turn(self, actor):
         when = self.t.get("belladonna_when") or "never"
-        if u.name == "G'Norma" and when != "never" and self.able(u):
-            b = self.boss()
+        if actor.name == "G'Norma" and when != "never" and self.able(actor):
+            banshee = self.boss()
             ready = {
                 "first turn": True,
-                "after wail": bool(b and b.d.get("wailed")),
+                "after wail": bool(banshee and banshee.d.get("wailed")),
                 "after drop": self.someone_dropped,
             }[when]
-            if ready and b and b.d.get("incorporeal") and self.dist(u, b) <= 2:
-                self.drop(b, u)
+            if (
+                ready
+                and banshee
+                and banshee.d.get("incorporeal")
+                and self.dist(actor, banshee) <= 2
+            ):
+                self.drop(banshee, actor)
         if (
-            u.name == "Iago Drastrom"
-            and u.up
-            and not u.d.get("dampener_ready")
+            actor.name == "Iago Drastrom"
+            and actor.up
+            and not actor.d.get("dampener_ready")
             and self.rng.randint(1, 6) == 1
         ):
-            u.d["dampener_ready"] = True  # recharges on a 1 at the start of his turn
-        super().turn(u)
+            actor.d["dampener_ready"] = True  # recharges on a 1 at the start of his turn
+        super().turn(actor)
 
-    def hurt(self, t, n, src, magic=False):
-        super().hurt(t, n, src, magic)
-        if t.pc and not t.up:
+    def hurt(self, target, amount, src, magic=False):
+        super().hurt(target, amount, src, magic)
+        if target.pc and not target.up:
             self.someone_dropped = True  # for belladonna_when "after drop"
 
-    def drop(self, b, by):
+    def drop(self, banshee, by):
         """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid
         and loses her resistances (Estate Metaphysics), falls to the base of the stairs and takes
         the fall; there she can't move at all, her legs horribly broken (NPCs & Entities), but she
         can still touch whoever is beside her, wail and scream.
         """
         self.log(f"  {by.name} pulls out her belladonna: Mara's Banshee turns solid and falls")
-        b.d.update(
+        banshee.d.update(
             incorporeal=False, resist_nonmagical=False, resist_words=(), speed_sq=0, solid=True
         )
-        landing = [tuple(c) for c in self.t["landing"]]
-        free = [c for c in landing if c not in self.taken(b)] or landing
-        b.pos = min(free, key=lambda c: (abs(c[0] - b.pos[0]), c[0]))
-        b.move = 0
-        self.hurt(b, self.roll(self.t.get("drop_fall", "2d6")), "the fall")
+        landing = [tuple(cell) for cell in self.t["landing"]]
+        free = [cell for cell in landing if cell not in self.taken(banshee)] or landing
+        banshee.pos = min(free, key=lambda cell: (abs(cell[0] - banshee.pos[0]), cell[0]))
+        banshee.move = 0
+        self.hurt(banshee, self.roll(self.t.get("drop_fall", "2d6")), "the fall")
 
     def lair(self):
         """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3
         whenever three or more still stand."""
-        b = self.boss()
-        if not b: return  # noqa: E701  # pylint: disable=multiple-statements
+        banshee = self.boss()
+        if not banshee: return  # noqa: E701  # pylint: disable=multiple-statements
         if self.t.get("visage_start") and self.round == 1:
             self.log("  they behold her Horrifying Visage")
-            for x in [x for x in self.foes_of(b) if x.pc]:
-                if not self.save(x, "wis", 13):
-                    x.fx.add("frightened")
-                    x.d = dict(x.d, fear_until=11)
-                    self.log(f"   {x.name} is frightened")
-        for x in self.units:  # the fear lasts 10 rounds
-            if "frightened" in x.fx and self.round >= x.d.get("fear_until", 99):
-                x.fx.discard("frightened")
-                self.log(f"   {x.name}'s fear wears off")
+            for foe in [foe for foe in self.foes_of(banshee) if foe.pc]:
+                if not self.save(foe, "wis", 13):
+                    foe.fx.add("frightened")
+                    foe.d = dict(foe.d, fear_until=11)
+                    self.log(f"   {foe.name} is frightened")
+        for unit in self.units:  # the fear lasts 10 rounds
+            if "frightened" in unit.fx and self.round >= unit.d.get("fear_until", 99):
+                unit.fx.discard("frightened")
+                self.log(f"   {unit.name}'s fear wears off")
         if not self.t.get("pattern"): return  # noqa: E701  # pylint: disable=multiple-statements
-        if b.d.get("solid") and not self.t.get("quake_after_drop", True):
+        if banshee.d.get("solid") and not self.t.get("quake_after_drop", True):
             return
         foes = [
-            x
-            for x in self.foes_of(b)
-            if x.up and not x.d.get("fallen") and not x.d.get("flying") and not x.d.get("in_well")
+            foe
+            for foe in self.foes_of(banshee)
+            if foe.up
+            and not foe.d.get("fallen")
+            and not foe.d.get("flying")
+            and not foe.d.get("in_well")
         ]
-        standing = [x for x in foes if "prone" not in x.fx]
+        standing = [foe for foe in foes if "prone" not in foe.fx]
         if self.round == 1 or (self.round >= 3 and len(standing) >= 3):
             self.log("  (lair) Quake")
             over = []  # everyone saves at once; the falls come after
-            for x in foes:
-                r = self.d20() + x.saves.get("dex", 0)
+            for foe in foes:
+                roll = self.d20() + foe.saves.get("dex", 0)
                 dc = self.t.get("quake_dc", 13)
-                if r >= dc: continue  # noqa: E701  # pylint: disable=multiple-statements
-                x.fx.add("prone")
-                if dc - r >= 5:
-                    over.append(x)
+                if roll >= dc: continue  # noqa: E701  # pylint: disable=multiple-statements
+                foe.fx.add("prone")
+                if dc - roll >= 5:
+                    over.append(foe)
                 else:
-                    self.log(f"   {x.name} is knocked prone (the quake)")
-            for x in over:
-                self.going = {y.name for y in over}
-                self.over_edge(x, "the quake")
+                    self.log(f"   {foe.name} is knocked prone (the quake)")
+            for foe in over:
+                self.going = {faller.name for faller in over}
+                self.over_edge(foe, "the quake")
             self.going = set()
 
-    def fall(self, x, why):
+    def fall(self, faller, why):
         """Joseph, Dec 22: the characters on the steps above and below each get an Athletics check
         (their reaction) to catch the faller and lay them on their own step: no fall, no damage,
         still in reach."""
-        if x.d.get("fallen") or x.d.get("in_well"):
+        if faller.d.get("fallen") or faller.d.get("in_well"):
             return  # already down the well
-        if self.t.get("catch") and x.pos and x.pos[1] == 0:
+        if self.t.get("catch") and faller.pos and faller.pos[1] == 0:
             for dx in (1, -1):
-                c = next(
+                catcher = next(
                     (
-                        u
-                        for u in self.units
-                        if u.side == x.side
-                        and u.up
-                        and not u.reacted
-                        and not u.d.get("fallen")
-                        and u.name not in self.going
-                        and u.pos == (x.pos[0] + dx, 0)
+                        unit
+                        for unit in self.units
+                        if unit.side == faller.side
+                        and unit.up
+                        and not unit.reacted
+                        and not unit.d.get("fallen")
+                        and unit.name not in self.going
+                        and unit.pos == (faller.pos[0] + dx, 0)
                     ),
                     None,
                 )
-                if not c: continue  # noqa: E701  # pylint: disable=multiple-statements
-                c.reacted = True
+                if not catcher: continue  # noqa: E701  # pylint: disable=multiple-statements
+                catcher.reacted = True
                 # fear: disadvantage on checks
-                if self.d20(-1 if "frightened" in c.fx else 0) + c.d.get(
+                if self.d20(-1 if "frightened" in catcher.fx else 0) + catcher.d.get(
                     "athletics", 0
                 ) >= self.t.get("catch_check_dc", 12):
-                    x.fx.add("prone")
-                    self.log(f"   {c.name} catches {x.name} ({why}) and lays them on their step")
+                    faller.fx.add("prone")
+                    self.log(
+                        f"   {catcher.name} catches {faller.name} ({why})"
+                        " and lays them on their step"
+                    )
                     return
-                self.log(f"   {c.name} grabs for {x.name} and misses")
+                self.log(f"   {catcher.name} grabs for {faller.name} and misses")
         # off the last flight: no damage
-        if x.pos and x.pos[1] == 0 and x.pos[0] <= self.t.get("last_flight", 0):
-            landing = [tuple(c) for c in self.t["landing"]]
-            free = [c for c in landing if c not in {u.pos for u in self.units if u is not x}]
+        if faller.pos and faller.pos[1] == 0 and faller.pos[0] <= self.t.get("last_flight", 0):
+            landing = [tuple(cell) for cell in self.t["landing"]]
+            free = [
+                cell
+                for cell in landing
+                if cell not in {unit.pos for unit in self.units if unit is not faller}
+            ]
             self.log(
-                f"   {x.name} goes over the edge ({why}) from the last flight and drops safely to"
+                f"   {faller.name} goes over the edge ({why}) from the last flight"
+                " and drops safely to"
                 " the bottom"
             )
-            x.pos = free[0] if free else landing[0]
-            x.fx.add("prone")
-            x.d = dict(x.d, fallen=True)
+            faller.pos = free[0] if free else landing[0]
+            faller.fx.add("prone")
+            faller.d = dict(faller.d, fallen=True)
             return
-        super().fall(x, why)
+        super().fall(faller, why)
 
     def walls(self, me):  # incorporeal, she flies through people
         return set() if me.d.get("incorporeal") else super().walls(me)
 
 
-def wail_hook(f):
+def wail_hook(fight):
     """Wrap hurt so Iago's dampener can cut the Wail when dampen_wail is on."""
-    real = f.hurt
+    real = fight.hurt
 
-    def hurt(t, n, src, magic=False):
-        if src == "the Wail" and f.t.get("dampen_wail"):
-            m = haunts.dampener(f, t)
-            if m:
-                n = int(n * m[0]) if n >= t.hp else int(n * m[1])
-        return real(t, n, src, magic)
+    def hurt(target, amount, src, magic=False):
+        if src == "the Wail" and fight.t.get("dampen_wail"):
+            damp = haunts.dampener(fight, target)
+            if damp:
+                amount = int(amount * damp[0]) if amount >= target.hp else int(amount * damp[1])
+        return real(target, amount, src, magic)
 
-    f.hurt = hurt
+    fight.hurt = hurt
 
 
-def patterned(f, me):
+def patterned(fight, me):
     """Joseph's fight pattern (Dec 22): round 1, Corrupting Touch on the front character (her scream
     that round is only flavor); round 2, the Wail; after that, Agonized Scream when it's ready and
     she has lost 40 HP, else Corrupting Touch.
     """
-    pcs = [x for x in f.foes_of(me) if x.pc]
-    on_steps = [x for x in pcs if x.up and not x.d.get("fallen")]
+    pcs = [pc for pc in fight.foes_of(me) if pc.pc]
+    on_steps = [pc for pc in pcs if pc.up and not pc.d.get("fallen")]
     if me.turns == 1:
         # the front of the line on the steps
         front = (
-            sorted([x for x in on_steps if not x.d.get("flying")], key=lambda x: x.pos[0])[:1]
+            sorted([pc for pc in on_steps if not pc.d.get("flying")], key=lambda pc: pc.pos[0])[:1]
             or on_steps[:1]
         )
         me.target = front[0] if front else None
     else:
         # with wail_at 1 (see setup), this is the Wail
         if not me.d.get("wailed"):
-            haunts.banshee(f, me)
+            haunts.banshee(fight, me)
             return
-        hearing = [x for x in pcs if "deaf" not in x.fx and f.dist(me, x) <= 6]
-        if f.t.get("scream") and haunts.agonized_scream(f, me, hearing):
+        hearing = [pc for pc in pcs if "deaf" not in pc.fx and fight.dist(me, pc) <= 6]
+        if fight.t.get("scream") and haunts.agonized_scream(fight, me, hearing):
             return
         # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee
         # fighters, and Blaze while he has javelins); her last target first, then lowest AC
         # Joseph, Dec 22: she leaves the fallen alone (the DM's choice, so the game isn't wrecked);
         # chase_fallen turns it off
-        alive = [x for x in pcs if x.up and (f.t.get("chase_fallen") or not x.d.get("fallen"))]
+        alive = [
+            pc for pc in pcs if pc.up and (fight.t.get("chase_fallen") or not pc.d.get("fallen"))
+        ]
         ranged = [
-            x for x in alive if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])
+            pc for pc in alive if not pc.melee_class or (pc.name == "Blaze" and pc.res["javelins"])
         ]
         pool = ranged or alive
         me.target = (
             me.target
             if me.target in pool
-            else (min(pool, key=lambda x: (x.ac, x.hp)) if pool else None)
+            else (min(pool, key=lambda pc: (pc.ac, pc.hp)) if pool else None)
         )
     # at the base of the stairs she can't move: she touches whoever is beside her
     if me.d.get("solid"):
         alive = [
-            x
-            for x in pcs
-            if x.up
-            and (f.t.get("chase_fallen") or not x.d.get("fallen"))
-            and f.within(me, x, f.reach(me))
+            pc
+            for pc in pcs
+            if pc.up
+            and (fight.t.get("chase_fallen") or not pc.d.get("fallen"))
+            and fight.within(me, pc, fight.reach(me))
         ]
         ranged = [
-            x for x in alive if not x.melee_class or (x.name == "Blaze" and x.res["javelins"])
+            pc for pc in alive if not pc.melee_class or (pc.name == "Blaze" and pc.res["javelins"])
         ]
         pool = ranged or alive
         me.target = (
             me.target
             if me.target in pool
-            else (min(pool, key=lambda x: (x.ac, x.hp)) if pool else None)
+            else (min(pool, key=lambda pc: (pc.ac, pc.hp)) if pool else None)
         )
-    if me.target and f.approach(me, me.target, f.reach(me)):
-        f.attack(me, me.target, me.d["weapon"])
-        home = None if me.d.get("solid") else f.t.get("home")
+    if me.target and fight.approach(me, me.target, fight.reach(me)):
+        fight.attack(me, me.target, me.d["weapon"])
+        home = None if me.d.get("solid") else fight.t.get("home")
         # back out over the well; a melee target who can react takes a swing as she goes
         if home and me.up:
-            x = me.target
+            pc = me.target
             if (
-                x.up
-                and x.melee_class
-                and f.able(x)
-                and not x.reacted
-                and f.within(x, me, f.reach(x))
+                pc.up
+                and pc.melee_class
+                and fight.able(pc)
+                and not pc.reacted
+                and fight.within(pc, me, fight.reach(pc))
             ):
-                x.reacted = True
-                f.log(f"   {x.name} swings as she pulls away")
-                f.attack(x, me, engine.weapon(x.d["melee"], True))
+                pc.reacted = True
+                fight.log(f"   {pc.name} swings as she pulls away")
+                fight.attack(pc, me, engine.weapon(pc.d["melee"], True))
             me.pos = tuple(home)
 
 
-def can_heal(u):
-    return u.res["loh"] or (u.res["slots"] and "cure_wounds" in u.d.get("spells", []))
+def can_heal(unit):
+    return unit.res["loh"] or (unit.res["slots"] and "cure_wounds" in unit.d.get("spells", []))
 
 
 def descending(orig):
@@ -364,71 +382,85 @@ def descending(orig):
     made once, when they start: a failure falls the rest of the way (2d6).
     """
 
-    def brain(f, me):
-        t = f.t
+    def brain(fight, me):
+        tactics = fight.t
         if (
-            not t.get("descend")
+            not tactics.get("descend")
             or not me.pos
             or me.d.get("flying")
             or me.d.get("in_well")
             or me.d.get("fallen")
         ):
-            return orig(f, me)
+            return orig(fight, me)
         if me.fx & {"laughing", "lethargic"}:
-            return orig(f, me)
-        low = [x for x in f.downed(me) if x.d.get("fallen") and not x.dead]
+            return orig(fight, me)
+        low = [friend for friend in fight.downed(me) if friend.d.get("fallen") and not friend.dead]
         goal = me.d.get("going_to")
         # no longer needed
         if goal is not None and goal not in low:
             me.d = dict(me.d, going_to=None, to_go=None)
             goal = None
         if goal is None:
-            below = [x for x in f.friends_of(me) if x.d.get("fallen") or x.d.get("in_well")]
-            helped = any(can_heal(x) or x.res["potion"] for x in below)
-            steps = [
-                x
-                for x in f.units
-                if x.side == me.side and x.pc and x.pos and x.pos[1] == 0 and x is not me
+            below = [
+                friend
+                for friend in fight.friends_of(me)
+                if friend.d.get("fallen") or friend.d.get("in_well")
             ]
-            beside = [x for x in f.downed(me) if not x.d.get("fallen") and f.dist(me, x) <= 1]
-            going = any(x.d.get("going_to") for x in steps)
-            go = can_heal(me) or (me.res["potion"] and not any(can_heal(x) and x.up for x in steps))
+            helped = any(can_heal(friend) or friend.res["potion"] for friend in below)
+            steps = [
+                friend
+                for friend in fight.units
+                if friend.side == me.side
+                and friend.pc
+                and friend.pos
+                and friend.pos[1] == 0
+                and friend is not me
+            ]
+            beside = [
+                friend
+                for friend in fight.downed(me)
+                if not friend.d.get("fallen") and fight.dist(me, friend) <= 1
+            ]
+            going = any(friend.d.get("going_to") for friend in steps)
+            go = can_heal(me) or (
+                me.res["potion"] and not any(can_heal(friend) and friend.up for friend in steps)
+            )
             if not (low and not helped and not beside and not going and go):
-                return orig(f, me)
+                return orig(fight, me)
             # on the last flight: jump down, no damage, no check
-            if me.pos[0] <= t.get("last_flight", 0):
-                f.log(f"  {me.name} jumps off the last flight")
-                arrive(f, me, low[0])
-                return orig(f, me)
+            if me.pos[0] <= tactics.get("last_flight", 0):
+                fight.log(f"  {me.name} jumps off the last flight")
+                arrive(fight, me, low[0])
+                return orig(fight, me)
             speed = me.d.get("speed", 30)
-            passes = len([x for x in steps if x.pos[0] < me.pos[0]])
+            passes = len([friend for friend in steps if friend.pos[0] < me.pos[0]])
             cost = 5 * me.pos[0] + 5 + passes * speed // 2
             me.d = dict(me.d, going_to=low[0], to_go=cost)
             goal = low[0]
             bonus = max(me.d.get("athletics", 0), me.d.get("acrobatics", 0))
-            if f.d20() + bonus < 12:  # the descent check
-                f.log(
+            if fight.d20() + bonus < 12:  # the descent check
+                fight.log(
                     f"  {me.name} starts down, steps on a false face and falls the rest of the way"
                 )
-                arrive(f, me, goal)
+                arrive(fight, me, goal)
                 me.fx.add("prone")
-                f.hurt(me, f.roll("2d6"), "the fall")
+                fight.hurt(me, fight.roll("2d6"), "the fall")
                 return None
-            f.log(
+            fight.log(
                 f"  {me.name} starts down the steps toward {goal.name} ({cost} ft, past {passes})"
             )
         speed = me.d.get("speed", 30)
         left = me.d["to_go"]
         # there with an action to spare
         if left <= speed:
-            arrive(f, me, goal)
-            return orig(f, me)
+            arrive(fight, me, goal)
+            return orig(fight, me)
         if left <= 2 * speed:
-            arrive(f, me, goal)
-            f.log("   (dashing)")
+            arrive(fight, me, goal)
+            fight.log("   (dashing)")
             return None
         me.d = dict(me.d, to_go=left - 2 * speed)
-        f.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
+        fight.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
         return None
 
     return brain
@@ -442,14 +474,19 @@ def going_down(orig):
     descent check once at the start (a failure falls the rest of the way, 2d6), and a Dash for each
     turn it takes. They land on the base of the stairs as close to her as they can."""
 
-    def brain(f, me):
-        t = f.t
-        b = next(
-            (x for x in f.units if x.name == "Mara's Banshee" and x.up and x.d.get("solid")), None
+    def brain(fight, me):
+        tactics = fight.t
+        banshee = next(
+            (
+                unit
+                for unit in fight.units
+                if unit.name == "Mara's Banshee" and unit.up and unit.d.get("solid")
+            ),
+            None,
         )
-        who = t.get("go_down", "melee")
+        who = tactics.get("go_down", "melee")
         if (
-            not b
+            not banshee
             or who == "none"
             or (who == "melee" and not me.melee_class)
             or not me.pos
@@ -460,122 +497,135 @@ def going_down(orig):
             or me.d.get("going_to")
             or me.fx & {"laughing", "lethargic"}
         ):
-            return orig(f, me)
+            return orig(fight, me)
         left = me.d.get("down_to_go")
         if left is None:
-            if me.pos[0] <= t.get("last_flight", 0):
-                f.log(f"  {me.name} jumps off the last flight to the base")
-                land(f, me, b)
-                return orig(f, me)
+            if me.pos[0] <= tactics.get("last_flight", 0):
+                fight.log(f"  {me.name} jumps off the last flight to the base")
+                land(fight, me, banshee)
+                return orig(fight, me)
             speed = me.d.get("speed", 30)
             steps = [
-                x
-                for x in f.units
-                if x.side == me.side and x.pc and x.pos and x.pos[1] == 0 and x is not me
+                friend
+                for friend in fight.units
+                if friend.side == me.side
+                and friend.pc
+                and friend.pos
+                and friend.pos[1] == 0
+                and friend is not me
             ]
-            left = 5 * me.pos[0] + 5 + len([x for x in steps if x.pos[0] < me.pos[0]]) * speed // 2
+            left = (
+                5 * me.pos[0]
+                + 5
+                + len([friend for friend in steps if friend.pos[0] < me.pos[0]]) * speed // 2
+            )
             # the descent check
-            if f.d20() + max(me.d.get("athletics", 0), me.d.get("acrobatics", 0)) < 12:
-                f.log(
+            if fight.d20() + max(me.d.get("athletics", 0), me.d.get("acrobatics", 0)) < 12:
+                fight.log(
                     f"  {me.name} starts down, steps on a false face and falls the rest of the way"
                 )
-                land(f, me, b)
+                land(fight, me, banshee)
                 me.fx.add("prone")
-                f.hurt(me, f.roll("2d6"), "the fall")
+                fight.hurt(me, fight.roll("2d6"), "the fall")
                 return None
-            f.log(f"  {me.name} starts down the steps to the base ({left} ft)")
+            fight.log(f"  {me.name} starts down the steps to the base ({left} ft)")
         speed = me.d.get("speed", 30)
         if left <= speed:
-            land(f, me, b)
-            return orig(f, me)
+            land(fight, me, banshee)
+            return orig(fight, me)
         if left <= 2 * speed:
-            land(f, me, b)
-            f.log("   (dashing)")
+            land(fight, me, banshee)
+            fight.log("   (dashing)")
             return None
         me.d = dict(me.d, down_to_go=left - 2 * speed)
-        f.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
+        fight.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
         return None
 
     return brain
 
 
-def land(f, me, goal):
-    free = [c for c in [tuple(c) for c in f.t["landing"]] if c not in f.taken(me)]
+def land(fight, me, goal):
+    free = [
+        cell for cell in [tuple(cell) for cell in fight.t["landing"]] if cell not in fight.taken(me)
+    ]
     if free:
-        me.pos = min(free, key=lambda c: (f.grid.dist(c, goal.pos), c[0]))
+        me.pos = min(free, key=lambda cell: (fight.grid.dist(cell, goal.pos), cell[0]))
     me.d = dict(me.d, in_well=True, down_to_go=None)
-    f.log(f"  {me.name} reaches the base of the stairs at {me.pos}")
+    fight.log(f"  {me.name} reaches the base of the stairs at {me.pos}")
 
 
-def arrive(f, me, goal):
+def arrive(fight, me, goal):
     to = goal.pos
     spots = [
-        c
-        for c in [(to[0] + d, to[1]) for d in (-1, 1)]
-        if c in f.grid.cells and c not in f.taken(me)
+        cell
+        for cell in [(to[0] + offset, to[1]) for offset in (-1, 1)]
+        if cell in fight.grid.cells and cell not in fight.taken(me)
     ]
     me.pos = spots[0] if spots else to
     me.d = dict(me.d, in_well=True, going_to=None, to_go=None)
-    f.log(f"  {me.name} reaches the bottom beside {goal.name}")
+    fight.log(f"  {me.name} reaches the bottom beside {goal.name}")
 
 
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party single file down the
     face-stairs, the banshee (solid if the belladonna is out), and Iago when cfg says so."""
     pcs = engine.party(cfg["level"], cfg["party"])
-    for u in pcs:
-        u.brain = going_down(descending(u.brain))
-        if u.name in cfg["deaf"]:
-            u.fx.add("deaf")
-        if u.name in cfg["muffled"]:
-            u.fx.add("muffled")
-        if u.name in cfg["no_potion"]:
-            u.res["potion"] = 0
-            u.start["potion"] = 0
-    b = engine.monster("mara_banshee", brain=patterned if cfg["pattern"] else haunts.banshee)
+    for unit in pcs:
+        unit.brain = going_down(descending(unit.brain))
+        if unit.name in cfg["deaf"]:
+            unit.fx.add("deaf")
+        if unit.name in cfg["muffled"]:
+            unit.fx.add("muffled")
+        if unit.name in cfg["no_potion"]:
+            unit.res["potion"] = 0
+            unit.start["potion"] = 0
+    banshee = engine.monster("mara_banshee", brain=patterned if cfg["pattern"] else haunts.banshee)
     # incorporeal: she flies (40 ft) through people and the open shaft, and resists
     if not cfg["belladonna"]:
         # thunder; nobody here deals acid, fire or lightning to her
-        b.d["resist_nonmagical"] = True
-        b.d["resist_words"] = ("Booming Blade",)
-        b.d["incorporeal"] = True
-        b.d["speed_sq"] = 8
+        banshee.d["resist_nonmagical"] = True
+        banshee.d["resist_words"] = ("Booming Blade",)
+        banshee.d["incorporeal"] = True
+        banshee.d["speed_sq"] = 8
     else:
-        b.d["speed_sq"] = 0 if cfg["immobile"] else 6
-    b.d["immune_words"] = ()
-    if cfg["hp"]: b.hp = b.max = cfg["hp"]  # noqa: E701  # pylint: disable=multiple-statements
-    us = pcs + [b]
+        banshee.d["speed_sq"] = 0 if cfg["immobile"] else 6
+    banshee.d["immune_words"] = ()
+    if cfg["hp"]:
+        banshee.hp = banshee.max = cfg["hp"]
+    us = pcs + [banshee]
     if cfg["iago"]:
-        i = engine.monster("iago_drastrom", side="party", brain=haunts.ally)
-        i.res["slots"] = i.d["slots"]
-        i.d["dampener_ready"] = True
-        i.pos = tuple(cfg["iago_at"])
-        us.append(i)
+        iago = engine.monster("iago_drastrom", side="party", brain=haunts.ally)
+        iago.res["slots"] = iago.d["slots"]
+        iago.d["dampener_ready"] = True
+        iago.pos = tuple(cfg["iago_at"])
+        us.append(iago)
     # single file down the face-stairs; she lies on the step below the first of them.
     # Joseph, Dec 23: she waits until the characters are all on the stairs (Nokka hanging in the
     # well counts), so the fight starts with every one of them in place; the docs' "more than one
     # creature" is out of date
-    order = [n for n in cfg["file"] if n in [u.name for u in us] and n != cfg["flier"]]
-    g = grid.Grid(haunts.box(1, 1, "the face-stairs"))
-    g.cells = (
-        {tuple(c) for c in stairs_room(len(order))}
-        | {(x, 2) for x in range(-1, len(order) + 2)}
+    order = [
+        name for name in cfg["file"] if name in [unit.name for unit in us] and name != cfg["flier"]
+    ]
+    room = grid.Grid(haunts.box(1, 1, "the face-stairs"))
+    room.cells = (
+        {tuple(cell) for cell in stairs_room(len(order))}
+        | {(column, 2) for column in range(-1, len(order) + 2)}
     )
-    for u in us:
+    for unit in us:
         # Joseph: no mobility at all
-        if u.name in order:
-            u.pos = (order.index(u.name) + 1, 0)
-            u.d = dict(u.d, speed_sq=0)
+        if unit.name in order:
+            unit.pos = (order.index(unit.name) + 1, 0)
+            unit.d = dict(unit.d, speed_sq=0)
         # hangs in the well
-        if u.name == cfg["flier"]:
-            u.pos = (-1, 2)
-            u.d = dict(u.d, speed_sq=0, flying=True)
+        if unit.name == cfg["flier"]:
+            unit.pos = (-1, 2)
+            unit.d = dict(unit.d, speed_sq=0, flying=True)
     # solid, she lies on the step below; else she hangs in the shaft below them
-    b.pos = (0, 0) if cfg["belladonna"] else (0, 1)
+    banshee.pos = (0, 0) if cfg["belladonna"] else (0, 1)
     # the middle of the well, 10 ft off the steps
     if cfg["hover"] and not cfg["belladonna"]:
-        b.pos = ((len(order) + 1) // 2, 2)
-    return us, g
+        banshee.pos = ((len(order) + 1) // 2, 2)
+    return us, room
 
 
 def setup(over=None):
@@ -609,7 +659,20 @@ def setup(over=None):
         "visage_start": cfg["visage_start"],
         "melee_throw": cfg["hover"],
         "home": (
-            ((len([n for n in cfg["file"] if n in cfg["party"] and n != cfg["flier"]]) + 1) // 2, 2)
+            (
+                (
+                    len(
+                        [
+                            name
+                            for name in cfg["file"]
+                            if name in cfg["party"] and name != cfg["flier"]
+                        ]
+                    )
+                    + 1
+                )
+                // 2,
+                2,
+            )
             if cfg["hover"] and not cfg["belladonna"]
             else None
         ),
@@ -617,30 +680,34 @@ def setup(over=None):
 
 
 class Hooked(BansheeFight):
-    def __init__(self, *a, **k):
-        super().__init__(*a, **k)
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         wail_hook(self)
 
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over)
-    return engine.batch(lambda: units(cfg), t, n, seed, fight=Hooked)
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
+    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=Hooked)
 
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over)
-    f = Hooked(*units(cfg), t, seed=seed, log=True).run()
-    return {"result": f.result, "rounds": f.round, "log": ["On the face-stairs"] + f.lines}
+    cfg, tactics = setup(over)
+    fight = Hooked(*units(cfg), tactics, seed=seed, log=True).run()
+    return {
+        "result": fight.result,
+        "rounds": fight.round,
+        "log": ["On the face-stairs"] + fight.lines,
+    }
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    args = sys.argv[1:]
+    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(k, d):
-        return int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a:
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

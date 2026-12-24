@@ -8,8 +8,8 @@ def roll(rng, expr):
     total = 0
     for sign, part in re.findall(r"([+-]?)\s*(\d+d\d+|\d+)", expr.replace(" ", "")):
         if "d" in part:
-            n, size = map(int, part.split("d"))
-            value = sum(rng.randint(1, size) for _ in range(n))
+            count, size = map(int, part.split("d"))
+            value = sum(rng.randint(1, size) for _ in range(count))
         else:
             value = int(part)
         total += -value if sign == "-" else value
@@ -18,8 +18,8 @@ def roll(rng, expr):
 
 def d20(rng, adv=0):
     # adv > 0 advantage, < 0 disadvantage, 0 straight -> the kept d20
-    a, b = rng.randint(1, 20), rng.randint(1, 20)
-    return max(a, b) if adv > 0 else min(a, b) if adv < 0 else a
+    first, second = rng.randint(1, 20), rng.randint(1, 20)
+    return max(first, second) if adv > 0 else min(first, second) if adv < 0 else first
 
 
 def test(rng, bonus, dc, adv=0):
@@ -37,5 +37,7 @@ def attack(rng, bonus, ac, adv=0):
 def damage(rng, dice, bonus=0, crit=False):
     # "1d6", 4, crit -> damage with dice doubled on a crit
     if crit:
-        dice = "+".join(f"{2 * int(n)}d{s}" for n, s in re.findall(r"(\d+)d(\d+)", dice))
+        dice = "+".join(
+            f"{2 * int(count)}d{size}" for count, size in re.findall(r"(\d+)d(\d+)", dice)
+        )
     return max(0, roll(rng, dice) + bonus)

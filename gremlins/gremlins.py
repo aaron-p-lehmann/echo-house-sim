@@ -58,24 +58,30 @@ class CellarFight(haunts.HauntFight):
         """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted
         yet today rolls a d6."""
         if not self.t.get("allergy"): return  # noqa: E701  # pylint: disable=multiple-statements
-        for g in [
-            x for x in self.units if x.d.get("allergy_left") and x.up and self.dist(x, caster) <= 6
+        for gremlin in [
+            unit
+            for unit in self.units
+            if unit.d.get("allergy_left") and unit.up and self.dist(unit, caster) <= 6
         ]:
-            g.d["allergy_left"] = False
-            r = self.rng.randint(1, 6)
-            if r <= 2:
-                self.log(f"   {g.name} sparks: a burst of raw magic")
-                for x in [x for x in self.units if x.up and x is not g and self.dist(x, g) <= 6]:
-                    if not self.save(x, "con", 10):
-                        self.hurt(x, self.roll("1d6"), f"{g.name}'s burst", magic=True)
-            elif r <= 4:
-                self.heal(g, self.roll("1d6"), f"{g.name} feeds on the spell")
+            gremlin.d["allergy_left"] = False
+            roll = self.rng.randint(1, 6)
+            if roll <= 2:
+                self.log(f"   {gremlin.name} sparks: a burst of raw magic")
+                for unit in [
+                    unit
+                    for unit in self.units
+                    if unit.up and unit is not gremlin and self.dist(unit, gremlin) <= 6
+                ]:
+                    if not self.save(unit, "con", 10):
+                        self.hurt(unit, self.roll("1d6"), f"{gremlin.name}'s burst", magic=True)
+            elif roll <= 4:
+                self.heal(gremlin, self.roll("1d6"), f"{gremlin.name} feeds on the spell")
             else:
-                self.log(f"   {g.name} EXPLODES into a swarm")
-                g.hp = 0
-                g.gone = True
+                self.log(f"   {gremlin.name} EXPLODES into a swarm")
+                gremlin.hp = 0
+                gremlin.gone = True
                 sw = engine.monster(
-                    "gremishka_swarm", brain=haunts.gremlin, name=f"Swarm from {g.name}"
+                    "gremishka_swarm", brain=haunts.gremlin, name=f"Swarm from {gremlin.name}"
                 )
                 # a swarm: weapons do half (handled in hurt below)
                 sw.d["resist_physical"] = True
@@ -85,38 +91,47 @@ class CellarFight(haunts.HauntFight):
                 # Limited Spell Immunity: it passes saves against spells
                 for ab in ("wis", "dex", "cha"):
                     sw.saves[ab] = 30
-                sw.pos = g.pos
-                self.join(sw, g)
+                sw.pos = gremlin.pos
+                self.join(sw, gremlin)
 
-    def attack(self, a, t, w, adv=0, extra=None):
-        if t.d.get("resist_physical") and t.up and any(x in w["name"] for x in SPELL_ATTACKS):
-            self.log(f"   {a.name}'s {w['name']} misses the swarm (Limited Spell Immunity)")
+    def attack(self, attacker, target, weapon, adv=0, extra=None):
+        if (
+            target.d.get("resist_physical")
+            and target.up
+            and any(spell in weapon["name"] for spell in SPELL_ATTACKS)
+        ):
+            self.log(
+                f"   {attacker.name}'s {weapon['name']} misses the swarm (Limited Spell Immunity)"
+            )
             # Spell Redirection: the spell hits another creature of its choice within 30 ft
-            if not t.reacted:
+            if not target.reacted:
                 others = [
-                    x
-                    for x in self.units
-                    if x.side == "party" and x.up and self.dist(t, x) <= 6 and self.sees(t, x)
+                    unit
+                    for unit in self.units
+                    if unit.side == "party"
+                    and unit.up
+                    and self.dist(target, unit) <= 6
+                    and self.sees(target, unit)
                 ]
                 if others:
-                    t.reacted = True
-                    v = min(others, key=lambda x: x.hp)
-                    self.log(f"   {t.name} turns it on {v.name}")
+                    target.reacted = True
+                    victim = min(others, key=lambda unit: unit.hp)
+                    self.log(f"   {target.name} turns it on {victim.name}")
                     self.hurt(
-                        v,
-                        self.roll(w["dmg"]),
-                        f"{a.name}'s {w['name']} (turned by the swarm)",
+                        victim,
+                        self.roll(weapon["dmg"]),
+                        f"{attacker.name}'s {weapon['name']} (turned by the swarm)",
                         magic=True,
                     )
             return False
-        return super().attack(a, t, w, adv, extra)
+        return super().attack(attacker, target, weapon, adv, extra)
 
-    def hurt(self, t, n, src, magic=False):
-        if t.d.get("resist_physical") and t.up:
+    def hurt(self, target, amount, src, magic=False):
+        if target.d.get("resist_physical") and target.up:
             # weapons do half
-            if not any(w in src for w in haunts.SPELL_WORDS + ("smite", "burst")):
-                n //= 2
-        super().hurt(t, n, src, magic)
+            if not any(word in src for word in haunts.SPELL_WORDS + ("smite", "burst")):
+                amount //= 2
+        super().hurt(target, amount, src, magic)
 
 
 def units(cfg):
@@ -125,61 +140,65 @@ def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     # nothing magical to set the gremlins off: weapons only, no Cure Wounds either
     if cfg["hold_spells"]:
-        for u in pcs:
-            u.res["slots"] = u.res["sp"] = 0
+        for unit in pcs:
+            unit.res["slots"] = unit.res["sp"] = 0
             # throw the dagger or spear
-            if u.d["ranged"].get("cantrip"):
-                u.d = dict(u.d, ranged=dict(u.d["melee"], range=20))
+            if unit.d["ranged"].get("cantrip"):
+                unit.d = dict(unit.d, ranged=dict(unit.d["melee"], range=20))
     up = cfg["stronger"]
-    k = cfg["returns"]
+    returns = cfg["returns"]
     gs = []
-    for i in range(cfg["count"]):
-        g = engine.monster("gremishka", brain=haunts.gremlin, name=f"Gremlin {i + 1}")
-        g.hp = g.max = g.max + up["hp"] * k
+    for index in range(cfg["count"]):
+        gremlin = engine.monster("gremishka", brain=haunts.gremlin, name=f"Gremlin {index + 1}")
+        gremlin.hp = gremlin.max = gremlin.max + up["hp"] * returns
         # Bite: 1d4+2 piercing plus 1d6 force
-        w = g.d["weapon"]
-        force = g.d["actions"][0]["extra"]
-        g.d["weapon"] = dict(
-            w,
-            hit=w["hit"] + up["to_hit"] * k,
-            dmg=f"{w['dmg']}+{force}" + (f"+{up['damage'] * k}" if k else ""),
+        weapon = gremlin.d["weapon"]
+        force = gremlin.d["actions"][0]["extra"]
+        gremlin.d["weapon"] = dict(
+            weapon,
+            hit=weapon["hit"] + up["to_hit"] * returns,
+            dmg=f"{weapon['dmg']}+{force}" + (f"+{up['damage'] * returns}" if returns else ""),
         )
-        g.d["allergy_left"] = True
-        gs.append(g)
-    for u, at in zip(pcs, cfg["party_at"]):
-        u.pos = tuple(at)
-    for u, at in zip(gs, cfg["gremlins_at"]):
-        u.pos = tuple(at)
+        gremlin.d["allergy_left"] = True
+        gs.append(gremlin)
+    for unit, at in zip(pcs, cfg["party_at"]):
+        unit.pos = tuple(at)
+    for unit, at in zip(gs, cfg["gremlins_at"]):
+        unit.pos = tuple(at)
     return pcs + gs, grid.Grid(house.room(cfg["room"]))
 
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    t = {**cfg.get("tactics", {}), "allergy": cfg["allergy"]}
+    tactics = {**cfg.get("tactics", {}), "allergy": cfg["allergy"]}
     if cfg["hold_spells"]:
-        t.update(booming_blade=False, gnorma_table=False, faerie_fire=False)
-    return cfg, t
+        tactics.update(booming_blade=False, gnorma_table=False, faerie_fire=False)
+    return cfg, tactics
 
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over)
-    return engine.batch(lambda: units(cfg), t, n, seed, fight=CellarFight)
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
+    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=CellarFight)
 
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over)
-    f = CellarFight(*units(cfg), t, seed=seed, log=True).run()
-    return {"result": f.result, "rounds": f.round, "log": ["In the Wine Cellar"] + f.lines}
+    cfg, tactics = setup(over)
+    fight = CellarFight(*units(cfg), tactics, seed=seed, log=True).run()
+    return {
+        "result": fight.result,
+        "rounds": fight.round,
+        "log": ["In the Wine Cellar"] + fight.lines,
+    }
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    args = sys.argv[1:]
+    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(k, d):
-        return int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a:
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

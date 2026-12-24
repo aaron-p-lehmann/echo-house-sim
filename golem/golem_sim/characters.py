@@ -33,7 +33,9 @@ class CharacterMixin:
     def save(self, pc, kinds, dc, what, adv=0):
         """Roll the best of the listed saves (e.g. ["str", "dex"]) against dc -> the margin.
         Restrained means disadvantage on Dex saves, and paralyzed fails Str and Dex saves."""
-        bonus = max(pc.d["saves"][k] for k in kinds) + self.aura_bonus(pc) + self.bless_die(pc)
+        bonus = (
+            max(pc.d["saves"][kind] for kind in kinds) + self.aura_bonus(pc) + self.bless_die(pc)
+        )
         if pc.paralyzed and set(kinds) <= {"str", "dex"}:
             self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
             return -99
@@ -49,21 +51,21 @@ class CharacterMixin:
             max(-1, min(1, adv)),
         )
 
-    def close(self, a, b):
-        """Are a and b within 10 ft (a paladin's aura)? True in the same or the next climbing zone,
-        at the Legs and the golem's feet, or standing together on the ground (shares_area,
+    def close(self, one, other):
+        """Are one and other within 10 ft (a paladin's aura)? True in the same or the next climbing
+        zone, at the Legs and the golem's feet, or standing together on the ground (shares_area,
         Joseph)."""
-        if a is b:
+        if one is other:
             return True
         # both climbing: the same zone or the next one (Joseph)
-        if a.zone is not None and b.zone is not None:
-            za, zb = ZONES[a.zone], ZONES[b.zone]
+        if one.zone is not None and other.zone is not None:
+            za, zb = ZONES[one.zone], ZONES[other.zone]
             return za == zb or PARENT[za] == zb or PARENT[zb] == za
         # one at the Legs, the other at the golem's feet
-        if a.zone is not None or b.zone is not None:
-            c, g = (a, b) if a.zone is not None else (b, a)
-            return ZONES[c.zone] == "Legs" and self.spot(g) == "sword"
-        return self.together(a, b)
+        if one.zone is not None or other.zone is not None:
+            climber, walker = (one, other) if one.zone is not None else (other, one)
+            return ZONES[climber.zone] == "Legs" and self.spot(walker) == "sword"
+        return self.together(one, other)
 
     def skill(self, pc, dc, what, adv=0):
         """An Athletics or Acrobatics check (whichever is better) against dc -> the margin, with
@@ -126,7 +128,7 @@ class CharacterMixin:
         if isinstance(amount, str):
             amount = roll(self.rng, amount)
         # every mutation sees the fire
-        absorbed = [m.absorb_fire(pc, amount) for m in self.mutations]
+        absorbed = [mutation.absorb_fire(pc, amount) for mutation in self.mutations]
         if any(absorbed):
             return
         if "fire" in pc.d.get("resist", []) or "fire_resistance" in pc.fx:
@@ -148,16 +150,16 @@ class CharacterMixin:
         elif pc.conc == "bane":
             self.bane = None
         elif pc.conc == "heroism":
-            for p in self.pcs:
-                p.heroism = False
+            for ally in self.pcs:
+                ally.heroism = False
         pc.conc = None
 
     def heal(self, healer, pc, amount, how):
         """healer heals pc by amount (after any mutation changes it) using how; a downed pc is back
         up with death saves reset."""
         was_down = not pc.up
-        for m in self.mutations:
-            amount = m.heal_amount(healer, pc, amount)
+        for mutation in self.mutations:
+            amount = mutation.heal_amount(healer, pc, amount)
         # healing counts like damage for the sword's fallback
         healer.window_out += amount
         pc.hp = min(pc.max_hp, pc.hp + amount)
@@ -178,34 +180,36 @@ class CharacterMixin:
 
     def spare_slot(self, pc):
         # may pc spend a slot on something other than healing? (rules.keep_heal_slot)
-        heals = any(s in pc.d.get("spells", []) for s in HEAL_SPELLS)
+        heals = any(spell in pc.d.get("spells", []) for spell in HEAL_SPELLS)
         return not (self.rules["keep_heal_slot"] and heals and pc.slots <= 1)
 
     def death_save(self, pc):
         """Roll pc's death save: a 20 brings them back at 1 HP, a 1 counts as two failures; three
         failures kill and three successes make them stable."""
-        n = self.rng.randint(1, 20)
+        nat = self.rng.randint(1, 20)
         if self.inspired_roll(pc, "death"):
-            n = max(n, self.rng.randint(1, 20))
-        if n == 20:
+            nat = max(nat, self.rng.randint(1, 20))
+        if nat == 20:
             pc.hp = 1
             self.log(f"{pc.name}: death save natural 20, back up at 1 HP")
             return
-        if n == 1:
+        if nat == 1:
             pc.ds_fail += 2
-        elif n < 10:
+        elif nat < 10:
             pc.ds_fail += 1
         else:
             pc.ds_ok += 1
-        self.log(f"{pc.name}: death save {n} ({pc.ds_ok} ok / {pc.ds_fail} failed)")
+        self.log(f"{pc.name}: death save {nat} ({pc.ds_ok} ok / {pc.ds_fail} failed)")
         if pc.ds_fail >= 3:
             self.die(pc, "failed death saves")
         elif pc.ds_ok >= 3:
             pc.stable = True
             self.log(f"  {pc.name} is stable")
 
-    def low(self, p):
-        return p.up and p.hp <= (p.s["cover_at"] if p.s["cover_at"] is not None else p.s["heal_at"])
+    def low(self, pc):
+        return pc.up and pc.hp <= (
+            pc.s["cover_at"] if pc.s["cover_at"] is not None else pc.s["heal_at"]
+        )
 
     def drink(self, pc, who=None):
         # pc uses their action to drink a potion of healing, or give it to who

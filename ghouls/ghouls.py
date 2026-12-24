@@ -47,54 +47,58 @@ class GhoulFight(haunts.HauntFight):
         self.reserves = list(reserves)
         self.replaced = set()
 
-    def attack(self, a, t, w, adv=0, extra=None):
-        if "poisoned" in a.fx:
+    def attack(self, attacker, target, weapon, adv=0, extra=None):
+        if "poisoned" in attacker.fx:
             adv -= 1  # poisoned: disadvantage on attack rolls
-        hit = super().attack(a, t, w, adv, extra)
+        hit = super().attack(attacker, target, weapon, adv, extra)
         fx = self.t["effect"]
         if (
             hit
-            and a.d.get("ghoul")
-            and t.up
-            and fx not in t.fx
-            and not self.save(t, "con" if fx == "poisoned" else "wis", self.t["poison_dc"])
+            and attacker.d.get("ghoul")
+            and target.up
+            and fx not in target.fx
+            and not self.save(target, "con" if fx == "poisoned" else "wis", self.t["poison_dc"])
         ):
             # frightened: haunts gives the save each turn
-            t.fx.add(fx)
-            t.d = dict(t.d, fear_dc=self.t["poison_dc"])
-            self.log(f"   {t.name} is {fx}")
+            target.fx.add(fx)
+            target.d = dict(target.d, fear_dc=self.t["poison_dc"])
+            self.log(f"   {target.name} is {fx}")
         return hit
 
-    def turn(self, u):
-        super().turn(u)
-        if "poisoned" in u.fx and u.up and self.save(u, "con", self.t["poison_dc"]):
-            u.fx.discard("poisoned")
-            self.log(f"  {u.name} shakes off the poison")
+    def turn(self, actor):
+        super().turn(actor)
+        if "poisoned" in actor.fx and actor.up and self.save(actor, "con", self.t["poison_dc"]):
+            actor.fx.discard("poisoned")
+            self.log(f"  {actor.name} shakes off the poison")
 
     def spawn(self, after):
-        g = self.reserves.pop(0)
-        free = [c for c in self.t["entry"] if c not in self.taken(g)]
-        cells = free or sorted(self.grid.cells - self.taken(g), key=lambda c: -c[0])
-        g.pos = tuple(cells[0])
-        self.log(f"   {g.name} comes in")
-        self.join(g, after)
+        ghoul = self.reserves.pop(0)
+        free = [cell for cell in self.t["entry"] if cell not in self.taken(ghoul)]
+        cells = free or sorted(self.grid.cells - self.taken(ghoul), key=lambda cell: -cell[0])
+        ghoul.pos = tuple(cells[0])
+        self.log(f"   {ghoul.name} comes in")
+        self.join(ghoul, after)
 
     def check(self):
         super().check()
         if self.result == "loss" or not self.reserves:
             return
-        down = [g for g in self.units if g.d.get("ghoul") and not g.up and g not in self.replaced]
+        down = [
+            unit
+            for unit in self.units
+            if unit.d.get("ghoul") and not unit.up and unit not in self.replaced
+        ]
         if self.t["waves"] == "trickle":
-            for g in down:
+            for ghoul in down:
                 if self.reserves:
-                    self.replaced.add(g)
-                    self.spawn(g)
-        elif not any(g.up for g in self.units if g.d.get("ghoul")):
-            for g in down[: self.t["at_once"]]:
+                    self.replaced.add(ghoul)
+                    self.spawn(ghoul)
+        elif not any(unit.up for unit in self.units if unit.d.get("ghoul")):
+            for ghoul in down[: self.t["at_once"]]:
                 if self.reserves:
-                    self.replaced.add(g)
-                    self.spawn(g)
-        if self.result == "win" and any(x.up for x in self.units if x.side == "foes"):
+                    self.replaced.add(ghoul)
+                    self.spawn(ghoul)
+        if self.result == "win" and any(unit.up for unit in self.units if unit.side == "foes"):
             self.result = None
 
 
@@ -103,14 +107,14 @@ def units(cfg):
     ghouls in the Family Room, and the rest waiting to come in."""
     pcs = engine.party(cfg["level"], cfg["party"])
     gs = []
-    for i in range(cfg["count"]):
-        g = engine.monster("ghoul_poison", brain=engine.brute, name=f"Ghoul {i + 1}")
-        g.d["ghoul"] = True
-        gs.append(g)
-    for u, at in zip(pcs, cfg["party_at"]):
-        u.pos = tuple(at)
-    for u, at in zip(gs[: cfg["at_once"]], cfg["ghouls_at"]):
-        u.pos = tuple(at)
+    for index in range(cfg["count"]):
+        ghoul = engine.monster("ghoul_poison", brain=engine.brute, name=f"Ghoul {index + 1}")
+        ghoul.d["ghoul"] = True
+        gs.append(ghoul)
+    for unit, at in zip(pcs, cfg["party_at"]):
+        unit.pos = tuple(at)
+    for unit, at in zip(gs[: cfg["at_once"]], cfg["ghouls_at"]):
+        unit.pos = tuple(at)
     return pcs + gs[:cfg["at_once"]], grid.Grid(house.room("22")), gs[cfg["at_once"]:]
 
 
@@ -122,7 +126,7 @@ def setup(over=None):
         "at_once": cfg["at_once"],
         "poison_dc": cfg["poison_dc"],
         "effect": cfg["effect"],
-        "entry": [tuple(c) for c in cfg["ghouls_at"]],
+        "entry": [tuple(cell) for cell in cfg["ghouls_at"]],
     }
 
 
@@ -133,35 +137,39 @@ class _Batch:
         self.res = ()  # the reserves units() made last
 
     def __call__(self):
-        us, g, res = units(self.cfg)
+        us, room, res = units(self.cfg)
         self.res = res
-        return us, g
+        return us, room
 
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over)
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
     mk = _Batch(cfg)
 
-    def fight(us, g, tac, rng=None):
-        return GhoulFight(us, g, tac, rng=rng, reserves=mk.res)
-    return engine.batch(mk, t, n, seed, fight=fight)
+    def fight(us, room, tac, rng=None):
+        return GhoulFight(us, room, tac, rng=rng, reserves=mk.res)
+    return engine.batch(mk, tactics, runs, seed, fight=fight)
 
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over)
-    us, g, res = units(cfg)
-    f = GhoulFight(us, g, t, seed=seed, log=True, reserves=res).run()
-    return {"result": f.result, "rounds": f.round, "log": ["In the Family Room"] + f.lines}
+    cfg, tactics = setup(over)
+    us, room, res = units(cfg)
+    fight = GhoulFight(us, room, tactics, seed=seed, log=True, reserves=res).run()
+    return {
+        "result": fight.result,
+        "rounds": fight.round,
+        "log": ["In the Family Room"] + fight.lines,
+    }
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    args = sys.argv[1:]
+    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(k, d):
-        return int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a:
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

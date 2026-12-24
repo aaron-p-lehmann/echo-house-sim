@@ -26,16 +26,16 @@ ROOT = Path(__file__).parent
 
 def run(job):
     label, req = job
-    r = simulate(req)
+    result = simulate(req)
     return [
         label,
-        r["win"],
-        r["retreat"],
-        r["wipe"],
-        r["timeout"],
-        r["someone_dies"],
-        r["rounds"],
-        r["staggers"],
+        result["win"],
+        result["retreat"],
+        result["wipe"],
+        result["timeout"],
+        result["someone_dies"],
+        result["rounds"],
+        result["staggers"],
     ]
 
 
@@ -55,36 +55,36 @@ def main():
     ap.add_argument(
         "--plan", help="a build plan in plans/ (subclass, asi, item per character), e.g. tepest"
     )
-    a = ap.parse_args()
-    base = json.loads((ROOT / "scenarios" / f"{a.scenario}.json").read_text())
-    level = a.level or default_level(base)
-    subs = dict(s.split("=") for s in a.sub)
-    items = dict(s.split("=") for s in a.item)
+    args = ap.parse_args()
+    base = json.loads((ROOT / "scenarios" / f"{args.scenario}.json").read_text())
+    level = args.level or default_level(base)
+    subs = dict(choice.split("=") for choice in args.sub)
+    items = dict(choice.split("=") for choice in args.item)
     req = {
         "scenario": base,
         "level": level,
-        "plan": a.plan,
+        "plan": args.plan,
         "subclasses": subs,
         "items": items,
-        "fights": a.fights,
+        "fights": args.fights,
     }
     jobs = (
         [("as it is", req)]
-        + [(name, {**req, "overrides": json.loads(js)}) for name, js in a.vary]
+        + [(name, {**req, "overrides": json.loads(js)}) for name, js in args.vary]
     )
-    with Pool() as p:
-        rows = p.map(run, jobs)
+    with Pool() as pool:
+        rows = pool.map(run, jobs)
     print(
-        f"{a.scenario}, level {level}, {a.fights} fights each"
+        f"{args.scenario}, level {level}, {args.fights} fights each"
         + (f", subclasses {subs}" if subs else "")
         + "\n"
     )
     print("| Variant | Win | Retreat | Wipe | Timeout | Someone dies | Rounds | Staggers |")
     print("|---|---|---|---|---|---|---|---|")
-    for r in rows:
+    for row in rows:
         print(
-            f"| {r[0]} | {r[1]:.0f}% | {r[2]:.0f}% | {r[3]:.0f}% | {r[4]:.0f}% | {r[5]:.0f}% |"
-            f" {r[6]:.1f} | {r[7]:.1f} |"
+            f"| {row[0]} | {row[1]:.0f}% | {row[2]:.0f}% | {row[3]:.0f}% | {row[4]:.0f}% |"
+            f" {row[5]:.0f}% | {row[6]:.1f} | {row[7]:.1f} |"
         )
 
 

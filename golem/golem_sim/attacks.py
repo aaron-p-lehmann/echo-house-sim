@@ -12,12 +12,12 @@ class AttackMixin:
 
     def booming(self, part):
         # part of the golem moves willingly -> Booming Blade thunder on anyone's mark there
-        for p in self.pcs:
-            if p.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
-                p.bb_mark = None
+        for pc in self.pcs:
+            if pc.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
+                pc.bb_mark = None
                 dmg = roll(self.rng, "1d8")
-                self.log(f"  Booming Blade thunder on the {part} ({p.name}): {dmg}")
-                self.damage_target(p, part, 0, magic=dmg)  # thunder: not physical
+                self.log(f"  Booming Blade thunder on the {part} ({pc.name}): {dmg}")
+                self.damage_target(pc, part, 0, magic=dmg)  # thunder: not physical
 
     def palm_up(self):
         # the off hand is free (one-handed sword) until a palm seal breaks
@@ -38,8 +38,8 @@ class AttackMixin:
                 return
             # the stake as a totem
             totem, dmg, magic = True, roll(self.rng, self.rules["stake_ground_dice"]), 0
-        for m in self.mutations:
-            dmg, magic = m.target_damage(pc, target, dmg, magic)
+        for mutation in self.mutations:
+            dmg, magic = mutation.target_damage(pc, target, dmg, magic)
         dmg += magic
         # anything it hits, for the sword's fallback target
         pc.window_out += dmg
@@ -88,26 +88,28 @@ class AttackMixin:
             self.result["seal_broken"][target] = self.round
             self.log(f"  THE {target.upper()} SEAL BREAKS")
             floor = self.rules["crystal_after_seals"]
-            if floor and not any(v > 0 for v in self.seals.values()) and self.crystal < floor:
+            if floor and not any(hp > 0 for hp in self.seals.values()) and self.crystal < floor:
                 self.crystal = floor
                 self.log(f"  the crystal flares: {floor} HP")
             # the lit target is gone: the caster can recast
             if self.faerie_fire and self.ff_target == target:
-                self.drop_conc(next(p for p in self.pcs if p.name == self.faerie_fire))
+                self.drop_conc(
+                    next(caster for caster in self.pcs if caster.name == self.faerie_fire)
+                )
             # post-break shake-off (Q12)
-            for c in (self.climbers() if self.rules["post_break_shake"] else []):
-                if ZONES[c.zone] == SEAL_ZONE[target]:
-                    penalty = 2 if smashed and c is pc else 0
+            for climber in (self.climbers() if self.rules["post_break_shake"] else []):
+                if ZONES[climber.zone] == SEAL_ZONE[target]:
+                    penalty = 2 if smashed and climber is pc else 0
                     if (
                         self.check(
-                            c,
-                            max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty,
+                            climber,
+                            max(climber.d["saves"]["str"], climber.d["saves"]["dex"]) - penalty,
                             self.st["dc"],
                             "post-break shake-off save",
                         )
                         < 0
                     ):
-                        self.fall(c, "shaken off after the seal broke")
+                        self.fall(climber, "shaken off after the seal broke")
 
     def weapon_attack(self, pc, weapon, target, adv=0):
         """Make one attack roll with weapon (a dict) at target and deal its damage on a hit -> True
@@ -119,13 +121,13 @@ class AttackMixin:
             adv += 1
         if self.golem_stunned and (target == "body" or target == "crystal" or target in self.seals):
             adv += 1  # attacks against a stunned creature
-        if any(m.obscures(pc, target) for m in self.mutations):
+        if any(mutation.obscures(pc, target) for mutation in self.mutations):
             # heavily obscured: can't see it (Faerie Fire doesn't help)
             adv = -1
         sub_hit = 0
         for ft in pc.feats:  # e.g. Sacred Weapon, Vow of Enmity
-            h, a = ft.attack_mod(weapon, target)
-            sub_hit, adv = sub_hit + h, adv + a
+            hit_bonus, adv_bonus = ft.attack_mod(weapon, target)
+            sub_hit, adv = sub_hit + hit_bonus, adv + adv_bonus
         if pc.restrained or pc.frightened or self.hook("attack_disadvantage", pc):
             adv = min(adv, 0) - 1
         to_hit = weapon["hit"] + sub_hit + self.bless_die(pc)
@@ -142,8 +144,8 @@ class AttackMixin:
             dmg, magic = 0, dmg
         # e.g. Hunter's Mark, Arcane Jolt, Divine Smite
         for ft in pc.feats:
-            p, m = ft.on_hit(weapon, target, crit)
-            dmg, magic = dmg + p, magic + m
+            extra_physical, extra_magic = ft.on_hit(weapon, target, crit)
+            dmg, magic = dmg + extra_physical, magic + extra_magic
         if pc.conc == "divine_favor" and not (weapon.get("magic") or weapon.get("cantrip")):
             magic += damage(self.rng, "1d4", 0, crit)
         self.damage_target(pc, target, dmg, magic=magic)
@@ -220,12 +222,12 @@ class AttackMixin:
             # firing the stake: one attack roll, nothing after (Joseph)
             attacks = 1
         hit = False
-        for i in range(attacks):
+        for index in range(attacks):
             if self.target_hp(target) <= 0:
                 break
-            if i and weapon is pc.d.get("ranged") and pc.ammo <= 0:
+            if index and weapon is pc.d.get("ranged") and pc.ammo <= 0:
                 weapon = pc.d.get("fallback_ranged", weapon)
-            elif i and weapon is pc.d.get("ranged"):
+            elif index and weapon is pc.d.get("ranged"):
                 pc.ammo -= 1
             if self.weapon_attack(pc, weapon, target, adv):
                 hit = True
@@ -244,13 +246,17 @@ class AttackMixin:
         """Pick what ground character pc attacks: a mutation's target, the body, or an open seal
         (the knee when near, else the seal with the fewest hit points left)."""
         totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
-        override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
+        override = [
+            target
+            for target in (mutation.ground_target(pc) for mutation in self.mutations)
+            if target
+        ]
         if override:
             # e.g. break a friend out of the wicker cage
             return override[0]
         if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"
-        open_seals = [s for s in self.seals if self.seals[s] > 0]
+        open_seals = [seal for seal in self.seals if self.seals[seal] > 0]
         if open_seals and self.seal_steps and not self.ground_steps:
             return "body"  # coverings are climbers' work
         if pc.covered and not self.rules["cover_shoots_high"]:
@@ -258,14 +264,14 @@ class AttackMixin:
         if not open_seals:
             return "body" if self.rules["ground_high_damage"] == 0 else "crystal"
         if pc.covered:
-            open_seals = [s for s in open_seals if s not in HIDDEN_FROM_COVER]
+            open_seals = [seal for seal in open_seals if seal not in HIDDEN_FROM_COVER]
             if not open_seals:
                 return "body"
         if pc.near and "knee" in open_seals:
             return "knee"
         if self.rules["ground_high_damage"] == 0:  # high targets are climbers' work
             return "knee" if "knee" in open_seals else "body"
-        return min(open_seals, key=lambda s: self.seals[s])
+        return min(open_seals, key=lambda seal: self.seals[seal])
 
     def ground_turn(self, pc):
         # a ground character's whole turn by their role's moves (tests and older callers)
@@ -276,10 +282,10 @@ class AttackMixin:
             self, pc, tactic_moves(ROLE_TACTICS["attack"]) if pc.s["role"] == "climb" else None
         )
 
-    def avg_dmg(self, w):
-        dice, bonus = self.split(w["dmg"])
-        n, size = map(int, dice.split("d"))
-        return n * (size + 1) / 2 + bonus
+    def avg_dmg(self, weapon):
+        dice, bonus = self.split(weapon["dmg"])
+        count, size = map(int, dice.split("d"))
+        return count * (size + 1) / 2 + bonus
 
     def threat(self, pc):
         # pc -> average damage of their best attack (used only to break ties in K)

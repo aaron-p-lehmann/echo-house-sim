@@ -11,30 +11,30 @@ class Paladin(Feature):
         """Divine Smite on a melee hit -> the number of d8s (0 = none). 2014: a slot, no bonus
         action, 2d8 + 1d8 per slot level above 1st (max 5d8); 2024: a bonus action, one free a
         day."""
-        f, pc = self.f, self.pc
+        fight, pc = self.f, self.pc
         bonus_action = pc.d.get("smite_bonus_action", True)
-        if "divine_smite" not in pc.d.get("spells", []) or (bonus_action and f.bonus_used):
+        if "divine_smite" not in pc.d.get("spells", []) or (bonus_action and fight.bonus_used):
             return 0
         if pc.free_smite:
             pc.free_smite -= 1
             level = 1
         else:
-            if not f.spare_slot(pc):
+            if not fight.spare_slot(pc):
                 return 0
             level = pc.spend_slot()
             if not level:
                 return 0
         if bonus_action:
-            f.bonus_used = True
+            fight.bonus_used = True
         return min(5, 1 + level)
 
     def on_hit(self, weapon, target, crit):
         if weapon is not self.pc.d.get("melee") or target == "body":
             return 0, 0
-        n = self.smite_dice()
-        if not n:
+        dice = self.smite_dice()
+        if not dice:
             return 0, 0
-        extra = damage(self.f.rng, f"{n}d8", 0, crit)
+        extra = damage(self.f.rng, f"{dice}d8", 0, crit)
         self.log(f"  {self.pc.name} smites (+{extra})")
         return 0, extra
 

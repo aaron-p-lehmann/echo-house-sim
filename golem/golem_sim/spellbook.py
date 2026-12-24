@@ -47,8 +47,8 @@ CATALOG = {
     "thunderwave": {"level": 1, "classes": ["bard", "druid", "sorcerer"], "tactic": "attack"},
 }
 TACTICS = {
-    t: [s for s, v in CATALOG.items() if v["tactic"] == t]
-    for t in ("heal", "support", "debuff", "attack")
+    tactic: [spell for spell, info in CATALOG.items() if info["tactic"] == tactic]
+    for tactic in ("heal", "support", "debuff", "attack")
 }
 
 # default tactics for each role, when a character has no "tactics" of their own
@@ -64,36 +64,38 @@ ROLE_TACTICS = {
 }
 
 
-def limit(d):
+def limit(data):
     # how many spells the class knows or prepares at this level
-    lvl, mod = d.get("level", 2), d.get("spell_mod", 0)
+    lvl, mod = data.get("level", 2), data.get("spell_mod", 0)
     return {
-        "bard": d.get("spells_known", 0) + 2 * secrets(d),
+        "bard": data.get("spells_known", 0) + 2 * secrets(data),
         "paladin": max(1, mod + lvl // 2),
         "artificer": max(1, mod + lvl // 2),
         "druid": max(1, mod + lvl),
-        "sorcerer": d.get("spells_known", 0),
-    }.get(d.get("class"), 0)
+        "sorcerer": data.get("spells_known", 0),
+    }.get(data.get("class"), 0)
 
 
-def secrets(d):
+def secrets(data):
     # Magical Secrets: two spells from any class (Lore at 6, every bard at 10)
-    f = d.get("features", {})
-    return bool(f.get("additional_magical_secrets")) + bool(f.get("magical_secrets"))
+    features = data.get("features", {})
+    return bool(features.get("additional_magical_secrets")) + bool(features.get("magical_secrets"))
 
 
-def loadout(d, tactics):
-    """Character data d + tactics -> their spell list (class features in "spells" are kept)."""
-    always = set(d.get("spells_always", []))
+def loadout(data, tactics):
+    """Character data + tactics -> their spell list (class features in "spells" are kept)."""
+    always = set(data.get("spells_always", []))
     # Lay on Hands, Divine Smite, ...
-    keep = [s for s in d.get("spells", []) if s not in CATALOG]
-    top = max((int(k) for k, v in d.get("slot_levels", {}).items() if v), default=0)
-    picks = {"secret": 2 * secrets(d)}  # Magical Secrets picks left
+    keep = [spell for spell in data.get("spells", []) if spell not in CATALOG]
+    top = max(
+        (int(level) for level, count in data.get("slot_levels", {}).items() if count), default=0
+    )
+    picks = {"secret": 2 * secrets(data)}  # Magical Secrets picks left
 
-    def castable(s):
-        if CATALOG[s]["level"] > top:
+    def castable(spell):
+        if CATALOG[spell]["level"] > top:
             return False
-        if d.get("class") in CATALOG[s]["classes"]:
+        if data.get("class") in CATALOG[spell]["classes"]:
             return True
         if picks["secret"]:  # take it with Magical Secrets
             picks["secret"] -= 1
@@ -101,14 +103,14 @@ def loadout(d, tactics):
         return False
 
     chosen = [
-        s
-        for s, on in d.get("choices", {}).get("spells", {}).items()
-        if on and s in CATALOG and s not in always
+        spell
+        for spell, on in data.get("choices", {}).get("spells", {}).items()
+        if on and spell in CATALOG and spell not in always
     ]
-    for t in tactics:
-        for s in TACTICS.get(t, []):
-            if len(chosen) >= limit(d):
+    for tactic in tactics:
+        for spell in TACTICS.get(tactic, []):
+            if len(chosen) >= limit(data):
                 break
-            if s not in chosen and s not in always and castable(s):
-                chosen.append(s)
-    return keep + chosen[: max(limit(d), 0)] + sorted(always)
+            if spell not in chosen and spell not in always and castable(spell):
+                chosen.append(spell)
+    return keep + chosen[: max(limit(data), 0)] + sorted(always)

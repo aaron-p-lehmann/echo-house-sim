@@ -13,4 +13,4 @@ pytestmark = [pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]
 
 class TestVariants:
     def test_freed_and_iago(self):
-        assert armor.batch({"held": False, "iago": True}, n=20)["fights"] == 20
+        assert armor.batch({"held": False, "iago": True}, runs=20)["fights"] == 20

@@ -26,13 +26,13 @@ SCENE = {
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
-    i = engine.monster("iago_drastrom", brain=haunts.blackguard)
-    i.res["slots"] = i.d["slots"]
-    if cfg["gasping"]: i.hp = i.max // 2  # noqa: E701  # pylint: disable=multiple-statements
-    for u, at in zip(pcs, cfg["party_at"]):
-        u.pos = tuple(at)
-    i.pos = tuple(cfg["iago_at"])
-    return pcs + [i], grid.Grid(haunts.box(8, 8, "the grounds"))
+    iago = engine.monster("iago_drastrom", brain=haunts.blackguard)
+    iago.res["slots"] = iago.d["slots"]
+    if cfg["gasping"]: iago.hp = iago.max // 2  # noqa: E701  # pylint: disable=multiple-statements
+    for unit, at in zip(pcs, cfg["party_at"]):
+        unit.pos = tuple(at)
+    iago.pos = tuple(cfg["iago_at"])
+    return pcs + [iago], grid.Grid(haunts.box(8, 8, "the grounds"))
 
 
 def setup(over=None):
@@ -40,29 +40,29 @@ def setup(over=None):
     return cfg, dict(cfg.get("tactics", {}))
 
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over)
-    return engine.batch(lambda: units(cfg), t, n, seed, fight=haunts.HauntFight)
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
+    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=haunts.HauntFight)
 
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over)
-    f = haunts.HauntFight(*units(cfg), t, seed=seed, log=True).run()
+    cfg, tactics = setup(over)
+    fight = haunts.HauntFight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
-        "result": f.result,
-        "rounds": f.round,
-        "log": ["On the grounds, by the open grave"] + f.lines,
+        "result": fight.result,
+        "rounds": fight.round,
+        "log": ["On the grounds, by the open grave"] + fight.lines,
     }
 
 
 def main():
     """The command line (see the top of this file)."""
-    a = sys.argv[1:]
-    over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
+    args = sys.argv[1:]
+    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(k, d):
-        return int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a:
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

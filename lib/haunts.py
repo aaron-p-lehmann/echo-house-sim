@@ -60,41 +60,43 @@ class HauntFight(engine.Fight):
     def lair(self):
         pass
 
-    def attack(self, a, t, w, adv=0, extra=None):
-        if "frightened" in a.fx: adv -= 1  # noqa: E701  # pylint: disable=multiple-statements
-        return super().attack(a, t, w, adv, extra)
+    def attack(self, attacker, target, weapon, adv=0, extra=None):
+        if "frightened" in attacker.fx:
+            adv -= 1
+        return super().attack(attacker, target, weapon, adv, extra)
 
-    def turn(self, u):
+    def turn(self, actor):
         # a broken part only soaks the rest of the hit that broke it
         for unit in self.units:
             unit.d.pop("just_broke", None)
         # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
         self.cast_by = None
-        self.acting = u
-        super().turn(u)
+        self.acting = actor
+        super().turn(actor)
         # who has cast a spell this fight
-        if u.pc and self.cast_by:
-            self.on_cast(u)
-            self.casters = self.casters | {u.name}
+        if actor.pc and self.cast_by:
+            self.on_cast(actor)
+            self.casters = self.casters | {actor.name}
         self.cast_by = None
-        if "frightened" in u.fx and u.up and self.save(u, "wis", u.d.get("fear_dc", 13)):
-            u.fx.discard("frightened")
-            self.log(f"  {u.name} shakes off the fear")
+        fear_dc = actor.d.get("fear_dc", 13)
+        if "frightened" in actor.fx and actor.up and self.save(actor, "wis", fear_dc):
+            actor.fx.discard("frightened")
+            self.log(f"  {actor.name} shakes off the fear")
 
     # ---------- damage ----------
-    def hurt(self, t, n, src, magic=False):
-        data = t.d
+    def hurt(self, target, amount, src, magic=False):
+        data = target.d
         if any(word in src for word in data.get("immune_words", ())):
-            self.log(f"   {src}: {t.name} is unaffected")
+            self.log(f"   {src}: {target.name} is unaffected")
             return
-        if t.up and not t.pc:
+        if target.up and not target.pc:
             if data.get("resist_nonmagical") and not magic:
-                n //= 2
+                amount //= 2
             elif any(word in src for word in data.get("resist_words", ())):
-                n //= 2
+                amount //= 2
         parts = data.get("parts_left")
         # its life is in its parts, one at a time; extra damage on a part is wasted
-        if parts and t.up:
+        if parts and target.up:
             actor = self.acting
             # part of the same hit
             if (
@@ -106,24 +108,28 @@ class HauntFight(engine.Fight):
                 return
             data.pop("just_broke", None)
             part = parts[0]
-            part["hp"] -= n
+            part["hp"] -= amount
             if actor is not None and actor.pc:
                 data.setdefault("hurt_by", {})[actor.name] = data.get("hurt_by", {}).get(
                     actor.name, 0
-                ) + min(n, max(part["hp"] + n, 0))
-            self.log(f"   {src} deals {n} to {t.name}'s {part['name']} -> {max(part['hp'], 0)}")
+                ) + min(amount, max(part["hp"] + amount, 0))
+            self.log(
+                f"   {src} deals {amount} to {target.name}'s {part['name']}"
+                f" -> {max(part['hp'], 0)}"
+            )
             if part["hp"] <= 0:
                 parts.pop(0)
-                self.log(f"   {t.name}'s {part['name']} breaks")
+                self.log(f"   {target.name}'s {part['name']} breaks")
                 if actor is not None:
                     data["just_broke"], data["last_broken"] = actor.name, part["name"]
-                if parts: t.ac = parts[0]["ac"]  # noqa: E701  # pylint: disable=multiple-statements
-            t.hp = sum(max(piece["hp"], 0) for piece in parts)
+                if parts:
+                    target.ac = parts[0]["ac"]
+            target.hp = sum(max(piece["hp"], 0) for piece in parts)
             if not parts:
-                t.hp = 0
-                self.log(f"   {t.name} crumbles")
+                target.hp = 0
+                self.log(f"   {target.name} crumbles")
             return
-        super().hurt(t, n, src, magic)
+        super().hurt(target, amount, src, magic)
 
     # ---------- the loop, with a lair and late arrivals ----------
     def join(self, unit, after):
@@ -180,13 +186,13 @@ class EdgeFight(HauntFight):
     def boss(self):
         return next((unit for unit in self.units if unit.name == self.boss_name and unit.up), None)
 
-    def turn(self, u):
+    def turn(self, actor):
         boss = self.boss()
         # the pool refills at the start of the boss's turn
-        if u is boss:
+        if actor is boss:
             boss.d["la_left"] = self.t.get("legendary", 0)
-        super().turn(u)
-        if boss and u is not boss and boss.up and not self.result:
+        super().turn(actor)
+        if boss and actor is not boss and boss.up and not self.result:
             self.legendary(boss)
 
     def over_edge(self, unit, why):
@@ -200,24 +206,24 @@ class EdgeFight(HauntFight):
             return
         self.fall(unit, why)
 
-    def fall(self, x, why):
+    def fall(self, faller, why):
         """x goes over the edge and lands prone on the first free landing square, taking the fall's
         damage unless Iver casts Feather Fall."""
         landing = [tuple(square) for square in self.t["landing"]]
         free = [
             square
             for square in landing
-            if square not in {unit.pos for unit in self.units if unit is not x}
+            if square not in {unit.pos for unit in self.units if unit is not faller}
         ]
-        self.log(f"   {x.name} goes over the edge ({why}) and falls")
-        x.pos = free[0] if free else landing[0]
-        x.fx.add("prone")
-        x.d = dict(x.d, fallen=True)
+        self.log(f"   {faller.name} goes over the edge ({why}) and falls")
+        faller.pos = free[0] if free else landing[0]
+        faller.fx.add("prone")
+        faller.d = dict(faller.d, fallen=True)
         iver = next(
             (
                 unit
                 for unit in self.units
-                if unit.name == "Iver" and unit.side == x.side and unit.up and not unit.reacted
+                if unit.name == "Iver" and unit.side == faller.side and unit.up and not unit.reacted
             ),
             None,
         )
@@ -227,9 +233,9 @@ class EdgeFight(HauntFight):
                 iver.res["slots"] -= 1
             else:
                 iver.res["sp"] -= 2
-            self.log(f"   Iver: Feather Fall, {x.name} floats down unhurt")
+            self.log(f"   Iver: Feather Fall, {faller.name} floats down unhurt")
             return
-        self.hurt(x, self.roll(self.t.get("fall_dice", "2d6")), "the fall")
+        self.hurt(faller, self.roll(self.t.get("fall_dice", "2d6")), "the fall")
 
     def legendary(self, boss):
         """The boss's legendary actions: Quake when three or more foes still stand (a bad miss sends
@@ -258,15 +264,22 @@ class EdgeFight(HauntFight):
             if not self.save(foe, "str", self.t.get("kick_dc", 13)):
                 self.over_edge(foe, "a kick")
 
-    def hurt(self, t, n, src, magic=False):
-        if t.name == self.boss_name and t.up and self.t.get("fortitude") and n >= t.hp:
+    def hurt(self, target, amount, src, magic=False):
+        if (
+            target.name == self.boss_name
+            and target.up
+            and self.t.get("fortitude")
+            and amount >= target.hp
+        ):
             radiant = any(word in src for word in ("smite", "Starry Wisp"))
             # Undead Fortitude; crits aren't seen here, so they don't stop it
-            if not radiant and self.save(t, "con", 5 + n):
-                self.log(f"   {src} would finish {t.name}, but she clings on (Undead Fortitude)")
-                t.hp = 1
+            if not radiant and self.save(target, "con", 5 + amount):
+                self.log(
+                    f"   {src} would finish {target.name}, but she clings on (Undead Fortitude)"
+                )
+                target.hp = 1
                 return
-        super().hurt(t, n, src, magic)
+        super().hurt(target, amount, src, magic)
 
 
 def in_range(fight, unit, target, sq):

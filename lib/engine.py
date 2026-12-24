@@ -209,10 +209,11 @@ class Fight:
             self.lines.append(" ".join(str(part) for part in a))
 
     # ---------- who's who, and where ----------
-    def foes_of(self, u):  # a captive is nobody's target but his keepers', and only theirs to stop
-        if u.side == "captive":
+    # a captive is nobody's target but his keepers', and only theirs to stop
+    def foes_of(self, who):
+        if who.side == "captive":
             return [unit for unit in self.units if unit.side == "foes" and unit.up]
-        return [unit for unit in self.units if unit.side not in (u.side, "captive") and unit.up]
+        return [unit for unit in self.units if unit.side not in (who.side, "captive") and unit.up]
 
     def loose(self):
         prisoner = self.captive
@@ -347,54 +348,55 @@ class Fight:
         return any(self.sees(mover, foe) for foe in foes)
 
     # ---------- attacks, saves, damage ----------
-    def attack(self, a, t, w, adv=0, extra=None):
+    def attack(self, attacker, target, weapon, adv=0, extra=None):
         """One attack roll (a must already be within reach, or see t for a ranged attack). True on a
         hit. extra(crit) -> bonus damage dice on a hit."""
-        if not t.up or not a.up: return False  # noqa: E701  # pylint: disable=multiple-statements
-        if not w["melee"] and self.engaged(a):
+        if not target.up or not attacker.up:
+            return False
+        if not weapon["melee"] and self.engaged(attacker):
             adv -= 1
-        if t.fx & {"laughing", "prone"}:
-            adv += 1 if self.dist(a, t) <= 1 else -1
-        if "prone" in a.fx: adv -= 1  # noqa: E701  # pylint: disable=multiple-statements
-        if "faerie_fire" in t.fx: adv += 1  # noqa: E701  # pylint: disable=multiple-statements
-        if "mocked" in a.fx:
-            a.fx.discard("mocked")
+        if target.fx & {"laughing", "prone"}:
+            adv += 1 if self.dist(attacker, target) <= 1 else -1
+        if "prone" in attacker.fx: adv -= 1  # noqa: E701  # pylint: disable=multiple-statements
+        if "faerie_fire" in target.fx: adv += 1  # noqa: E701  # pylint: disable=multiple-statements
+        if "mocked" in attacker.fx:
+            attacker.fx.discard("mocked")
             adv -= 1
         die_roll = self.d20((adv > 0) - (adv < 0))
         crit = die_roll == 20
-        tot = die_roll + w["hit"] - (self.roll("1d4") if "bane" in a.fx else 0)
-        if not crit and tot < t.ac and "inspired" in a.fx and tot + 6 >= t.ac:
-            a.fx.discard("inspired")
+        tot = die_roll + weapon["hit"] - (self.roll("1d4") if "bane" in attacker.fx else 0)
+        if not crit and tot < target.ac and "inspired" in attacker.fx and tot + 6 >= target.ac:
+            attacker.fx.discard("inspired")
             tot += self.roll("1d6")
-        hit = die_roll != 1 and (crit or tot >= t.ac + (2 if "hasted" in t.fx else 0))
+        hit = die_roll != 1 and (crit or tot >= target.ac + (2 if "hasted" in target.fx else 0))
         if not hit:
-            self.log(f"   {a.name}'s {w['name']} misses {t.name}")
+            self.log(f"   {attacker.name}'s {weapon['name']} misses {target.name}")
             # Riposte
             if (
-                w["melee"]
-                and self.able(t)
-                and t.d.get("riposte")
-                and not t.reacted
-                and t.res["sup"]
-                and self.within(t, a, self.reach(t))
+                weapon["melee"]
+                and self.able(target)
+                and target.d.get("riposte")
+                and not target.reacted
+                and target.res["sup"]
+                and self.within(target, attacker, self.reach(target))
             ):
-                t.reacted = True
-                die = sup_die(t)
-                t.res["sup"] -= 1
-                self.log(f"   {t.name} ripostes")
-                self.attack(t, a, t.d["weapon"], extra=die)
+                target.reacted = True
+                die = sup_die(target)
+                target.res["sup"] -= 1
+                self.log(f"   {target.name} ripostes")
+                self.attack(target, attacker, target.d["weapon"], extra=die)
         else:
-            damage = self.roll(w["dmg"], crit) + (self.roll(extra, crit) if extra else 0)
+            damage = self.roll(weapon["dmg"], crit) + (self.roll(extra, crit) if extra else 0)
             guard = next(
                 (
                     guard
-                    for guard in self.foes_of(a)
-                    if guard is not t
+                    for guard in self.foes_of(attacker)
+                    if guard is not target
                     and guard.d.get("interception")
                     and self.able(guard)
                     and not guard.reacted
-                    and self.within(guard, t, 1)
-                    and (guard.d.get("ward") in (None, t.name))
+                    and self.within(guard, target, 1)
+                    and (guard.d.get("ward") in (None, target.name))
                 ),
                 None,
             )
@@ -403,57 +405,62 @@ class Fight:
                 cut = self.roll(f"1d10+{guard.d.get('prof', 2)}")
                 damage = max(0, damage - cut)
                 self.log(f"   {guard.name} intercepts ({cut})")
-            self.hurt(t, damage, f"{a.name}'s {w['name']}", magic=w["magic"])
-        for guard in self.foes_of(a):  # Sentinel: a, beside the guard, attacked someone else
+            self.hurt(target, damage, f"{attacker.name}'s {weapon['name']}", magic=weapon["magic"])
+        for guard in self.foes_of(attacker):  # Sentinel: a, beside the guard, attacked someone else
             if (
-                guard is not t
+                guard is not target
                 and guard.d.get("sentinel")
                 and self.able(guard)
                 and not guard.reacted
-                and a.up
-                and self.within(guard, a, 1)
+                and attacker.up
+                and self.within(guard, attacker, 1)
             ):
                 guard.reacted = True
                 self.log(f"   {guard.name}: Sentinel")
-                self.attack(guard, a, melee_weapon(guard))
+                self.attack(guard, attacker, melee_weapon(guard))
                 break
         return hit
 
-    def save(self, t, ab, dc, adv=0):
-        return self.d20(adv) + t.saves.get(ab, 0) >= dc
+    def save(self, target, ab, dc, adv=0):
+        return self.d20(adv) + target.saves.get(ab, 0) >= dc
 
     # magic matters only to the fights that override hurt() with resistances (lib/haunts.py)
     # pylint: disable-next=unused-argument
-    def hurt(self, t, n, src, magic=False):
+    def hurt(self, target, amount, src, magic=False):
         """t takes n damage from src: a character already down fails a death save instead; at 0 HP t
         drops, or dies of massive damage."""
-        if not t.up and (t.pc or t.side == "captive"):
-            t.ds[1] += 1
-            t.fx.discard("stable")
-            self.log(f"   {t.name} (down) hit by {src}: a failed death save")
-            if t.ds[1] >= 3:
-                t.dead = True
-                self.log(f"   {t.name} DIES")
+        if not target.up and (target.pc or target.side == "captive"):
+            target.ds[1] += 1
+            target.fx.discard("stable")
+            self.log(f"   {target.name} (down) hit by {src}: a failed death save")
+            if target.ds[1] >= 3:
+                target.dead = True
+                self.log(f"   {target.name} DIES")
             return
-        t.hp -= n
-        self.log(f"   {src} deals {n} to {t.name} -> {max(t.hp, 0)}/{t.max}")
-        if "laughing" in t.fx and n > 0 and t.up and self.save(t, "wis", t.laughed_dc, 1):
-            self.end_laughter(t, "the pain snaps it out")
-        if t.conc and t.up and not self.save(t, "con", max(10, n // 2)):
-            self.drop_conc(t)
-        if t.hp > 0: return  # noqa: E701  # pylint: disable=multiple-statements
-        if (t.pc or t.side == "captive") and -t.hp >= t.max:
-            t.dead = True
-            self.log(f"   {t.name} DIES (massive damage)")
-        t.hp = 0
-        self.drop_conc(t)
-        t.fx -= {"laughing", "hasted"}
+        target.hp -= amount
+        self.log(f"   {src} deals {amount} to {target.name} -> {max(target.hp, 0)}/{target.max}")
+        if (
+            "laughing" in target.fx
+            and amount > 0
+            and target.up
+            and self.save(target, "wis", target.laughed_dc, 1)
+        ):
+            self.end_laughter(target, "the pain snaps it out")
+        if target.conc and target.up and not self.save(target, "con", max(10, amount // 2)):
+            self.drop_conc(target)
+        if target.hp > 0: return  # noqa: E701  # pylint: disable=multiple-statements
+        if (target.pc or target.side == "captive") and -target.hp >= target.max:
+            target.dead = True
+            self.log(f"   {target.name} DIES (massive damage)")
+        target.hp = 0
+        self.drop_conc(target)
+        target.fx -= {"laughing", "hasted"}
         self.log(
-            f"   {t.name}"
+            f"   {target.name}"
             + (
                 " drops"
-                if t.pc or t.side == "captive"
-                else " is beaten" if t.killable else " is overwhelmed by the pain"
+                if target.pc or target.side == "captive"
+                else " is beaten" if target.killable else " is overwhelmed by the pain"
             )
         )
 
@@ -491,50 +498,50 @@ class Fight:
         on.fx.add(what)
 
     # ---------- the loop ----------
-    def turn(self, u):
+    def turn(self, actor):
         """u takes a turn: a death save if down; otherwise lethargy, laughter and standing up come
         first, then its brain acts."""
-        if u.dead or u.gone: return  # noqa: E701  # pylint: disable=multiple-statements
-        if not u.up:
+        if actor.dead or actor.gone: return  # noqa: E701  # pylint: disable=multiple-statements
+        if not actor.up:
             # Joseph: Chamas makes death saves too
-            if not (u.pc or u.side == "captive") or "stable" in u.fx:
+            if not (actor.pc or actor.side == "captive") or "stable" in actor.fx:
                 return
             die_roll = self.d20()
             if die_roll == 20:
-                u.hp = 1
-                u.ds = [0, 0]
-                self.log(f"  {u.name} rolls a 20 and gets up")
+                actor.hp = 1
+                actor.ds = [0, 0]
+                self.log(f"  {actor.name} rolls a 20 and gets up")
                 return
-            u.ds[1] += 2 if die_roll == 1 else 1 if die_roll < 10 else 0
-            u.ds[0] += die_roll >= 10
-            if u.ds[1] >= 3:
-                u.dead = True
-                self.log(f"  {u.name} DIES")
-            elif u.ds[0] >= 3:
-                u.ds = [0, 0]
-                u.fx.add("stable")
-                self.log(f"  {u.name} is stable")
+            actor.ds[1] += 2 if die_roll == 1 else 1 if die_roll < 10 else 0
+            actor.ds[0] += die_roll >= 10
+            if actor.ds[1] >= 3:
+                actor.dead = True
+                self.log(f"  {actor.name} DIES")
+            elif actor.ds[0] >= 3:
+                actor.ds = [0, 0]
+                actor.fx.add("stable")
+                self.log(f"  {actor.name} is stable")
             return
-        u.turns += 1
-        u.reacted = False
-        u.move = u.d.get("speed_sq", 6)
-        if "lethargic" in u.fx:
-            u.fx.discard("lethargic")
-            self.log(f"  {u.name} can't act (Haste's lethargy)")
+        actor.turns += 1
+        actor.reacted = False
+        actor.move = actor.d.get("speed_sq", 6)
+        if "lethargic" in actor.fx:
+            actor.fx.discard("lethargic")
+            self.log(f"  {actor.name} can't act (Haste's lethargy)")
             return
-        if "laughing" in u.fx:
-            self.log(f"  {u.name} lies on the floor, laughing")
-            if self.save(u, "wis", u.laughed_dc):
-                self.end_laughter(u, f"{u.name} stops laughing")
+        if "laughing" in actor.fx:
+            self.log(f"  {actor.name} lies on the floor, laughing")
+            if self.save(actor, "wis", actor.laughed_dc):
+                self.end_laughter(actor, f"{actor.name} stops laughing")
             return
-        if "prone" in u.fx:
-            u.fx.discard("prone")
-            u.move //= 2
-            self.log(f"  {u.name} stands up")
-        if u.name == "Thun":  # Booming Blade lasts until the start of his next turn
+        if "prone" in actor.fx:
+            actor.fx.discard("prone")
+            actor.move //= 2
+            self.log(f"  {actor.name} stands up")
+        if actor.name == "Thun":  # Booming Blade lasts until the start of his next turn
             for unit in self.units:
                 unit.fx.discard("bb_mark")
-        u.brain(self, u)
+        actor.brain(self, actor)
 
     def check(self):
         """Sets result once the fight is over: a win, a loss, an escape, or a withdrawal when enough

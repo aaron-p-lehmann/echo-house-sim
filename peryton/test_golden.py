@@ -28,15 +28,15 @@ def current():
     """What golden.json pins: the counts of 300 fights for every variant, and the logs of a few
     seeded fights."""
     out = {
-        "batch": {k: peryton.batch(cfg, 300) for k, cfg in {**VARIANTS, **EXTRA}.items()},
+        "batch": {name: peryton.batch(cfg, 300) for name, cfg in {**VARIANTS, **EXTRA}.items()},
         "logs": {
-            f"{k} seed {s}": peryton.one_fight(cfg, s)["log"]
-            for k, cfg in (
+            f"{name} seed {seed}": peryton.one_fight(cfg, seed)["log"]
+            for name, cfg in (
                 ("default", {}),
                 ("table", VARIANTS["Table tactics (Booming Blade, javelins, Laughter + Mockery)"]),
                 ("shove", EXTRA["tower shove"]),
             )
-            for s in (1, 2, 3, 4, 5)
+            for seed in (1, 2, 3, 4, 5)
         },
     }
     return json.loads(json.dumps(out))
@@ -46,8 +46,8 @@ class TestGolden:
     def test_unchanged(self):
         want, got = json.loads(Path(GOLDEN).read_text(encoding="utf-8")), current()
         for part in want:
-            for k in want[part]:
-                assert want[part][k] == got[part][k], f"{part}: {k}"
+            for key in want[part]:
+                assert want[part][key] == got[part][key], f"{part}: {key}"
 
 
 if __name__ == "__main__":

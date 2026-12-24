@@ -16,7 +16,7 @@ from .healing import HEALS, heal_low, rescue
 from .spellbook import ROLE_TACTICS
 
 
-def duck(f, pc):
+def duck(fight, pc):
     """Free: duck under the ceiling at cover_at HP or below, and come back out once healed above
     it."""
     if pc.s["cover_at"] is not None and pc.zone is None:
@@ -24,56 +24,60 @@ def duck(f, pc):
         if hide != pc.covered:
             pc.covered = hide
             pc.near = not hide and pc.s["area"] == "sword"
-            f.log(
+            fight.log(
                 f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}"
             )
     return False
 
 
-def stand(f, pc):
+def stand(fight, pc):
     # free: stand up from prone
     if pc.prone:
         pc.prone = False
-        f.log(f"  {pc.name} stands up")
+        fight.log(f"  {pc.name} stands up")
     return False
 
 
-def class_action(f, pc):
+def class_action(fight, pc):
     # a class feature that takes the action when it's needed (Countercharm)
-    return f.first(pc, "ground_action")
+    return fight.first(pc, "ground_action")
 
 
-def take_stake(f, pc):
+def take_stake(fight, pc):
     """Action: a stake_backup character picks up a dropped stake and becomes a climber (or stays
     below, stake_pickup) -> True if they did."""
-    if f.rules["stake"] and f.stake_on_ground and pc.s["stake_backup"]:
-        f.stake_on_ground -= 1
+    if fight.rules["stake"] and fight.stake_on_ground and pc.s["stake_backup"]:
+        fight.stake_on_ground -= 1
         pc.has_stake = True
-        if pc.s["stake_pickup"] == "ground" and f.rules["stake_ground_dice"]:
-            f.log(f"  {pc.name} picks up the stake and holds it up against the seals")
+        if pc.s["stake_pickup"] == "ground" and fight.rules["stake_ground_dice"]:
+            fight.log(f"  {pc.name} picks up the stake and holds it up against the seals")
             return True
         pc.s["role"], pc.near, pc.covered = "climb", True, False
-        f.log(f"  {pc.name} picks up the stake and heads for the golem")
+        fight.log(f"  {pc.name} picks up the stake and heads for the golem")
         return True
     return False
 
 
-def pull_up(f, pc):
+def pull_up(fight, pc):
     """Action: haul a stuck ally up out of the blood (Strength check vs the blood's DC); someone
     lying under deep blood can't cast and is easy prey (Joseph)."""
     if pc.restrained or pc.zone is not None:
         return False
     under = [
-        p
-        for p in f.pcs
-        if p is not pc and p.up and p.zone is None and p.restrained and f.submerged(p)
+        ally
+        for ally in fight.pcs
+        if ally is not pc
+        and ally.up
+        and ally.zone is None
+        and ally.restrained
+        and fight.submerged(ally)
     ]
     if not under:
         return False
     who = under[0]
-    dc = who.restrain_dc or f.st["dc"]
+    dc = who.restrain_dc or fight.st["dc"]
     if (
-        f.check(
+        fight.check(
             pc,
             max(pc.d["athletics"], pc.d["str_mod"]),
             dc,
@@ -82,15 +86,15 @@ def pull_up(f, pc):
         >= 0
     ):
         who.restrained = who.prone = False
-        f.log(f"  {pc.name} hauls {who.name} up out of the blood")
+        fight.log(f"  {pc.name} hauls {who.name} up out of the blood")
     return True
 
 
-def inspire(f, pc):
+def inspire(fight, pc):
     """Bonus action: Bardic Inspiration, to a climber first. Never takes the action."""
-    if "bardic_inspiration" in pc.d.get("spells", []) and pc.bi_uses and not f.bonus_used:
-        needy = [p for p in f.climbers() if not p.inspired] or [
-            p for p in f.pcs if p.up and p is not pc and not p.inspired
+    if "bardic_inspiration" in pc.d.get("spells", []) and pc.bi_uses and not fight.bonus_used:
+        needy = [ally for ally in fight.climbers() if not ally.inspired] or [
+            ally for ally in fight.pcs if ally.up and ally is not pc and not ally.inspired
         ]
         if needy:
             pc.bi_uses -= 1
@@ -98,61 +102,61 @@ def inspire(f, pc):
             needy[0].inspired_valor = False
             for ft in pc.feats:  # e.g. Combat Inspiration
                 ft.on_inspire(needy[0])
-            f.bonus_used = True
-            f.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
+            fight.bonus_used = True
+            fight.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
     return False
 
 
-def faerie_fire(f, pc):
+def faerie_fire(fight, pc):
     # action, concentration: Faerie Fire on the golem (lights one seal; see faerie_fire_one_target)
-    return f.golem_spell(pc, "faerie_fire")
+    return fight.golem_spell(pc, "faerie_fire")
 
 
-def bane(f, pc):
+def bane(fight, pc):
     # action, concentration: Bane on the golem (-1d4 on its attacks and saves)
-    return f.golem_spell(pc, "bane")
+    return fight.golem_spell(pc, "bane")
 
 
-def heroism(f, pc):
+def heroism(fight, pc):
     # action, concentration: Heroism on the first climber
-    return f.heroism(pc)
+    return fight.heroism(pc)
 
 
-def buff(f, pc):
+def buff(fight, pc):
     # support tactic: the best support spell not up yet (Bless, Haste, Spider Climb, Enhance
     # Ability, ...)
-    return bool(f.cast_buff(pc))
+    return bool(fight.cast_buff(pc))
 
 
-def debuff(f, pc):
+def debuff(fight, pc):
     # debuff tactic: Faerie Fire, Slow, Bane on the golem
-    return bool(f.cast_debuff(pc))
+    return bool(fight.cast_debuff(pc))
 
 
-def attack_spell(f, pc):
+def attack_spell(fight, pc):
     # attack tactic: Divine Favor (bonus action), then Shatter or Thunderwave while slots last
-    return bool(f.cast_attack_spell(pc))
+    return bool(fight.cast_attack_spell(pc))
 
 
-def attack(f, pc):
+def attack(fight, pc):
     # action: attack the best target from the ground (pick_target)
-    f.hit_target(pc, f.pick_target(pc))
+    fight.hit_target(pc, fight.pick_target(pc))
     return True
 
 
-def climb(f, pc):
+def climb(fight, pc):
     # movement and action: climb toward the next seal, find it, smash it (climbing.py); a mutation
     # may take the action first (fighting off their poppet)
-    if f.hook("climber_action", pc):
+    if fight.hook("climber_action", pc):
         return True
-    f.climber_turn(pc)
+    fight.climber_turn(pc)
     pc.on_hand = False
     return True
 
 
-def spot(f, pc):
+def spot(fight, pc):
     # a flyer: fly to a seal hidden in the blood, find it and mark it for everyone (climbing.py)
-    return f.hook("spot_turn", pc)
+    return fight.hook("spot_turn", pc)
 
 
 MOVES = {
@@ -188,7 +192,7 @@ ROLES = {
 def tactic_moves(tactics):
     # a tactics list -> moves: heal_low and the usual start, then each tactic's spells in order,
     # then attack
-    return _START + [m for t in tactics for m in TACTIC_MOVES[t]] + ["attack"]
+    return _START + [move for tactic in tactics for move in TACTIC_MOVES[tactic]] + ["attack"]
 
 
 def moves_for(pc):
@@ -203,19 +207,19 @@ def moves_for(pc):
     return tactic_moves(pc.s.get("tactics") or ROLE_TACTICS[pc.s["role"]])
 
 
-def run_moves(f, pc, moves=None):
+def run_moves(fight, pc, moves=None):
     # go down the list until a move takes the action
     for name in moves or moves_for(pc):
-        if MOVES[name](f, pc):
+        if MOVES[name](fight, pc):
             return
 
 
 def check_moves(pc):
     names = pc.s.get("moves") or []
     bad = (
-        [m for m in names if m not in MOVES]
-        + [h for h in pc.s["heal_with"] if h not in HEALS]
-        + [t for t in (pc.s.get("tactics") or []) if t not in TACTIC_MOVES]
+        [move for move in names if move not in MOVES]
+        + [source for source in pc.s["heal_with"] if source not in HEALS]
+        + [tactic for tactic in (pc.s.get("tactics") or []) if tactic not in TACTIC_MOVES]
     )
     if bad or (pc.s["role"] not in ROLES and pc.s["role"] not in ROLE_TACTICS):
         raise ValueError(

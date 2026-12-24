@@ -15,14 +15,14 @@ def fingerprints():
     """A short hash of 60 fights for every scenario file, and for each first_smash one on the blood
     test stage too."""
     out = {}
-    for f in sorted((ROOT / "scenarios").glob("*.json")):
-        base = json.loads(f.read_text())
+    for path in sorted((ROOT / "scenarios").glob("*.json")):
+        base = json.loads(path.read_text())
         for stage in [None] + (["first_smash_blood"] if base.get("stage") == "first_smash" else []):
             sc = {**base, **({"stage": stage} if stage else {})}
-            h = hashlib.sha256()
-            for i in range(60):
-                h.update(json.dumps(campaign(PARTY, sc, i)[0], sort_keys=True).encode())
-            out[f.name + (":" + stage if stage else "")] = h.hexdigest()[:16]
+            hasher = hashlib.sha256()
+            for seed in range(60):
+                hasher.update(json.dumps(campaign(PARTY, sc, seed)[0], sort_keys=True).encode())
+            out[path.name + (":" + stage if stage else "")] = hasher.hexdigest()[:16]
     return out
 
 

@@ -76,11 +76,10 @@ class HeartMutation(Mutation):
 
     def __init__(self, fight, settings=None):
         super().__init__(fight, settings)
-        f = fight
-        self.base = {k: dict(f.st[k]) for k in ("broadsword", "bolt") if f.st[k]}
-        self.base_two = f.st["broadsword_two_handed"]
-        self.base_pool = f.st["legendary_pool"]
-        self.base_sweep = (f.st["sweep_dice"], f.st["sweep_dice_two_handed"])
+        self.base = {key: dict(fight.st[key]) for key in ("broadsword", "bolt") if fight.st[key]}
+        self.base_two = fight.st["broadsword_two_handed"]
+        self.base_pool = fight.st["legendary_pool"]
+        self.base_sweep = (fight.st["sweep_dice"], fight.st["sweep_dice_two_handed"])
         self.bound = None
         self.ground_round, self.ground_used = None, 0
         self.cover_hp = {}
@@ -88,44 +87,46 @@ class HeartMutation(Mutation):
         self.pieces_seen = 0
         # ground character -> the hole they're channeling a piece into
         self.channels = {}
-        n = sum(1 for hp in f.seals.values() if hp > 0)
+        count = sum(1 for hp in fight.seals.values() if hp > 0)
         # nobody climbs: all on the ground
-        cp = self.s["climber_pieces"] if any(p.s["role"] == "climb" for p in f.pcs) else 0
-        self.held = None if cp is None else {"climb": min(cp, n), "ground": n - min(cp, n)}
+        cp = self.s["climber_pieces"] if any(pc.s["role"] == "climb" for pc in fight.pcs) else 0
+        self.held = (
+            None if cp is None else {"climb": min(cp, count), "ground": count - min(cp, count)}
+        )
         if self.s["coverings"]:
-            f.seal_steps = True
-            f.ground_steps = not self.s["climber_only"]
-            for seal in f.seals:
-                if f.seals[seal] > 0:  # broken (carried over) seals stay broken
-                    f.seals[seal] = self.s["steps_per_covering"]
+            fight.seal_steps = True
+            fight.ground_steps = not self.s["climber_only"]
+            for seal in fight.seals:
+                if fight.seals[seal] > 0:  # broken (carried over) seals stay broken
+                    fight.seals[seal] = self.s["steps_per_covering"]
 
     def pieces(self):
         return sum(1 for hp in self.fight.seals.values() if hp <= 0)
 
-    def fire(self, n):
-        return [d for at, d in self.s["fire_at"] if n >= at]
+    def fire(self, placed):
+        return [dice for at, dice in self.s["fire_at"] if placed >= at]
 
     def escalate(self):
         """Recompute the golem's to-hit, legendary pool and fire damage (sword, bolt, sweep) from
         the number of pieces placed."""
-        f, n = self.fight, self.pieces()
-        bonus = sum(1 for at in self.s["hit_bonus_at"] if n >= at)
-        f.st["legendary_pool"] = self.base_pool + int(n * self.s["legendary_per_piece"])
-        fire = self.fire(n)
-        for k in self.base:
-            f.st[k]["hit"] = self.base[k]["hit"] + bonus
-        f.st["broadsword"]["dice"] = "+".join([self.base["broadsword"]["dice"]] + fire)
+        fight, placed = self.fight, self.pieces()
+        bonus = sum(1 for at in self.s["hit_bonus_at"] if placed >= at)
+        fight.st["legendary_pool"] = self.base_pool + int(placed * self.s["legendary_per_piece"])
+        fire = self.fire(placed)
+        for key in self.base:
+            fight.st[key]["hit"] = self.base[key]["hit"] + bonus
+        fight.st["broadsword"]["dice"] = "+".join([self.base["broadsword"]["dice"]] + fire)
         if self.base_two:
-            f.st["broadsword_two_handed"] = "+".join([self.base_two] + fire)
+            fight.st["broadsword_two_handed"] = "+".join([self.base_two] + fire)
         if self.s["fire_on_bolt"] and "bolt" in self.base:
-            f.st["bolt"]["dice"] = "+".join([self.base["bolt"]["dice"]] + fire)
+            fight.st["bolt"]["dice"] = "+".join([self.base["bolt"]["dice"]] + fire)
         if self.s["fire_on_sweep"]:
-            f.st["sweep_dice"] = "+".join([self.base_sweep[0]] + fire)
-            f.st["sweep_dice_two_handed"] = "+".join([self.base_sweep[1]] + fire)
-        if n != self.pieces_seen:
-            self.pieces_seen = n
-            f.log(
-                f"  the Heart grows stronger: {n} piece(s) in place, +{bonus} to hit"
+            fight.st["sweep_dice"] = "+".join([self.base_sweep[0]] + fire)
+            fight.st["sweep_dice_two_handed"] = "+".join([self.base_sweep[1]] + fire)
+        if placed != self.pieces_seen:
+            self.pieces_seen = placed
+            fight.log(
+                f"  the Heart grows stronger: {placed} piece(s) in place, +{bonus} to hit"
                 + (f", sword alight ({'+'.join(fire)} fire)" if fire else "")
             )
 
@@ -134,17 +135,17 @@ class HeartMutation(Mutation):
         self.escalate()
 
     def golem_turn_start(self):
-        f = self.fight
+        fight = self.fight
         self.escalate()
-        f.pool = f.st["legendary_pool"]
+        fight.pool = fight.st["legendary_pool"]
         fire = self.fire(self.pieces())
         if self.s["burning_blade"] and fire:
-            for c in f.climbers():
-                if ZONES[c.zone] == "Blade":
-                    f.hurt(c, roll(f.rng, "+".join(fire)), "the burning blade")
+            for climber in fight.climbers():
+                if ZONES[climber.zone] == "Blade":
+                    fight.hurt(climber, roll(fight.rng, "+".join(fire)), "the burning blade")
 
     def target_damage(self, pc, target, physical, magic):
-        f = self.fight
+        fight = self.fight
         covering = self.s["coverings"] and target not in ("crystal", "body")
         if covering and (
             (pc.zone is None and self.s["climber_only"])
@@ -158,7 +159,7 @@ class HeartMutation(Mutation):
                 share = int((physical + magic) * self.s["bond_crystal_share"])
             elif target != "body":
                 raw = (
-                    roll(f.rng, self.s["bond_seal_dice"])
+                    roll(fight.rng, self.s["bond_seal_dice"])
                     if self.s["coverings"]
                     else physical + magic
                 )
@@ -166,53 +167,53 @@ class HeartMutation(Mutation):
             else:
                 share = 0
             if share or target != "body":
-                b, self.bound = self.bound, None
-                f.log(f"  the Heart's bond hurts {b.name}")
-                f.hurt(b, share, "the Heart's bond")
+                bound, self.bound = self.bound, None
+                fight.log(f"  the Heart's bond hurts {bound.name}")
+                fight.hurt(bound, share, "the Heart's bond")
         if covering and pc.zone is not None:
             pass
-        elif covering and self.s["covering_hp"] and f.seals[target] > 1:
+        elif covering and self.s["covering_hp"] and fight.seals[target] > 1:
             # ground fire wears the covering down; the crystal soaks part of it (Joseph)
             dmg = physical + magic
             soak = int(dmg * self.s["crystal_absorbs"])
             if soak:
-                f.crystal = max(1, f.crystal - soak)
-                f.log(f"  the crystal soaks {soak} ({f.crystal} left)")
+                fight.crystal = max(1, fight.crystal - soak)
+                fight.log(f"  the crystal soaks {soak} ({fight.crystal} left)")
             self.cover_hp[target] = self.cover_hp.get(target, self.s["covering_hp"]) - (dmg - soak)
             if self.cover_hp[target] > 0:
-                f.log(f"  the {target} covering has {self.cover_hp[target]} HP left")
+                fight.log(f"  the {target} covering has {self.cover_hp[target]} HP left")
                 return 0, 0
-            f.log(f"  {pc.name} shoots the covering off ({target})")
+            fight.log(f"  {pc.name} shoots the covering off ({target})")
             return 1, 0
         if covering:
             if pc.zone is None:
-                if getattr(pc, "step_round", None) == f.round:
+                if getattr(pc, "step_round", None) == fight.round:
                     return 0, 0  # one covering step a turn from the ground
                 cap = self.s["ground_steps_per_round"]
                 if cap is not None:
-                    if self.ground_round != f.round:
-                        self.ground_round, self.ground_used = f.round, 0
+                    if self.ground_round != fight.round:
+                        self.ground_round, self.ground_used = fight.round, 0
                     if self.ground_used >= cap:
                         return 0, 0
                     self.ground_used += 1
-                pc.step_round = f.round
+                pc.step_round = fight.round
             if (
-                f.seals[target] > 1
+                fight.seals[target] > 1
                 and self.s["insert_bonus"]
-                and not f.bonus_used
+                and not fight.bonus_used
                 and pc.zone is not None
                 and self.has_piece(pc)
             ):
                 self.take_piece(pc)
                 # rip it off, then set the piece as a bonus action
-                f.bonus_used = True
-                f.log(
+                fight.bonus_used = True
+                fight.log(
                     f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus"
                     f" action) ({target})"
                 )
                 self.backlash(pc)
-                return f.seals[target], 0
-            setting = f.seals[target] == 1
+                return fight.seals[target], 0
+            setting = fight.seals[target] == 1
             channeled = self.channels.get(pc) == "done"
             if channeled:
                 del self.channels[pc]
@@ -222,10 +223,10 @@ class HeartMutation(Mutation):
                 self.take_piece(pc)
             if setting and pc.zone is None and self.s["ground_channel"] and not channeled:
                 self.channels[pc] = target
-                f.log(f"  {pc.name} starts channeling a Heart piece up into the {target} hole")
+                fight.log(f"  {pc.name} starts channeling a Heart piece up into the {target} hole")
                 self.backlash(pc)
                 return 0, 0
-            f.log(
+            fight.log(
                 f"  {pc.name}"
                 f" {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
                 f"{' from the ground' if pc.zone is None else ''}"
@@ -246,7 +247,12 @@ class HeartMutation(Mutation):
     def swat_focus(self):
         # the golem swats a channeler prone before anyone else (Joseph)
         return next(
-            (p for p, t in self.channels.items() if t != "done" and p.up and not p.prone), None
+            (
+                pc
+                for pc, hole in self.channels.items()
+                if hole != "done" and pc.up and not pc.prone
+            ),
+            None,
         )
 
     def climb_dc_extra(self, pc):
@@ -268,41 +274,47 @@ class HeartMutation(Mutation):
         # meanwhile. With no piece in hand, only coverings are worth shooting
         if not self.channels and self.has_piece(pc):
             return None
-        f = self.fight
-        taken = [t for p, t in self.channels.items() if p is not pc and t != "done"]
+        fight = self.fight
+        taken = [
+            hole for other, hole in self.channels.items() if other is not pc and hole != "done"
+        ]
         busy = pc in self.channels or not self.has_piece(pc)
         open_ = [
-            s
-            for s in f.seals
-            if f.seals[s] > 0 and s not in taken and not (busy and f.seals[s] == 1)
+            seal
+            for seal in fight.seals
+            if fight.seals[seal] > 0 and seal not in taken and not (busy and fight.seals[seal] == 1)
         ]
-        if not any(f.seals[s] > 0 for s in f.seals):
+        if not any(fight.seals[seal] > 0 for seal in fight.seals):
             return None
-        return min(open_, key=lambda s: f.seals[s]) if open_ else "body"
+        return min(open_, key=lambda seal: fight.seals[seal]) if open_ else "body"
 
     def pc_turn_start(self, pc):
         # a channeled piece lands at the start of the channeler's next turn, unless they were
         # knocked prone
-        f, target = self.fight, self.channels.get(pc)
-        h = self.held
+        fight, target = self.fight, self.channels.get(pc)
+        stock = self.held
         if (
-            h
+            stock
             and pc.s["role"] == "climb"
             and pc.zone is None
             and pc.up
-            and h["climb"]
-            and not h["ground"]
+            and stock["climb"]
+            and not stock["ground"]
         ):
             # a climber back on the floor hands their pieces off (Joseph)
-            h["ground"], h["climb"] = h["climb"], 0
-            f.log(f"  {pc.name} hands {h['ground']} Heart piece(s) to the ground team")
+            stock["ground"], stock["climb"] = stock["climb"], 0
+            fight.log(f"  {pc.name} hands {stock['ground']} Heart piece(s) to the ground team")
         if target is None:
             return
         held = pc.up and not pc.prone
-        if not held or f.seals.get(target, 0) != 1:
+        if not held or fight.seals.get(target, 0) != 1:
             target = (
                 next(
-                    (s for s in f.seals if f.seals[s] == 1 and s not in self.channels.values()),
+                    (
+                        seal
+                        for seal in fight.seals
+                        if fight.seals[seal] == 1 and seal not in self.channels.values()
+                    ),
                     None,
                 )
                 if held
@@ -313,56 +325,63 @@ class HeartMutation(Mutation):
             if self.held is not None:
                 # it falls; its carrier picks it up
                 self.held["climb" if pc.s["role"] == "climb" else "ground"] += 1
-            f.log(f"  {pc.name}'s Heart piece {'finds no hole' if held else 'falls back'}")
+            fight.log(f"  {pc.name}'s Heart piece {'finds no hole' if held else 'falls back'}")
             return
         self.channels[pc] = "done"
         pc.step_round = None
-        f.damage_target(pc, target, 1)
+        fight.damage_target(pc, target, 1)
 
     def backlash(self, pc):
         """The Heart lashes out at the setter pc, or everyone, as a piece goes in (Joseph): n dice
         for the nth piece, with an optional Con save for half, and it may heal the crystal."""
-        f = self.fight
+        fight = self.fight
         if not self.s["backlash"]:
             return
-        n = self.pieces() + 1
-        dice = "+".join([self.s["backlash"]] * (n if self.s["backlash_grows"] else 1))
-        for p in ([pc] if self.s["backlash_to"] == "setter" else [p for p in f.pcs if p.up]):
-            dmg = roll(f.rng, dice)
+        piece_number = self.pieces() + 1
+        dice = "+".join([self.s["backlash"]] * (piece_number if self.s["backlash_grows"] else 1))
+        for victim in (
+            [pc]
+            if self.s["backlash_to"] == "setter"
+            else [victim for victim in fight.pcs if victim.up]
+        ):
+            dmg = roll(fight.rng, dice)
             if (
                 self.s["backlash_save"]
-                and f.save(p, ["con"], self.s["backlash_save"], "Con save vs the backlash") >= 0
+                and fight.save(
+                    victim, ["con"], self.s["backlash_save"], "Con save vs the backlash"
+                )
+                >= 0
             ):
                 dmg //= 2
-            f.hurt(p, dmg, f"the Heart's backlash ({n} pieces)")
+            fight.hurt(victim, dmg, f"the Heart's backlash ({piece_number} pieces)")
             heal = int(dmg * self.s["backlash_heals"])
             if heal:
-                f.crystal = min(f.rules["crystal_hp"], f.crystal + heal)
-                f.log(f"  the backlash heals the crystal {heal} ({f.crystal})")
+                fight.crystal = min(fight.rules["crystal_hp"], fight.crystal + heal)
+                fight.log(f"  the backlash heals the crystal {heal} ({fight.crystal})")
 
     def legendary(self):
-        f = self.fight
+        fight = self.fight
         if not (
             self.s["zap"]
             and self.bound is None
-            and f.pool >= self.s["zap_cost"]
+            and fight.pool >= self.s["zap_cost"]
             and self.zaps < self.s["zaps_per_round"]
         ):
             return False
-        up = [p for p in f.pcs if p.up]
+        up = [pc for pc in fight.pcs if pc.up]
         if not up:
             return False
-        t = self.s["zap_target"]
-        if t == "stake_carrier" and any(p.has_stake for p in up):
-            target = next(p for p in up if p.has_stake)
-        elif t == "random":
-            target = f.rng.choice(up)
+        pick = self.s["zap_target"]
+        if pick == "stake_carrier" and any(pc.has_stake for pc in up):
+            target = next(pc for pc in up if pc.has_stake)
+        elif pick == "random":
+            target = fight.rng.choice(up)
         else:
-            target = min(up, key=lambda p: p.hp)
-        f.pool -= self.s["zap_cost"]
+            target = min(up, key=lambda pc: pc.hp)
+        fight.pool -= self.s["zap_cost"]
         self.zaps += 1
-        f.log(f"  LEGENDARY: the Heart zaps {target.name}")
-        if f.save(target, ["con"], self.s["zap_dc"], "Con save vs the Heart's zap") < 0:
+        fight.log(f"  LEGENDARY: the Heart zaps {target.name}")
+        if fight.save(target, ["con"], self.s["zap_dc"], "Con save vs the Heart's zap") < 0:
             self.bound = target
-            f.log(f"  {target.name} is bound to the Heart")
+            fight.log(f"  {target.name} is bound to the Heart")
         return True
