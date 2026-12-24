@@ -212,7 +212,7 @@ class Poppets(Mutation):
         dmg = roll(f.rng, w.s["climber_fire"] if w else "1d4")
         if "fire" in d.d.get("resist", []):
             dmg //= 2
-        f.hurt(d, dmg, f"its own burning poppet")
+        f.hurt(d, dmg, "its own burning poppet")
 
     def knockoff_adv(self, pc):
         # a poppet clinging to its climbing double: disadvantage on their swat save

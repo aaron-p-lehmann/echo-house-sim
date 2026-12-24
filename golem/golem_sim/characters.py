@@ -1,12 +1,12 @@
 """Checks, damage, healing and death for characters. Part of Fight (fight.py)."""
-from .dice import roll, test, attack, damage
-from .settings import *  # noqa: F401,F403
-from .settings import route
+from .dice import roll, test
+from .settings import PARENT, ZONES
 from .healing import HEAL_SPELLS
 from .spellcasting import name
 
 
 class CharacterMixin:
+    stake_on_ground = 0   # Fight.__init__ (fight.py) sets the real value
     def check(self, pc, bonus, dc, what, adv=0):
         # d20 + bonus vs dc, spending a held Bardic Inspiration if it turns a failure -> margin
         total, margin = test(self.rng, bonus, dc, adv)

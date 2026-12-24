@@ -1,11 +1,11 @@
 """Climbing the golem: falls, choosing the next seal, a climber's turn. Part of Fight (fight.py)."""
-from .dice import roll, test, attack, damage
-from .settings import *  # noqa: F401,F403
-from .settings import route
+from .dice import roll
+from .settings import CATCH, HEIGHT, SEAL_ZONE, ZONES, route
 from .healing import heal_low
 
 
 class ClimbingMixin:
+    stake_on_ground = 0   # Fight.__init__ (fight.py) sets the real value
     def fall(self, pc, why, extra_d10=False, catch=True):
         # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft and prone
         z = ZONES[pc.zone]

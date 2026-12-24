@@ -181,7 +181,8 @@ class TestOpportunityAttacks:
         self.foe.d["sentinel"] = True; self.f.attack = lambda *a, **k: True
         self.walk((1, 2), (0, 2)); assert self.thun.pos == (2, 2)
     def test_booming_blade_hurts_the_marked_one_when_it_moves(self):
-        self.f.attack = engine.Fight.attack.__get__(self.f); self.thun.fx.add("bb_mark"); damage(self.f, 5)
+        self.f.attack = engine.Fight.attack.__get__(self.f)  # pylint: disable=no-value-for-parameter  (binds it, doesn't call it)
+        self.thun.fx.add("bb_mark"); damage(self.f, 5)
         self.thun.saves["con"] = 99; self.foe.reacted = True; self.walk((1, 2))
         assert self.thun.hp == 15; assert "bb_mark" not in self.thun.fx
 

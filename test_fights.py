@@ -176,7 +176,7 @@ class TestEngineChecks:
             else: assert f.round <= f.t["max_rounds"]
 
     def test_api_matches_batch_and_one_fight(self, fight):
-        folder, modname = lineup.FIGHTS[fight][:2]; m = module(fight)
+        folder, modname = lineup.FIGHTS[fight][:2]
         api = lineup._mod(folder, "api")
         if api.batch.__module__ != modname: pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
         over = settings(fight)

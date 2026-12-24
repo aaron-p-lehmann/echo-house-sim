@@ -27,7 +27,6 @@ class SpiritFight(haunts.HauntFight):
         if a.d.get("scared_until") is not None: adv -= 1
         if "cursed" in a.fx: w = dict(w, hit=w["hit"] - s.roll("1d4"))
         if "paralyzed" in t.fx: adv += 1
-        hp0 = t.hp
         hit = super().attack(a, t, w, adv, extra)
         if hit and "paralyzed" in t.fx and w.get("melee") and s.dist(a, t) <= 1 and t.up:   # a hit within 5 ft is a critical
             dice = "+".join(re.findall(r"\d*d\d+", w["dmg"]))

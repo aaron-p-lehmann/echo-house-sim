@@ -6,7 +6,7 @@ python3 banshee.py --fights 2000                                    counts over 
 python3 banshee.py '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, grid, haunts, house
+import engine, grid, haunts
 
 SCENE = dict(                           # on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
                                         # The defaults are Joseph's Dec 22 version (lineup.py's "banshee stairs")
@@ -78,9 +78,8 @@ class BansheeFight(haunts.EdgeFight):
             u.d["dampener_ready"] = True   # recharges on a 1 at the start of his turn
         super().turn(u)
     def hurt(s, t, n, src, magic=False):
-        r = super().hurt(t, n, src, magic)
+        super().hurt(t, n, src, magic)
         if t.pc and not t.up: s.someone_dropped = True   # for belladonna_when "after drop"
-        return r
     def drop(s, b, by):
         """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid and loses her
         resistances (Estate Metaphysics), falls to the base of the stairs and takes the fall; there she can't move at all,

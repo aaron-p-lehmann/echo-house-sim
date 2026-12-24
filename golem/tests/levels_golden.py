@@ -32,10 +32,12 @@ def fingerprints():
     out = {}
     for name, (lv, subs, stage, extra) in CASES.items():
         P = party(lv, **subs)
+        # pylint: disable=no-member  (pylint mixes up the case tuples)
         sc = {**base, "stage": stage, "rules": {**extra.get("rules", {})},
               "mutation_settings": extra.get("mutation_settings", {}),
               "strategies": {n: {**base["strategies"].get(n, {}), **extra.get("strategies", {}).get(n, {})}
                              for n in base["party"]}}
+        # pylint: enable=no-member
         h = hashlib.sha256()
         for i in range(40):
             h.update(json.dumps(campaign(P, sc, i)[0], sort_keys=True).encode())

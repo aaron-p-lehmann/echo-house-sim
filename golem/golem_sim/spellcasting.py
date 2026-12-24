@@ -22,6 +22,7 @@ def name(spell):
 
 
 class SpellMixin:
+    lr_left = 0   # Fight.__init__ (fight.py) sets the real value
     # ---------- numbers the buffs change ----------
     def ac(self, pc):
         return pc.d["ac"] + 2 * ("shield_of_faith" in pc.fx) + 2 * ("haste" in pc.fx)

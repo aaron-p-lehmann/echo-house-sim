@@ -1,10 +1,10 @@
 """Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight (fight.py)."""
-from .dice import roll, test, attack, damage
-from .settings import *  # noqa: F401,F403
-from .settings import route
+from .dice import roll, attack, damage
+from .settings import BB_TRIGGERS, HIDDEN_FROM_COVER, HIGH, SEAL_ZONE, ZONES
 
 
 class AttackMixin:
+    body_dmg = 0   # Fight.__init__ (fight.py) sets the real value
     def booming(self, part):
         # part of the golem moves willingly -> Booming Blade thunder on anyone's mark there
         for p in self.pcs:

@@ -8,8 +8,7 @@ import random
 
 from .dice import roll
 from .mutations import MUTATIONS
-from .settings import *  # noqa: F401,F403  (re-exported for run.py and tests)
-from .settings import load_stage, at_level
+from .settings import DEFAULT_GOLEM, DEFAULT_RULES, DEFAULT_STATS, ZONES, load_stage, at_level
 from .pc import PC
 from .characters import CharacterMixin
 from .climbing import ClimbingMixin

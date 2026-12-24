@@ -1,10 +1,10 @@
 """The golem: its turn, targeting, legendary actions (swat, sweep) and the Quake. Part of Fight (fight.py)."""
-from .dice import roll, test, attack, damage
-from .settings import *  # noqa: F401,F403
-from .settings import route
+from .dice import roll, damage
+from .settings import PARENT, ZONES
 
 
 class GolemMixin:
+    swats = 0   # Fight.__init__ (fight.py) sets the real value
     def bane_d4(self):
         return roll(self.rng, "1d4") if self.bane else 0
 

@@ -141,7 +141,7 @@ class GalleryFight(haunts.HauntFight):
                     t.ac = d["parts_left"][0]["ac"]; d["body_hit_by"] = a.name if a is not None else None
                     s.log(f"   {src} lands on the warden's body and does nothing: the party turns to the seals")
                 return s.body(t, n, src)
-            if d.get("staggered"): n *= 2; s.log(f"   (staggered: double damage)")
+            if d.get("staggered"): n *= 2; s.log("   (staggered: double damage)")
         super().hurt(t, n, src, magic)
         if t.pc and not t.up and t.d.get("harping"):   # she drops: the song stops (finishing it isn't simulated)
             t.d["harping"] = 0; s.log(f"   {t.name} drops and the harp falls silent")

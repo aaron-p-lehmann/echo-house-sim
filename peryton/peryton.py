@@ -16,7 +16,7 @@ PERYTON = dict(  # numbers from lib/monsters/brass_peryton.json (the stat block)
     breath="3d6", breath_dc=12, breath_recharge=5, breath_cone_max=3,
     flee_at=0.5, flee_with_legendary=False, fall="1d6", target="screen")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "party"))
-from load import load_party, hit_dice
+from load import load_party
 
 
 def _weapon(w):   # shared sheet weapon -> (bonus, damage, magical)
@@ -287,7 +287,7 @@ class Fight:
         if c.name == "Iver" and (c.res["slots"] or c.res["sp"] >= 2):
             if c.res["slots"]: c.res["slots"] -= 1
             else: c.res["sp"] -= 2   # Flexible Casting: 2 sorcery points -> a 1st-level slot
-            s.log(f"   Iver: Magic Missile"); s.hurt_peryton("Iver", roll("3d4+3"), True); return True
+            s.log("   Iver: Magic Missile"); s.hurt_peryton("Iver", roll("3d4+3"), True); return True
         return s.pc_attack(c, c.d["ranged"])
     def pc_turn(s, c):
         if c.dead or c.away: return

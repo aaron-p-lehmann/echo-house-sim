@@ -9,7 +9,7 @@ import json, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "banshee")); sys.path.insert(0, os.path.join(HERE, "..", "golem"))
 import banshee
-import shared
+import shared  # noqa: F401  pylint: disable=unused-import  (puts ../party and ../lib on the path)
 from build_parties import party
 from golem_sim.fight import campaign
 sys.path.insert(0, os.path.join(HERE, "..", "party")); from load import hit_dice

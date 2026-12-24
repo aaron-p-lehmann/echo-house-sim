@@ -71,7 +71,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         assert "SOUL SWAP" in logs({"start_cursed": True, "groups": monsters("carrionette", soul_swap=True)})   # so the test can see one
     @pytest.mark.parametrize("n", [4, 5, 6])
     def test_each_team_goes_for_its_end_of_the_party(self, n):   # Joseph, Dec 23: one team on the first, one on the last
-        f, by = fight(n=n); last = by[f"Character {n}"]
+        f, by = fight(n=n)
         for team, want in (("front", "Character 1"), ("back", f"Character {n}")):
             c = toy(by, team); c.move = 5; d20s(f, 1); spirits.carrionette(f, c)
             assert c.claim == want, team

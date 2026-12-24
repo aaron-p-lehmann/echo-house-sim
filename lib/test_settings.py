@@ -1,5 +1,5 @@
 """python3 -m pytest lib/test_settings.py   (lib/settings.py: checking values against a schema)"""
-import json, os
+import json
 import pytest
 import settings
 from settings import Settings, SettingError, SchemaError, check, check_schema, load, load_defaults, load_schema

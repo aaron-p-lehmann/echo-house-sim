@@ -62,7 +62,7 @@ class TestLoop:
             def lair(s): seen.append(("lair", s.round))
         t, m = hero(), foe()
         t.brain = lambda f, me: seen.append((me.name, f.round)); m.brain = lambda f, me: seen.append((me.name, f.round))
-        f = fight(t, m, cls=Lair, max_rounds=2).run()
+        fight(t, m, cls=Lair, max_rounds=2).run()
         assert [s for s in seen if s[0] == "lair"] == [("lair", 1), ("lair", 2)]
         assert seen.index(("lair", 2)) == 3   # after both turns of round 1
     def test_a_unit_that_joins_acts_right_after_the_one_it_follows(self):
