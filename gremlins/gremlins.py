@@ -12,9 +12,10 @@ import lib.engine
 import lib.grid
 import lib.haunts
 import lib.house
+import lib.settings
 
 # Fauna: Heather wanders off
-SCENE = {
+SCENE: lib.settings.JsonObject = {
     "room": "27",
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
@@ -50,7 +51,7 @@ SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")
 class CellarFight(lib.haunts.HauntFight):
     """The Wine Cellar fight: the gremlins' Magic Allergy to spells cast nearby, and the swarms it
     can make, which take half damage from weapons and turn spell attacks aside."""
-    def on_cast(self, caster):
+    def on_cast(self, caster: lib.engine.Unit) -> None:
         """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted
         yet today rolls a d6."""
         if not self.tactics.get("allergy"):
@@ -91,7 +92,14 @@ class CellarFight(lib.haunts.HauntFight):
                 sw.pos = gremlin.pos
                 self.join(sw, gremlin)
 
-    def attack(self, attacker, target, weapon, adv=0, extra=None):
+    def attack(
+        self,
+        attacker: lib.engine.Unit,
+        target: lib.engine.Unit,
+        weapon: lib.engine.Weapon,
+        adv: int = 0,
+        extra: str | None = None,
+    ) -> bool:
         if (
             target.data.get("resist_physical")
             and target.up
@@ -123,7 +131,7 @@ class CellarFight(lib.haunts.HauntFight):
             return False
         return super().attack(attacker, target, weapon, adv, extra)
 
-    def hurt(self, target, amount, src, magic=False):
+    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
         if target.data.get("resist_physical") and target.up:
             # weapons do half
             if not any(word in src for word in lib.haunts.SPELL_WORDS + ("smite", "burst")):
@@ -131,7 +139,7 @@ class CellarFight(lib.haunts.HauntFight):
         super().hurt(target, amount, src, magic)
 
 
-def units(cfg):
+def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     """The fight's combatants and room, from its settings (cfg): the party (weapons only if
     hold_spells) and the gremlins, raised by the stronger settings once per return."""
     pcs = lib.engine.party_units(cfg["level"], cfg["party"])
@@ -167,7 +175,9 @@ def units(cfg):
     return pcs + gs, lib.grid.Grid(lib.house.room(cfg["room"]))
 
 
-def setup(over=None):
+def setup(
+    over: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     tactics = {**cfg.get("tactics", {}), "allergy": cfg["allergy"]}
     if cfg["hold_spells"]:
@@ -175,12 +185,16 @@ def setup(over=None):
     return cfg, tactics
 
 
-def batch(over=None, runs=2000, seed=1):
+def batch(
+    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=CellarFight)
 
 
-def one_fight(over=None, seed=1):
+def one_fight(
+    over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     fight = CellarFight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
@@ -190,7 +204,7 @@ def one_fight(over=None, seed=1):
     }
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     lib.command_line.run(one_fight, batch)
 

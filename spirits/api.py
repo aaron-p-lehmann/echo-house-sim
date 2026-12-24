@@ -6,10 +6,11 @@ overrides are the fight's settings.
 
 import lib.engine
 import party.load
+import lib.settings
 import spirits.spirits
 
 
-def simulate(req):
+def simulate(req: lib.settings.JsonObject) -> lib.settings.JsonObject:
     over, seed = req.get("overrides", {}), req.get("seed", 1)
     party_names, level = req.get("party", party.load.PARTY), req.get("level", 2)
     return (

@@ -10,14 +10,19 @@ python3 -m ghouls.ghouls '{"effect": "frightened"}'  their claws frighten instea
                                                  (never paralysis: Joseph)
 """
 
+import collections.abc
+import dataclasses
+import random
+
 import lib.command_line
 import lib.engine
 import lib.grid
 import lib.haunts
 import lib.house
+import lib.settings
 
 # Fauna out, as in the other sims
-SCENE = {
+SCENE: lib.settings.JsonObject = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
     "count": 4,
@@ -41,12 +46,28 @@ class GhoulFight(lib.haunts.HauntFight):
     # Accepted until Joseph's refactor (PR #14): the fight takes its fighters, room and settings one
     # by one
     # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-    def __init__(self, fighters, room, tactics=None, seed=1, log=False, rng=None, reserves=()):
+    def __init__(
+        self,
+        fighters: list[lib.engine.Unit],
+        room: lib.grid.Grid,
+        tactics: lib.settings.JsonObject | None = None,
+        seed: int = 1,
+        log: bool = False,
+        rng: random.Random | None = None,
+        reserves: collections.abc.Iterable[lib.engine.Unit] = (),
+    ) -> None:
         super().__init__(fighters, room, tactics, seed, log, rng)
         self.reserves = list(reserves)
-        self.replaced = set()
+        self.replaced: set[lib.engine.Unit] = set()
 
-    def attack(self, attacker, target, weapon, adv=0, extra=None):
+    def attack(
+        self,
+        attacker: lib.engine.Unit,
+        target: lib.engine.Unit,
+        weapon: lib.engine.Weapon,
+        adv: int = 0,
+        extra: str | None = None,
+    ) -> bool:
         if "poisoned" in attacker.fx:
             adv -= 1  # poisoned: disadvantage on attack rolls
         hit = super().attack(attacker, target, weapon, adv, extra)
@@ -66,7 +87,7 @@ class GhoulFight(lib.haunts.HauntFight):
             self.log(f"   {target.name} is {fx}")
         return hit
 
-    def turn(self, actor):
+    def turn(self, actor: lib.engine.Unit) -> None:
         super().turn(actor)
         if (
             "poisoned" in actor.fx
@@ -76,7 +97,7 @@ class GhoulFight(lib.haunts.HauntFight):
             actor.fx.discard("poisoned")
             self.log(f"  {actor.name} shakes off the poison")
 
-    def spawn(self, after):
+    def spawn(self, after: lib.engine.Unit) -> None:
         ghoul = self.reserves.pop(0)
         free = [cell for cell in self.tactics["entry"] if cell not in self.taken(ghoul)]
         cells = free or sorted(self.grid.cells - self.taken(ghoul), key=lambda cell: -cell[0])
@@ -84,7 +105,7 @@ class GhoulFight(lib.haunts.HauntFight):
         self.log(f"   {ghoul.name} comes in")
         self.join(ghoul, after)
 
-    def check(self):
+    def check(self) -> None:
         super().check()
         if self.result == "loss" or not self.reserves:
             return
@@ -107,7 +128,9 @@ class GhoulFight(lib.haunts.HauntFight):
             self.result = None
 
 
-def units(cfg):
+def units(
+    cfg: lib.settings.JsonObject,
+) -> tuple[list[lib.engine.Unit], lib.grid.Grid, list[lib.engine.Unit]]:
     """The fight's combatants, room and reserves, from its settings (cfg): the party, the first
     ghouls in the Family Room, and the rest waiting to come in."""
     pcs = lib.engine.party_units(cfg["level"], cfg["party"])
@@ -125,7 +148,9 @@ def units(cfg):
     return pcs + gs[:cfg["at_once"]], lib.grid.Grid(lib.house.room("22")), gs[cfg["at_once"]:]
 
 
-def setup(over=None):
+def setup(
+    over: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     return cfg, {
         **cfg.get("tactics", {}),
@@ -138,29 +163,36 @@ def setup(over=None):
 
 
 # engine.batch makes units() -> (units, grid); the reserves ride along on the Fight class
-# Accepted until Joseph's refactor (PR #14): a small record for engine.batch
-# pylint: disable-next=too-few-public-methods
+@dataclasses.dataclass(eq=False)
 class _Batch:
-    def __init__(self, cfg):
-        self.cfg = cfg
-        self.res = ()  # the reserves units() made last
+    cfg: lib.settings.JsonObject
+    res: collections.abc.Sequence[lib.engine.Unit] = ()  # the reserves units() made last
 
-    def __call__(self):
+    def __call__(self) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
         us, room, res = units(self.cfg)
         self.res = res
         return us, room
 
 
-def batch(over=None, runs=2000, seed=1):
+def batch(
+    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     mk = _Batch(cfg)
 
-    def fight(us, room, tac, rng=None):
+    def fight(
+        us: list[lib.engine.Unit],
+        room: lib.grid.Grid,
+        tac: lib.settings.JsonObject | None,
+        rng: random.Random | None = None,
+    ) -> GhoulFight:
         return GhoulFight(us, room, tac, rng=rng, reserves=mk.res)
     return lib.engine.batch(mk, tactics, runs, seed, fight=fight)
 
 
-def one_fight(over=None, seed=1):
+def one_fight(
+    over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     us, room, res = units(cfg)
     fight = GhoulFight(us, room, tactics, seed=seed, log=True, reserves=res).run()
@@ -171,7 +203,7 @@ def one_fight(over=None, seed=1):
     }
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     lib.command_line.run(one_fight, batch)
 

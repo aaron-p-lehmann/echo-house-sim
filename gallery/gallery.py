@@ -7,14 +7,18 @@ python3 -m gallery.gallery --fights 2000           counts over many fights
 python3 -m gallery.gallery '{"heads": 0}'          the warden alone
 Stat blocks: ../lib/monsters/first_warden.json, gnashing_deaths_head.json."""
 
+import random
+import typing
+
 import lib.command_line
 import lib.engine
 import lib.grid
 import lib.haunts
 import lib.house
+import lib.settings
 
 # Fauna out, as in the other sims
-SCENE = {
+SCENE: lib.settings.JsonObject = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
     "heads": 3,
@@ -66,7 +70,7 @@ SCENE = {
 }
 
 
-def room():
+def room() -> lib.grid.Grid:
     """The Gallery and the hallway, with the wall between them: the door is the 5 ft around x = 5 on
     the Gallery's south wall (y = 6)*, so from the hallway you see into the room only through it."""
     layout = lib.grid.Grid(lib.house.room("4"))
@@ -80,11 +84,11 @@ def room():
     return layout
 
 
-def units(cfg):
+def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     """The fight's combatants and room, from its settings (cfg): the party, the warden with its
     seals and crystal, and the death's heads."""
     pcs = lib.engine.party_units(cfg["level"], cfg["party"])
-    foes = []
+    foes: list[lib.engine.Unit] = []
     if cfg["warden"]:
         warden = lib.engine.monster("first_warden", brain=lib.haunts.warden, name="the warden")
         warden.data["parts_left"] = [dict(part) for part in warden.data["parts"]]
@@ -134,16 +138,27 @@ def units(cfg):
 class GalleryFight(lib.haunts.HauntFight):
     """The Gallery fight: the harp's pull on G'Norma, False Object initiative for whatever still
     sits still, and the warden's body, which takes no harm but can be staggered."""
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    # Accepted until Joseph's refactor (PR #14): the fight takes its fighters, grid and settings one
+    # by one
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
+    def __init__(
+        self,
+        fighters: list[lib.engine.Unit],
+        grid: lib.grid.Grid,
+        tactics: lib.settings.JsonObject | None = None,
+        seed: int = 1,
+        log: bool = False,
+        rng: random.Random | None = None,
+    ) -> None:
+        super().__init__(fighters, grid, tactics, seed, log, rng)
         self.harp_checked = False  # the harp's Performance check, once, in round 1
         self.staggers = 0  # how many times the warden was staggered
 
     # False Object: a head or the warden still sitting still has advantage on initiative
-    def run(self):
+    def run(self) -> typing.Self:
         sur = self.tactics.get("surprise")
 
-        def adv(unit):
+        def adv(unit: lib.engine.Unit) -> int:
             return 1 if unit.data.get("hidden") else (-1 if sur == "2024" and unit.pc else 0)
         order = {
             id(unit): -(self.d20(adv(unit)) + unit.init + unit.init / 100) for unit in self.units
@@ -151,7 +166,7 @@ class GalleryFight(lib.haunts.HauntFight):
         self.units.sort(key=lambda unit: order[id(unit)])
         return self.run_sorted()
 
-    def harp_start(self):
+    def harp_start(self) -> None:
         """The harp's pull on G'Norma (Joseph, Dec 22): it's magic, so a DC 14 Wis save with
         advantage (Gnome Cunning). On a failure she's stuck playing it for the next minute (10 of
         her turns) and makes a DC 16 Performance check (+7) with advantage. If she fails that too,
@@ -177,7 +192,7 @@ class GalleryFight(lib.haunts.HauntFight):
             )
         )
 
-    def harp_turn(self, unit):
+    def harp_turn(self, unit: lib.engine.Unit) -> bool:
         """True if unit's turn went to the harp: G'Norma playing, or a friend beside her pulling her
         away."""
         gnorma = next(
@@ -222,7 +237,7 @@ class GalleryFight(lib.haunts.HauntFight):
             self.log(f"   {unit.name} tries to pull G'Norma away from the harp and fails")
         return True
 
-    def turn(self, actor):
+    def turn(self, actor: lib.engine.Unit) -> None:
         # a smite rides only on the hit that just landed
         for unit in self.units:
             unit.data.pop("body_hit_by", None)
@@ -257,7 +272,7 @@ class GalleryFight(lib.haunts.HauntFight):
             self.log(f"   {actor.name} was no {'statue' if actor.name == 'the warden' else 'bust'}")
         return super().turn(actor)
 
-    def threat(self, unit):
+    def threat(self, unit: lib.engine.Unit) -> str | None:
         """Who unit goes after: the warden if unit stands next to it, else whatever last attacked
         unit, else the nearest foe."""
         foes = self.foes_of(unit)
@@ -270,12 +285,19 @@ class GalleryFight(lib.haunts.HauntFight):
         if last: return last.name  # noqa: E701  # pylint: disable=multiple-statements
         return min(foes, key=lambda foe: (self.dist(unit, foe), foe.name)).name
 
-    def attack(self, attacker, target, weapon, adv=0, extra=None):
+    def attack(
+        self,
+        attacker: lib.engine.Unit,
+        target: lib.engine.Unit,
+        weapon: lib.engine.Weapon,
+        adv: int = 0,
+        extra: str | None = None,
+    ) -> bool:
         if target.pc and not attacker.pc:
             target.data["attacked_by"] = attacker.name  # what's trying to kill the target
         return super().attack(attacker, target, weapon, adv, extra)
 
-    def hurt(self, target, amount, src, magic=False):
+    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
         if (
             target.name == "the warden"
             and target.up
@@ -309,7 +331,7 @@ class GalleryFight(lib.haunts.HauntFight):
             self.log(f"   {target.name} drops and the harp falls silent")
         return None
 
-    def body(self, target, amount, src):
+    def body(self, target: lib.engine.Unit, amount: int, src: str) -> None:
         """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem,
         Staggering)."""
         data = target.data
@@ -324,12 +346,14 @@ class GalleryFight(lib.haunts.HauntFight):
             self.log("   the warden reels: staggered until the end of its next turn")
 
     # False Object: the party takes them for busts and a statue until they move
-    def foes_of(self, who):
+    def foes_of(self, who: lib.engine.Unit) -> list[lib.engine.Unit]:
         foes = super().foes_of(who)
         return [foe for foe in foes if not foe.data.get("hidden")] if who.pc else foes
 
 
-def setup(over=None):
+def setup(
+    over: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     return cfg, {
         **cfg.get("tactics", {}),
@@ -352,18 +376,22 @@ def setup(over=None):
     }
 
 
-def batch(over=None, runs=2000, seed=1):
+def batch(
+    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=GalleryFight)
 
 
-def one_fight(over=None, seed=1):
+def one_fight(
+    over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     fight = GalleryFight(*units(cfg), tactics, seed=seed, log=True).run()
     return {"result": fight.result, "rounds": fight.round, "log": ["In the Gallery"] + fight.lines}
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     lib.command_line.run(one_fight, batch)
 

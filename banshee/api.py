@@ -2,9 +2,10 @@
 files. simulate({"overrides": {...}, "fights": 2000, "seed": 1, "log": false})"""
 
 import banshee.banshee
+import lib.settings
 
 
-def simulate(req):
+def simulate(req: lib.settings.JsonObject) -> lib.settings.JsonObject:
     over, seed = req.get("overrides", {}), req.get("seed", 1)
     return (
         banshee.banshee.one_fight(over, seed)
