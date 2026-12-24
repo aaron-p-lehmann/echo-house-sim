@@ -113,6 +113,8 @@ class Grid:
         return out[::-1]
 
 
+# Accepted until Joseph's refactor (PR #14): a formation's shape, one value per argument
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def formation(grid, front, width, row, back, count):
     """Squares for count characters in marching order, any party size (Joseph, Dec 23). The first
     stands on front; each row holds width characters, the next one row step further along it; each

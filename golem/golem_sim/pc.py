@@ -3,6 +3,8 @@
 from .settings import DEFAULT_STRATEGY, ZONES
 
 
+# Accepted until Joseph's refactor (PR #14): a whole character sheet and its state
+# pylint: disable-next=too-many-instance-attributes
 class PC:
     """A player character in a fight: name, their data sheet, their strategy (over DEFAULT_STRATEGY)
     and their state as the fight goes."""

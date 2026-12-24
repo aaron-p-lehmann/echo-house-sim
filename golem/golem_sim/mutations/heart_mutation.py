@@ -21,6 +21,8 @@ def climber_back_on_floor(pc):
     return pc.strategy["role"] == "climb" and pc.zone is None and pc.up
 
 
+# Accepted until Joseph's refactor (PR #14): the Heart smash's state
+# pylint: disable-next=too-many-instance-attributes
 class HeartMutation(Mutation):
     """The Heart smash mutation; every setting is in DEFAULTS."""
     DEFAULTS = {

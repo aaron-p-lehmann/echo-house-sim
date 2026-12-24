@@ -273,6 +273,8 @@ def run_fight(name, over, party, rng, log=False):
     return fight.result, fight, extra
 
 
+# Accepted until Joseph's refactor (PR #14): a record of one peryton fight's result
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class PerytonFight:
     """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(),
     result, round, lines, and units for Party.take. Its characters start with what the party has, so

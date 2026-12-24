@@ -177,6 +177,8 @@ class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drop
         assert battle.hp == battle.peryton["hp"]
 
 
+# Accepted until Joseph's refactor (PR #14): one test in this class
+# pylint: disable-next=too-few-public-methods
 class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
     def test_scenes(self):
         assert (scene("2")["airborne"], scene("2")["refuge"]) == (True, "Parlor")

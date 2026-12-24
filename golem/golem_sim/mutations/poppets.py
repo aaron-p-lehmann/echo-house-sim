@@ -19,6 +19,8 @@ from ..dice import roll, attack, damage, test
 from ..settings import ZONES, HEIGHT, route
 
 
+# Accepted until Joseph's refactor (PR #14): a record of one poppet
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class Poppet:
     """One character's wicker poppet (their double): its hit points, AC, where it is, and whether it
     burns, grabs or hinders."""
@@ -36,6 +38,8 @@ class Poppet:
         return self.hp > 0
 
 
+# Accepted until Joseph's refactor (PR #14): a record of the poppets' shared turn
+# pylint: disable-next=too-few-public-methods
 class PoppetGroup:
     # the poppets' shared turn in the initiative order
     def __init__(self, mutation, init):
@@ -58,6 +62,8 @@ def helps_stake_holder(pc, ally, pop):
     )
 
 
+# Accepted until Joseph's refactor (PR #14): the hooks plus the poppets' own steps
+# pylint: disable-next=too-many-public-methods
 class Poppets(Mutation):
     """Tepest's wicker poppets; every setting is in DEFAULTS."""
     DEFAULTS = {

@@ -22,6 +22,8 @@ class ScriptedRng(random.Random):
         return self.queue.pop(0) if self.queue else super().randint(a, b)
 
 
+# Accepted until Joseph's refactor (PR #14): a test helper with a keyword per setting
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def make_fight(
     party=("Thun", "Blaze", "G'Norma", "Nokka"),
     strategies=None,

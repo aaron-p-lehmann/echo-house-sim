@@ -35,6 +35,9 @@ SPELL_WORDS = (
 
 class HauntFight(engine.Fight):
     """An engine.Fight with what the house's haunts need (see the top of this file)."""
+    # Accepted until Joseph's refactor (PR #14): the fight takes its units, grid and settings one by
+    # one
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
         super().__init__(units, grid, tactics, seed, log, rng)
         self.cast_by = None
@@ -424,19 +427,19 @@ def agonized_scream(fight, me, hearing):
     ):
         me.data["scream_ready"] = True
         fight.log("   her Agonized Scream recharges")
-    dice = min(5, (me.max - me.hp) // 20)
+    scream_dice = min(5, (me.max - me.hp) // 20)
     if (
         not me.data.get("scream_ready", True)
-        or dice < fight.tactics.get("scream_min_dice", 2)
+        or scream_dice < fight.tactics.get("scream_min_dice", 2)
         or not hearing
     ):
         return False
     me.data["scream_ready"] = False
-    fight.log(f"   AGONIZED SCREAM ({dice}d10)")
+    fight.log(f"   AGONIZED SCREAM ({scream_dice}d10)")
     dropped = []
     for victim in [listener for listener in hearing if listener.up]:
         made = fight.save(victim, "wis", 13, 1 if "muffled" in victim.fx else 0)
-        damage = fight.roll(f"{dice}d10")
+        damage = fight.roll(f"{scream_dice}d10")
         damp = dampener(fight, victim)
         damage = (
             int(damage * (damp[1] if made else damp[0]))

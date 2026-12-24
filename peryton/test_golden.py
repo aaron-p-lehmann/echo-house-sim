@@ -44,6 +44,8 @@ def current():
     return json.loads(json.dumps(out))
 
 
+# Accepted until Joseph's refactor (PR #14): one test in this class
+# pylint: disable-next=too-few-public-methods
 class TestGolden:
     def test_unchanged(self):
         want, got = json.loads(Path(GOLDEN).read_text(encoding="utf-8")), current()

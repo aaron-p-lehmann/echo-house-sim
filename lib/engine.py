@@ -13,6 +13,9 @@ clear line (furniture blocks it); a ranged attack while an enemy stands next to 
 disadvantage. No Dash, no Disengage, no flanking.
 """
 
+# Accepted until Joseph's refactor (PR #14): the engine and the characters' tactics in one file
+# pylint: disable=too-many-lines
+
 import os
 import random
 import re
@@ -52,9 +55,13 @@ TACTICS = {
 }
 
 
+# Accepted until Joseph's refactor (PR #14): a record of one combatant
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class Unit:
     """One combatant: a character, monster or captive, with its hit points, resources, effects and
     position."""
+    # Accepted until Joseph's refactor (PR #14): a combatant's numbers, one by one
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __init__(self, name, side, hp, ac, init, saves, data, brain, res, killable=True):
         self.name, self.side, self.data, self.brain, self.killable = (
             name,
@@ -176,9 +183,14 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     )
 
 
+# Accepted until Joseph's refactor (PR #14): the fight's whole state and every action in it
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Fight:
     """One fight on a grid: initiative, movement, attacks, saves, damage, death saves and healing,
     with each unit played by its brain (see the top of this file)."""
+    # Accepted until Joseph's refactor (PR #14): the fight takes its units, grid and settings one by
+    # one
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
         """units need a .pos: a square of grid (lib/grid.py)."""
         self.units, self.grid, self.tactics = units, grid, {**TACTICS, **(tactics or {})}

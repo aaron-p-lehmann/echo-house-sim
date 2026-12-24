@@ -1,6 +1,8 @@
 """The base plugin class, Feature, whose hooks the package docstring lists, and is_spell."""
 
 
+# Accepted until Joseph's refactor (PR #14): one method per hook, by design
+# pylint: disable-next=too-many-public-methods
 class Feature:
     """The base plugin for one character's features: every hook changes nothing until a subclass
     overrides it."""

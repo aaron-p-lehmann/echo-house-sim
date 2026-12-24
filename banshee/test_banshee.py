@@ -29,6 +29,8 @@ def logs(over=None, seeds=range(1, 41)):
 
 # the stairs fight as lineup.py runs it gets the shared checks (../test_fights.py); this is the
 # older default
+# Accepted until Joseph's refactor (PR #14): one test in this class
+# pylint: disable-next=too-few-public-methods
 class TestSmoke:
     def test_the_default_settings_still_run(self):
         result = banshee.one_fight(seed=2)
@@ -187,6 +189,8 @@ class TestFallen:  # Joseph, Dec 22
         assert thun.hp > 0  # and heals him
 
 
+# Accepted until Joseph's refactor (PR #14): one test in this class
+# pylint: disable-next=too-few-public-methods
 class TestStandard:  # the Dec 23 standard itself is checked in ../test_fights.py (STANDARDS)
     def test_without_the_belladonna_it_is_the_dec_22_fight(self):  # about 61% in about 6 rounds
         result = banshee.batch({**STAIRS, "belladonna_when": "never"}, runs=1000, seed=11)

@@ -8,6 +8,8 @@ from lib import haunts
 ZERO = {"str": 0, "dex": 0, "con": 0, "int": 0, "wis": 0, "cha": 0}
 
 
+# Accepted until Joseph's refactor (PR #14): a test helper with a keyword per number
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def foe(name="Foe", hp=30, ac=12, at=(5, 5), hit=4, dmg="1d6+2", reach=5, melee=True, init=0, **d):
     """A plain monster with one weapon and +0 saves."""
     data = {
@@ -26,6 +28,8 @@ def foe(name="Foe", hp=30, ac=12, at=(5, 5), hit=4, dmg="1d6+2", reach=5, melee=
     return unit
 
 
+# Accepted until Joseph's refactor (PR #14): a test helper with a keyword per number
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def character(
     name="Front", at=(1, 1), hp=30, ac=14, hit=5, dmg="1d8+3", saves=None, speed_sq=6, **d
 ):

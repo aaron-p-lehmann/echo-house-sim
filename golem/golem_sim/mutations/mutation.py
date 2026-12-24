@@ -1,6 +1,8 @@
 """The base stage mutation class, Mutation (see the package docstring)."""
 
 
+# Accepted until Joseph's refactor (PR #14): one method per hook, by design
+# pylint: disable-next=too-many-public-methods
 class Mutation:
     """The base stage mutation: every hook leaves the fight as it is until a subclass overrides it;
     settings override DEFAULTS."""

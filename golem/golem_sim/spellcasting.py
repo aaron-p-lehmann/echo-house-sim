@@ -37,6 +37,8 @@ def name(spell):
     )
 
 
+# Accepted until Joseph's refactor (PR #14): one method per spell
+# pylint: disable-next=too-many-public-methods
 class SpellMixin:
     """Fight's spells: the numbers buffs change, healing spells, spells on the golem, buffs and
     attack spells."""

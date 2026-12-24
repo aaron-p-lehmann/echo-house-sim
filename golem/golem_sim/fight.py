@@ -88,6 +88,8 @@ def wear_off_stun(fight, pc):
             fight.log("  the golem is no longer stunned")
 
 
+# Accepted until Joseph's refactor (PR #14): the golem fight's whole state
+# pylint: disable-next=too-many-instance-attributes
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
     """One fight against the crystal golem: party_data and scenario set up the party, stage and
     plans, seed makes the dice reproducible, and verbose keeps a log."""

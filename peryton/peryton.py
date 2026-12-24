@@ -3,6 +3,9 @@ python3 -m peryton.peryton scenario.json --fights 2000      batch summary
 python3 -m peryton.peryton scenario.json --seed 7 --log     one fight, blow by blow
 Settings: defaults below; a scenario JSON overrides any of them ("peryton", "party", "tactics")."""
 
+# Accepted until Joseph's refactor (PR #14): the whole peryton fight in one file
+# pylint: disable=too-many-lines
+
 import contextvars
 import json
 import random
@@ -179,6 +182,8 @@ def d20(adv=0):
     return dice.d20(RNG.get(), adv)
 
 
+# Accepted until Joseph's refactor (PR #14): a record of one character
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class PC:
     """A party member in the peryton fight: their sheet, hit points, AC, resources (slots, ki,
     potions and the like) and death saves."""
@@ -202,6 +207,8 @@ class PC:
     up = property(lambda self: self.hp > 0)
 
 
+# Accepted until Joseph's refactor (PR #14): the peryton fight's whole state and every action in it
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Fight:
     """One fight against the brass peryton; cfg overrides the default peryton, party and tactics
     settings, and log keeps a blow-by-blow record."""
