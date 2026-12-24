@@ -2,8 +2,8 @@
 
 Mara's banshee vs the level-2 party on the face-stairs (Room 30). She haunts the Amethyst Cavity (Room 31) but comes up to the tower to fight them (Joseph, Dec 23), so the old fight in the cavity is gone. The defaults are Joseph's Dec 22 version, with his Dec 23 belladonna default. Plain Python 3, stdlib only. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
-- `python3 banshee.py --log --seed 7`: one fight, blow by blow
-- `python3 banshee.py '{"deaf": ["Thun", "Nokka"]}' --fights 2000`: counts over many fights
+- `python3 -m banshee.banshee --log --seed 7`: one fight, blow by blow
+- `python3 -m banshee.banshee '{"deaf": ["Thun", "Nokka"]}' --fights 2000`: counts over many fights
 - Tests: `./run_tests.sh banshee` from the top folder (or `python3 -m pytest banshee`)
 
 ## Model (assumptions marked *)
