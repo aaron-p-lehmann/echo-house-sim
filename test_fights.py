@@ -27,8 +27,9 @@ ALL = list(lineup.FIGHTS)
 RUNS = [n for n in ALL if n not in lineup.OWN_ENGINE]   # on lib/engine.py
 
 # Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full HP, unless I say otherwise."
+# A fight on the settings keeps its own in its monsters' changes (the bedroom's scarecrows at 48: Joseph, Dec 22), and
+# its monsters' HP already come with them.
 HP_RULINGS = {
-    ("spirits", "Scarecrow"): (48, "Joseph, Dec 22: both scarecrows at 75% of their 64"),
     ("gremlins stronger", "Gremlin"): (21, "back stronger once: +5 HP for each return"),
     ("gallery", "the warden"): (41, "its life is its seals and crystal: 12, 12 and 17 (Joseph, Dec 23)"),
 }

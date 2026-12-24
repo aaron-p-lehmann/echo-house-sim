@@ -184,7 +184,7 @@ class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight 
     def test_claw_target_nearest_not_yet_frightened(self):
         f, by, s, swings = self.scarecrow(glare="never", claw_target="nearest not yet frightened")
         a, b = by["Character 1"], by["Character 2"]; a.pos, b.pos = (11, 8), (10, 7)
-        a.d = dict(a.d, scared_until="Scarecrow 2"); a.ac = 1   # the lowest AC in reach, but already frightened
+        a.d = dict(a.d, scared_until=crow(by, "front").name); a.ac = 1   # the lowest AC in reach, but already frightened
         spirits.scarecrow(f, s)
         assert swings == ["Character 2", "Character 2"]
 
