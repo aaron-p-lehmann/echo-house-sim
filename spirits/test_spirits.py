@@ -7,6 +7,11 @@ from testkit import d20s
 
 pytestmark = [pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]
 
+def monsters(kind, **changes):
+    """The fight's monsters, with changes to the settings of every monster of one kind (a carrionette's soul_swap...)."""
+    cfg, _ = spirits.setup()
+    return [dict(m, changes={**m["changes"], **changes}) if m["monster"] == kind else m for m in cfg["monsters"]]
+
 def party(cfg):
     return testkit.party(len(cfg["party_at"]), at=cfg["party_at"])
 
@@ -50,7 +55,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         self.f, self.by = fight(); self.c = self.by["Carrionette 1"]; self.front = self.by["Character 1"]; self.c.move = 5
     def test_never_soul_swap_in_a_fight(self):   # "That would be a major plot point"
         assert "SOUL SWAP" not in logs({"start_cursed": True})
-        assert "SOUL SWAP" in logs({"start_cursed": True, "soul_swap": True})   # so the test can see one
+        assert "SOUL SWAP" in logs({"start_cursed": True, "monsters": monsters("carrionette", soul_swap=True)})   # so the test can see one
     def test_first_one_goes_for_the_front_of_the_marching_order(self):   # Joseph, Dec 22: Thun, at the front
         self.front.pos = (11, 9); d20s(self.f, 1); spirits.carrionette(self.f, self.c)
         assert self.c.claim == "Character 1"
@@ -68,7 +73,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         spirits.fall_back(self.f, self.c)
         assert not self.front.reacted; assert not any("opportunity attack" in l for l in self.f.lines)
     def test_without_it_falling_back_draws_one(self):
-        f, by = fight({"nimble_escape": False}); c = by["Carrionette 1"]; front = by["Character 1"]
+        f, by = fight({"monsters": monsters("carrionette", nimble_escape=False)}); c = by["Carrionette 1"]; front = by["Character 1"]
         front.pos = (11, 9); c.pos = (12, 9); c.d["hidden"] = False; c.move = 5; d20s(f, 1)
         spirits.fall_back(f, c)
         assert any("Character 1: opportunity attack" in l for l in f.lines)
@@ -128,3 +133,42 @@ class TestScarecrows:   # Joseph, Dec 22
         monkeypatch.setattr(haunts.HauntFight, "attack", lambda s, a, t, w, adv=0, extra=None: advs.append(adv) or False)
         self.f.attack(self.s, self.front, self.s.d["weapon"])
         assert advs == [1]
+
+
+class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
+    def scarecrow(self, **changes):
+        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = by["Scarecrow 1"]
+        f.save = lambda t, ab, dc, adv=0: False; swings = []
+        f.attack = lambda a, t, w, adv=0, extra=None: swings.append(t.name)
+        return f, by, s, swings
+    @pytest.mark.parametrize("glare, first_turn, beside, glares", [
+        ("first turn and out of reach", True, True, True), ("first turn and out of reach", False, True, False), ("first turn and out of reach", False, False, True),
+        ("first turn only", True, True, True), ("first turn only", False, False, False),
+        ("out of reach only", True, True, False), ("out of reach only", False, False, True),
+        ("every turn", False, True, True),
+        ("never", True, True, False), ("never", False, False, False),
+    ])
+    def test_glare_when(self, glare, first_turn, beside, glares):
+        f, by, s, swings = self.scarecrow(glare=glare)
+        if not first_turn: by["Character 5"].turns = 1
+        by["Character 1"].pos = (11, 8) if beside else (11, 15)
+        if not beside: s.move = 0   # it can't get to anyone this turn
+        spirits.scarecrow(f, s)
+        assert any(x.d.get("scared_until") == "Scarecrow 1" for x in f.units) == glares
+        if beside and not glares: assert swings == ["Character 1", "Character 1"]
+    def test_glare_paralyzes_or_only_frightens(self):
+        for paralyzes in (True, False):
+            f, by, s, _ = self.scarecrow(glare_paralyzes=paralyzes); spirits.scarecrow(f, s)
+            scared = [x for x in f.units if x.d.get("scared_until") == "Scarecrow 1"]
+            assert len(scared) == 1 and ("paralyzed" in scared[0].fx) == paralyzes
+    def test_claw_dc(self):
+        f, by = fight({"monsters": monsters("scarecrow", claw_dc=17)}); s = by["Scarecrow 1"]; t = by["Character 1"]
+        t.pos = (11, 8); calls = []; f.save = lambda u, ab, dc, adv=0: calls.append((ab, dc)) or True
+        d20s(f, 20); f.attack(s, t, s.d["weapon"])
+        assert calls == [("wis", 17)]
+    def test_claw_target_nearest_not_yet_frightened(self):
+        f, by, s, swings = self.scarecrow(glare="never", claw_target="nearest not yet frightened")
+        a, b = by["Character 1"], by["Character 2"]; a.pos, b.pos = (11, 8), (10, 7)
+        a.d = dict(a.d, scared_until="Scarecrow 2"); a.ac = 1   # the lowest AC in reach, but already frightened
+        spirits.scarecrow(f, s)
+        assert swings == ["Character 2", "Character 2"]

@@ -102,7 +102,7 @@ def make_fight(name, over, party, rng, log=False):
     who = party.ready()
     m = _mod(folder, modname)
     if cls == "peryton": return PerytonFight(m, {**base, **over}, party, rng, log)
-    cfg, t = m.setup({**base, "party": who, "level": party.level, **({"file": [n for n in m.SCENE.get("file", PARTY) if n in who]} if "file" in m.SCENE else {}), **over})
+    cfg, t = m.setup({**base, "party": who, "level": party.level, **({"file": [n for n in m.SCENE.get("file", PARTY) if n in who]} if "file" in getattr(m, "SCENE", {}) else {}), **over})
     made = m.units(cfg)
     if name == "ghouls": us, g, res = made; mk = lambda: m.GhoulFight(us, g, t, rng=rng, reserves=res, log=log)
     else:

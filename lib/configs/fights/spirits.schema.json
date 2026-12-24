@@ -1,0 +1,23 @@
+{
+ "title": "The angry spirits in the Children's Bedroom (Room 23): the bedroom fight's settings",
+ "inherits": "fight",
+ "type": "object",
+ "properties": {
+  "first_target": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 1,
+   "description": "The first carrionette goes for the character at this place in the marching order (Joseph, Dec 22: Thun, at the front: 1). null: it picks like the others."
+  },
+  "team_up": {
+   "type": "boolean",
+   "description": "When a scarecrow frightens someone, the carrionette on its side tries to curse them (Joseph, Dec 22: yes)."
+  },
+  "start_cursed": {
+   "type": "boolean",
+   "description": "Every character starts the fight already cursed by the needle, to see the most the curse can do (off in play)."
+  }
+ }
+}

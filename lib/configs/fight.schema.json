@@ -1,0 +1,91 @@
+{
+ "title": "Settings every fight has (Joseph, Dec 23: how many monsters, where and when belong to the fight, which can change a monster's settings for itself)",
+ "type": "object",
+ "properties": {
+  "description": {
+   "type": "string",
+   "description": "What the fight is, in a line."
+  },
+  "room": {
+   "type": "string",
+   "description": "The room it's fought in, by number (lib/rooms/<number>.json), e.g. \"23\"."
+  },
+  "era": {
+   "type": "string",
+   "enum": [
+    "present",
+    "antiquity"
+   ],
+   "description": "Which era of the house it belongs to."
+  },
+  "level": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 20,
+   "description": "The party's level."
+  },
+  "party": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string"
+   },
+   "description": "The party, by the names on its sheets (party/), in marching order. A test or a lineup can give its own."
+  },
+  "party_at": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "minItems": 2,
+    "maxItems": 2
+   },
+   "description": "Where the party starts: one square each, in marching order."
+  },
+  "surprise": {
+   "type": "string",
+   "enum": [
+    "2014",
+    "2024",
+    "none"
+   ],
+   "description": "Whether the party is surprised: \"2014\" rules (it loses its first turn), \"2024\" rules (it rolls initiative with disadvantage) or \"none\"."
+  },
+  "monsters": {
+   "type": "array",
+   "minItems": 1,
+   "description": "Each monster in the fight: which kind (a key in lib/configs/monsters), its name, its square, the round it wakes and joins (1: there from the start), and this fight's changes to its settings, checked against that monster's schema.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "monster": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "at": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "wakes": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "changes": {
+      "type": "object"
+     }
+    }
+   }
+  }
+ }
+}

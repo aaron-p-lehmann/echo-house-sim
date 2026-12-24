@@ -53,8 +53,10 @@ def party(level, names, overrides=None, potions=1):
 
 
 def monster(key, side="foes", brain=None, killable=True, name=None):
-    """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find); its first attack with to_hit is its weapon."""
-    m = statblock.find(key)
+    """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find), or its stat block itself as a dict
+    (a monster's settings with a fight's changes, as settings.monster(key, changes).as_dict() gives). Its first attack
+    with to_hit is its weapon."""
+    m = statblock.find(key) if isinstance(key, str) else key
     saves = {k: statblock.mod(v) for k, v in m["abilities"].items()}
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")): saves[ab.lower()] = int(b)
     a = next(x for x in m["actions"] if "to_hit" in x)

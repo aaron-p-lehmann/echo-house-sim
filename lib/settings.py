@@ -202,3 +202,21 @@ def monster_schema(key):
 def monster(key, changes=None):
     """A monster type's checked Settings: its defaults file, with a fight's changes (a plain dict) on top."""
     return Settings(_read(monster_files(key)[0], "defaults"), monster_schema(key), changes)
+
+
+def fight_files(key):
+    """The defaults and schema files of one fight's settings (lib/configs/fights/<key>.*.json)."""
+    base = os.path.join(CONFIGS, "fights", key)
+    return base + ".defaults.json", base + ".schema.json"
+
+
+def fight(key, changes=None):
+    """A fight's checked Settings: its defaults file, with changes (a plain dict) on top. Each monster's changes are
+    checked against that monster's own schema too, so a bad one names where it is (monsters[2].changes.ac)."""
+    s = Settings(_read(fight_files(key)[0], "defaults"), load_schema(fight_files(key)[1]), changes)
+    for i, m in enumerate(s.monsters):
+        if not os.path.exists(monster_files(m["monster"])[0]):
+            raise SettingError(f"monsters[{i}].monster", m["monster"], "is not a monster with settings (lib/configs/monsters)")
+        try: monster(m["monster"], m["changes"])
+        except SettingError as e: raise SettingError(f"monsters[{i}].changes.{e.setting}", e.value, e.why) from None
+    return s
