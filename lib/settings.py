@@ -5,7 +5,8 @@ checked against a schema. A bad value raises SettingError, which names the setti
 
 A schema uses a small part of JSON Schema, so the real JSON Schema tools could read it later:
     {"type": "object", "properties": {"ac": {"type": "integer", "minimum": 1, "description": "..."}, ...}}
-Every setting listed in "properties" must be given (the defaults file gives them all), and no others.
+Every setting listed in "properties" must be given (the defaults file gives them all), and no others, unless the schema
+has "required": a list of the settings that must be given; the rest may be left out (a stat block's optional parts).
 For one setting:
     type          "boolean", "integer", "number", "string", "array", "object" or "null", or a list of them
     enum          the only values allowed
@@ -29,7 +30,7 @@ import json, os
 CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")   # the defaults and schema files
 
 KEYWORDS = {"type", "enum", "minimum", "maximum", "items", "minItems", "maxItems", "format", "description",
-            "properties", "title", "$schema", "inherits"}
+            "properties", "title", "$schema", "inherits", "required"}
 TYPES = {"boolean": (bool,), "integer": (int,), "number": (int, float), "string": (str,), "array": (list, tuple),
          "object": (dict,), "null": (type(None),)}
 NAMES = {"boolean": "true or false", "integer": "a whole number", "number": "a number", "string": "text",
@@ -80,14 +81,16 @@ def check(name, value, rule):
 
 
 def check_all(data, schema, prefix=""):
-    """Every setting in schema["properties"] given and good, and nothing else."""
+    """Every setting in schema["properties"] good, every required one given (all of them, without "required"), and
+    nothing else."""
     if not isinstance(data, dict): raise SettingError(prefix.rstrip(".") or "settings", data, "should be a group of settings")
     props = schema.get("properties", {})
+    needed = set(schema.get("required", props))
     for key in data:
         if key not in props: raise SettingError(prefix + key, data[key], "is not a setting here; the settings are: " + ", ".join(sorted(props)))
     for key, rule in props.items():
-        if key not in data: raise SettingError(prefix + key, MISSING, "is missing (the defaults file gives every setting a value)")
-        check(prefix + key, data[key], rule)
+        if key in data: check(prefix + key, data[key], rule)
+        elif key in needed: raise SettingError(prefix + key, MISSING, "is missing (the defaults file gives every setting a value)")
 
 
 class Settings:
@@ -139,6 +142,11 @@ def check_schema(schema, where="schema"):
     for key in ("minItems", "maxItems"):
         if key in schema and not has_type(schema[key], "integer"): raise SchemaError(f"{where}: {key} should be a whole number")
     if "format" in schema and schema["format"] != "uri": raise SchemaError(f"{where}: the only format is 'uri'")
+    if "required" in schema:
+        req = schema["required"]
+        if not isinstance(req, list) or not all(has_type(r, "string") for r in req): raise SchemaError(f"{where}: required should be a list of setting names")
+        unknown = [r for r in req if r not in schema.get("properties", {})]
+        if unknown and "inherits" not in schema: raise SchemaError(f"{where}: required names {', '.join(unknown)}, which is not in properties")
     if "items" in schema: check_schema(schema["items"], where + ".items")
     props = schema.get("properties", {})
     if not isinstance(props, dict): raise SchemaError(f"{where}: properties should be a JSON object")
@@ -165,7 +173,13 @@ def load_schema(path, folder=CONFIGS, _from=()):
     parent = load_schema(parent_path, folder, _from + (os.path.abspath(path),))
     mine, theirs = schema.get("properties", {}), parent.get("properties", {})
     own = {k: v for k, v in schema.items() if k != "inherits"}
-    return {**parent, **own, "properties": {**theirs, **mine}}
+    merged = {**parent, **own, "properties": {**theirs, **mine}}
+    if "required" in parent or "required" in schema:   # each file's required settings (all its own, without "required")
+        needed = list(parent.get("required", theirs)) + [k for k in schema.get("required", mine) if k not in parent.get("required", theirs)]
+        unknown = [r for r in needed if r not in merged["properties"]]
+        if unknown: raise SchemaError(f"{path}: required names {', '.join(unknown)}, which is not a setting here")
+        merged["required"] = needed
+    return merged
 
 
 def load(defaults_path, schema_path, changes=None, folder=CONFIGS):
