@@ -4,13 +4,16 @@ import json
 
 import pytest
 
+import lib.settings
 import party.build_parties
 
 pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
 
 
-def char(name):
-    character = json.loads((party.build_parties.ROOT / "characters" / f"{name}.json").read_text())
+def char(name: str) -> lib.settings.JsonObject:
+    character: lib.settings.JsonObject = json.loads(
+        (party.build_parties.ROOT / "characters" / f"{name}.json").read_text()
+    )
     character["file"] = name
     return character
 
@@ -18,20 +21,20 @@ def char(name):
 @pytest.mark.parametrize(
     "name, per_level", [("thun", 10), ("blaze", 13), ("g'norma", 12), ("nokka", 11), ("fauna", 10)]
 )
-def test_max_hp_house_rule(name, per_level):
+def test_max_hp_house_rule(name: str, per_level: int) -> None:
     character = char(name)
     assert party.build_parties.build(character, 10)["hp"] == character["base"]["hp"] + 8 * per_level
 
 
 @pytest.mark.parametrize("level, bonus", [(2, 0), (4, 0), (5, 1), (8, 1), (9, 2), (10, 2)])
-def test_proficiency_grows(level, bonus):
+def test_proficiency_grows(level: int, bonus: int) -> None:
     thun = party.build_parties.build(char("thun"), level)
     assert thun["melee"]["hit"] == 6 + bonus
     assert thun["saves"]["dex"] == 6 + bonus and thun["saves"]["wis"] == 3  # not proficient in Wis
     assert thun["acrobatics"] == 6 + bonus
 
 
-def test_monk_by_level():
+def test_monk_by_level() -> None:
     assert party.build_parties.build(char("thun"), 4)["features"]["slow_fall"]
     t5 = party.build_parties.build(char("thun"), 5)
     assert (
@@ -42,7 +45,7 @@ def test_monk_by_level():
     assert party.build_parties.build(char("thun"), 3)["ranged"]["name"] == "Radiant Sun Bolt"
 
 
-def test_paladin_by_level():
+def test_paladin_by_level() -> None:
     blaze = party.build_parties.build(char("blaze"), 6)
     assert (
         blaze["lay_on_hands"] == 30
@@ -53,12 +56,12 @@ def test_paladin_by_level():
 
 
 @pytest.mark.parametrize("level, athletics", [(2, 0), (5, 0), (9, 1)])
-def test_bard_jack_of_all_trades(level, athletics):
+def test_bard_jack_of_all_trades(level: int, athletics: int) -> None:
     # Str -1 plus half her proficiency bonus, rounded down
     assert party.build_parties.build(char("g'norma"), level)["athletics"] == athletics
 
 
-def test_ability_score_increase_moves_what_it_feeds():
+def test_ability_score_increase_moves_what_it_feeds() -> None:
     base = party.build_parties.party(6)["Thun"]
     up = party.build_parties.party(6, {"thun": {"asi": {"4": {"dex": 2}}}})["Thun"]
     assert up["ac"] == base["ac"] + 1 and up["melee"]["hit"] == base["melee"]["hit"] + 1
@@ -70,7 +73,7 @@ def test_ability_score_increase_moves_what_it_feeds():
     )
 
 
-def test_battle_smith_uses_int_for_weapons():
+def test_battle_smith_uses_int_for_weapons() -> None:
     nokka = party.build_parties.party(
         6, {"nokka": {"subclass": "battle_smith", "asi": {"4": {"int": 2}}}}
     )["Nokka"]

@@ -11,7 +11,7 @@ import lib.jsonfmt
 GOLDEN = golem.tests.helpers.ROOT / "tests" / "golden.json"
 
 
-def fingerprints():
+def fingerprints() -> dict[str, str]:
     """A short hash of 60 fights for every scenario file, and for each first_smash one on the blood
     test stage too."""
     out = {}

@@ -10,12 +10,19 @@ import csv
 import json
 import statistics
 import pathlib
+import typing
+
+import lib.settings
 
 ROOT = pathlib.Path(__file__).parent
 SEALS = ["knee", "shoulder", "palm", "forehead", "back", "chest"]  # columns shown only if used
 
+# One scenario's summary, by column: its name and note, rates, counts, and rounds (None when no
+# fight was won)
+type Row = dict[str, typing.Any]
 
-def load(folder):
+
+def load(folder: pathlib.Path) -> list[lib.settings.JsonObject]:
     # results folder -> list of fight dicts
     return [
         json.loads(line)
@@ -24,16 +31,18 @@ def load(folder):
     ]
 
 
-def pct(fraction):
+def pct(fraction: float) -> str:
     return f"{100 * fraction:.0f}%"
 
 
-def summarise(name, fights, note):
+def summarise(
+    name: str, fights: list[lib.settings.JsonObject], note: str
+) -> tuple[Row, list[str]]:
     """One scenario's fights (dicts) as one summary row (a dict), with the characters in them."""
     count = len(fights)
     wins = [fight["rounds"] for fight in fights if fight["win"]]
     chars = list(fights[0]["damage_taken"])
-    row = {
+    row: Row = {
         "scenario": name,
         "note": note,
         "fights": count,
@@ -62,11 +71,11 @@ def summarise(name, fights, note):
     return row, chars
 
 
-def fmt(value, digits=1):
+def fmt(value: float | None, digits: int = 1) -> str:
     return "–" if value is None else f"{value:.{digits}f}"
 
 
-def chart(rows):
+def chart(rows: list[Row]) -> str:
     """An SVG bar chart of the win and death rates of each scenario in rows."""
     bar_height, gap, left, width = 12, 10, 190, 300
     height = len(rows) * (2 * bar_height + gap) + 40
@@ -90,7 +99,7 @@ def chart(rows):
     return "\n".join(out + ["</svg>"])
 
 
-def scenario_bars(row, row_y, left, width, bar_height):
+def scenario_bars(row: Row, row_y: int, left: int, width: int, bar_height: int) -> list[str]:
     """One scenario's label and its win and death bars (SVG lines), starting at height row_y."""
     label_y = row_y + bar_height + 4
     out = [f'<text x="{left - 6}" y="{label_y}" text-anchor="end">{row["scenario"]}</text>']
@@ -106,7 +115,7 @@ def scenario_bars(row, row_y, left, width, bar_height):
     return out
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="first_smash")
@@ -135,10 +144,11 @@ def main():
     print(f"Wrote {out / 'report.md'}, summary.csv and chart.svg ({len(rows)} scenarios)")
 
 
-def collect_rows(args):
+def collect_rows(args: argparse.Namespace) -> tuple[list[Row], list[str]]:
     """The summary row of the newest results folder of each scenario on the stage asked for (or
     every stage), and all the characters in them."""
-    rows, chars = [], []
+    rows: list[Row] = []
+    chars: list[str] = []
     for scen in sorted((ROOT / "results").iterdir()):
         versions = [
             version
@@ -158,7 +168,7 @@ def collect_rows(args):
     return rows, chars
 
 
-def scenario_table(args, rows):
+def scenario_table(args: argparse.Namespace, rows: list[Row]) -> list[str]:
     """The report's heading, chart and main table (one line per scenario), as markdown lines."""
     md = [
         "# Golem fight report",
@@ -189,7 +199,7 @@ def scenario_table(args, rows):
     return md
 
 
-def damage_table(rows, chars):
+def damage_table(rows: list[Row], chars: list[str]) -> list[str]:
     """The table of each character's damage taken and chance of dying, as markdown lines."""
     md = [
         "",
@@ -212,7 +222,7 @@ def damage_table(rows, chars):
     return md
 
 
-def seal_table(rows):
+def seal_table(rows: list[Row]) -> list[str]:
     """The table of how often each seal that ever breaks breaks, and when, as markdown lines."""
     used = [seal for seal in SEALS if any(entry[seal + "_broken"] > 0 for entry in rows)]
     md = [

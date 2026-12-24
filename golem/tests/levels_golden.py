@@ -8,12 +8,14 @@ import json
 import golem.golem_sim.fight
 import golem.tests.helpers
 import lib.jsonfmt
+import lib.settings
 import party.build_parties
 
 GOLDEN = golem.tests.helpers.ROOT / "tests" / "golden_levels.json"
 SUBS = {"blaze": "vengeance", "g'norma": "valor", "nokka": "battle_smith"}
 BLOOD = "blood_mutation"
-CASES = {
+# Each case: the party level, the subclasses chosen, the stage, and settings on top of the scenario
+CASES: dict[str, tuple[int, dict[str, str], str, lib.settings.JsonObject]] = {
     "barovia_l5": (5, SUBS, "barovia", {}),
     "barovia_l6": (6, SUBS, "barovia", {}),
     "barovia_l9_lore_devotion_artillerist": (
@@ -66,15 +68,15 @@ CASES = {
 }
 
 
-def fingerprints():
+def fingerprints() -> dict[str, str]:
     """A short hash of 40 fights for each case in CASES, set up on top of the barovia_thun_climbs
     scenario."""
-    base = json.loads(
+    base: lib.settings.JsonObject = json.loads(
         (golem.tests.helpers.ROOT / "scenarios" / "barovia_thun_climbs.json").read_text()
     )
     out = {}
     for name, (lv, subs, stage, extra) in CASES.items():
-        party_data = party.build_parties.party(lv, **subs)
+        party_data = party.build_parties.party(lv, plan=None, **subs)
         # pylint mixes up the case tuples
         # pylint: disable=no-member
         sc = {

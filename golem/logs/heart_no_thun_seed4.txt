@@ -1,0 +1,545 @@
+R0 (before the fight) Blaze casts Aid: +5 HP to Iver, Nokka, G'Norma
+R0 (before the fight) G'Norma casts Longstrider on Iver
+R0 (before the fight) Nokka casts Longstrider on Nokka
+R0 Initiative: lair 20, Nokka 16, Blaze 15, golem 11, Iver 11, G'Norma 9
+R1 Lair: QUAKE
+R1   Blaze: Dex save vs Quake 23 vs DC 17 -> pass (+6)
+R1   G'Norma: Dex save vs Quake 14 vs DC 17 +Flash of Genius (Nokka) 3 -> pass (+0)
+R1   Nokka: Dex save vs Quake 18 vs DC 17 -> pass (+1)
+R1   Iver: Dex save vs Quake 6 vs DC 17 -> FAIL (-11)
+R1   Iver is knocked prone
+R1 Nokka (93 HP, in the air):
+R1   Nokka casts Faerie Fire on the golem: its save 4 vs DC 14 -> affected
+R1   Faerie Fire outlines the palm
+R1   LEGENDARY: the Heart zaps Iver
+R1   Iver: Con save vs the Heart's zap 12 vs DC 17 -> FAIL (-5)
+R1   Iver is bound to the Heart
+R1 Blaze (104 HP, ground, near):
+R1   Blaze casts Divine Favor (+1d4 radiant on weapon hits)
+R1   Blaze attacks the knee with quarterstaff +1: 19+7 vs AC 16 -> hit
+R1   Blaze smites (+8)
+R1   the Heart's bond hurts Iver
+R1   Iver takes 5 (the Heart's bond): 53 -> 48 HP
+R1   the crystal soaks 8 (22 left)
+R1   Blaze shoots the covering off (knee)
+R1   1 to the knee seal (1 left)
+R1   Blaze attacks the knee with quarterstaff +1: 5+7 vs AC 16 -> miss
+R1 Golem turn (seals {'palm': 2, 'forehead': 2, 'back': 2, 'shoulder': 2, 'chest': 2, 'knee': 1}, crystal 22):
+R1   no shake-off this round
+R1   Broadsword at Blaze: 20+6 vs AC 19 -> CRIT
+R1   Blaze takes 34 (broadsword): 104 -> 70 HP
+R1   Blaze: concentration on Divine Favor 19 vs DC 17 -> pass (+2)
+R1   Broadsword at Blaze: 16+6 vs AC 19 -> hit
+R1   Blaze takes 14 (broadsword): 70 -> 56 HP
+R1   Blaze: concentration on Divine Favor 8 vs DC 10 -> FAIL (-2)
+R1   Blaze loses concentration on Divine Favor
+R1 Iver (48 HP, ground, far):
+R1   Iver stands up
+R1   Iver casts Shatter at the knee: 9 thunder (saved)
+R1   Iver starts channeling a Heart piece up into the knee hole
+R1   Iver: Con save vs the backlash 14 vs DC 17 -> FAIL (-3)
+R1   Iver takes 10 (the Heart's backlash (1 pieces)): 48 -> 38 HP
+R1   the backlash heals the crystal 5 (27)
+R1   0 to the knee seal (1 left)
+R1   LEGENDARY: Sweep (4d8) catches Blaze, G'Norma, Iver
+R1   Blaze: Dex save vs Sweep 24 vs DC 17 -> pass (+7)
+R1   Blaze takes 7 (sweep): 56 -> 49 HP
+R1   G'Norma: Dex save vs Sweep 20 vs DC 17 -> pass (+3)
+R1   G'Norma takes 8 (sweep): 101 -> 93 HP
+R1   Iver: Dex save vs Sweep 10 vs DC 17 -> FAIL (-7)
+R1   Iver takes 25 (sweep): 38 -> 13 HP
+R1 G'Norma (93 HP, ground, far):
+R1   G'Norma gives Blaze Bardic Inspiration (2 left)
+R1   LEGENDARY RESISTANCE vs Slow (2 left)
+R1   G'Norma casts Slow on the golem: its Wis save 5 vs DC 14 -> resisted
+R1   LEGENDARY: Swat (channeling) at Iver: 11+10 vs AC 11 -> hit
+R1   Iver takes 22 (swat): 13 -> 0 HP
+R1   Iver DROPS to 0 HP
+R2 Nokka (93 HP, in the air):
+R2   Nokka heals Iver with Iver's own potion of healing for 6: now 6 HP
+R2 Blaze (49 HP, ground, near):
+R2   Blaze heals Iver with a potion of healing for 5: now 11 HP
+R2 Golem turn (seals {'palm': 2, 'forehead': 2, 'back': 2, 'shoulder': 2, 'chest': 2, 'knee': 1}, crystal 27):
+R2   Broadsword at Blaze: 18+6 vs AC 19 -> hit
+R2   Blaze takes 23 (broadsword): 49 -> 26 HP
+R2   Broadsword at Blaze: 8+6 vs AC 19 -> miss
+R2 Iver (11 HP, ground, far):
+R2   Iver sets a Heart piece in the hole from the ground (knee)
+R2   1 to the knee seal (0 left)
+R2   THE KNEE SEAL BREAKS
+R2   Iver uses Empowered Spell (1 SP, 7 left)
+R2   Iver casts Shatter at the palm: 11 thunder (saved)
+R2   the crystal soaks 5 (22 left)
+R2   Iver shoots the covering off (palm)
+R2   1 to the palm seal (1 left)
+R2   LEGENDARY: the Heart zaps Iver
+R2   Iver: Con save vs the Heart's zap 12 vs DC 17 -> FAIL (-5)
+R2   Iver is bound to the Heart
+R2 G'Norma (93 HP, ground, far):
+R2   G'Norma gives Nokka Bardic Inspiration (1 left)
+R2   LEGENDARY RESISTANCE vs Slow (1 left)
+R2   G'Norma casts Slow on the golem: its Wis save -1 vs DC 14 -> resisted
+R3   the Heart grows stronger: 1 piece(s) in place, +0 to hit
+R3 Lair: QUAKE
+R3   Blaze: Dex save vs Quake 9 vs DC 17 +BI 3 -> FAIL (-5)
+R3   Blaze is knocked prone
+R3   G'Norma: Dex save vs Quake 20 vs DC 17 -> pass (+3)
+R3   Nokka: Dex save vs Quake 5 vs DC 17 -> FAIL (-12)
+R3   Nokka is knocked prone
+R3   Iver: Dex save vs Quake 21 vs DC 17 -> pass (+4)
+R3 Nokka (93 HP, in the air):
+R3   Nokka stands up
+R3   Nokka attacks the palm with antique rifle +1: 13+7 vs AC 16 -> hit
+R3   the Heart's bond hurts Iver
+R3   Iver takes 6 (the Heart's bond): 11 -> 5 HP
+R3   Nokka starts channeling a Heart piece up into the palm hole
+R3   Nokka: Con save vs the backlash 26 vs DC 17 -> pass (+9)
+R3   Nokka takes 5 (the Heart's backlash (2 pieces)): 93 -> 88 HP
+R3   Nokka: concentration on Faerie Fire 20 vs DC 10 -> pass (+10)
+R3   the backlash heals the crystal 2 (24)
+R3   0 to the palm seal (1 left)
+R3   LEGENDARY: Swat (channeling) at Nokka: 4+10 vs AC 15 -> miss
+R3 Blaze (26 HP, ground, near):
+R3   Blaze stands up
+R3   Blaze heals Iver with Cure Wounds (level 2) for 18: now 23 HP
+R3 Golem turn (seals {'palm': 1, 'forehead': 2, 'back': 2, 'shoulder': 2, 'chest': 2, 'knee': 0}, crystal 24):
+R3   no shake-off this round
+R3   Broadsword at Blaze: 19+6 vs AC 19 -> hit
+R3   Blaze takes 17 (broadsword): 26 -> 9 HP
+R3   Broadsword at Blaze: 16+6 vs AC 19 -> hit
+R3   Blaze takes 21 (broadsword): 9 -> 0 HP
+R3   Blaze DROPS to 0 HP
+R3 Iver (23 HP, ground, far):
+R3   Iver uses Empowered Spell (1 SP, 6 left)
+R3   Iver casts Shatter at the forehead: 5 thunder (saved)
+R3   the crystal soaks 2 (22 left)
+R3   the forehead covering has 3 HP left
+R3   0 to the forehead seal (2 left)
+R3   LEGENDARY: the Heart zaps Iver
+R3   Iver: Con save vs the Heart's zap 20 vs DC 17 -> pass (+3)
+R3 G'Norma (93 HP, ground, far):
+R3   G'Norma heals Blaze with Healing Word for 4: now 4 HP
+R3   G'Norma heals Blaze with a potion of healing for 7: now 11 HP
+R3   LEGENDARY: Swat (channeling) at Nokka: 8+10 vs AC 15 -> hit
+R3   Nokka takes 18 (swat): 88 -> 70 HP
+R3   Nokka: concentration on Faerie Fire 22 vs DC 10 -> pass (+12)
+R3   Nokka is knocked prone
+R4 Nokka (70 HP, in the air):
+R4   Nokka's Heart piece falls back
+R4   Nokka stands up
+R4   Nokka attacks the palm with antique rifle +1: 19+7 vs AC 16 -> hit
+R4   Nokka starts channeling a Heart piece up into the palm hole
+R4   Nokka: Con save vs the backlash 15 vs DC 17 +BI 2 -> pass (+0)
+R4   Nokka takes 6 (the Heart's backlash (2 pieces)): 70 -> 64 HP
+R4   Nokka: concentration on Faerie Fire 21 vs DC 10 -> pass (+11)
+R4   the backlash heals the crystal 3 (25)
+R4   0 to the palm seal (1 left)
+R4 Blaze (11 HP, ground, near):
+R4   Blaze casts Divine Favor (+1d4 radiant on weapon hits)
+R4   Blaze attacks the forehead with javelin: 10+6 vs AC 16 -> hit
+R4   the crystal soaks 5 (20 left)
+R4   Blaze shoots the covering off (forehead)
+R4   1 to the forehead seal (1 left)
+R4   Blaze attacks the forehead with javelin: 3+6 vs AC 16 -> miss
+R4 Golem turn (seals {'palm': 1, 'forehead': 1, 'back': 2, 'shoulder': 2, 'chest': 2, 'knee': 0}, crystal 20):
+R4   Broadsword at Blaze: 12+6 vs AC 19 -> miss
+R4   Broadsword at Blaze: 6+6 vs AC 19 -> miss
+R4 Iver (23 HP, ground, far):
+R4   Iver uses Empowered Spell (1 SP, 5 left)
+R4   Iver casts Shatter at the forehead: 11 thunder (saved)
+R4   Iver starts channeling a Heart piece up into the forehead hole
+R4   Iver: Con save vs the backlash 6 vs DC 17 -> FAIL (-11)
+R4   Iver takes 11 (the Heart's backlash (2 pieces)): 23 -> 12 HP
+R4   the backlash heals the crystal 5 (25)
+R4   0 to the forehead seal (1 left)
+R4   LEGENDARY: the Heart zaps Blaze
+R4   Blaze: Con save vs the Heart's zap 6 vs DC 17 -> FAIL (-11)
+R4   Blaze is bound to the Heart
+R4 G'Norma (93 HP, ground, far):
+R4   G'Norma gives Blaze Bardic Inspiration (0 left)
+R4   LEGENDARY RESISTANCE vs Slow (0 left)
+R4   G'Norma casts Slow on the golem: its Wis save 8 vs DC 14 -> resisted
+R4   LEGENDARY: Swat (channeling) at Nokka: 7+10 vs AC 15 -> hit
+R4   Nokka takes 18 (swat): 64 -> 46 HP
+R4   Nokka: concentration on Faerie Fire 15 vs DC 10 -> pass (+5)
+R4   Nokka is knocked prone
+R5 Lair: QUAKE
+R5   Blaze: Dex save vs Quake 13 vs DC 17 +BI 3 +Flash of Genius (Nokka) 3 -> pass (+2)
+R5   G'Norma: Dex save vs Quake 22 vs DC 17 -> pass (+5)
+R5   Nokka: Dex save vs Quake 16 vs DC 17 -> FAIL (-1)
+R5   Nokka is knocked prone
+R5   Iver: Dex save vs Quake 10 vs DC 17 -> FAIL (-7)
+R5   Iver is knocked prone
+R5 Nokka (46 HP, in the air):
+R5   Nokka's Heart piece falls back
+R5   Nokka stands up
+R5   Nokka attacks the palm with antique rifle +1: 18+7 vs AC 16 -> hit
+R5   the Heart's bond hurts Blaze
+R5   Blaze takes 4 (the Heart's bond): 11 -> 7 HP
+R5   Blaze: concentration on Divine Favor 22 vs DC 10 -> pass (+12)
+R5   Nokka starts channeling a Heart piece up into the palm hole
+R5   Nokka: Con save vs the backlash 16 vs DC 17 -> FAIL (-1)
+R5   Nokka takes 15 (the Heart's backlash (2 pieces)): 46 -> 31 HP
+R5   Nokka: concentration on Faerie Fire 16 vs DC 10 -> pass (+6)
+R5   the backlash heals the crystal 7 (30)
+R5   0 to the palm seal (1 left)
+R5 Blaze (7 HP, ground, near):
+R5   Blaze heals Blaze with Cure Wounds (level 2) for 9: now 16 HP
+R5 Golem turn (seals {'palm': 1, 'forehead': 1, 'back': 2, 'shoulder': 2, 'chest': 2, 'knee': 0}, crystal 30):
+R5   no shake-off this round
+R5   Broadsword at Blaze: 18+6 vs AC 19 -> hit
+R5   Blaze takes 27 (broadsword): 16 -> 0 HP
+R5   Blaze loses concentration on Divine Favor
+R5   Blaze DROPS to 0 HP
+R5 Iver (12 HP, ground, far):
+R5   Iver's Heart piece falls back
+R5   Iver stands up
+R5   Iver uses Empowered Spell (1 SP, 4 left)
+R5   Iver casts Shatter at the forehead: 10 thunder (saved)
+R5   Iver starts channeling a Heart piece up into the forehead hole
+R5   Iver: Con save vs the backlash 19 vs DC 17 -> pass (+2)
+R5   Iver takes 5 (the Heart's backlash (2 pieces)): 12 -> 7 HP
+R5   the backlash heals the crystal 2 (30)
+R5   0 to the forehead seal (1 left)
+R5   LEGENDARY: the Heart zaps Iver
+R5   Iver: Con save vs the Heart's zap 6 vs DC 17 -> FAIL (-11)
+R5   Iver is bound to the Heart
+R5 G'Norma (93 HP, ground, far):
+R5   G'Norma heals Blaze with Healing Word for 7: now 7 HP
+R5   G'Norma heals Iver with Cure Wounds (level 4) for 21: now 28 HP
+R5   LEGENDARY: Swat (channeling) at Nokka: 3+10 vs AC 15 -> miss
+R6 Nokka (31 HP, in the air):
+R6   the Heart's bond hurts Iver
+R6   Iver takes 6 (the Heart's bond): 28 -> 22 HP
+R6   Nokka sets a Heart piece in the hole from the ground (palm)
+R6   1 to the palm seal (0 left)
+R6   THE PALM SEAL BREAKS
+R6   Nokka loses concentration on Faerie Fire
+R6   Nokka heals Blaze with a potion of healing for 9: now 16 HP
+R6 Blaze (16 HP, ground, near):
+R6   Blaze casts Divine Favor (+1d4 radiant on weapon hits)
+R6   Blaze attacks the back with javelin: 2+6 vs AC 16 -> miss
+R6   Blaze attacks the back with javelin: 20+6 vs AC 16 -> CRIT
+R6   the crystal soaks 9 (21 left)
+R6   Blaze shoots the covering off (back)
+R6   1 to the back seal (1 left)
+R6   the Heart grows stronger: 2 piece(s) in place, +1 to hit
+R6 Golem turn (seals {'palm': 0, 'forehead': 1, 'back': 1, 'shoulder': 2, 'chest': 2, 'knee': 0}, crystal 21):
+R6   Broadsword at Blaze: 3+7 vs AC 19 -> miss
+R6   Broadsword at Blaze: 17+7 vs AC 19 -> hit
+R6   Blaze takes 21 (broadsword): 16 -> 0 HP
+R6   Blaze loses concentration on Divine Favor
+R6   Blaze DROPS to 0 HP
+R6 Iver (22 HP, ground, far):
+R6   Iver sets a Heart piece in the hole from the ground (forehead)
+R6   1 to the forehead seal (0 left)
+R6   THE FOREHEAD SEAL BREAKS
+R6   Iver uses Empowered Spell (1 SP, 3 left)
+R6   Iver casts Shatter at the back: 12 thunder (saved)
+R6   0 to the back seal (1 left)
+R6   LEGENDARY: the Heart zaps Iver
+R6   Iver: Con save vs the Heart's zap 11 vs DC 17 -> FAIL (-6)
+R6   Iver is bound to the Heart
+R6 G'Norma (93 HP, ground, far):
+R6   G'Norma heals Blaze with Healing Word for 4: now 4 HP
+R6   G'Norma heals Blaze with Cure Wounds (level 4) for 18: now 22 HP
+R7   the Heart grows stronger: 3 piece(s) in place, +1 to hit, sword alight (1d6 fire)
+R7 Lair: QUAKE
+R7   Blaze: Dex save vs Quake 13 vs DC 17 -> FAIL (-4)
+R7   Blaze is knocked prone
+R7   G'Norma: Dex save vs Quake 12 vs DC 17 -> FAIL (-5)
+R7   G'Norma is knocked prone
+R7   Nokka: Dex save vs Quake 22 vs DC 17 -> pass (+5)
+R7   Iver: Dex save vs Quake 17 vs DC 17 -> pass (+0)
+R7 Nokka (31 HP, in the air):
+R7   Nokka casts Faerie Fire on the golem: its save 1 vs DC 14 -> affected
+R7   Faerie Fire outlines the back
+R7 Blaze (22 HP, ground, near):
+R7   Blaze stands up
+R7   Blaze attacks the back with javelin: 12+6 vs AC 16 -> hit
+R7   the Heart's bond hurts Iver
+R7   Iver takes 5 (the Heart's bond): 22 -> 17 HP
+R7   Blaze starts channeling a Heart piece up into the back hole
+R7   Blaze: Con save vs the backlash 8 vs DC 17 -> FAIL (-9)
+R7   Blaze takes 10 (the Heart's backlash (4 pieces)): 22 -> 12 HP
+R7   the backlash heals the crystal 5 (26)
+R7   0 to the back seal (1 left)
+R7   Blaze attacks the back with javelin: 6+6 vs AC 16 -> miss
+R7 Golem turn (seals {'palm': 0, 'forehead': 0, 'back': 1, 'shoulder': 2, 'chest': 2, 'knee': 0}, crystal 26):
+R7   no shake-off this round
+R7   Broadsword at Blaze: 15+7 vs AC 19 -> hit
+R7   Blaze takes 34 (broadsword): 12 -> 0 HP
+R7   Blaze DROPS to 0 HP
+R7 Iver (17 HP, ground, far):
+R7   Iver uses Empowered Spell (1 SP, 2 left)
+R7   Iver casts Shatter at the shoulder: 36 thunder
+R7   the crystal soaks 18 (8 left)
+R7   Iver shoots the covering off (shoulder)
+R7   1 to the shoulder seal (1 left)
+R7   LEGENDARY: the Heart zaps Iver
+R7   Iver: Con save vs the Heart's zap 19 vs DC 17 -> pass (+2)
+R7 G'Norma (93 HP, ground, far):
+R7   G'Norma stands up
+R7   G'Norma heals Blaze with Healing Word for 5: now 5 HP
+R7   G'Norma heals Blaze with Cure Wounds (level 2) for 11: now 16 HP
+R7   LEGENDARY: Sweep (4d10+1d6) catches Blaze, Iver
+R7   Blaze: Dex save vs Sweep 24 vs DC 17 -> pass (+7)
+R7   Blaze takes 10 (sweep): 16 -> 6 HP
+R7   Iver: Dex save vs Sweep 18 vs DC 17 -> pass (+1)
+R7   Iver takes 16 (sweep): 17 -> 1 HP
+R8 Nokka (31 HP, in the air):
+R8   Nokka heals Iver with Cure Wounds (level 2) for 9: now 10 HP
+R8 Blaze (6 HP, ground, near):
+R8   Blaze sets a Heart piece in the hole from the ground (back)
+R8   1 to the back seal (0 left)
+R8   THE BACK SEAL BREAKS
+R8   Nokka loses concentration on Faerie Fire
+R8   Blaze heals Blaze with Lay on Hands for 40: now 46 HP
+R8   the Heart grows stronger: 4 piece(s) in place, +2 to hit, sword alight (1d6 fire)
+R8 Golem turn (seals {'palm': 0, 'forehead': 0, 'back': 0, 'shoulder': 1, 'chest': 2, 'knee': 0}, crystal 8):
+R8   Broadsword at Blaze: 15+8 vs AC 19 -> hit
+R8   Blaze takes 29 (broadsword): 46 -> 17 HP
+R8   Broadsword at Blaze: 8+8 vs AC 19 -> miss
+R8 Iver (10 HP, ground, far):
+R8   Iver uses Empowered Spell (1 SP, 1 left)
+R8   Iver casts Shatter at the shoulder: 16 thunder (saved)
+R8   Iver starts channeling a Heart piece up into the shoulder hole
+R8   Iver: Con save vs the backlash 23 vs DC 17 -> pass (+6)
+R8   Iver takes 6 (the Heart's backlash (5 pieces)): 10 -> 4 HP
+R8   the backlash heals the crystal 3 (11)
+R8   0 to the shoulder seal (1 left)
+R8   LEGENDARY: the Heart zaps Iver
+R8   Iver: Con save vs the Heart's zap 5 vs DC 17 -> FAIL (-12)
+R8   Iver is bound to the Heart
+R8 G'Norma (93 HP, ground, far):
+R8   G'Norma heals Iver with Healing Word for 7: now 11 HP
+R8   G'Norma attacks the chest with Starry Wisp: 2+6 vs AC 16 -> miss
+R8   LEGENDARY: Sweep (4d10+1d6) catches Blaze
+R8   Blaze: Dex save vs Sweep 19 vs DC 17 -> pass (+2)
+R8   Blaze takes 13 (sweep): 17 -> 4 HP
+R9 Lair: QUAKE
+R9   Blaze: Dex save vs Quake 8 vs DC 17 -> FAIL (-9)
+R9   Blaze is knocked prone
+R9   G'Norma: Dex save vs Quake 22 vs DC 17 -> pass (+5)
+R9   Nokka: Dex save vs Quake 4 vs DC 17 -> FAIL (-13)
+R9   Nokka is knocked prone
+R9   Iver: Dex save vs Quake 8 vs DC 17 -> FAIL (-9)
+R9   Iver is knocked prone
+R9 Nokka (31 HP, in the air):
+R9   Nokka stands up
+R9   Nokka heals Blaze with Cure Wounds (level 2) for 9: now 13 HP
+R9 Blaze (13 HP, ground, near):
+R9   Blaze stands up
+R9   Blaze attacks the chest with Fire Bolt: 2+5 vs AC 16 -> miss
+R9 Golem turn (seals {'palm': 0, 'forehead': 0, 'back': 0, 'shoulder': 1, 'chest': 2, 'knee': 0}, crystal 11):
+R9   no shake-off this round
+R9   Broadsword at Blaze: 15+8 vs AC 19 -> hit
+R9   Blaze takes 26 (broadsword): 13 -> 0 HP
+R9   Blaze DROPS to 0 HP
+R9 Iver (11 HP, ground, far):
+R9   Iver's Heart piece falls back
+R9   Iver stands up
+R9   Iver attacks the shoulder with Sorcerous Burst: 19+6 vs AC 16 -> hit
+R9   the Heart's bond hurts Iver
+R9   Iver takes 5 (the Heart's bond): 11 -> 6 HP
+R9   Iver starts channeling a Heart piece up into the shoulder hole
+R9   Iver: Con save vs the backlash 21 vs DC 17 -> pass (+4)
+R9   Iver takes 6 (the Heart's backlash (5 pieces)): 6 -> 0 HP
+R9   Iver DROPS to 0 HP
+R9   the backlash heals the crystal 3 (14)
+R9   0 to the shoulder seal (1 left)
+R9   LEGENDARY: the Heart zaps Nokka
+R9   Nokka: Con save vs the Heart's zap 23 vs DC 17 -> pass (+6)
+R9 G'Norma (93 HP, ground, far):
+R9   G'Norma attacks the chest with Starry Wisp: 16+6 vs AC 16 -> hit
+R9   the crystal soaks 1 (13 left)
+R9   the chest covering has 4 HP left
+R9   0 to the chest seal (2 left)
+R10 Nokka (31 HP, in the air):
+R10   Nokka heals Iver with Cure Wounds (level 2) for 11: now 11 HP
+R10   LEGENDARY: the Heart zaps Iver
+R10   Iver: Con save vs the Heart's zap 9 vs DC 17 -> FAIL (-8)
+R10   Iver is bound to the Heart
+R10   Blaze spends Inspiration (advantage)
+R10 Blaze: death save 13 (1 ok / 0 failed)
+R10 Golem turn (seals {'palm': 0, 'forehead': 0, 'back': 0, 'shoulder': 1, 'chest': 2, 'knee': 0}, crystal 13):
+R10   nobody in sword reach, and no bolt
+R10 Iver (11 HP, ground, far):
+R10   the Heart's bond hurts Iver
+R10   Iver takes 3 (the Heart's bond): 11 -> 8 HP
+R10   Iver sets a Heart piece in the hole from the ground (shoulder)
+R10   1 to the shoulder seal (0 left)
+R10   THE SHOULDER SEAL BREAKS
+R10   Iver attacks the chest with Sorcerous Burst: 11+6 vs AC 16 -> hit
+R10   the crystal soaks 5 (8 left)
+R10   Iver shoots the covering off (chest)
+R10   1 to the chest seal (1 left)
+R10   LEGENDARY: Sweep (4d10+1d6) catches Blaze, G'Norma, Iver
+R10   Blaze is hit while down (sweep): death save failure 1/3
+R10   G'Norma: Dex save vs Sweep 14 vs DC 17 +Flash of Genius (Nokka) 3 -> pass (+0)
+R10   G'Norma takes 14 (sweep): 93 -> 79 HP
+R10   Iver: Dex save vs Sweep 17 vs DC 17 -> pass (+0)
+R10   Iver takes 8 (sweep): 8 -> 0 HP
+R10   Iver DROPS to 0 HP
+R10 The party RETREATS, carrying the fallen
+R10 FIGHT OVER: RETREAT after 10 rounds
+
+{
+ "seal_broken": {
+  "knee": 2,
+  "palm": 6,
+  "forehead": 6,
+  "back": 8,
+  "shoulder": 10
+ },
+ "staggers": 0,
+ "sweeps": 4,
+ "sweeps_blocked": 0,
+ "swats": 5,
+ "win": false,
+ "rounds": 10,
+ "dropped": [
+  "Blaze",
+  "Iver"
+ ],
+ "dead": [],
+ "damage_taken": {
+  "Blaze": 290,
+  "G'Norma": 22,
+  "Nokka": 62,
+  "Iver": 139
+ },
+ "left": {
+  "Blaze": {
+   "hp": 0,
+   "slots": {
+    "1": 0,
+    "2": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 79,
+   "slots": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5
+   }
+  },
+  "Nokka": {
+   "hp": 31,
+   "slots": {
+    "1": 1,
+    "2": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5,
+    "longstrider": true
+   }
+  },
+  "Iver": {
+   "hp": 0,
+   "slots": {
+    "1": 4,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "ki": 0,
+   "sorcery_points": 1,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5,
+    "longstrider": true
+   }
+  }
+ },
+ "start": {
+  "Blaze": {
+   "hp": 104,
+   "slots": {
+    "1": 4,
+    "2": 3
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 40,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 96,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 3,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 88,
+   "slots": {
+    "1": 4,
+    "2": 3
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Iver": {
+   "hp": 48,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 2
+   },
+   "ki": 0,
+   "sorcery_points": 8,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  }
+ },
+ "outcome": "retreat"
+}

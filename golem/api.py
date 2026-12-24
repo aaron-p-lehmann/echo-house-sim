@@ -22,12 +22,15 @@ import pathlib
 import golem.shared
 import golem.golem_sim.fight
 import golem.golem_sim.settings
+import lib.settings
 import party.build_parties
 
 ROOT = pathlib.Path(__file__).parent
 
 
-def merge(base, extra):
+def merge(
+    base: lib.settings.JsonObject, extra: lib.settings.JsonObject
+) -> lib.settings.JsonObject:
     """The scenario base with extra on top: rules, stats and golem merge key by key,
     mutation_settings and strategies one level deeper, _plan by character, and anything else
     replaces."""
@@ -50,7 +53,7 @@ def merge(base, extra):
     return out
 
 
-def plus_one(data, item):
+def plus_one(data: lib.settings.JsonObject, item: str) -> lib.settings.JsonObject:
     """A character's numbers with a +1 item: armor adds 1 to AC, anything else adds 1 to the melee
     weapon's attack and damage."""
     data = dict(data)
@@ -68,23 +71,26 @@ def plus_one(data, item):
     return data
 
 
-def _load(kind, source):
+def _load(kind: str, source: str | lib.settings.JsonObject | None) -> lib.settings.JsonObject:
     base = golem.shared.PARTY if kind == "plans" else ROOT
-    return (
-        json.loads((base / kind / f"{source}.json").read_text())
-        if isinstance(source, str)
-        else (source or {})
-    )
+    if isinstance(source, str):
+        loaded: lib.settings.JsonObject = json.loads((base / kind / f"{source}.json").read_text())
+        return loaded
+    return source or {}
 
 
-def default_level(scenario):
+def default_level(scenario: lib.settings.JsonObject) -> int:
+    """The party level in the name of the scenario's party file (or its stage's)."""
     pf = scenario.get("party_file") or golem.golem_sim.settings.load_stage(
         scenario.get("stage")
     ).get("party_file", "parties/party_l2.json")
-    return int(re.search(r"l(\d+)", pf).group(1))
+    match = re.search(r"l(\d+)", pf)
+    if match is None:
+        raise ValueError(f"no party level in the party file name {pf!r}")
+    return int(match.group(1))
 
 
-def simulate(req):
+def simulate(req: lib.settings.JsonObject) -> lib.settings.JsonObject:
     """Runs one request (see the top of this file): the outcome rates over many fights, or one fight
     blow by blow when log is set."""
     scenario = merge(_load("scenarios", req["scenario"]), req.get("overrides", {}))
@@ -103,14 +109,14 @@ def simulate(req):
     if req.get("log"):
         result, lines = golem.golem_sim.fight.campaign(party_data, scenario, seed, verbose=True)
         return {"level": level, "result": result, "log": lines}
-    fights = req.get("fights", 1000)
+    fights: int = req.get("fights", 1000)
     rs = [
         golem.golem_sim.fight.campaign(party_data, scenario, seed + offset)[0]
         for offset in range(fights)
     ]
     outcomes = collections.Counter(result["outcome"] for result in rs)
 
-    def pct(count):
+    def pct(count: int) -> float:
         return 100 * count / fights
     return {
         "level": level,

@@ -1,0 +1,480 @@
+R0 (before the fight) Blaze casts Aid: +5 HP to Thun, Iver, Nokka
+R0 (before the fight) G'Norma casts Longstrider on Thun
+R0 Initiative: lair 20, Thun 17, golem 17, G'Norma 16, Iver 14, Nokka 13, Blaze 8
+R1 Lair: QUAKE
+R1   Thun: Dex save vs Quake 15 vs DC 14 -> pass (+1)
+R1   Blaze: Dex save vs Quake 17 vs DC 14 -> pass (+3)
+R1   G'Norma: Dex save vs Quake 11 vs DC 14 -> FAIL (-3)
+R1   G'Norma is knocked prone
+R1   Nokka: Dex save vs Quake 9 vs DC 14 -> FAIL (-5)
+R1   Nokka is knocked prone
+R1   Iver: Dex save vs Quake 21 vs DC 14 -> pass (+7)
+R1 Thun (55 HP, ground, near):
+R1   Thun: climb to Legs 9 vs DC 12 -> FAIL (-3)
+R1   LEGENDARY: Swat (stake holder) at Thun: 12+6 vs AC 17 -> hit
+R1   Thun takes 7 (swat): 55 -> 48 HP
+R1   Thun is knocked prone
+R1 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': 6}, crystal 16):
+R1   no shake-off this round
+R1   Broadsword at Blaze: 20+6 vs AC 19 -> CRIT
+R1   Blaze takes 20 (broadsword): 65 -> 45 HP
+R1 G'Norma (60 HP, ground, far):
+R1   G'Norma stands up
+R1   G'Norma gives Thun Bardic Inspiration (2 left)
+R1   G'Norma casts Enhance Ability on Thun
+R1   LEGENDARY: Crystal Bolt (stake holder) at Thun: 8+5 vs AC 17 -> miss
+R1 Iver (35 HP, ground, far):
+R1   Iver uses Empowered Spell (1 SP, 4 left)
+R1   Iver casts Shatter at the body: 8 thunder (saved)
+R1   8 to the body (8 this round)
+R1 Nokka (60 HP, ground, far):
+R1   Nokka stands up
+R1   Nokka casts Spider Climb on Thun
+R1 Blaze (45 HP, ground, near):
+R1   Blaze casts Divine Favor (+1d4 radiant on weapon hits)
+R1   Blaze attacks the body with quarterstaff +1: 4+7 vs AC 14 -> miss
+R1   Blaze attacks the body with quarterstaff +1: 14+7 vs AC 14 -> hit
+R1   13 to the body (21 this round)
+R1   THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off
+R2 Lair: blood pours from the ceiling, the walls and the seals
+R2 Thun (48 HP, ground, near):
+R2   Thun is lying in the blood: stuck (restrained)
+R2   Thun: check to break free 15 vs DC 16 +BI 8 -> pass (+7)
+R2   Thun breaks free
+R2   Thun stands up
+R2   LEGENDARY: Swat (stake holder) at Thun: 13+6 vs AC 17 -> hit
+R2   Thun takes 11 (swat): 48 -> 37 HP
+R2   Thun is knocked prone
+R2   Thun takes 4 (acidic blood): 37 -> 33 HP
+R2 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': 6}, crystal 16):
+R2   staggered: no shake-off this turn
+R2   staggered: it loses its action
+R2 G'Norma (60 HP, ground, far):
+R2   G'Norma: Dex save vs the blood 9 vs DC 16 -> FAIL (-7)
+R2   G'Norma is stuck in the blood (restrained)
+R2   G'Norma: check to break free 18 vs DC 16 -> pass (+2)
+R2   G'Norma breaks free
+R2   LEGENDARY: Crystal Bolt (stake holder) at Thun: 18+5 vs AC 17 -> hit
+R2   Thun takes 7 (crystal bolt): 33 -> 26 HP
+R2   G'Norma takes 4 (acidic blood): 60 -> 56 HP
+R2   G'Norma: concentration on Enhance Ability 15 vs DC 10 -> pass (+5)
+R2 Iver (35 HP, ground, far):
+R2   Iver: Dex save vs the blood 9 vs DC 16 -> FAIL (-7)
+R2   Iver is stuck in the blood (restrained)
+R2   Iver: check to break free 4 vs DC 16 -> FAIL (-12)
+R2   Iver takes 3 (acidic blood): 35 -> 32 HP
+R2 Nokka (60 HP, ground, far):
+R2   Nokka attacks the body with antique rifle +1: 12+7 vs AC 14 -> hit
+R2   7 to the body (7 this round)
+R2 Blaze (45 HP, ground, near):
+R2   Blaze: Dex save vs the blood 8 vs DC 16 -> FAIL (-8)
+R2   Blaze is stuck in the blood (restrained)
+R2   Blaze: check to break free 6 vs DC 16 -> FAIL (-10)
+R2   Blaze takes 3 (acidic blood): 45 -> 42 HP
+R2   Blaze: concentration on Divine Favor 13 vs DC 10 -> pass (+3)
+R3 Lair: QUAKE
+R3   Thun: Dex save vs Quake 16 vs DC 14 -> pass (+2)
+R3   Blaze: Dex save vs Quake (restrained) 10 vs DC 14 -> FAIL (-4)
+R3   Blaze is knocked prone
+R3   G'Norma: Dex save vs Quake 10 vs DC 14 -> FAIL (-4)
+R3   G'Norma is knocked prone
+R3   Nokka: Dex save vs Quake 23 vs DC 14 -> pass (+9)
+R3   Iver: Dex save vs Quake (restrained) 11 vs DC 14 -> FAIL (-3)
+R3   Iver is knocked prone
+R3 Thun (26 HP, ground, near):
+R3   Thun is lying in the blood: stuck (restrained)
+R3   Thun: check to break free 13 vs DC 16 -> FAIL (-3)
+R3   Thun takes 2 (acidic blood): 26 -> 24 HP
+R3 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': 6}, crystal 16):
+R3   no shake-off this round
+R3   Broadsword at Blaze: 18+6 vs AC 19 -> hit
+R3   Blaze takes 15 (broadsword): 42 -> 27 HP
+R3   Blaze: concentration on Divine Favor 19 vs DC 10 -> pass (+9)
+R3 G'Norma (56 HP, ground, far):
+R3   G'Norma is lying in the blood: stuck (restrained)
+R3   G'Norma: check to break free 12 vs DC 16 -> FAIL (-4)
+R3   LEGENDARY: Crystal Bolt (stake holder) at Thun: 5+5 vs AC 17 -> miss
+R3   G'Norma takes 6 (acidic blood): 56 -> 50 HP
+R3   G'Norma: concentration on Enhance Ability 23 vs DC 10 -> pass (+13)
+R3 Iver (32 HP, ground, far):
+R3   Iver: check to break free 13 vs DC 16 -> FAIL (-3)
+R3   Iver takes 2 (acidic blood): 32 -> 30 HP
+R3 Nokka (60 HP, ground, far):
+R3   Nokka: Strength to pull Thun out of the blood 14 vs DC 16 -> FAIL (-2)
+R3 Blaze (27 HP, ground, near):
+R3   Blaze: check to break free 21 vs DC 16 -> pass (+5)
+R3   Blaze breaks free
+R3   Blaze stands up
+R3   Blaze takes 4 (acidic blood): 27 -> 23 HP
+R3   Blaze: concentration on Divine Favor 4 vs DC 10 -> FAIL (-6)
+R3   Blaze loses concentration on Divine Favor
+R4 Thun (24 HP, ground, near):
+R4   Thun: check to break free 4 vs DC 16 -> FAIL (-12)
+R4   Thun takes 6 (acidic blood): 24 -> 18 HP
+R4 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': 6}, crystal 16):
+R4   Broadsword at Blaze: 15+6 vs AC 19 -> hit
+R4   Blaze takes 12 (broadsword): 23 -> 11 HP
+R4   Blaze: Dex save vs the splashing blood 5 vs DC 16 -> FAIL (-11)
+R4   Blaze is splashed and stuck in the blood (restrained)
+R4 G'Norma (50 HP, ground, far):
+R4   G'Norma: check to break free 1 vs DC 16 -> FAIL (-15)
+R4   LEGENDARY: Crystal Bolt (stake holder) at Thun: 14+5 vs AC 17 -> hit
+R4   Thun takes 3 (crystal bolt): 18 -> 15 HP
+R4   G'Norma takes 6 (acidic blood): 50 -> 44 HP
+R4   G'Norma: concentration on Enhance Ability 13 vs DC 10 -> pass (+3)
+R4 Iver (30 HP, ground, far):
+R4   Iver: check to break free 9 vs DC 16 -> FAIL (-7)
+R4   Iver takes 4 (acidic blood): 30 -> 26 HP
+R4 Nokka (60 HP, ground, far):
+R4   Nokka: Strength to pull Thun out of the blood 17 vs DC 16 -> pass (+1)
+R4   Nokka hauls Thun up out of the blood
+R4   LEGENDARY: Swat (stake holder) at Thun: 8+6 vs AC 17 -> miss
+R4 Blaze (11 HP, ground, near):
+R4   Blaze: check to break free 12 vs DC 16 -> FAIL (-4)
+R4   Blaze takes 1 (acidic blood): 11 -> 10 HP
+R5 Lair: QUAKE
+R5   Thun: Dex save vs Quake 14 vs DC 14 -> pass (+0)
+R5   Blaze: Dex save vs Quake (restrained) 12 vs DC 14 -> FAIL (-2)
+R5   Blaze is knocked prone
+R5   G'Norma: Dex save vs Quake (restrained) 15 vs DC 14 -> pass (+1)
+R5   Nokka: Dex save vs Quake 12 vs DC 14 -> FAIL (-2)
+R5   Nokka is knocked prone
+R5   Iver: Dex save vs Quake (restrained) 4 vs DC 14 -> FAIL (-10)
+R5   Iver is knocked prone
+R5 Thun (15 HP, ground, near):
+R5   Thun: Dex save vs the blood 16 vs DC 16 -> pass (+0)
+R5   Thun: climb to Legs (no check)
+R5   Thun: climb to Torso (no check)
+R5   Thun feels around in the blood for the back seal (action)
+R5 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': 6}, crystal 16):
+R5   no shake-off this round
+R5   Broadsword at Blaze: 12+6 vs AC 19 -> miss
+R5 G'Norma (44 HP, ground, far):
+R5   G'Norma: check to break free 14 vs DC 16 -> FAIL (-2)
+R5   G'Norma takes 2 (acidic blood): 44 -> 42 HP
+R5   G'Norma: concentration on Enhance Ability 6 vs DC 10 -> FAIL (-4)
+R5   G'Norma loses concentration on Enhance Ability
+R5 Iver (26 HP, ground, far):
+R5   Iver: check to break free 20 vs DC 16 -> pass (+4)
+R5   Iver breaks free
+R5   Iver stands up
+R5   Iver takes 5 (acidic blood): 26 -> 21 HP
+R5 Nokka (60 HP, ground, far):
+R5   Nokka stands up
+R5   Nokka: Strength to pull Blaze out of the blood 17 vs DC 16 -> pass (+1)
+R5   Nokka hauls Blaze up out of the blood
+R5 Blaze (10 HP, ground, near):
+R5   Blaze: Dex save vs the blood 5 vs DC 16 -> FAIL (-11)
+R5   Blaze is stuck in the blood (restrained)
+R5   Blaze: check to break free 6 vs DC 16 -> FAIL (-10)
+R5   Blaze takes 4 (acidic blood): 10 -> 6 HP
+R6 Thun (15 HP, Torso):
+R6   Thun smashes the back two-handed with Booming Blade
+R6   7 to the back seal (0 left)
+R6   THE BACK SEAL BREAKS
+R6   Thun: post-break shake-off save 23 vs DC 14 -> pass (+9)
+R6   LEGENDARY: Swat (Torso) at Thun: 3+6 vs AC 17 -> miss
+R6 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': -1}, crystal 16):
+R6   Thun spends Inspiration (advantage)
+R6   Thun: shake-off save 24 vs DC 14 -> pass (+10)
+R6   Broadsword at Blaze: 16+6 vs AC 19 -> hit
+R6   Blaze takes 12 (broadsword): 6 -> 0 HP
+R6   Blaze DROPS to 0 HP
+R6 G'Norma (42 HP, ground, far):
+R6   G'Norma: check to break free 6 vs DC 16 -> FAIL (-10)
+R6   LEGENDARY: Swat (Torso) at Thun: 11+6 vs AC 17 -> hit
+R6   Thun takes 8 (swat): 15 -> 7 HP
+R6   Thun: save vs knock-off 16 vs DC 14 -> pass (+2)
+R6   G'Norma takes 2 (acidic blood): 42 -> 40 HP
+R6 Iver (21 HP, ground, far):
+R6   Iver: Dex save vs the blood 13 vs DC 16 -> FAIL (-3)
+R6   Iver is stuck in the blood (restrained)
+R6   Iver: check to break free 1 vs DC 16 -> FAIL (-15)
+R6   LEGENDARY: Swat (Torso) at Thun: 12+6 vs AC 17 -> hit
+R6   Thun takes 7 (swat): 7 -> 0 HP
+R6   Thun DROPS to 0 HP
+R6   the stake falls from Thun's hand to the cavern floor
+R6   Thun falls from Torso (unconscious)
+R6   Thun is hit while down (fall from Torso, 2d6): death save failure 1/3
+R6   Iver takes 2 (acidic blood): 21 -> 19 HP
+R6 Nokka (60 HP, ground, far):
+R6   Nokka heals Thun with Thun's own potion of healing for 5: now 5 HP
+R6   Blaze spends Inspiration (advantage)
+R6 Blaze: death save 18 (1 ok / 0 failed)
+R7 Lair: QUAKE
+R7   Thun: Dex save vs Quake 23 vs DC 14 -> pass (+9)
+R7   G'Norma: Dex save vs Quake (restrained) 21 vs DC 14 -> pass (+7)
+R7   Nokka: Dex save vs Quake 15 vs DC 14 -> pass (+1)
+R7   Iver: Dex save vs Quake (restrained) 11 vs DC 14 -> FAIL (-3)
+R7   Iver is knocked prone
+R7 Thun (5 HP, ground, near):
+R7   Thun is lying in the blood: stuck (restrained)
+R7   Thun: check to break free 5 vs DC 16 -> FAIL (-11)
+R7   Thun takes 4 (acidic blood): 5 -> 1 HP
+R7 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': -1}, crystal 16):
+R7   no shake-off this round
+R7   Broadsword at Thun: 18+6 vs AC 17 -> hit
+R7   Thun takes 14 (broadsword): 1 -> 0 HP
+R7   Thun DROPS to 0 HP
+R7 G'Norma (40 HP, ground, far):
+R7   G'Norma: check to break free 9 vs DC 16 -> FAIL (-7)
+R7   LEGENDARY: Sweep (4d8) catches Blaze, G'Norma
+R7   Blaze is hit while down (sweep): death save failure 1/3
+R7   G'Norma: Dex save vs Sweep (restrained) 10 vs DC 14 -> FAIL (-4)
+R7   G'Norma takes 25 (sweep): 40 -> 15 HP
+R7   G'Norma takes 5 (acidic blood): 15 -> 10 HP
+R7 Iver (19 HP, ground, far):
+R7   Iver: check to break free 14 vs DC 16 -> FAIL (-2)
+R7   Iver takes 2 (acidic blood): 19 -> 17 HP
+R7 Nokka (60 HP, ground, far):
+R7   Nokka heals Thun with a potion of healing for 8: now 8 HP
+R7 Blaze: death save 15 (2 ok / 1 failed)
+R8 Thun (8 HP, ground, near):
+R8   Thun: check to break free 12 vs DC 16 -> FAIL (-4)
+R8   Thun takes 4 (acidic blood): 8 -> 4 HP
+R8 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': -1}, crystal 16):
+R8   Broadsword at Thun: 14+6 vs AC 17 -> hit
+R8   Thun takes 15 (broadsword): 4 -> 0 HP
+R8   Thun DROPS to 0 HP
+R8 G'Norma (10 HP, ground, far):
+R8   G'Norma: check to break free 5 vs DC 16 -> FAIL (-11)
+R8   LEGENDARY: Sweep (4d8) catches Thun, Blaze, Iver
+R8   Thun is hit while down (sweep): death save failure 1/3
+R8   Blaze is hit while down (sweep): death save failure 2/3
+R8   Iver: Dex save vs Sweep (restrained) 3 vs DC 14 -> FAIL (-11)
+R8   Iver takes 13 (sweep): 17 -> 4 HP
+R8   G'Norma takes 6 (acidic blood): 10 -> 4 HP
+R8 Iver (4 HP, ground, far):
+R8   Iver heals Iver with a potion of healing for 6: now 10 HP
+R8   Iver takes 1 (acidic blood): 10 -> 9 HP
+R8 Nokka (60 HP, ground, far):
+R8   Nokka heals Thun with Cure Wounds (level 2) for 8: now 8 HP
+R8 Blaze: death save 5 (2 ok / 3 failed)
+R8   Blaze DIES (failed death saves)
+R9 Lair: QUAKE
+R9   Thun: Dex save vs Quake (restrained) 13 vs DC 14 -> FAIL (-1)
+R9   Thun is knocked prone
+R9   G'Norma: Dex save vs Quake (restrained) 8 vs DC 14 -> FAIL (-6)
+R9   G'Norma is knocked prone
+R9   Nokka: Dex save vs Quake 21 vs DC 14 -> pass (+7)
+R9   Iver: Dex save vs Quake (restrained) 4 vs DC 14 -> FAIL (-10)
+R9   Iver is knocked prone
+R9 Thun (8 HP, ground, near):
+R9   Thun: check to break free 15 vs DC 16 -> FAIL (-1)
+R9   Thun takes 4 (acidic blood): 8 -> 4 HP
+R9 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': -1}, crystal 16):
+R9   no shake-off this round
+R9   Broadsword at Thun: 18+6 vs AC 17 -> hit
+R9   Thun takes 7 (broadsword): 4 -> 0 HP
+R9   Thun DROPS to 0 HP
+R9 G'Norma (4 HP, ground, far):
+R9   G'Norma heals G'Norma with a potion of healing for 9: now 13 HP
+R9   LEGENDARY: Sweep (4d8) catches Thun, Iver
+R9   Thun is hit while down (sweep): death save failure 1/3
+R9   Iver: Dex save vs Sweep (restrained) 5 vs DC 14 -> FAIL (-9)
+R9   Iver takes 22 (sweep): 9 -> 0 HP
+R9   Iver DROPS to 0 HP
+R9   G'Norma takes 4 (acidic blood): 13 -> 9 HP
+R9   Iver spends Inspiration (advantage)
+R9 Iver: death save 12 (1 ok / 0 failed)
+R9 Nokka (60 HP, ground, far):
+R9   Nokka heals Iver with Cure Wounds for 10: now 10 HP
+R10 Thun: death save 15 (1 ok / 1 failed)
+R10 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': -1}, crystal 16):
+R10   nobody in sword reach, and no bolt
+R10 G'Norma (9 HP, ground, far):
+R10   G'Norma: check to break free 6 vs DC 16 -> FAIL (-10)
+R10   LEGENDARY: Sweep (4d8) catches Thun, G'Norma, Iver
+R10   Thun is hit while down (sweep): death save failure 2/3
+R10   G'Norma: Dex save vs Sweep (restrained) 15 vs DC 14 -> pass (+1)
+R10   G'Norma takes 8 (sweep): 9 -> 1 HP
+R10   Iver: Dex save vs Sweep (restrained) 12 vs DC 14 -> FAIL (-2)
+R10   Iver takes 16 (sweep): 10 -> 0 HP
+R10   Iver DROPS to 0 HP
+R10   G'Norma takes 6 (acidic blood): 1 -> 0 HP
+R10   G'Norma DROPS to 0 HP
+R10 The party RETREATS, carrying the fallen
+R10 FIGHT OVER: RETREAT after 10 rounds
+
+{
+ "seal_broken": {
+  "back": 6
+ },
+ "staggers": 1,
+ "sweeps": 4,
+ "sweeps_blocked": 0,
+ "swats": 6,
+ "holder_bolts": 4,
+ "win": false,
+ "rounds": 10,
+ "dropped": [
+  "Blaze",
+  "G'Norma",
+  "Iver",
+  "Thun"
+ ],
+ "dead": [
+  "Blaze"
+ ],
+ "damage_taken": {
+  "Thun": 103,
+  "Blaze": 71,
+  "G'Norma": 74,
+  "Nokka": 0,
+  "Iver": 70
+ },
+ "left": {
+  "Thun": {
+   "hp": 0,
+   "slots": {
+    "1": 0
+   },
+   "ki": 5,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5,
+    "longstrider": true
+   }
+  },
+  "Blaze": {
+   "hp": 0,
+   "slots": {
+    "1": 3,
+    "2": 1
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 25,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 0,
+   "slots": {
+    "1": 3,
+    "2": 2,
+    "3": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 2,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 60,
+   "slots": {
+    "1": 3,
+    "2": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5
+   }
+  },
+  "Iver": {
+   "hp": 0,
+   "slots": {
+    "1": 4,
+    "2": 2,
+    "3": 2
+   },
+   "ki": 0,
+   "sorcery_points": 4,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5
+   }
+  }
+ },
+ "start": {
+  "Thun": {
+   "hp": 50,
+   "slots": {
+    "1": 0
+   },
+   "ki": 5,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Blaze": {
+   "hp": 65,
+   "slots": {
+    "1": 4,
+    "2": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 25,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 60,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 3,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 55,
+   "slots": {
+    "1": 4,
+    "2": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Iver": {
+   "hp": 30,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 2
+   },
+   "ki": 0,
+   "sorcery_points": 5,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  }
+ },
+ "outcome": "retreat"
+}
