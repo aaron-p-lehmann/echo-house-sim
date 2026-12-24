@@ -1,7 +1,7 @@
 """Way of the Sun Soul: Radiant Sun Bolt's bonus-action volley, Searing Arc Strike. (The Sun Bolt
 itself is Thun's ranged attack in his character file.)"""
 
-from . import Feature
+from .feature import Feature
 from ..dice import roll
 
 

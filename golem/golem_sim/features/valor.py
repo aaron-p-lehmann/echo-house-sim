@@ -1,6 +1,6 @@
 """College of Valor: Combat Inspiration (used on AC). Extra Attack is in common.py."""
 
-from . import Feature
+from .feature import Feature
 from ..dice import roll
 
 

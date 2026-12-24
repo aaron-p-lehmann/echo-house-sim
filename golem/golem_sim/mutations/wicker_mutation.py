@@ -12,7 +12,7 @@ Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Overrid
 scenario: "mutation_settings": {"wicker_mutation": {"cage_break_dc": 16, ...}}.
 """
 
-from . import Mutation
+from .mutation import Mutation
 from ..dice import roll, attack
 from ..settings import ZONES
 

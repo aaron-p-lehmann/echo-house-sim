@@ -1,7 +1,7 @@
 """Artillerist: Eldritch Cannon (Force Ballista or Protector), Explosive Cannon. Shield is in
 common.py."""
 
-from . import Feature
+from .feature import Feature
 from ..dice import roll
 
 

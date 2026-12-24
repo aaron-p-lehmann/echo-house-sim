@@ -14,7 +14,7 @@ Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Overrid
 scenario: "mutation_settings": {"poppets": {"climb": true, ...}}.
 """
 
-from . import Mutation
+from .mutation import Mutation
 from ..dice import roll, attack, damage, test
 from ..settings import ZONES, HEIGHT, route
 

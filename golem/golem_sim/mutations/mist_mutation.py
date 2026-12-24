@@ -15,7 +15,7 @@ Every open question in Open Questions (Mordent) is a setting in DEFAULTS. Overri
 or scenario: "mutation_settings": {"mist_mutation": {"belladonna": true, ...}}.
 """
 
-from . import Mutation
+from .mutation import Mutation
 from ..dice import roll, attack, damage
 from ..settings import ZONES, SEAL_ZONE
 

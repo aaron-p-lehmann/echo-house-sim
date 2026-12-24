@@ -15,7 +15,7 @@ Font of Magic: out of slots, a bonus action turns SP into a slot (2 SP a 1st, 3 
 keeping what the chosen Metamagic needs only when there's no slot left at all.
 """
 
-from . import Feature
+from .feature import Feature
 
 SLOT_COST = {1: 2, 2: 3, 3: 5}
 

@@ -12,7 +12,7 @@ Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Overri
 or scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
 """
 
-from . import Mutation
+from .mutation import Mutation
 from ..dice import roll
 from ..settings import HEIGHT, SEAL_ZONE, ZONES
 

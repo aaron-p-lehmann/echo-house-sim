@@ -1,6 +1,6 @@
 """College of Lore: Cutting Words."""
 
-from . import Feature
+from .feature import Feature
 from ..dice import roll
 
 

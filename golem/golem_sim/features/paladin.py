@@ -1,7 +1,7 @@
 """Paladin (2014): Divine Smite, Aura of Protection, Aura of Courage. (Lay on Hands is a heal; see
 the moves.)"""
 
-from . import Feature
+from .feature import Feature
 from ..dice import damage
 
 

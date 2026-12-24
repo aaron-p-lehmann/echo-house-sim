@@ -1,6 +1,6 @@
 """Oath of Vengeance: Vow of Enmity, Hunter's Mark."""
 
-from . import Feature, is_spell
+from .feature import Feature, is_spell
 from ..dice import damage
 
 

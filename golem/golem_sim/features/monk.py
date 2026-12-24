@@ -1,7 +1,7 @@
 """Monk (2014): Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning Strike,
 Evasion, Stillness of Mind, Unarmored Movement up walls."""
 
-from . import Feature
+from .feature import Feature
 from ..dice import roll
 
 

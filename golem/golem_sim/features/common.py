@@ -1,6 +1,6 @@
 """Features anyone can have: Extra Attack, and the Shield spell."""
 
-from . import Feature
+from .feature import Feature
 
 
 class Common(Feature):

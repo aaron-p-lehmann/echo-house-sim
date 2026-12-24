@@ -1,6 +1,6 @@
 """Oath of Devotion: Sacred Weapon."""
 
-from . import Feature, is_spell
+from .feature import Feature, is_spell
 
 
 class Devotion(Feature):

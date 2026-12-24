@@ -1,7 +1,7 @@
 """Bard (2014): Countercharm. (Bardic Inspiration is given by the support moves; its die grows by
 level in the character file.)"""
 
-from . import Feature
+from .feature import Feature
 
 
 class Bard(Feature):

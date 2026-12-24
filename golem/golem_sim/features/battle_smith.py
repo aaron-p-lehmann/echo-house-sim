@@ -1,7 +1,7 @@
 """Battle Smith: Steel Defender (Force-Empowered Rend, Deflect Attack), Arcane Jolt. Extra Attack
 and Shield are in common.py."""
 
-from . import Feature
+from .feature import Feature
 from ..dice import damage
 
 

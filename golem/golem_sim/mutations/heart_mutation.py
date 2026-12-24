@@ -12,7 +12,7 @@ Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Ov
 stage or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
 """
 
-from . import Mutation
+from .mutation import Mutation
 from ..dice import roll
 from ..settings import ZONES
 

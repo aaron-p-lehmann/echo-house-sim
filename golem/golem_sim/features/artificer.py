@@ -1,6 +1,6 @@
 """Artificer (2014 / Tasha's): Flash of Genius."""
 
-from . import Feature
+from .feature import Feature
 
 
 class Artificer(Feature):
