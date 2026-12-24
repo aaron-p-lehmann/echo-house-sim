@@ -10,16 +10,17 @@ ZERO = {"str": 0, "dex": 0, "con": 0, "int": 0, "wis": 0, "cha": 0}
 
 def foe(name="Foe", hp=30, ac=12, at=(5, 5), hit=4, dmg="1d6+2", reach=5, melee=True, init=0, **d):
     """A plain monster with one weapon and +0 saves."""
-    data = dict(
-        weapon={
+    data = {
+        "weapon": {
             "name": "claw",
             "hit": hit,
             "dmg": dmg,
             "melee": melee,
             "reach": reach,
             "magic": False,
-        }, **d
-    )
+        },
+        **d,
+    }
     u = engine.Unit(name, "foes", hp, ac, init, dict(ZERO), data, engine.brute, {})
     u.pos = at
     return u
@@ -32,13 +33,13 @@ def character(
     says otherwise, no class features, spells or potions. Its brain walks up to its target and
     attacks (engine.brute)."""
     w = {"name": "sword", "hit": hit, "dmg": dmg, "magic": False}
-    data = dict(
-        melee=w,
-        ranged=dict(w, name="sling"),
-        weapon=dict(w, melee=True, reach=5),
-        speed_sq=speed_sq,
+    data = {
+        "melee": w,
+        "ranged": dict(w, name="sling"),
+        "weapon": dict(w, melee=True, reach=5),
+        "speed_sq": speed_sq,
         **d,
-    )
+    }
     u = engine.Unit(name, "party", hp, ac, 0, {**ZERO, **(saves or {})}, data, engine.brute, {})
     u.pos = at
     return u

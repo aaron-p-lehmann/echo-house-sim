@@ -3,8 +3,9 @@
 import json
 import sys
 from peryton import batch
+from pathlib import Path
 
-v = json.load(open(sys.argv[1]))
+v = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 n = int(sys.argv[sys.argv.index("--fights") + 1]) if "--fights" in sys.argv else 2000
 cols = [
     "win",

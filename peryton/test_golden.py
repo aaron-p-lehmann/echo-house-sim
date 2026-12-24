@@ -8,12 +8,13 @@ import os
 import sys
 import peryton
 import jsonfmt
+from pathlib import Path
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")
-VARIANTS = json.load(open(os.path.join(HERE, "scenarios", "variants.json")))
+VARIANTS = json.loads(Path(HERE, "scenarios", "variants.json").read_text(encoding="utf-8"))
 EXTRA = {
     "tower shove": {"tactics": {"tower_shove": True}},
     "no upstairs reach (readied attacks)": {"tactics": {"upstairs_reach": False}},
@@ -41,7 +42,7 @@ def current():
 
 class TestGolden:
     def test_unchanged(self):
-        want, got = json.load(open(GOLDEN)), current()
+        want, got = json.loads(Path(GOLDEN).read_text(encoding="utf-8")), current()
         for part in want:
             for k in want[part]:
                 assert want[part][k] == got[part][k], f"{part}: {k}"
@@ -49,7 +50,7 @@ class TestGolden:
 
 if __name__ == "__main__":
     if "--update" in sys.argv:
-        open(GOLDEN, "w", encoding="utf-8").write(jsonfmt.dumps(current()))
+        Path(GOLDEN).write_text(jsonfmt.dumps(current()), encoding="utf-8")
         print("golden.json written")
     else:
         print(__doc__)

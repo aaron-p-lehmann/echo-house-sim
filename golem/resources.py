@@ -57,7 +57,7 @@ def main():
     a = ap.parse_args()
     scenario = json.loads((ROOT / "scenarios" / f"{a.scenario}.json").read_text())
     if a.start:
-        scenario["start"] = json.loads(Path(a.start).read_text())
+        scenario["start"] = json.loads(Path(a.start).read_text(encoding="utf-8"))
     if a.rounds:
         scenario["rules"] = {**scenario.get("rules", {}), "max_rounds": a.rounds}
     plan = (
@@ -161,7 +161,7 @@ def main():
                     for lvl in sorted(slots)
                 }
             out[name] = left
-        Path(a.out).write_text(jsonfmt.dumps(out))
+        Path(a.out).write_text(jsonfmt.dumps(out), encoding="utf-8")
 
 
 if __name__ == "__main__":

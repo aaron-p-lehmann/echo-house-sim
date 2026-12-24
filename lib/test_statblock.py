@@ -6,6 +6,7 @@ import re
 import pytest
 import settings
 import statblock
+from pathlib import Path
 
 pytestmark = [pytest.mark.statblock]
 
@@ -31,7 +32,7 @@ class TestDDB:
         )
         assert (
             statblock.ddb_text("brass_peryton")
-            == open(os.path.join(statblock.MONSTERS, "..", "brass_peryton_ddb.md")).read()
+            == Path(statblock.MONSTERS, "..", "brass_peryton_ddb.md").read_text(encoding="utf-8")
         )
 
 

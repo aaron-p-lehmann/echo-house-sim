@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jsonfmt
@@ -80,15 +81,16 @@ def dump(folder):
     src = os.path.join(folder, "echo_house_present_layout.scad")
     with tempfile.TemporaryDirectory() as t:
         scad = os.path.join(t, "dump.scad")
-        open(scad, "w").write(
+        Path(scad).write_text(
             f'FLOOR="none";\ninclude <{src}>\n'
             'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],'
             '["third",third_floor],["attic",attic]]);\n'
-            'echo(FURNITURE=[["second",f2_furniture]]);\n'
+            'echo(FURNITURE=[["second",f2_furniture]]);\n',
+            encoding="utf-8",
         )
         out = os.path.join(t, "x.echo")
         subprocess.run(["openscad", "-o", out, scad], check=True, capture_output=True, cwd=folder)
-        lines = open(out).read().split("ECHO: ")
+        lines = Path(out).read_text(encoding="utf-8").split("ECHO: ")
 
     def val(key):
         found = next(line for line in lines if line.startswith(key + " = "))
@@ -192,7 +194,7 @@ def build(folder, out_dir):
         if mine:
             d["furniture"] = mine  # blocks sight and movement (lo, hi: corners in squares)
         path = os.path.join(out_dir, f"{r['id']}.json")
-        open(path, "w", encoding="utf-8").write(jsonfmt.dumps(d))
+        Path(path).write_text(jsonfmt.dumps(d), encoding="utf-8")
     return rooms, issues
 
 

@@ -33,9 +33,10 @@ BANSHEE = {
     "descend": True,
     "last_flight": 2,
 }
-GOLEM = json.load(
-    open(os.path.join(HERE, "..", "golem", "scenarios", "first_smash_thun_duck9.json"))
-)
+with open(
+    os.path.join(HERE, "..", "golem", "scenarios", "first_smash_thun_duck9.json"), encoding="utf-8"
+) as golem_file:
+    GOLEM = json.load(golem_file)
 
 
 def left_after(u, rest, rng, dice):

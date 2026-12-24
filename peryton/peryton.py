@@ -10,6 +10,7 @@ import re
 import sys
 import statistics as st
 import os
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import statblock
@@ -935,27 +936,27 @@ def batch(cfg, n, seed=1):
         k: 100 * sum(o["cat"][k][0] for o in out) / max(1, sum(o["cat"][k][1] for o in out))
         for k in out[0]["cat"]
     }
-    return dict(
-        n=n,
-        win=pct(w),
-        killed=pct([o for o in out if o["result"] == "win"]),
-        fled=pct([o for o in out if o["result"] == "escaped"]),
-        loss=pct([o for o in out if o["result"] in ("loss", "timeout")]),
-        win_3_6=pct([o for o in w if 3 <= o["rounds"] <= 6]),
-        win_half=pct([o for o in w if o["combo"] >= 0.5]),
-        target=pct([o for o in w if 3 <= o["rounds"] <= 6 and o["combo"] >= 0.5]),
-        rounds=statistics_mean([o["rounds"] for o in w]),
-        combo=m("combo"),
-        hp_lost=m("hp"),
-        spent=m("ex"),
+    return {
+        "n": n,
+        "win": pct(w),
+        "killed": pct([o for o in out if o["result"] == "win"]),
+        "fled": pct([o for o in out if o["result"] == "escaped"]),
+        "loss": pct([o for o in out if o["result"] in ("loss", "timeout")]),
+        "win_3_6": pct([o for o in w if 3 <= o["rounds"] <= 6]),
+        "win_half": pct([o for o in w if o["combo"] >= 0.5]),
+        "target": pct([o for o in w if 3 <= o["rounds"] <= 6 and o["combo"] >= 0.5]),
+        "rounds": statistics_mean([o["rounds"] for o in w]),
+        "combo": m("combo"),
+        "hp_lost": m("hp"),
+        "spent": m("ex"),
         **{"used_" + k: v for k, v in catpct.items()},
-        foyer_combo=m("foyer_combo"),
-        t_kill=pct([o for o in out if o["tower"] == "win"]),
-        t_loss=pct([o for o in out if o["tower"] in ("loss", "timeout")]),
-        t_rounds=statistics_mean([o["t_rounds"] for o in out if o["tower"]]),
-        drop=pct([o for o in out if o["drops"]]),
-        death=pct([o for o in out if o["dead"]]),
-    )
+        "foyer_combo": m("foyer_combo"),
+        "t_kill": pct([o for o in out if o["tower"] == "win"]),
+        "t_loss": pct([o for o in out if o["tower"] in ("loss", "timeout")]),
+        "t_rounds": statistics_mean([o["t_rounds"] for o in out if o["tower"]]),
+        "drop": pct([o for o in out if o["drops"]]),
+        "death": pct([o for o in out if o["dead"]]),
+    }
 
 
 def one_fight(cfg, seed=1):
@@ -972,7 +973,11 @@ def statistics_mean(xs):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    cfg = json.load(open(args[0])) if args and args[0].endswith(".json") else {}
+    cfg = (
+        json.loads(Path(args[0]).read_text(encoding="utf-8"))
+        if args and args[0].endswith(".json")
+        else {}
+    )
     if "--log" in args:
         r = one_fight(cfg, int(args[args.index("--seed") + 1]) if "--seed" in args else 1)
         print("\n".join(r["log"]))

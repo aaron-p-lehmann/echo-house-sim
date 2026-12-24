@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import settings
@@ -32,7 +33,7 @@ def spaced(dice):
 
 
 def load(path):
-    return json.load(open(path))
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def save(m, ability):

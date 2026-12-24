@@ -7,7 +7,7 @@ from pathlib import Path
 import shared
 from golem_sim.fight import campaign, load_stage
 
-scenario = json.loads(Path(sys.argv[1]).read_text())
+scenario = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 seed = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 stage = load_stage(scenario.get("stage"))
 party = json.loads(

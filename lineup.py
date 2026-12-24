@@ -27,6 +27,7 @@ import random
 import re
 import sys
 import types
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "lib"))
@@ -319,7 +320,9 @@ def run_golem(party, rng):
     from build_parties import party as golem_party
     from golem_sim.fight import campaign
 
-    scen = json.load(open(os.path.join(HERE, "golem", "scenarios", "first_smash_thun_duck9.json")))
+    scen = json.loads(
+        Path(HERE, "golem", "scenarios", "first_smash_thun_duck9.json").read_text(encoding="utf-8")
+    )
     who = party.ready()
     start = {
         n: {

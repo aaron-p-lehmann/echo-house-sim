@@ -37,7 +37,7 @@ def batch_seed(name, batch):
 
 
 def run(path, fights):
-    text = Path(path).read_text()
+    text = Path(path).read_text(encoding="utf-8")
     scenario = json.loads(text)
     stage = load_stage(scenario.get("stage"))
     party_file = scenario.get("party_file", stage.get("party_file", "parties/party_l2.json"))
