@@ -1,6 +1,8 @@
 """Where the fight asks the characters' feature plugins (golem_sim/features/) for help. Part of
 Fight."""
 
+import abc
+
 import golem.golem_sim.dice
 import golem.golem_sim.fight_base
 import golem.golem_sim.pc
@@ -9,7 +11,8 @@ import golem.golem_sim.features.feature_list
 import lib.settings
 
 
-class FeatureMixin(golem.golem_sim.fight_base.FightBase):
+# abstract: one part of Fight, which the other parts complete
+class FeatureMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's calls to the characters' feature plugins: a character's own features, and help or
     reactions from anyone."""
     def add_features(self) -> None:

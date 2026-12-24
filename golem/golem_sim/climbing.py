@@ -1,5 +1,7 @@
 """Climbing the golem: falls, choosing the next seal, a climber's turn. Part of Fight (fight.py)."""
 
+import abc
+
 import golem.golem_sim.dice
 import golem.golem_sim.fight_base
 import golem.golem_sim.pc
@@ -7,7 +9,8 @@ import golem.golem_sim.settings
 import golem.golem_sim.healing
 
 
-class ClimbingMixin(golem.golem_sim.fight_base.FightBase):
+# abstract: one part of Fight, which the other parts complete
+class ClimbingMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's climbing: falls, climb checks, choosing a climber's next seal, and a climber's
     turn."""
 

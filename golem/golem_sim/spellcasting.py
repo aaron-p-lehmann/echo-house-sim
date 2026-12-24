@@ -5,6 +5,8 @@ Spells are named by their catalog key (spellbook.py), concentration too (pc.conc
 are kept in pc.fx as {spell: caster}; losing concentration ends the caster's.
 """
 
+import abc
+
 import golem.golem_sim.dice
 import golem.golem_sim.fight_base
 import golem.golem_sim.pc
@@ -41,7 +43,8 @@ def name(spell: str) -> str:
 
 # Accepted until Joseph's refactor (PR #14): one method per spell
 # pylint: disable-next=too-many-public-methods
-class SpellMixin(golem.golem_sim.fight_base.FightBase):
+# abstract: one part of Fight, which the other parts complete
+class SpellMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's spells: the numbers buffs change, healing spells, spells on the golem, buffs and
     attack spells."""
 

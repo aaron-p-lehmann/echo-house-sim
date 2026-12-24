@@ -1,5 +1,7 @@
 """Checks, damage, healing and death for characters. Part of Fight (fight.py)."""
 
+import abc
+
 import golem.golem_sim.dice
 import golem.golem_sim.fight_base
 import golem.golem_sim.pc
@@ -8,7 +10,8 @@ import golem.golem_sim.healing
 import golem.golem_sim.spellcasting
 
 
-class CharacterMixin(golem.golem_sim.fight_base.FightBase):
+# abstract: one part of Fight, which the other parts complete
+class CharacterMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's checks, saves, damage, healing and death for characters."""
 
     def check(self, pc: golem.golem_sim.pc.PC, bonus: int, dc: int, what: str, adv: int = 0) -> int:

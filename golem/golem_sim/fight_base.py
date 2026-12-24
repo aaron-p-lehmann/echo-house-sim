@@ -24,7 +24,7 @@ type Actor = (
 
 # The helpers every part of Fight uses, and the methods one part calls on another
 # pylint: disable-next=too-many-public-methods
-class FightBase(abc.ABC):
+class FightBase(metaclass=abc.ABCMeta):
     """The fight's state and the helpers every part of it uses. Fight.__init__ (fight.py) sets every
     attribute, with what it means. The abstract methods at the end are the ones one mixin calls
     on another: each is defined in the mixin its group names."""

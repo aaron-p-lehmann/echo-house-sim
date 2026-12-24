@@ -1,13 +1,16 @@
 """The golem: its turn, targeting, legendary actions (swat, sweep) and the Quake. Part of Fight
 (fight.py)."""
 
+import abc
+
 import golem.golem_sim.dice
 import golem.golem_sim.fight_base
 import golem.golem_sim.pc
 import golem.golem_sim.settings
 
 
-class GolemMixin(golem.golem_sim.fight_base.FightBase):
+# abstract: one part of Fight, which the other parts complete
+class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's golem: its turn, targeting, legendary actions (swat, sweep) and the lair's Quake."""
 
     def bane_d4(self) -> int:

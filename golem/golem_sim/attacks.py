@@ -1,6 +1,8 @@
 """Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight
 (fight.py)."""
 
+import abc
+
 import golem.golem_sim.dice
 import golem.golem_sim.fight_base
 import golem.golem_sim.pc
@@ -10,7 +12,8 @@ import golem.golem_sim.spellbook
 import lib.settings
 
 
-class AttackMixin(golem.golem_sim.fight_base.FightBase):
+# abstract: one part of Fight, which the other parts complete
+class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's attacks on the golem: damage to the seals, crystal and body, weapon attacks, and the
     ground characters' targets and turns."""
 
