@@ -2,9 +2,10 @@
 files. simulate({"overrides": {...}, "fights": 2000, "seed": 1, "log": false})"""
 
 import iago.iago
+import lib.settings
 
 
-def simulate(req):
+def simulate(req: lib.settings.JsonObject) -> lib.settings.JsonObject:
     over, seed = req.get("overrides", {}), req.get("seed", 1)
     return (
         iago.iago.one_fight(over, seed)

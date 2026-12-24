@@ -11,9 +11,10 @@ import lib.command_line
 import lib.engine
 import lib.grid
 import lib.house
+import lib.settings
 
 # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
-SCENE = {
+SCENE: lib.settings.JsonObject = {
     "room": "15",
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
@@ -54,7 +55,7 @@ SCENE = {
 }
 
 
-def units(cfg):
+def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     """The fight's combatants and room, from its settings (cfg): the party, Mara and her guards,
     Chamas if there's a rescue, and the screen unless cfg leaves it out."""
     pcs = lib.engine.party_units(cfg["level"], cfg["party"])
@@ -105,18 +106,24 @@ def units(cfg):
     return us, room
 
 
-def setup(over=None):
+def setup(
+    over: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     # Joseph: echoes can't be charmed or controlled
     return cfg, {"mindless": True, **cfg.get("tactics", {}), "haste": cfg["haste"]}
 
 
-def batch(over=None, runs=2000, seed=1):
+def batch(
+    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     return lib.engine.batch(lambda: units(cfg), tactics, runs, seed)
 
 
-def one_fight(over=None, seed=1):
+def one_fight(
+    over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     fight = lib.engine.Fight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
@@ -126,7 +133,7 @@ def one_fight(over=None, seed=1):
     }
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     lib.command_line.run(one_fight, batch)
 

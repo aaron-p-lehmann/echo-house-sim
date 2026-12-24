@@ -13,8 +13,9 @@ import lib.engine
 import lib.grid
 import lib.haunts
 import lib.house
+import lib.settings
 
-SCENE = {
+SCENE: lib.settings.JsonObject = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
     # the candles are down but the pentagram holds her body: she can't step out of it
@@ -38,7 +39,7 @@ SCENE = {
 }
 
 # the bottom of the tower shaft (5a): out of reach, no way back mid-fight
-SHAFT = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]
+SHAFT: list[list[int]] = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]
 
 
 class TowerFight(lib.haunts.EdgeFight):
@@ -46,7 +47,7 @@ class TowerFight(lib.haunts.EdgeFight):
     one twice running."""
     boss_name = "Lady Mara Silva"
 
-    def lair(self):
+    def lair(self) -> None:
         """Initiative 20 (she loses ties; here, the start of each round): never the same one twice
         running.
         1. Agonized Scream (Joseph, Dec 21): everyone within 30 ft, 1d10 psychic per Hit Die she's
@@ -82,10 +83,10 @@ class TowerFight(lib.haunts.EdgeFight):
                 damage = int(damage * (damp[1] if made else damp[0]))
             self.hurt(target, damage, "Agonized Scream", magic=True)
 
-    last_lair = None
+    last_lair: str | None = None
 
 
-def units(cfg):
+def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     """The fight's combatants and room, from its settings (cfg): the party, Mara with her crossbow
     (held to the pentagram if cfg says so), and Iago when cfg says so; the room takes in the tower
     shaft."""
@@ -114,11 +115,13 @@ def units(cfg):
         unit.pos = tuple(at)
     mara.pos = tuple(cfg["mara_at"])
     room = lib.grid.Grid(lib.house.room("26"))
-    room.cells |= {tuple(cell) for cell in SHAFT}
+    room.cells |= {(column, row) for column, row in SHAFT}
     return us, room
 
 
-def setup(over=None):
+def setup(
+    over: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     return cfg, {
         **cfg.get("tactics", {}),
@@ -133,12 +136,16 @@ def setup(over=None):
     }
 
 
-def batch(over=None, runs=2000, seed=1):
+def batch(
+    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=TowerFight)
 
 
-def one_fight(over=None, seed=1):
+def one_fight(
+    over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     fight = TowerFight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
@@ -148,7 +155,7 @@ def one_fight(over=None, seed=1):
     }
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     lib.command_line.run(one_fight, batch)
 

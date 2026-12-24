@@ -14,7 +14,7 @@ pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pyt
 class TestMara:
     """Checks on Mara's breakfast fight: the counts, her sheet, her tricks, the guards, the rescue,
     the screen and where everyone starts."""
-    def test_counts_add_up_and_are_json(self):
+    def test_counts_add_up_and_are_json(self) -> None:
         """The outcome counts add up to the number of fights, and the result is JSON."""
         result = mara.api.simulate({"fights": 200, "overrides": {"guards": 2}})
         json.dumps(result)
@@ -28,7 +28,7 @@ class TestMara:
         )
         assert result["used_potion"] <= result["had_potion"]
 
-    def test_sheet_numbers(self):
+    def test_sheet_numbers(self) -> None:
         monster = lib.engine.monster("lady_mara_silva")
         assert (
             (
@@ -42,13 +42,13 @@ class TestMara:
             == (60, 18, 6, 7, 5, 5)
         )
 
-    def test_sword_and_haste(self):
+    def test_sword_and_haste(self) -> None:
         cfg, _ = mara.mara.setup()
         assert mara.mara.units(cfg)[0][5].data["weapon"]["dmg"] == "1d10+5"
         assert len(mara.mara.units(cfg)[0]) == 9
         assert mara.mara.batch({"haste": "always"}, 300)["loss"] > mara.mara.batch({}, 300)["loss"]
 
-    def test_trip_and_riposte_happen(self):
+    def test_trip_and_riposte_happen(self) -> None:
         log = "\n".join(
             line for seed in range(1, 30) for line in mara.mara.one_fight(seed=seed)["log"]
         )
@@ -56,7 +56,7 @@ class TestMara:
         assert "ripostes" in log
 
     # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
-    def test_guards(self):
+    def test_guards(self) -> None:
         """The guards use Interception and Sentinel, and the fight is a win once Mara is down with
         both guards standing."""
         log = "\n".join(
@@ -76,7 +76,7 @@ class TestMara:
         fight.check()
         assert fight.result == "win"  # Mara down, both guards standing
 
-    def test_rescue(self):  # Joseph, 2026-12-13: they came to save Chamas
+    def test_rescue(self) -> None:  # Joseph, 2026-12-13: they came to save Chamas
         result = mara.mara.batch(runs=100)
         assert result["captive_out"] > 0
         assert "captive_out" not in mara.mara.batch({"rescue": None}, 100)
@@ -86,7 +86,7 @@ class TestMara:
         assert mara.mara.batch({"tactics": {"fight_out": True}}, 200)["pcs_got_out"] > 0
 
     # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
-    def test_screen(self):
+    def test_screen(self) -> None:
         """The screen blocks the view between Iver and Mara until it's gone, and with
         wait_behind_screen someone waits behind it."""
         cfg, _ = mara.mara.setup()
@@ -105,7 +105,7 @@ class TestMara:
         )
         assert "waits behind the screen" in log
 
-    def test_positions(self):
+    def test_positions(self) -> None:
         cfg, _ = mara.mara.setup()
         us, room = mara.mara.units(cfg)
         assert len({unit.pos for unit in us}) == len(us)
