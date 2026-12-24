@@ -6,6 +6,7 @@ Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
 import json
 import pathlib
 
+import lib.settings
 import lib.statblock
 
 SB = lib.statblock.load(
@@ -54,7 +55,7 @@ STAGGER = 15
 
 # ---------- the golem's numbers (stage "stats"); the first smash's come from its stat block in lib/
 # ----------
-DEFAULT_STATS = {
+DEFAULT_STATS: lib.settings.JsonObject = {
     "dc": SB["save_dc"],  # shake-off, swat, sweep, quake
     "shake_dc": None,  # the shake-off's own DC (None = dc)
     "swat_dc": None,  # the swat's knock-off DC (None = dc)
@@ -90,7 +91,7 @@ DEFAULT_STATS = {
 }
 
 # ---------- per-character strategy (scenario "strategies") ----------
-DEFAULT_STRATEGY = {
+DEFAULT_STRATEGY: lib.settings.JsonObject = {
     # climb / seals / body / support / spot (a flyer marks seals in the blood)
     "role": "seals",
     # where they are ("air": a flyer hovering, out of sword reach, sweeps and floor fire): "golem"
@@ -147,7 +148,7 @@ DEFAULT_STRATEGY = {
 }
 
 # ---------- golem tactics (stage or scenario "golem") ----------
-DEFAULT_GOLEM = {
+DEFAULT_GOLEM: lib.settings.JsonObject = {
     "max_swats_per_round": 3,
     "sweep_if_bunched": True,
     "sweep_if_palm": True,
@@ -164,7 +165,7 @@ DEFAULT_GOLEM = {
 }
 
 # ---------- rules switches (stage or scenario "rules") ----------
-DEFAULT_RULES = {
+DEFAULT_RULES: lib.settings.JsonObject = {
     # past this, a loss: a "timeout" (Joseph: a fight this long means the GM lost)
     "max_rounds": 12,
     "allow_flurry_on_seals": False,
@@ -231,12 +232,12 @@ DEFAULT_RULES = {
 }
 
 
-def lineage(zone):
+def lineage(zone: str | None) -> list[str | None]:
     # zone name (or None = ground) -> [None, "Legs", ..., zone]
     return [None] if zone is None else lineage(PARENT[zone]) + [zone]
 
 
-def route(start, end):
+def route(start: int | None, end: int | None) -> list[int | None]:
     # zone indices (None = ground) -> list of zone indices to step through, ending at end
     la = lineage(None if start is None else ZONES[start])
     lb = lineage(None if end is None else ZONES[end])
@@ -247,12 +248,12 @@ def route(start, end):
     return [None if zone is None else ZONES.index(zone) for zone in steps]
 
 
-def load_stage(name):
+def load_stage(name: str | None) -> lib.settings.JsonObject:
     """Stage name -> its settings from golems/<name>.json ({} for none). A stage can say "extends":
     "<other stage>" to start from that one and change only what it lists."""
     if not name:
         return {}
-    stage = json.loads(
+    stage: lib.settings.JsonObject = json.loads(
         (pathlib.Path(__file__).parent.parent / "golems" / f"{name}.json").read_text()
     )
     if "extends" not in stage:
@@ -275,7 +276,7 @@ def load_stage(name):
     return merged
 
 
-def at_level(stage, level):
+def at_level(stage: lib.settings.JsonObject, level: int) -> lib.settings.JsonObject:
     """A stage's "by_level": {"5": {"rules": {...}, "mutation_settings": {...}}} changes it at that
     party level only."""
     over = stage.get("by_level", {}).get(str(level), {})

@@ -3,11 +3,12 @@ itself is Thun's ranged attack in his character file.)"""
 
 import golem.golem_sim.features.feature
 import golem.golem_sim.dice
+import lib.settings
 
 
 class SunSoul(golem.golem_sim.features.feature.Feature):
     """The Way of the Sun Soul's Radiant Sun Bolt volley and Searing Arc Strike."""
-    def after_attack(self, weapon, target, melee):
+    def after_attack(self, weapon: lib.settings.JsonObject, target: str, melee: bool) -> bool:
         fight, pc = self.fight, self.pc
         if fight.bonus_used or not pc.ki:
             return False

@@ -7,9 +7,9 @@ import golem.golem_sim.dice
 
 class Artillerist(golem.golem_sim.features.feature.Feature):
     """The artillerist's Eldritch Cannon (Force Ballista or Protector) and Explosive Cannon."""
-    cannon = None
+    cannon: str | None = None
 
-    def turn_start(self):
+    def turn_start(self) -> bool:
         pc = self.pc
         if (
             self.on("eldritch_cannon")
@@ -22,7 +22,7 @@ class Artillerist(golem.golem_sim.features.feature.Feature):
             return True
         return False
 
-    def turn_end(self):
+    def turn_end(self) -> None:
         fight, pc = self.fight, self.pc
         if not self.cannon or fight.bonus_used:
             return

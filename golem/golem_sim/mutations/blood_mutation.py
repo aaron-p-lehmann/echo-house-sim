@@ -12,9 +12,17 @@ Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Overri
 or scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
 """
 
+import typing
+
+import golem.golem_sim.pc
 import golem.golem_sim.mutations.mutation
 import golem.golem_sim.dice
 import golem.golem_sim.settings
+import lib.settings
+
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.fight
+    import golem.golem_sim.fight_base
 
 
 class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
@@ -72,28 +80,32 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
         "draws_per_round": 1,
     }
 
-    def __init__(self, fight, settings=None):
+    def __init__(
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+    ) -> None:
         super().__init__(fight, settings)
         self.blood_up = False
         self.draws = 0
         self.obscured = False  # the seals are hidden in the blood
-        self.marked = set()  # seals a spotter has found and marked for everyone
-        self.hover = {}  # a spotter's height beside the golem, in feet
+        self.marked: set[str] = set()  # seals a spotter has found and marked for everyone
+        self.hover: dict[str, int] = {}  # a spotter's height beside the golem, in feet
 
-    def dc(self):
-        return self.settings["web_dc"] or self.fight.st["dc"]
+    def dc(self) -> int:
+        dc: int = self.settings["web_dc"] or self.fight.st["dc"]
+        return dc
 
-    def in_blood(self, pc):
+    def in_blood(self, pc: golem.golem_sim.pc.PC) -> bool:
         if pc.zone is not None:
-            return self.settings["web_hits_climbers"]
+            hits_climbers: bool = self.settings["web_hits_climbers"]
+            return hits_climbers
         if pc.data["fly"] and self.settings["flyers_above"]:
             return False
         return not pc.covered or self.settings["web_reaches_cover"]
 
-    def round_start(self):
+    def round_start(self) -> None:
         self.draws = 0
 
-    def lair_action(self):
+    def lair_action(self) -> bool:
         fight = self.fight
         spread = self.settings["spread_rounds"]
         if spread == "every" or (spread == "even") == (fight.round % 2 == 0):
@@ -107,7 +119,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
             return True
         return False
 
-    def sword_hit(self, pc, crit, saved):
+    def sword_hit(self, pc: golem.golem_sim.pc.PC, crit: bool, saved: bool) -> None:
         # the sweep (and the sword) sprays blood over whoever it hits on the ground
         fight = self.fight
         if (
@@ -120,16 +132,16 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
                 pc.restrained, pc.restrain_dc = True, self.dc()
                 fight.log(f"  {pc.name} is splashed and stuck in the blood (restrained)")
 
-    def splashable(self, pc):
+    def splashable(self, pc: golem.golem_sim.pc.PC) -> bool:
         # standing in the blood on the ground, and not stuck in it already
         return pc.up and pc.zone is None and not pc.restrained and self.in_blood(pc)
 
-    def turn_end(self, actor):
+    def turn_end(self, actor: "golem.golem_sim.fight_base.Actor") -> None:
         # acidic blood burns whoever ends their turn in it
         fight = self.fight
         if (
             not (self.settings["acid"] and self.blood_up)
-            or not hasattr(actor, "data")
+            or not isinstance(actor, golem.golem_sim.pc.PC)
             or actor.dead
             or actor.zone is not None
         ):
@@ -141,7 +153,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
         )
 
     # ---------- the seals hidden in the blood ----------
-    def hidden(self, pc, target):
+    def hidden(self, pc: golem.golem_sim.pc.PC, target: str) -> bool:
         # is this seal hidden from pc? (not found by them, not marked by a spotter, not lit by
         # Faerie Fire)
         fight = self.fight
@@ -157,7 +169,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
             )
         )
 
-    def obscures(self, pc, target):
+    def obscures(self, pc: golem.golem_sim.pc.PC, target: str) -> bool:
         # ground attacks on a hidden seal or the crystal: disadvantage (Faerie Fire doesn't help)
         return (
             self.obscured
@@ -166,7 +178,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
             and pc.zone is None
         )
 
-    def before_smash(self, pc, target):
+    def before_smash(self, pc: golem.golem_sim.pc.PC, target: str) -> bool:
         # a climber at a hidden seal has to find it first (find_seal_cost) -> True if that took the
         # action
         fight = self.fight
@@ -195,7 +207,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
         fight.bonus_used = True
         return False
 
-    def spot_turn(self, pc):
+    def spot_turn(self, pc: golem.golem_sim.pc.PC) -> bool:
         # a flyer hovers by the golem, finds seals hidden in the blood and marks them for the
         # climbers -> True if they spent the turn on it (else they fight as usual)
         fight = self.fight
@@ -226,7 +238,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
         fight.log(f"  {pc.name} flies to the {target} seal, finds it in the blood and marks it")
         return True
 
-    def submerges(self, pc):
+    def submerges(self, pc: golem.golem_sim.pc.PC) -> bool:
         return (
             self.settings["deep"]
             and self.blood_up
@@ -236,7 +248,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
             and self.in_blood(pc)
         )
 
-    def cover_found(self):
+    def cover_found(self) -> None:
         # fresh blood covers every found seal but one a climber is still at (keeps_found_seal)
         for pc in self.fight.pcs:
             pc.found = {
@@ -253,7 +265,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
                 )
             }
 
-    def pc_turn_start(self, pc):
+    def pc_turn_start(self, pc: golem.golem_sim.pc.PC) -> None:
         fight = self.fight
         if self.blood_up and self.settings["web"] and not pc.restrained and self.in_blood(pc):
             # lying in the web: stuck, no save (Joseph)
@@ -264,14 +276,14 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
                 pc.restrained, pc.restrain_dc = True, self.dc()
                 fight.log(f"  {pc.name} is stuck in the blood (restrained)")
 
-    def damaged(self):
+    def damaged(self) -> bool:
         fight = self.fight
         return 0 < fight.crystal < fight.rules["crystal_hp"] or (
             self.settings["draw_heals_seals"]
             and any(0 < hp < fight.rules["seal_hp"] for hp in fight.seals.values())
         )
 
-    def legendary(self):
+    def legendary(self) -> bool:
         fight = self.fight
         if not (
             self.settings["draw"]
@@ -312,7 +324,7 @@ class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
                 pc.restrained = False
         return True
 
-    def heal(self, amount):
+    def heal(self, amount: int) -> None:
         """Damage drawn (amount) heals the crystal (capped) and then damaged seals; broken seals
         stay broken."""
         fight = self.fight

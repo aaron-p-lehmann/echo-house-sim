@@ -1,16 +1,17 @@
 """Checks, damage, healing and death for characters. Part of Fight (fight.py)."""
 
 import golem.golem_sim.dice
+import golem.golem_sim.fight_base
+import golem.golem_sim.pc
 import golem.golem_sim.settings
 import golem.golem_sim.healing
 import golem.golem_sim.spellcasting
 
 
-class CharacterMixin:
+class CharacterMixin(golem.golem_sim.fight_base.FightBase):
     """Fight's checks, saves, damage, healing and death for characters."""
-    stake_on_ground = 0  # Fight.__init__ (fight.py) sets the real value
 
-    def check(self, pc, bonus, dc, what, adv=0):
+    def check(self, pc: golem.golem_sim.pc.PC, bonus: int, dc: int, what: str, adv: int = 0) -> int:
         """Roll d20 + bonus against dc, spending a held Bardic Inspiration or an ally's Flash of
         Genius if it turns a failure -> the margin (below 0 is a failure)."""
         total, margin = golem.golem_sim.dice.test(self.rng, bonus, dc, adv)
@@ -30,7 +31,9 @@ class CharacterMixin:
         self.log(f"  {pc.name}: {note} -> {'pass' if margin >= 0 else 'FAIL'} ({margin:+d})")
         return margin
 
-    def save(self, pc, kinds, dc, what, adv=0):
+    def save(
+        self, pc: golem.golem_sim.pc.PC, kinds: list[str], dc: int, what: str, adv: int = 0
+    ) -> int:
         """Roll the best of the listed saves (e.g. ["str", "dex"]) against dc -> the margin.
         Restrained means disadvantage on Dex saves, and paralyzed fails Str and Dex saves."""
         bonus = (
@@ -51,7 +54,7 @@ class CharacterMixin:
             max(-1, min(1, adv)),
         )
 
-    def close(self, one, other):
+    def close(self, one: golem.golem_sim.pc.PC, other: golem.golem_sim.pc.PC) -> bool:
         """Are one and other within 10 ft (a paladin's aura)? True in the same or the next climbing
         zone, at the Legs and the golem's feet, or standing together on the ground (shares_area,
         Joseph)."""
@@ -71,13 +74,10 @@ class CharacterMixin:
         # one at the Legs, the other at the golem's feet
         if one.zone is not None or other.zone is not None:
             climber, walker = (one, other) if one.zone is not None else (other, one)
-            return (
-                golem.golem_sim.settings.ZONES[climber.zone] == "Legs"
-                and self.spot(walker) == "sword"
-            )
+            return climber.zone_name == "Legs" and self.spot(walker) == "sword"
         return self.together(one, other)
 
-    def skill(self, pc, dc, what, adv=0):
+    def skill(self, pc: golem.golem_sim.pc.PC, dc: int, what: str, adv: int = 0) -> int:
         """An Athletics or Acrobatics check (whichever is better) against dc -> the margin, with
         advantage from Enhance Ability and disadvantage when frightened."""
         if "enhance_ability" in pc.fx:
@@ -90,7 +90,7 @@ class CharacterMixin:
             pc, max(pc.data["athletics"], pc.data["acrobatics"]), dc, what, max(-1, adv)
         )
 
-    def hurt(self, pc, amount, source):
+    def hurt(self, pc: golem.golem_sim.pc.PC, amount: int, source: str) -> None:
         """Deal amount damage from source to pc, temp HP first. A hit while down is a failed death
         save; dropping to 0 can kill (massive damage), drop the stake and make a climber fall."""
         if pc.dead or amount <= 0:
@@ -139,7 +139,7 @@ class CharacterMixin:
             if pc.zone is not None:  # unconscious climbers let go
                 self.fall(pc, "unconscious")
 
-    def burn(self, pc, amount, source):
+    def burn(self, pc: golem.golem_sim.pc.PC, amount: int | str, source: str) -> None:
         """Deal fire damage to pc: a mutation may absorb it (a burning poppet); fire resistance
         halves it. amount is a number or a dice string."""
         if isinstance(amount, str):
@@ -152,14 +152,15 @@ class CharacterMixin:
             amount //= 2
         self.hurt(pc, amount, source)
 
-    def die(self, pc, why):
+    def die(self, pc: golem.golem_sim.pc.PC, why: str) -> None:
         pc.dead = True
         pc.hp = 0
         self.log(f"  {pc.name} DIES ({why})")
 
-    def drop_conc(self, pc):
+    def drop_conc(self, pc: golem.golem_sim.pc.PC) -> None:
         """Character pc loses concentration: their buffs end, along with Faerie Fire, Bane or
         Heroism."""
+        assert pc.conc is not None
         self.log(f"  {pc.name} loses concentration on {golem.golem_sim.spellcasting.name(pc.conc)}")
         self.end_buffs(pc)
         if pc.conc == "faerie_fire":
@@ -171,7 +172,9 @@ class CharacterMixin:
                 ally.heroism = False
         pc.conc = None
 
-    def heal(self, healer, pc, amount, how):
+    def heal(
+        self, healer: golem.golem_sim.pc.PC, pc: golem.golem_sim.pc.PC, amount: int, how: str
+    ) -> None:
         """healer heals pc by amount (after any mutation changes it) using how; a downed pc is back
         up with death saves reset."""
         was_down = not pc.up
@@ -185,7 +188,7 @@ class CharacterMixin:
             pc.stable = False
         self.log(f"  {healer.name} heals {pc.name} with {how} for {amount}: now {pc.hp} HP")
 
-    def inspired_roll(self, pc, kind):
+    def inspired_roll(self, pc: golem.golem_sim.pc.PC, kind: str) -> int:
         """Spend pc's 2014 Inspiration on this roll, if rules.inspiration says to use it for this
         kind -> 1 for advantage, else 0."""
         use = self.rules["inspiration"]
@@ -195,14 +198,14 @@ class CharacterMixin:
             return 1
         return 0
 
-    def spare_slot(self, pc):
+    def spare_slot(self, pc: golem.golem_sim.pc.PC) -> bool:
         # may pc spend a slot on something other than healing? (rules.keep_heal_slot)
         heals = any(
             spell in pc.data.get("spells", []) for spell in golem.golem_sim.healing.HEAL_SPELLS
         )
         return not (self.rules["keep_heal_slot"] and heals and pc.slots <= 1)
 
-    def death_save(self, pc):
+    def death_save(self, pc: golem.golem_sim.pc.PC) -> None:
         """Roll pc's death save: a 20 brings them back at 1 HP, a 1 counts as two failures; three
         failures kill and three successes make them stable."""
         nat = self.rng.randint(1, 20)
@@ -225,14 +228,14 @@ class CharacterMixin:
             pc.stable = True
             self.log(f"  {pc.name} is stable")
 
-    def low(self, pc):
+    def low(self, pc: golem.golem_sim.pc.PC) -> bool:
         return pc.up and pc.hp <= (
             pc.strategy["cover_at"]
             if pc.strategy["cover_at"] is not None
             else pc.strategy["heal_at"]
         )
 
-    def drink(self, pc, who=None):
+    def drink(self, pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC | None = None) -> None:
         # pc uses their action to drink a potion of healing, or give it to who
         pc.potions -= 1
         self.heal(

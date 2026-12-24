@@ -15,9 +15,17 @@ Every open question in Open Questions (Mordent) is a setting in DEFAULTS. Overri
 or scenario: "mutation_settings": {"mist_mutation": {"belladonna": true, ...}}.
 """
 
+import typing
+
+import golem.golem_sim.pc
 import golem.golem_sim.mutations.mutation
 import golem.golem_sim.dice
 import golem.golem_sim.settings
+import lib.settings
+
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.fight
+    import golem.golem_sim.fight_base
 
 
 class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
@@ -82,12 +90,14 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
         "stone_choice": "smart",  # "hold", "let_go", or "smart" (let go if the drag could drop you)
     }
 
-    def __init__(self, fight, settings=None):
+    def __init__(
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+    ) -> None:
         super().__init__(fight, settings)
         self.chains_out = False
         self.tosses = 0
 
-    def corporeal(self):
+    def corporeal(self) -> bool:
         """Is the golem solid right now? True with no ghostly, or with belladonna where it
         counts."""
         if self.settings["belladonna"] or not self.settings["ghostly"]:
@@ -102,13 +112,15 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
         return False
 
     # ---------- ghostly ----------
-    def target_damage(self, pc, target, physical, magic):
+    def target_damage(
+        self, pc: golem.golem_sim.pc.PC, target: str, physical: int, magic: int
+    ) -> tuple[int, int]:
         if self.corporeal() or physical <= 0:
             return physical, magic
         return physical // 2, magic  # resistance to physical damage
 
     # ---------- the wind and chains ----------
-    def round_start(self):
+    def round_start(self) -> None:
         self.tosses = 0
         fight = self.fight
         if self.settings["solid_gusts"] and self.corporeal():
@@ -145,14 +157,14 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
                 fight.hurt(pc, amount, "the ghost-mist")
 
     # ---------- the ghost-mist ----------
-    def sheltered(self, pc):
+    def sheltered(self, pc: golem.golem_sim.pc.PC) -> bool:
         return (
             self.settings["from_crystal"]
             and pc.zone is not None
             and golem.golem_sim.settings.ZONES[pc.zone] != "Blade"
         )
 
-    def obscures(self, pc, target):
+    def obscures(self, pc: golem.golem_sim.pc.PC, target: str) -> bool:
         return (
             self.settings["obscure_seals"]
             and target != "body"
@@ -160,7 +172,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
             and (target != "crystal" or self.settings["obscure_crystal"])
         )
 
-    def before_smash(self, pc, target):
+    def before_smash(self, pc: golem.golem_sim.pc.PC, target: str) -> bool:
         # a climber feels for the seal in the mist: Perception as a bonus action, else the action
         fight = self.fight
         if (
@@ -183,7 +195,9 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
         fight.log(f"  {pc.name} feels around in the mist for the {target} seal (action)")
         return True
 
-    def heal_amount(self, healer, pc, amount):
+    def heal_amount(
+        self, healer: golem.golem_sim.pc.PC, pc: golem.golem_sim.pc.PC, amount: int
+    ) -> int:
         fight = self.fight
         if not self.settings["damp_healing"]:
             return amount
@@ -200,7 +214,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
             return amount
         return max(1, int(amount * self.settings["damp_healing"]))
 
-    def lair_action(self):
+    def lair_action(self) -> bool:
         fight = self.fight
         rounds = self.settings["wind_rounds"]
         if not self.settings["wind"] or not (
@@ -228,7 +242,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
             self.swing_loose_chains()
         return True
 
-    def wind_hits(self, pc, dc):
+    def wind_hits(self, pc: golem.golem_sim.pc.PC, dc: int) -> None:
         """The wind catches one character: a chain holder may hold on, otherwise a Str save
         (advantage for chained climbers, disadvantage for drifters); on a failure drifters are
         blown away, and the rest take its damage and are blown off the golem or around the
@@ -264,7 +278,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
                     f"  {pc.name} is blown {'into' if pc.near else 'out of'} the sword's reach"
                 )
 
-    def swing_loose_chains(self):
+    def swing_loose_chains(self) -> None:
         """The loose chains swing at random ground characters who aren't holding one."""
         fight = self.fight
         loose = [pc for pc in fight.ground() if pc.up and not pc.holding_chain]
@@ -285,7 +299,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
                     "a loose chain",
                 )
 
-    def pc_turn_start(self, pc):
+    def pc_turn_start(self, pc: golem.golem_sim.pc.PC) -> None:
         # ground characters grab a chain once they're out (their strategy "hold_chain", default yes)
         fight = self.fight
         pc.holding_chain = False
@@ -303,18 +317,17 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
             pc.holding_chain = pc.strategy.get("hold_chain_with_action", False)
 
     # ---------- the incorporeal toss ----------
-    def at_a_seal(self, climber):
+    def at_a_seal(self, climber: golem.golem_sim.pc.PC) -> bool:
         return (
             any(
-                golem.golem_sim.settings.ZONES[climber.zone]
-                == golem.golem_sim.settings.SEAL_ZONE[seal]
+                climber.zone_name == golem.golem_sim.settings.SEAL_ZONE[seal]
                 for seal, hp in self.fight.seals.items()
                 if hp > 0
             )
-            or golem.golem_sim.settings.ZONES[climber.zone] == "Blade"
+            or climber.zone_name == "Blade"
         )
 
-    def legendary(self):
+    def legendary(self) -> bool:
         fight = self.fight
         climbers = fight.climbers()
         if not self.can_toss(climbers):
@@ -332,7 +345,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
             self.toss_climber(climber, stone)
         return True
 
-    def can_toss(self, climbers):
+    def can_toss(self, climbers: list[golem.golem_sim.pc.PC]) -> bool:
         """Can (and should) the golem spend a legendary action on the incorporeal toss now?"""
         fight = self.fight
         if not (
@@ -349,7 +362,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
             return False  # pointless: climbers aren't dislodged
         return True
 
-    def toss_climber(self, climber, stone):
+    def toss_climber(self, climber: golem.golem_sim.pc.PC, stone: bool) -> None:
         """The toss for one climber: off a seal they drop (or fall, by setting); at a seal an
         Acrobatics check to hold on, then through the stone wall they hold on and take the damage
         or let go."""
@@ -385,7 +398,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
             else:
                 fight.fall(climber, "let go before the stone")
 
-    def blown(self, pc, how):
+    def blown(self, pc: golem.golem_sim.pc.PC, how: str) -> bool:
         if not self.settings["wind_blows_drifters"]:
             return False
         fight = self.fight
@@ -398,6 +411,6 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
         )
         return True
 
-    def drop(self, climber):
+    def drop(self, climber: golem.golem_sim.pc.PC) -> None:
         # a climber left hanging in the air: falls with no catch (the body has moved away)
         self.fight.fall(climber, "the golem vanished from under them", catch=False)

@@ -1,80 +1,133 @@
 """A player character in a fight."""
 
+import dataclasses
+import typing
+
 import golem.golem_sim.settings
+import lib.settings
+
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.features.feature
 
 
+@dataclasses.dataclass(eq=False)
 # Accepted until Joseph's refactor (PR #14): a whole character sheet and its state
 # pylint: disable-next=too-many-instance-attributes
 class PC:
     """A player character in a fight: name, their data sheet, their strategy (over DEFAULT_STRATEGY)
     and their state as the fight goes."""
-    def __init__(self, name, data, strategy):
-        self.name, self.data = name, data
+    name: str
+    data: lib.settings.JsonObject
+    strategy: lib.settings.JsonObject
+    # everything below is their state as the fight goes, not a constructor argument
+    max_hp: int = dataclasses.field(init=False)
+    hp: int = dataclasses.field(init=False)
+    temp: int = dataclasses.field(default=0, init=False)
+    aid: int = dataclasses.field(default=0, init=False)  # max HP from Aid
+    # None = on the ground, else an index into ZONES
+    zone: int | None = dataclasses.field(default=None, init=False)
+    near: bool = dataclasses.field(init=False)
+    # under a ceiling: out of the golem's reach (Q8)
+    covered: bool = dataclasses.field(init=False)
+    prone: bool = dataclasses.field(default=False, init=False)
+    dead: bool = dataclasses.field(default=False, init=False)
+    stable: bool = dataclasses.field(default=False, init=False)
+    dropped: bool = dataclasses.field(default=False, init=False)
+    ds_ok: int = dataclasses.field(default=0, init=False)
+    ds_fail: int = dataclasses.field(default=0, init=False)
+    slots: int = dataclasses.field(init=False)
+    slot_levels: dict[int, int] = dataclasses.field(init=False)
+    free_smite: int = dataclasses.field(init=False)
+    loh: int = dataclasses.field(init=False)
+    ki: int = dataclasses.field(init=False)
+    sp: int = dataclasses.field(init=False)  # sorcerer
+    # casting this spell with Quickened Spell
+    quickening: bool = dataclasses.field(default=False, init=False)
+    # turn_id of a leveled bonus-action spell (no other leveled spell)
+    bonus_spell: int | None = dataclasses.field(default=None, init=False)
+    # set by the fight from rules.potions_each
+    potions: int = dataclasses.field(default=0, init=False)
+    bi_uses: int = dataclasses.field(init=False)
+    ammo: int = dataclasses.field(init=False)
+    # a held Bardic Inspiration die, e.g. "1d6"
+    inspired: str | None = dataclasses.field(default=None, init=False)
+    # spell this PC is concentrating on
+    conc: str | None = dataclasses.field(default=None, init=False)
+    heroism: bool = dataclasses.field(default=False, init=False)  # under Blaze's Heroism
+    # (old swat-jump timing; unused unless set by a mutation)
+    to_palm: bool = dataclasses.field(default=False, init=False)
+    # rode a swat onto the back of the hand: safe until their next turn
+    on_hand: bool = dataclasses.field(default=False, init=False)
+    casts: int = dataclasses.field(default=0, init=False)  # spells cast this fight
+    # part sheathed by this PC's Booming Blade
+    bb_mark: str | None = dataclasses.field(default=None, init=False)
+    # seals this climber has found in the blood
+    found: set[str] = dataclasses.field(default_factory=set, init=False)
+    holding_chain: bool = dataclasses.field(default=False, init=False)
+    has_stake: bool = dataclasses.field(default=False, init=False)
+    paralyzed: bool = dataclasses.field(default=False, init=False)
+    # e.g. its own poppet's touch: disadvantage on attacks and checks
+    frightened: bool = dataclasses.field(default=False, init=False)
+    # the round this PC last used their reaction
+    reaction_round: int = dataclasses.field(default=0, init=False)
+    # the held die is a Valor bard's (Combat Inspiration)
+    inspired_valor: bool = dataclasses.field(default=False, init=False)
+    # feature plugins (golem_sim/features/), set by the fight
+    feats: list["golem.golem_sim.features.feature.Feature"] = dataclasses.field(
+        default_factory=list, init=False
+    )
+    # 2014 Inspiration (rules.inspiration)
+    inspiration: bool = dataclasses.field(default=False, init=False)
+    # rounds of breath left while casting under deep blood
+    drowning: int | None = dataclasses.field(default=None, init=False)
+    # spells on this character: {spell: caster} (spellcasting.py)
+    fx: dict[str, "PC"] = dataclasses.field(default_factory=dict, init=False)
+    # held in the golem's closed hand (palm_grabs)
+    palm_held: bool = dataclasses.field(default=False, init=False)
+    # e.g. the blood's web; restrain_dc is the escape DC
+    restrained: bool = dataclasses.field(default=False, init=False)
+    restrain_dc: int = dataclasses.field(default=0, init=False)
+    # damage to seals/crystal (since golem's last turn / all fight)
+    window_dmg: int = dataclasses.field(default=0, init=False)
+    total_dmg: int = dataclasses.field(default=0, init=False)
+    # damage to its body, the same way
+    window_body: int = dataclasses.field(default=0, init=False)
+    total_body: int = dataclasses.field(default=0, init=False)
+    # damage dealt to anything + healing done (since golem's last turn)
+    window_out: int = dataclasses.field(default=0, init=False)
+    taken: int = dataclasses.field(default=0, init=False)
+    # the wicker cage (wicker_mutation.py): where they stood when caged (near, under the ceiling)
+    cage_home: tuple[bool, bool] = dataclasses.field(default=(True, False), init=False)
+    # poppets.py: a "..._first" poppet strategy has had its first go
+    poppet_fought: bool = dataclasses.field(default=False, init=False)
+    # heart_mutation.py: the round of their last covering step from the ground
+    step_round: int | None = dataclasses.field(default=None, init=False)
+
+    def __post_init__(self) -> None:
         # (flyers went highest first; Joseph: nearest, like anyone)
-        self.strategy = {**golem.golem_sim.settings.DEFAULT_STRATEGY, **strategy}
-        self.max_hp = self.hp = data["hp"]
-        self.temp = 0
-        self.aid = 0  # max HP from Aid
-        self.zone = None  # None = on the ground, else an index into ZONES
+        self.strategy = {**golem.golem_sim.settings.DEFAULT_STRATEGY, **self.strategy}
+        self.max_hp = self.hp = self.data["hp"]
         # a climber (Joseph: area "golem")
         if self.strategy["area"] == "golem" or self.strategy["role"] == "climb":
             self.strategy["role"], self.strategy["area"] = "climb", "golem"
         self.near = self.strategy["area"] in ("golem", "sword")
-        # under a ceiling: out of the golem's reach (Q8)
         self.covered = self.strategy["area"] == "ceiling"
-        self.prone = self.dead = self.stable = self.dropped = False
-        self.ds_ok = self.ds_fail = 0
-        self.slots = data.get("slots", 0)
+        self.slots = self.data.get("slots", 0)
         self.slot_levels = {
-            int(level): count for level, count in data.get("slot_levels", {"1": self.slots}).items()
+            int(level): count
+            for level, count in self.data.get("slot_levels", {"1": self.slots}).items()
         }
-        self.free_smite = data.get("free_smite", 0)
-        self.loh = data.get("lay_on_hands", 0)
-        self.ki = data.get("ki", 0)
-        self.sp = data.get("sorcery_points", 0)  # sorcerer
-        self.quickening = False  # casting this spell with Quickened Spell
-        # turn_id of a leveled bonus-action spell (no other leveled spell)
-        self.bonus_spell = None
-        self.potions = 0  # set by the fight from rules.potions_each
-        self.bi_uses = data.get("bardic_inspiration", 0)
-        self.ammo = data.get("ranged", {}).get("ammo", 99)
-        self.inspired = None  # a held Bardic Inspiration die, e.g. "1d6"
-        self.conc = None  # spell this PC is concentrating on
-        self.heroism = False  # under Blaze's Heroism
-        # (old swat-jump timing; unused unless set by a mutation)
-        self.to_palm = False
-        # rode a swat onto the back of the hand: safe until their next turn
-        self.on_hand = False
-        self.casts = 0  # spells cast this fight
-        self.bb_mark = None  # part sheathed by this PC's Booming Blade
-        self.found = set()  # seals this climber has found in the blood
-        self.holding_chain = False
-        self.has_stake = False
-        self.paralyzed = False
-        # e.g. its own poppet's touch: disadvantage on attacks and checks
-        self.frightened = False
-        self.reaction_round = 0  # the round this PC last used their reaction
-        self.inspired_valor = False  # the held die is a Valor bard's (Combat Inspiration)
-        # feature plugins (golem_sim/features/), set by the fight
-        self.feats = []
-        self.inspiration = False  # 2014 Inspiration (rules.inspiration)
-        self.drowning = None  # rounds of breath left while casting under deep blood
-        # spells on this character: {spell: caster} (spellcasting.py)
-        self.fx = {}
-        self.palm_held = False  # held in the golem's closed hand (palm_grabs)
-        self.restrained = False  # e.g. the blood's web; restrain_dc is the escape DC
-        self.restrain_dc = 0
-        # damage to seals/crystal (since golem's last turn / all fight)
-        self.window_dmg = self.total_dmg = 0
-        self.window_body = self.total_body = 0  # damage to its body, the same way
-        # damage dealt to anything + healing done (since golem's last turn)
-        self.window_out = 0
-        self.taken = 0
+        self.free_smite = self.data.get("free_smite", 0)
+        self.loh = self.data.get("lay_on_hands", 0)
+        self.ki = self.data.get("ki", 0)
+        self.sp = self.data.get("sorcery_points", 0)
+        self.bi_uses = self.data.get("bardic_inspiration", 0)
+        self.ammo = self.data.get("ranged", {}).get("ammo", 99)
 
-    def has(self, feature):
+    def has(self, feature: str) -> bool:
         return bool(self.data.get("features", {}).get(feature))
 
-    def spend_slot(self, lowest=1):
+    def spend_slot(self, lowest: int = 1) -> int:
         # spend the lowest available spell slot (at least `lowest`) -> its level, or 0 if none
         for lvl in sorted(self.slot_levels):
             if lvl >= lowest and self.slot_levels[lvl] > 0:
@@ -84,11 +137,11 @@ class PC:
         return 0
 
     @property
-    def up(self):
+    def up(self) -> bool:
         return not self.dead and self.hp > 0
 
     @property
-    def airborne(self):
+    def airborne(self) -> bool:
         # area "air": a flyer hovering off the floor, out of the sword's reach (Joseph: Nokka flies
         # and shoots)
         return (
@@ -100,7 +153,14 @@ class PC:
         )
 
     @property
-    def where(self):
+    def zone_name(self) -> str:
+        # the zone a climber is in (only for someone on the golem)
+        if self.zone is None:
+            raise ValueError(f"{self.name} is on the ground, not in a zone")
+        return golem.golem_sim.settings.ZONES[self.zone]
+
+    @property
+    def where(self) -> str:
         if self.zone is not None:
             return golem.golem_sim.settings.ZONES[self.zone]
         if self.airborne:

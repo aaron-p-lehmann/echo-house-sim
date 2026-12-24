@@ -1,15 +1,17 @@
 """Features anyone can have: Extra Attack, and the Shield spell."""
 
+import golem.golem_sim.pc
 import golem.golem_sim.features.feature
+import lib.settings
 
 
 class Common(golem.golem_sim.features.feature.Feature):
     """Features anyone can have: Extra Attack, and the Shield spell."""
-    def attacks(self, weapon):
+    def attacks(self, weapon: lib.settings.JsonObject) -> int | None:
         # Extra Attack (monk, paladin, Valor, Battle Smith): two weapon attacks, not with cantrips
         return 2 if self.on("extra_attack") and not weapon.get("cantrip") else None
 
-    def turn_aside(self, ally, margin):
+    def turn_aside(self, ally: golem.golem_sim.pc.PC, margin: int) -> int:
         # Shield (reaction, a slot): +5 AC; the sim counts it for this attack only
         pc = self.pc
         shield_ready = (

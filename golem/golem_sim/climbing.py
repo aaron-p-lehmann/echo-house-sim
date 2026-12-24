@@ -1,19 +1,22 @@
 """Climbing the golem: falls, choosing the next seal, a climber's turn. Part of Fight (fight.py)."""
 
 import golem.golem_sim.dice
+import golem.golem_sim.fight_base
+import golem.golem_sim.pc
 import golem.golem_sim.settings
 import golem.golem_sim.healing
 
 
-class ClimbingMixin:
+class ClimbingMixin(golem.golem_sim.fight_base.FightBase):
     """Fight's climbing: falls, climb checks, choosing a climber's next seal, and a climber's
     turn."""
-    stake_on_ground = 0  # Fight.__init__ (fight.py) sets the real value
 
-    def fall(self, pc, why, extra_d10=False, catch=True):
+    def fall(
+        self, pc: golem.golem_sim.pc.PC, why: str, extra_d10: bool = False, catch: bool = True
+    ) -> None:
         """Character pc falls from their zone: a flyer flies down unhurt, others may make a Dex save
         to catch a lower zone (CATCH), else take 1d6 per 10 ft and land prone."""
-        zone = golem.golem_sim.settings.ZONES[pc.zone]
+        zone = pc.zone_name
         self.log(f"  {pc.name} falls from {zone} ({why})")
         if pc.palm_held:  # out of the closed hand
             pc.palm_held = pc.restrained = False
@@ -47,7 +50,9 @@ class ClimbingMixin:
             dmg = cut
         self.hurt(pc, dmg, f"fall from {zone}, {dice}")
 
-    def climb_check(self, pc, what, adv=0, landing=False):
+    def climb_check(
+        self, pc: golem.golem_sim.pc.PC, what: str, adv: int = 0, landing: bool = False
+    ) -> int:
         """A climb check for pc -> its margin, or 0 (a pass) for a checkless climber; a Con save
         instead when rules.climb_save says so."""
         if self.checkless(pc, landing):
@@ -63,7 +68,7 @@ class ClimbingMixin:
             pc, self.st["climb_dc"] + bonus, what + (" (staggered: advantage)" if adv else ""), adv
         )
 
-    def goal(self, pc):
+    def goal(self, pc: golem.golem_sim.pc.PC) -> tuple[int | None, str]:
         """A climber's next target -> (zone index, name): the nearest unbroken seal at or below
         them, else the nearest above; "highest_first" goes for the highest seal; then the
         crystal."""
@@ -108,7 +113,7 @@ class ClimbingMixin:
             ),
         )
 
-    def climber_turn(self, pc, descend=False):
+    def climber_turn(self, pc: golem.golem_sim.pc.PC, descend: bool = False) -> None:
         """A climber's turn: climb zone by zone toward their goal (Dashing if needed; failing by 5
         or more falls), then drink a potion or attack the target. With descend, climb down to the
         ground (to save a downed friend) and heal if the action is still free."""
@@ -131,11 +136,13 @@ class ClimbingMixin:
         if pc.zone is not None and self.low(pc) and pc.potions and not action_used:
             return self.drink(pc)
         if pc.zone == target_zone and not action_used:
+            # a descent (no target) never gets here: it stops short of the ground or returns there
+            assert target is not None
             self.hit_target(pc, target, climber=True)
             self.hop_off_palm(pc, zones)
         return None
 
-    def climbing_move(self, pc):
+    def climbing_move(self, pc: golem.golem_sim.pc.PC) -> int:
         # pc's movement this turn, in feet: fly speed, or climbing speed; standing up costs half
         climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
         fly = pc.data["fly"]
@@ -146,7 +153,7 @@ class ClimbingMixin:
             self.log(f"  {pc.name} stands up")
         return move
 
-    def pick_up_stake(self, pc):
+    def pick_up_stake(self, pc: golem.golem_sim.pc.PC) -> bool:
         # a climber still on the ground picks up the dropped stake (action) -> True if they did
         if self.rules["stake"] and not pc.has_stake and pc.zone is None and self.stake_on_ground:
             self.stake_on_ground -= 1
@@ -155,7 +162,13 @@ class ClimbingMixin:
             return True
         return False
 
-    def climb_route(self, pc, zones, goal, heal_at_bottom):
+    def climb_route(
+        self,
+        pc: golem.golem_sim.pc.PC,
+        zones: int,
+        goal: tuple[int | None, str | None],
+        heal_at_bottom: bool,
+    ) -> int | None:
         """Climb pc up to zones zones toward goal, a (zone index, target name) pair -> the zones
         left, or None if the turn ends on the way (on the ground, or a failed climb check). With
         heal_at_bottom, heal someone on reaching the ground."""
@@ -176,7 +189,7 @@ class ClimbingMixin:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
                 if heal_at_bottom:
-                    golem.golem_sim.healing.heal_low(self, pc)
+                    golem.golem_sim.healing.heal_low(self.as_fight(), pc)
                 return None
             if margin < 0:
                 self.missed_climb(pc, margin)
@@ -186,7 +199,7 @@ class ClimbingMixin:
                 return None
         return zones
 
-    def missed_climb(self, pc, margin):
+    def missed_climb(self, pc: golem.golem_sim.pc.PC, margin: int) -> None:
         """A failed climb check by margin: failing by 5 or more falls (a flyer only with
         rules.flyer_miss_falls; a feature may stop it), prone if they were getting on."""
         if (
@@ -200,7 +213,7 @@ class ClimbingMixin:
             else:
                 self.fall(pc, "failed climb by 5+")
 
-    def hop_off_palm(self, pc, zones):
+    def hop_off_palm(self, pc: golem.golem_sim.pc.PC, zones: int) -> None:
         # hop: step back off the palm after smashing it, if there's movement left
         on_palm = (
             pc.strategy["palm"] == "hop"

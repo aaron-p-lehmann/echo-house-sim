@@ -1,13 +1,14 @@
 """Oath of Devotion: Sacred Weapon."""
 
 import golem.golem_sim.features.feature
+import lib.settings
 
 
 class Devotion(golem.golem_sim.features.feature.Feature):
     """The Oath of Devotion's Sacred Weapon."""
     sacred = False
 
-    def turn_start(self):
+    def turn_start(self) -> bool:
         # Channel Divinity, the action, 1 minute: +Cha to weapon attack rolls
         pc = self.pc
         if self.on("sacred_weapon", "sacred_weapon") and not self.sacred and pc.zone is None:
@@ -18,7 +19,7 @@ class Devotion(golem.golem_sim.features.feature.Feature):
             return True
         return False
 
-    def attack_mod(self, weapon, target):
+    def attack_mod(self, weapon: lib.settings.JsonObject, target: str) -> tuple[int, int]:
         return (
             self.pc.data["spell_mod"]
             if self.sacred and not golem.golem_sim.features.feature.is_spell(weapon)

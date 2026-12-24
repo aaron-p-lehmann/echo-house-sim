@@ -11,7 +11,19 @@ can cast, then the next tactic's, until their class's limit is full. Spells thei
 has don't count.
 """
 
-CATALOG = {
+import typing
+
+import lib.settings
+
+
+class Spell(typing.TypedDict):
+    """One CATALOG entry: the spell's level, the classes that can learn it, and its tactic."""
+    level: int
+    classes: list[str]
+    tactic: str
+
+
+CATALOG: dict[str, Spell] = {
     # heal
     "healing_word": {"level": 1, "classes": ["bard", "druid"], "tactic": "heal"},
     "cure_wounds": {
@@ -64,25 +76,26 @@ ROLE_TACTICS = {
 }
 
 
-def limit(data):
+def limit(data: lib.settings.JsonObject) -> int:
     # how many spells the class knows or prepares at this level
     lvl, mod = data.get("level", 2), data.get("spell_mod", 0)
-    return {
+    by_class: dict[str | None, int] = {
         "bard": data.get("spells_known", 0) + 2 * secrets(data),
         "paladin": max(1, mod + lvl // 2),
         "artificer": max(1, mod + lvl // 2),
         "druid": max(1, mod + lvl),
         "sorcerer": data.get("spells_known", 0),
-    }.get(data.get("class"), 0)
+    }
+    return by_class.get(data.get("class"), 0)
 
 
-def secrets(data):
+def secrets(data: lib.settings.JsonObject) -> int:
     # Magical Secrets: two spells from any class (Lore at 6, every bard at 10)
     features = data.get("features", {})
     return bool(features.get("additional_magical_secrets")) + bool(features.get("magical_secrets"))
 
 
-def loadout(data, tactics):
+def loadout(data: lib.settings.JsonObject, tactics: list[str]) -> list[str]:
     """Character data + tactics -> their spell list (class features in "spells" are kept)."""
     always = set(data.get("spells_always", []))
     # Lay on Hands, Divine Smite, ...
@@ -92,7 +105,7 @@ def loadout(data, tactics):
     )
     picks = {"secret": 2 * secrets(data)}  # Magical Secrets picks left
 
-    def castable(spell):
+    def castable(spell: str) -> bool:
         if CATALOG[spell]["level"] > top:
             return False
         if data.get("class") in CATALOG[spell]["classes"]:

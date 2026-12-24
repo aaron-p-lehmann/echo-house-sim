@@ -12,12 +12,20 @@ Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Ov
 stage or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
 """
 
+import typing
+
+import golem.golem_sim.pc
 import golem.golem_sim.mutations.mutation
 import golem.golem_sim.dice
 import golem.golem_sim.settings
+import lib.settings
+
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.fight
+    import golem.golem_sim.fight_base
 
 
-def climber_back_on_floor(pc):
+def climber_back_on_floor(pc: golem.golem_sim.pc.PC) -> bool:
     return pc.strategy["role"] == "climb" and pc.zone is None and pc.up
 
 
@@ -80,19 +88,27 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
         "bond_crystal_share": 1.0,  # share from a crystal hit
     }
 
-    def __init__(self, fight, settings=None):
+    def __init__(
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+    ) -> None:
         super().__init__(fight, settings)
-        self.base = {key: dict(fight.st[key]) for key in ("broadsword", "bolt") if fight.st[key]}
-        self.base_two = fight.st["broadsword_two_handed"]
-        self.base_pool = fight.st["legendary_pool"]
-        self.base_sweep = (fight.st["sweep_dice"], fight.st["sweep_dice_two_handed"])
-        self.bound = None
-        self.ground_round, self.ground_used = None, 0
-        self.cover_hp = {}
+        self.base: dict[str, lib.settings.JsonObject] = {
+            key: dict(fight.st[key]) for key in ("broadsword", "bolt") if fight.st[key]
+        }
+        self.base_two: str | None = fight.st["broadsword_two_handed"]
+        self.base_pool: int = fight.st["legendary_pool"]
+        self.base_sweep: tuple[str, str] = (
+            fight.st["sweep_dice"],
+            fight.st["sweep_dice_two_handed"],
+        )
+        self.bound: golem.golem_sim.pc.PC | None = None
+        self.ground_round: int | None = None
+        self.ground_used = 0
+        self.cover_hp: dict[str, int] = {}
         self.zaps = 0
         self.pieces_seen = 0
         # ground character -> the hole they're channeling a piece into
-        self.channels = {}
+        self.channels: dict[golem.golem_sim.pc.PC, str] = {}
         count = sum(1 for hp in fight.seals.values() if hp > 0)
         # nobody climbs: all on the ground
         cp = (
@@ -100,7 +116,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
             if any(pc.strategy["role"] == "climb" for pc in fight.pcs)
             else 0
         )
-        self.held = (
+        self.held: dict[str, int] | None = (
             None if cp is None else {"climb": min(cp, count), "ground": count - min(cp, count)}
         )
         if self.settings["coverings"]:
@@ -110,13 +126,13 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
                 if fight.seals[seal] > 0:  # broken (carried over) seals stay broken
                     fight.seals[seal] = self.settings["steps_per_covering"]
 
-    def pieces(self):
+    def pieces(self) -> int:
         return sum(1 for hp in self.fight.seals.values() if hp <= 0)
 
-    def fire(self, placed):
+    def fire(self, placed: int) -> list[str]:
         return [dice for at, dice in self.settings["fire_at"] if placed >= at]
 
-    def escalate(self):
+    def escalate(self) -> None:
         """Recompute the golem's to-hit, legendary pool and fire damage (sword, bolt, sweep) from
         the number of pieces placed."""
         fight, placed = self.fight, self.pieces()
@@ -142,25 +158,27 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
                 + (f", sword alight ({'+'.join(fire)} fire)" if fire else "")
             )
 
-    def round_start(self):
+    def round_start(self) -> None:
         self.zaps = 0
         self.escalate()
 
-    def golem_turn_start(self):
+    def golem_turn_start(self) -> None:
         fight = self.fight
         self.escalate()
         fight.pool = fight.st["legendary_pool"]
         fire = self.fire(self.pieces())
         if self.settings["burning_blade"] and fire:
             for climber in fight.climbers():
-                if golem.golem_sim.settings.ZONES[climber.zone] == "Blade":
+                if climber.zone_name == "Blade":
                     fight.hurt(
                         climber,
                         golem.golem_sim.dice.roll(fight.rng, "+".join(fire)),
                         "the burning blade",
                     )
 
-    def target_damage(self, pc, target, physical, magic):
+    def target_damage(
+        self, pc: golem.golem_sim.pc.PC, target: str, physical: int, magic: int
+    ) -> tuple[int, int]:
         fight = self.fight
         covering = self.settings["coverings"] and target not in ("crystal", "body")
         if covering and (
@@ -177,7 +195,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
             return self.wear_covering(pc, target, physical + magic)
         return self.work_covering(pc, target)
 
-    def bond_hurts(self, target, physical, magic):
+    def bond_hurts(self, target: str, physical: int, magic: int) -> None:
         """A damaging hit on the crystal or a seal passes a share to the character bound by the
         Heart, and ends the bond."""
         fight = self.fight
@@ -198,7 +216,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
                 fight.log(f"  the Heart's bond hurts {bound.name}")
                 fight.hurt(bound, share, "the Heart's bond")
 
-    def wear_covering(self, pc, target, dmg):
+    def wear_covering(self, pc: golem.golem_sim.pc.PC, target: str, dmg: int) -> tuple[int, int]:
         """Ground fire wears a covering's HP down -> (1, 0) once it's shot off, else (0, 0)."""
         fight = self.fight
         # ground fire wears the covering down; the crystal soaks part of it (Joseph)
@@ -215,7 +233,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
         fight.log(f"  {pc.name} shoots the covering off ({target})")
         return 1, 0
 
-    def work_covering(self, pc, target):
+    def work_covering(self, pc: golem.golem_sim.pc.PC, target: str) -> tuple[int, int]:
         """A covering step: rip the covering off, or set a Heart piece in the open hole (from the
         ground, one step a turn, and maybe channeled up over a turn) -> the damage to the seal."""
         fight = self.fight
@@ -260,11 +278,11 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
             self.backlash(pc)
         return 1, 0
 
-    def take_ground_step(self, pc):
+    def take_ground_step(self, pc: golem.golem_sim.pc.PC) -> bool:
         """Use up a character's covering step from the ground for this turn (and one of the
         round's ground steps, if they're capped) -> False if none is left."""
         fight = self.fight
-        if getattr(pc, "step_round", None) == fight.round:
+        if pc.step_round == fight.round:
             return False  # one covering step a turn from the ground
         cap = self.settings["ground_steps_per_round"]
         if cap is not None:
@@ -276,17 +294,17 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
         pc.step_round = fight.round
         return True
 
-    def has_piece(self, pc):
+    def has_piece(self, pc: golem.golem_sim.pc.PC) -> bool:
         return (
             self.held is None
             or self.held["climb" if pc.strategy["role"] == "climb" else "ground"] > 0
         )
 
-    def take_piece(self, pc):
+    def take_piece(self, pc: golem.golem_sim.pc.PC) -> None:
         if self.held is not None:
             self.held["climb" if pc.strategy["role"] == "climb" else "ground"] -= 1
 
-    def swat_focus(self):
+    def swat_focus(self) -> golem.golem_sim.pc.PC | None:
         # the golem swats a channeler prone before anyone else (Joseph)
         return next(
             (
@@ -297,21 +315,21 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
             None,
         )
 
-    def climb_dc_extra(self, pc):
+    def climb_dc_extra(self, pc: golem.golem_sim.pc.PC) -> int:
         return (
             self.settings["dc_per_piece"] * self.held["climb"]
             if self.held and pc.strategy["role"] == "climb"
             else 0
         )
 
-    def climber_skips(self, pc, seal):
+    def climber_skips(self, pc: golem.golem_sim.pc.PC, seal: str) -> bool:
         # a climber with no piece left leaves the open holes to the ground team, and anyone leaves a
         # hole someone is channeling into
         if self.fight.seals[seal] > 1:
             return not self.settings["climber_rips"]
         return not self.has_piece(pc) or seal in self.channels.values()
 
-    def ground_target(self, pc):
+    def ground_target(self, pc: golem.golem_sim.pc.PC) -> str | None:
         # channeling: a hole someone is channeling into is taken; a channeler shoots other coverings
         # meanwhile. With no piece in hand, only coverings are worth shooting
         if not self.channels and self.has_piece(pc):
@@ -330,7 +348,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
             return None
         return min(open_, key=lambda seal: fight.seals[seal]) if open_ else "body"
 
-    def pc_turn_start(self, pc):
+    def pc_turn_start(self, pc: golem.golem_sim.pc.PC) -> None:
         # a channeled piece lands at the start of the channeler's next turn, unless they were
         # knocked prone
         fight, target = self.fight, self.channels.get(pc)
@@ -366,7 +384,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
         pc.step_round = None
         fight.damage_target(pc, target, 1)
 
-    def backlash(self, pc):
+    def backlash(self, pc: golem.golem_sim.pc.PC) -> None:
         """The Heart lashes out at the setter pc, or everyone, as a piece goes in (Joseph): n dice
         for the nth piece, with an optional Con save for half, and it may heal the crystal."""
         fight = self.fight
@@ -396,7 +414,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
                 fight.crystal = min(fight.rules["crystal_hp"], fight.crystal + heal)
                 fight.log(f"  the backlash heals the crystal {heal} ({fight.crystal})")
 
-    def legendary(self):
+    def legendary(self) -> bool:
         fight = self.fight
         if not (
             self.settings["zap"]
