@@ -48,6 +48,17 @@ def module(name):
 
 def settings(name): return dict(lineup.FIGHTS[name][2])
 
+def batch(name, n, seed):
+    """The fight's own batch(). A fight on the settings (its module has FIGHT) is given the party when it's run:
+    lineup.py's, at level 2."""
+    m = module(name)
+    return m.batch(lineup.PARTY, 2, settings(name), n, seed) if getattr(m, "FIGHT", None) else m.batch(settings(name), n, seed)
+
+def one_fight(name, seed):
+    m = module(name)
+    if getattr(m, "FIGHT", None): return m.one_fight(lineup.engine.party(2, lineup.PARTY), settings(name), seed)
+    return m.one_fight(settings(name), seed=seed)
+
 def start(name, seed=1):
     """The fight as lineup.py sets it up on a fresh party, not yet run."""
     party = lineup.Party(2)
@@ -121,16 +132,15 @@ class TestEngineChecks:
     """Checks for the fights on lib/engine.py."""
 
     def test_seeded_runs_repeat(self, fight):
-        m = module(fight)
-        a, b = m.batch(settings(fight), 30, 3), m.batch(settings(fight), 30, 3)
+        a, b = batch(fight, 30, 3), batch(fight, 30, 3)
         assert a == b; assert a["fights"] == 30
 
     def test_every_fight_has_one_result(self, fight):
-        r = module(fight).batch(settings(fight), 40, 5)
+        r = batch(fight, 40, 5)
         assert sum(r.get(k, 0) for k in RESULTS) == r["fights"], {k: r.get(k) for k in RESULTS}
 
     def test_log_starts_at_round_1_and_ends_with_the_result(self, fight):
-        r = module(fight).one_fight(settings(fight), seed=2)
+        r = one_fight(fight, 2)
         assert r["result"] in RESULTS
         assert "-- Round 1" in r["log"]
         assert r["log"][-1] == f"== {r['result']} after {r['rounds']} rounds"
@@ -168,15 +178,15 @@ class TestEngineChecks:
         api = lineup._mod(folder, "api")
         if api.batch.__module__ != modname: pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
         over = settings(fight)
-        assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == m.batch(over, 20, 4)
-        assert api.simulate({"overrides": over, "seed": 4, "log": True}) == m.one_fight(over, 4)
+        assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
+        assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)
 
 
 @pytest.mark.parametrize("fight", each(STANDARDS))
 def test_near_the_standard(fight):
     """Only the fights Joseph has tuned have a standard."""
     s = STANDARDS[fight]
-    r = module(fight).batch(settings(fight), 1000, 11)
+    r = batch(fight, 1000, 11)
     lo, hi = s["wins"]; assert lo <= r["win"] <= hi, f"{r['win']} wins in 1000 ({s['why']})"
     if "deaths_at_most" in s: assert r["pc_deaths"] <= s["deaths_at_most"], s["why"]
     if "rounds" in s:

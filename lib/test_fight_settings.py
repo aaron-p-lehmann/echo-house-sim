@@ -24,9 +24,8 @@ class TestEachFight:
         for m in settings.fight(key).monsters: settings.monster(m["monster"], m["changes"])
     def test_its_room_is_a_room_file(self, key):
         assert os.path.exists(os.path.join(os.path.dirname(settings.CONFIGS), "rooms", settings.fight(key).room + ".json"))
-    def test_every_character_has_a_starting_square(self, key):
-        f = settings.fight(key)
-        assert len(f.party_at) >= len(f.party)
+    def test_it_names_no_party(self, key):   # Joseph, Dec 23: the party and its level are given when the fight is run
+        assert not {"party", "level"} & set(settings.fight(key).as_dict())
 
 
 def one(**placement):

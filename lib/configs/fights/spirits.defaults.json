@@ -2,14 +2,6 @@
   "description": "The angry spirits that wake when the nursery ward breaks: two hidden carrionettes and two hidden scarecrows, one pair at each end of the room; the party has just opened the south door and is surprised (Joseph, Dec 22).",
   "room": "23",
   "era": "present",
-  "level": 2,
-  "party": [
-    "Thun",
-    "Blaze",
-    "G'Norma",
-    "Nokka",
-    "Iver"
-  ],
   "party_at": [
     [
       9,

@@ -3,10 +3,13 @@ Joseph, 2026-12-22: two carrionettes and a scarecrow (later two scarecrows). Run
 Its settings: ../lib/configs/fights/spirits.defaults.json (the room, where everyone starts, the monsters and this
 fight's changes to them, who the first carrionette goes for), checked against spirits.schema.json. The monsters' own
 settings, their stat blocks among them, are in ../lib/configs/monsters/carrionette.* and scarecrow.*.
+The party and its level aren't in its settings (Joseph, Dec 23): they're given when it's run. On the command line they
+default to Joseph's party (party/load.py PARTY) at level 2.
 python3 spirits.py --log --seed 7                one fight, blow by blow
-python3 spirits.py --fights 2000                 counts over many fights
-python3 spirits.py '{"level": 2}'                any of the fight's settings changed (checked like the rest)
-python3 spirits.py '{"first_target": null}'      the first carrionette picks like the others
+python3 spirits.py --fights 2000 --level 3       counts over many fights, the party at level 3
+python3 spirits.py --party Thun,Nokka,Iver       another party, in marching order
+python3 spirits.py '{"first_target": null}'      any of the fight's settings changed (checked like the rest): here the
+                                                 first carrionette picks like the others
 A monster's settings are changed for this fight in its "changes" (in "monsters"), e.g. a scarecrow's
 {"ac": 13, "hp": 48, "glare": "every turn"}; its glare, claw_target, needle_dc and the rest are in its schema."""
 import json, os, re, sys
@@ -150,11 +153,10 @@ def scarecrow(f, me):
         return
     if glare in ("first turn and out of reach", "out of reach only", "every turn"): glare_at(f, me)
 
-def units(cfg, pcs=None):
-    """The fight's combatants and room, from its settings (cfg: settings.fight("spirits").as_dict()). pcs: the party,
-    in marching order (default: cfg["party"] at cfg["level"]). Each monster comes from its own settings with this fight's
+def units(cfg, pcs):
+    """The fight's combatants and room, from its settings (cfg: settings.fight("spirits").as_dict()). pcs: the party's
+    units, in marching order, given when the fight is run. Each monster comes from its own settings with this fight's
     changes; the carrionettes' needle and the scarecrows' resistances and fire weakness are rules, so they're here."""
-    pcs = pcs if pcs is not None else engine.party(cfg["level"], cfg["party"])
     foes, late = [], []   # late: toys still waking up; they join on their round
     for p in cfg["monsters"]:
         m = settings.monster(p["monster"], p["changes"]).as_dict()
@@ -202,21 +204,27 @@ class _Fight(SpiritFight):
         if t.up and any(w in src for w in t.d.get("vulnerable_words", ())): n *= 2   # the scarecrow burns
         super().hurt(t, n, src, magic)
 
+FIGHT = "spirits"   # its settings: ../lib/configs/fights/spirits.*. lineup.py gives it the party when it runs it
+
 def setup(changes=None):
     """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight plays by."""
-    cfg = settings.fight("spirits", changes).as_dict()
+    cfg = settings.fight(FIGHT, changes).as_dict()
     return cfg, {"first_target": cfg["first_target"], "surprise": cfg["surprise"], "team_up": cfg["team_up"]}
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=_Fight)
+def batch(party, level, over=None, n=2000, seed=1):
+    """Counts over n fights. party: the characters' names (party/), in marching order, at level (Joseph, Dec 23: the
+    party and its level are given when the fight is run, not kept in its settings)."""
+    cfg, t = setup(over); return engine.batch(lambda: units(cfg, engine.party(level, party)), t, n, seed, fight=_Fight)
 
-def one_fight(over=None, seed=1, pcs=None):
-    """One fight with its log. pcs: a party of your own, in marching order (default: the settings' party)."""
+def one_fight(pcs, over=None, seed=1):
+    """One fight with its log. pcs: the party's units, in marching order (engine.party(level, names), or test characters)."""
     cfg, t = setup(over); f = _Fight(*units(cfg, pcs), t, seed=seed, log=True).run()
     return dict(result=f.result, rounds=f.round, log=["In the Children's Bedroom"] + f.lines)
 
 if __name__ == "__main__":
+    from load import PARTY   # party/load.py: Joseph's party, the default on the command line
     a = sys.argv[1:]; over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
     opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a: print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
-    else: print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))
+    names = a[a.index("--party") + 1].split(",") if "--party" in a else PARTY
+    if "--log" in a: print("\n".join(one_fight(engine.party(opt("--level", 2), names), over, opt("--seed", 1))["log"]))
+    else: print(json.dumps(batch(names, opt("--level", 2), over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

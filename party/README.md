@@ -8,3 +8,5 @@ The characters, shared by every sim. Plain Python 3, no installs.
 - `load.py`: `load_party(level)` returns the built party as a dict, and `hit_dice()` returns each character's Hit Die and Con modifier. A sim converts these into its own shape: the golem sim uses the party files as they are, and the peryton sim converts them with `from_sheet()` in `peryton/peryton.py`.
 
 The level-builder tests live with the golem sim (`golem/tests/test_levels.py`).
+
+`load.py` also has `PARTY`, Joseph's party in marching order (Fauna out): the default the runners use (`lineup.py`, a sim's command line). A fight's settings never name a party; it's given when the fight is run (Joseph, Dec 23).

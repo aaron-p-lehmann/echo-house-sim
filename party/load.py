@@ -5,6 +5,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 
+# Joseph's party, in marching order (Fauna out, as in the sims). The default for the runners (lineup.py, a sim's command
+# line); a fight's settings never name a party (Joseph, Dec 23: the party and its level are given when a fight is run).
+PARTY = ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"]
+
 
 def load_party(level):
     data = json.loads((ROOT / "parties" / f"party_l{level}.json").read_text())

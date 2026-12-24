@@ -23,7 +23,7 @@ def fight(over=None, seed=1):
 
 def logs(over=None, seeds=range(1, 31)):
     cfg, _ = spirits.setup(over)
-    return "\n".join(l for s in seeds for l in spirits.one_fight(over, seed=s, pcs=party(cfg))["log"])
+    return "\n".join(l for s in seeds for l in spirits.one_fight(party(cfg), over, seed=s)["log"])
 
 class TestScene:   # Joseph, Dec 22
     def test_two_carrionettes_at_full_hp_and_two_scarecrows_at_ac_13_and_75_percent(self):
