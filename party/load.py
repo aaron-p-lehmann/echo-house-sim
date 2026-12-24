@@ -5,9 +5,32 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 
-# Joseph's party, in marching order (Fauna out, as in the sims). The default for the runners (lineup.py, a sim's command
-# line); a fight's settings never name a party (Joseph, Dec 23: the party and its level are given when a fight is run).
-PARTY = ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"]
+
+
+def parties():
+    """{party name: [its members' names, in marching order]}, from parties.json (Joseph, Dec 24). Each member has a
+    character file named for them: character_file("G'Norma") -> characters/g'norma.json."""
+    return json.loads((ROOT / "parties.json").read_text(encoding="utf-8"))
+
+
+def character_file(name):
+    """The file of the character called name: characters/<name in lower case>.json."""
+    return ROOT / "characters" / f"{name.lower()}.json"
+
+
+def members(party):
+    """The members of the party called party in parties.json, in marching order. Raises ValueError, naming what's wrong,
+    for a party that isn't there or a member with no character file."""
+    every = parties()
+    if party not in every: raise ValueError(f"no party called {party!r} in parties.json; the parties are: {', '.join(every)}")
+    missing = [n for n in every[party] if not character_file(n).exists()]
+    if missing: raise ValueError(f"{party!r} in parties.json has no character file for: " + ", ".join(f"{n} ({character_file(n).name})" for n in missing))
+    return list(every[party])
+
+
+# The runners' default party (lineup.py, a sim's command line): the first in parties.json, Joseph's party, "Echo House"
+# (Fauna out). A fight's settings never name a party (Joseph, Dec 23: the party and its level are given when it's run).
+PARTY = members(next(iter(parties())))
 
 
 def load_party(level):

@@ -46,19 +46,19 @@ def test_sacred_weapon_takes_the_action():
 
 
 def test_cutting_words_turns_a_near_hit():
-    f = fight(3, dice=[6, 6], gnorma="lore")           # a d6 of 6 against a hit by 2
+    f = fight(3, dice=[6, 6], **{"g'norma": "lore"})           # a d6 of 6 against a hit by 2
     assert not f.turn_aside(pc(f, "Thun"), 2)
     assert pc(f, "G'Norma").reaction_round == f.round
 
 
 def test_cutting_words_not_on_a_big_hit():
-    f = fight(3, gnorma="lore")
+    f = fight(3, **{"g'norma": "lore"})
     uses = pc(f, "G'Norma").bi_uses
     assert f.turn_aside(pc(f, "Thun"), 9) and pc(f, "G'Norma").bi_uses == uses
 
 
 def test_combat_inspiration_on_ac():
-    f = fight(3, dice=[5], gnorma="valor")
+    f = fight(3, dice=[5], **{"g'norma": "valor"})
     thun = pc(f, "Thun"); thun.inspired, thun.inspired_valor = "1d6", True
     assert not f.turn_aside(thun, 3) and thun.inspired is None
 

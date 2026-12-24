@@ -8,6 +8,7 @@ default to Joseph's party (party/load.py PARTY) at level 2.
 python3 spirits.py --log --seed 7                one fight, blow by blow
 python3 spirits.py --fights 2000 --level 3       counts over many fights, the party at level 3
 python3 spirits.py --party Thun,Nokka,Iver       another party, in marching order
+python3 spirits.py --party "Echo House"          a party by its name in party/parties.json
 python3 spirits.py '{"team_up": false}'          any of the fight's settings changed (checked like the rest): here a
                                                  scarecrow's fright doesn't send its carrionette after the same character
 A monster's settings are changed for this fight in its "changes" (in "monsters"), e.g. a scarecrow's
@@ -238,9 +239,10 @@ def one_fight(pcs, over=None, seed=1):
     return dict(result=f.result, rounds=f.round, log=["In the Children's Bedroom"] + f.lines)
 
 if __name__ == "__main__":
-    from load import PARTY   # party/load.py: Joseph's party, the default on the command line
+    from load import PARTY, members   # party/load.py: the parties in parties.json; Joseph's is the default
     a = sys.argv[1:]; over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
     opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
-    names = a[a.index("--party") + 1].split(",") if "--party" in a else PARTY
+    who = a[a.index("--party") + 1] if "--party" in a else None   # a party in parties.json, or names with commas
+    names = PARTY if who is None else who.split(",") if "," in who else members(who)
     if "--log" in a: print("\n".join(one_fight(engine.party(opt("--level", 2), names), over, opt("--seed", 1))["log"]))
     else: print(json.dumps(batch(names, opt("--level", 2), over, opt("--fights", 2000), opt("--seed", 1)), indent=1))

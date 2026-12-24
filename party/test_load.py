@@ -1,0 +1,58 @@
+"""python3 -m pytest party/test_load.py   (parties.json and the character files: party/load.py)"""
+import json
+import pytest
+import load
+
+pytestmark = [pytest.mark.party]
+
+CHARACTERS = sorted(p for p in (load.ROOT / "characters").glob("*.json") if not p.name.endswith(".choices.json"))
+
+
+@pytest.mark.parametrize("party", list(load.parties()))
+def test_every_member_has_a_character_file_named_for_them(party):   # Joseph, Dec 24: G'Norma is g'norma.json
+    for name in load.members(party):
+        assert json.loads(load.character_file(name).read_text(encoding="utf-8"))["name"] == name
+
+
+@pytest.mark.parametrize("path", CHARACTERS, ids=lambda p: p.name)
+def test_every_character_file_is_named_for_its_character(path):
+    name = json.loads(path.read_text(encoding="utf-8"))["name"]
+    assert load.character_file(name) == path and (path.parent / f"{path.stem}.choices.json").exists()
+
+
+def test_the_default_party_is_the_first_in_parties_json():
+    first = next(iter(load.parties()))
+    assert first == "Echo House" and load.PARTY == load.members(first) == ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"]
+
+
+def test_every_party_is_a_list_of_names():
+    for party, names in load.parties().items():
+        assert isinstance(party, str) and names and all(isinstance(n, str) for n in names) and len(set(names)) == len(names), party
+
+
+@pytest.fixture
+def folder(tmp_path, monkeypatch):
+    """A fresh party folder with one character (Thun), in place of party/."""
+    (tmp_path / "characters").mkdir()
+    (tmp_path / "characters" / "thun.json").write_text(json.dumps({"name": "Thun"}))
+    monkeypatch.setattr(load, "ROOT", tmp_path)
+    return tmp_path
+
+
+def test_a_party_that_isnt_there(folder):
+    (folder / "parties.json").write_text(json.dumps({"Echo House": ["Thun"]}))
+    with pytest.raises(ValueError) as e: load.members("Bedroom Five")
+    assert str(e.value) == "no party called 'Bedroom Five' in parties.json; the parties are: Echo House"
+
+
+def test_a_member_with_no_character_file(folder):
+    (folder / "parties.json").write_text(json.dumps({"Echo House": ["Thun", "G'Norma"]}))
+    with pytest.raises(ValueError) as e: load.members("Echo House")
+    assert str(e.value) == "'Echo House' in parties.json has no character file for: G'Norma (g'norma.json)"
+
+
+def test_a_build_for_a_character_file_that_isnt_there():   # "gnorma" is g'norma.json now; it used to be skipped silently
+    import build_parties
+    with pytest.raises(ValueError) as e: build_parties.party(2, gnorma="lore")
+    assert str(e.value).startswith("no character file for: gnorma; the files are: blaze, fauna, g'norma, ")
+    assert build_parties.party(2, **{"g'norma": "lore"})["G'Norma"]["subclass"] == "lore"
