@@ -438,7 +438,8 @@ def one_fight(pcs, over=None, seed=1):
     return {"result": f.result, "rounds": f.round, "log": ["In the Children's Bedroom"] + f.lines}
 
 
-if __name__ == "__main__":
+def main():
+    """The command line (see the top of this file)."""
     # party/load.py: the parties in parties.json; Joseph's is the default
     from load import PARTY, members
 
@@ -463,3 +464,7 @@ if __name__ == "__main__":
                 indent=1,
             )
         )
+
+
+if __name__ == "__main__":
+    main()

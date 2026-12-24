@@ -174,6 +174,11 @@ def ddb_text(monster):
     return "\n".join(out) + "\n"
 
 
-if __name__ == "__main__":
+def main():
+    """The command line (see the top of this file)."""
     a = sys.argv[1]
     print(ddb_text(load(a) if a.endswith(".json") else a), end="")
+
+
+if __name__ == "__main__":
+    main()

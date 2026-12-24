@@ -160,7 +160,8 @@ def one_fight(over=None, seed=1):
     return {"result": f.result, "rounds": f.round, "log": ["In the Kitchen"] + f.lines}
 
 
-if __name__ == "__main__":
+def main():
+    """The command line (see the top of this file)."""
     a = sys.argv[1:]
     over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
 
@@ -170,3 +171,7 @@ if __name__ == "__main__":
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
         print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))
+
+
+if __name__ == "__main__":
+    main()

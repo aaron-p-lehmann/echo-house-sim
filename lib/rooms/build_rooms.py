@@ -198,9 +198,14 @@ def build(folder, out_dir):
     return rooms, issues
 
 
-if __name__ == "__main__":
+def main():
+    """The command line (see the top of this file)."""
     here = os.path.dirname(os.path.abspath(__file__))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "map")
     rooms, issues = build(os.path.abspath(folder), here)
     print(f"{len(rooms)} rooms")
     print(*issues, sep="\n")
+
+
+if __name__ == "__main__":
+    main()

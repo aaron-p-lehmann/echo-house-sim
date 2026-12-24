@@ -474,7 +474,8 @@ def one_log(text, level=2, seed=1):
     return "\n".join(out)
 
 
-if __name__ == "__main__":
+def main():
+    """The command line (see the top of this file)."""
     a = sys.argv[1:]
     if not a or a[0].startswith("-"):
         print(__doc__)
@@ -487,3 +488,7 @@ if __name__ == "__main__":
         print(one_log(text, opt("--level", 2), opt("--seed", 1)))
     else:
         print(report(text, opt("--runs", 2000), opt("--level", 2), opt("--seed", 1)))
+
+
+if __name__ == "__main__":
+    main()

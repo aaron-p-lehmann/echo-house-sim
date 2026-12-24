@@ -971,7 +971,8 @@ def statistics_mean(xs):
     return st.mean(xs) if xs else 0
 
 
-if __name__ == "__main__":
+def main():
+    """The command line (see the top of this file)."""
     args = sys.argv[1:]
     cfg = (
         json.loads(Path(args[0]).read_text(encoding="utf-8"))
@@ -988,3 +989,7 @@ if __name__ == "__main__":
     else:
         n = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
         print(json.dumps(batch(cfg, n), indent=1))
+
+
+if __name__ == "__main__":
+    main()
