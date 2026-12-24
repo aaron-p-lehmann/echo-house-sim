@@ -170,6 +170,8 @@ RNG = contextvars.ContextVar("rng", default=random)
 
 
 def roll(expr, crit=False):
+    """Roll a dice expression like "2d6+3" with this run's random numbers; a crit doubles the
+    dice."""
     total = 0
     for sign, count, sides, flat in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", expr):
         value = (
@@ -209,7 +211,7 @@ class PC:
         self.has_bi = False
         self.ready = False
 
-    up = property(lambda s: s.hp > 0)
+    up = property(lambda self: self.hp > 0)
 
 
 class Fight:
@@ -1017,7 +1019,7 @@ class Fight:
         order = [(d20() + pc.data["init"], pc) for pc in self.pcs] + [
             (d20() + self.peryton["init"], None)
         ]
-        order.sort(key=lambda x: -x[0])
+        order.sort(key=lambda entry: -entry[0])
         self.foyer_rounds = None
         # the tower fight on its own: it perches at the top from the start
         if self.tactics["start"] == "tower":
@@ -1057,6 +1059,9 @@ class Fight:
                     self.result = "loss"
 
     def resources(self):
+        """How much the fight cost the party -> (share of hit points lost, weighted share of
+        resources spent: slots, ki, Bardic Inspiration, free smites and potions count 1 each, a
+        sorcery point 0.5 and a point of Lay on Hands 0.2)."""
         lost = sum(pc.max - pc.hp for pc in self.pcs) / sum(pc.max for pc in self.pcs)
         weights = {
             "slots": 1,

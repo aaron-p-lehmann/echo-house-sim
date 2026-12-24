@@ -253,7 +253,9 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
 
     def harp(self, saved, perform):
         calls = []
-        self.fight.save = lambda t, ab, dc, adv=0: calls.append((t.name, ab, dc, adv)) or saved
+        self.fight.save = (
+            lambda target, ab, dc, adv=0: calls.append((target.name, ab, dc, adv)) or saved
+        )
         seen = d20s(self.fight, perform)
         self.fight.harp_start()
         return calls, seen

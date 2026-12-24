@@ -552,7 +552,7 @@ def test_find_seal_check(roll, found_now):
     thun.zone = ZONE_INDEX("Palm")
     fight.bonus_used = False
     hits = []
-    fight.damage_target = lambda *a, **k: hits.append(a[1])
+    fight.damage_target = lambda *args, **kwargs: hits.append(args[1])
     fight.hit_target(thun, "palm", climber=True)
     assert "palm" in thun.found and bool(hits) == found_now
 
@@ -591,7 +591,7 @@ def test_own_move_list():
     fight = make_fight(strategies={"Nokka": {"moves": ["faerie_fire", "attack"]}})
     nokka = pc(fight, "Nokka")
     casts = []
-    fight.cast_on_golem = lambda p, spell, b: casts.append(spell)
+    fight.cast_on_golem = lambda pc, spell, save_bonus: casts.append(spell)
     run_moves(fight, nokka)
     assert casts == ["faerie_fire"]
 
@@ -607,8 +607,8 @@ def test_unknown_move_is_an_error():
 def test_debuff_tactic_casts_attack_only_does_not(strategy, spells):
     fight = make_fight(strategies={"Nokka": strategy})
     casts = []
-    fight.cast_on_golem = lambda p, spell, b: casts.append(spell)
-    fight.hit_target = lambda *a, **k: None
+    fight.cast_on_golem = lambda pc, spell, save_bonus: casts.append(spell)
+    fight.hit_target = lambda *args, **kwargs: None
     fight.pc_turn(pc(fight, "Nokka"))
     assert casts == spells
 
@@ -718,7 +718,7 @@ def test_booming_blade_bonus_strike_ruling(ruling, bonus):
     thun.near = True
     thun.data = {**thun.data, "booming_blade_bonus_strike": ruling}
     calls = []
-    fight.weapon_attack = lambda *a: True
-    fight.first = lambda p, hook, *a: calls.append(hook)
+    fight.weapon_attack = lambda *args: True
+    fight.first = lambda pc, hook, *args: calls.append(hook)
     fight.hit_target(thun, "knee")
     assert thun.bb_mark == "knee" and (calls == ["after_attack"]) == bonus

@@ -135,7 +135,9 @@ class HauntFight(engine.Fight):
         self.order.insert(self.order.index(after) + 1, unit)
 
     def run(self):
-        self.order = sorted(self.units, key=lambda u: -(self.d20() + u.init + u.init / 100))
+        self.order = sorted(
+            self.units, key=lambda unit: -(self.d20() + unit.init + unit.init / 100)
+        )
         return self.loop()
 
     def run_sorted(self):
@@ -193,6 +195,9 @@ class EdgeFight(HauntFight):
             self.legendary(boss)
 
     def over_edge(self, unit, why):
+        """unit is knocked off its footing (why says how): with no catch DC and no landing it just
+        falls prone; with a catch DC, a Dex save catches a hand in the wall (prone); else it falls
+        over the edge."""
         if self.tactics.get("catch_dc") is None and not self.tactics.get("landing"):
             unit.fx.add("prone")
             self.log(f"   {unit.name} is knocked prone ({why})")
@@ -207,8 +212,8 @@ class EdgeFight(HauntFight):
         self.fall(unit, why)
 
     def fall(self, faller, why):
-        """x goes over the edge and lands prone on the first free landing square, taking the fall's
-        damage unless Iver casts Feather Fall."""
+        """faller goes over the edge and lands prone on the first free landing square, taking the
+        fall's damage unless Iver casts Feather Fall."""
         landing = [tuple(square) for square in self.tactics["landing"]]
         free = [
             square
@@ -342,7 +347,7 @@ def warden(fight, me):
         if ray and fight.sees(me, worst):
             return fight.attack(me, worst, ray)
     close = [foe for foe in foes if fight.within(me, foe, 1)]
-    target = fight.rng.choice(close) if close else min(foes, key=lambda x: fight.dist(me, x))
+    target = fight.rng.choice(close) if close else min(foes, key=lambda foe: fight.dist(me, foe))
     if not fight.approach(me, target, 1):
         return None
     fight.attack(me, target, slam)
@@ -474,7 +479,7 @@ def warlord(fight, me):
         return engine.fighter(fight, me)
     seen = [foe for foe in foes if fight.sees(me, foe)]
     if seen:
-        target = min(seen, key=lambda x: (x.ac, x.hp))
+        target = min(seen, key=lambda foe: (foe.ac, foe.hp))
         xb = me.data["crossbow"]
         fight.attack(me, target, xb)
         fight.attack(me, target, xb)  # Extra Attack

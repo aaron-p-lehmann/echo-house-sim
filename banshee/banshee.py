@@ -386,7 +386,7 @@ def patterned(fight, me):
             ):
                 pc.reacted = True
                 fight.log(f"   {pc.name} swings as she pulls away")
-                fight.attack(pc, me, engine.weapon(pc.data["melee"], True))
+                fight.attack(pc, me, engine.make_weapon(pc.data["melee"], True))
             me.pos = tuple(home)
 
 

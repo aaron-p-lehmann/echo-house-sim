@@ -248,8 +248,8 @@ class GolemMixin:
                 )
 
     def blade_swing(self):
-        # a climber on the blade is swung with every sword attack (Joseph: at disadvantage, nothing
-        # to hold)
+        """A climber on the blade is swung with every sword attack (Joseph: at disadvantage, nothing
+        to hold)"""
         for climber in self.climbers():
             if (
                 ZONES[climber.zone] == "Blade"

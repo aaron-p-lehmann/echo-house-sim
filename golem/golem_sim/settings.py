@@ -271,8 +271,8 @@ def load_stage(name):
 
 
 def at_level(stage, level):
-    # a stage's "by_level": {"5": {"rules": {...}, "mutation_settings": {...}}} changes it at that
-    # party level only
+    """A stage's "by_level": {"5": {"rules": {...}, "mutation_settings": {...}}} changes it at that
+    party level only."""
     over = stage.get("by_level", {}).get(str(level), {})
     stage = {**stage}
     for key in ("stats", "golem", "rules"):

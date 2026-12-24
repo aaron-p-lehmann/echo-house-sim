@@ -57,7 +57,7 @@ def apply_asi(data, char, asi, level):
     """Applies the ability score increases taken by `level`, e.g. {"4": {"cha": 2}}: the modifiers
     rise and move what they feed."""
     scores = dict(char.get("abilities", {}))
-    for lvl, inc in sorted((asi or {}).items(), key=lambda t: int(t[0])):
+    for lvl, inc in sorted((asi or {}).items(), key=lambda entry: int(entry[0])):
         if not inc or int(lvl) > level:
             continue
         for ab, amount in inc.items():

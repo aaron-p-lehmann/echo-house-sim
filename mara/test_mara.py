@@ -14,6 +14,7 @@ class TestMara:
     """Checks on Mara's breakfast fight: the counts, her sheet, her tricks, the guards, the rescue,
     the screen and where everyone starts."""
     def test_counts_add_up_and_are_json(self):
+        """The outcome counts add up to the number of fights, and the result is JSON."""
         result = api.simulate({"fights": 200, "overrides": {"guards": 2}})
         json.dumps(result)
         assert (

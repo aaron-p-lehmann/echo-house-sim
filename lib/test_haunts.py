@@ -99,7 +99,8 @@ class TestFear:
 
     def test_frightened_attacks_have_disadvantage(self):
         seen = d20s(self.fight, 10)
-        self.fight.attack(self.thun, self.monster, engine.weapon(self.thun.data["melee"], True))
+        staff = engine.make_weapon(self.thun.data["melee"], True)
+        self.fight.attack(self.thun, self.monster, staff)
         assert seen[0] == -1
 
     def test_a_wisdom_save_at_the_end_of_each_turn_shakes_it_off(self):
@@ -125,8 +126,8 @@ class TestLoop:
                 seen.append(("lair", self.round))
 
         thun, monster = hero(), foe()
-        thun.brain = lambda f, me: seen.append((me.name, f.round))
-        monster.brain = lambda f, me: seen.append((me.name, f.round))
+        thun.brain = lambda fight, me: seen.append((me.name, fight.round))
+        monster.brain = lambda fight, me: seen.append((me.name, fight.round))
         fight(thun, monster, cls=Lair, max_rounds=2).run()
         assert [entry for entry in seen if entry[0] == "lair"] == [("lair", 1), ("lair", 2)]
         assert seen.index(("lair", 2)) == 3  # after both turns of round 1
@@ -190,7 +191,7 @@ class TestEdge:
 
     def test_a_good_dex_save_catches_the_edge(self):
         self.fight.tactics["catch_dc"] = 10
-        self.fight.save = lambda *a, **k: True
+        self.fight.save = lambda *args, **kwargs: True
         self.fight.over_edge(self.thun, "a kick")
         assert self.thun.pos == (1, 1)
         assert "prone" in self.thun.fx
@@ -208,14 +209,14 @@ class TestEdge:
         self.fight.units.append(blaze)
         self.boss.data["la_left"] = 2
         d20s(self.fight, 1)
-        self.fight.save = lambda *a, **k: True
+        self.fight.save = lambda *args, **kwargs: True
         self.fight.legendary(self.boss)
         assert self.boss.data["la_left"] == 0
         assert all("prone" in unit.fx for unit in (self.thun, self.iver, blaze))
 
     def test_otherwise_a_kick_at_whoever_is_beside_it(self):
         self.boss.data["la_left"] = 2
-        self.fight.save = lambda *a, **k: False
+        self.fight.save = lambda *args, **kwargs: False
         damage(self.fight, 3)
         self.fight.legendary(self.boss)
         assert self.boss.data["la_left"] == 1
@@ -223,13 +224,13 @@ class TestEdge:
 
     def test_undead_fortitude_leaves_it_at_1(self):
         self.fight.tactics["fortitude"] = True
-        self.fight.save = lambda *a, **k: True
+        self.fight.save = lambda *args, **kwargs: True
         self.fight.hurt(self.boss, 40, "Thun's quarterstaff")
         assert self.boss.hp == 1
 
     def test_radiant_damage_gets_past_undead_fortitude(self):
         self.fight.tactics["fortitude"] = True
-        self.fight.save = lambda *a, **k: True
+        self.fight.save = lambda *args, **kwargs: True
         self.fight.hurt(self.boss, 40, "Blaze's smite", magic=True)
         assert self.boss.hp == 0
 
@@ -245,7 +246,7 @@ class TestBansheeCries:
 
     def test_the_wail_drops_whoever_fails_and_hurts_whoever_saves(self):
         saves = iter([False, True])
-        self.fight.save = lambda *a, **k: next(saves)
+        self.fight.save = lambda *args, **kwargs: next(saves)
         damage(self.fight, 9)
         haunts.banshee(self.fight, self.banshee)
         assert (self.thun.hp, self.gn.hp) == (0, self.gn.max - 9)
@@ -255,7 +256,7 @@ class TestBansheeCries:
         self.gn.fx.add("muffled")
         seen = []
         self.fight.tactics["wail_at"] = 1
-        self.fight.save = lambda t, ab, dc, adv=0: seen.append((t.name, adv)) or True
+        self.fight.save = lambda target, ab, dc, adv=0: seen.append((target.name, adv)) or True
         damage(self.fight, 1)
         haunts.banshee(self.fight, self.banshee)
         assert seen == [("G'Norma", 1)]
@@ -264,14 +265,14 @@ class TestBansheeCries:
         self.banshee.data["wailed"] = True
         self.banshee.hp = 30
         rolls = damage(self.fight, 10)
-        self.fight.save = lambda *a, **k: False
+        self.fight.save = lambda *args, **kwargs: False
         haunts.agonized_scream(self.fight, self.banshee, [self.thun, self.gn])
         assert rolls[0] == ("2d10", False)
 
     def test_half_on_a_save(self):
         self.banshee.hp = 30
         damage(self.fight, 10)
-        self.fight.save = lambda *a, **k: True
+        self.fight.save = lambda *args, **kwargs: True
         haunts.agonized_scream(self.fight, self.banshee, [self.thun])
         assert self.thun.hp == self.thun.max - 5
 
@@ -289,7 +290,7 @@ class TestBansheeCries:
         self.fight.units.append(iago)
         self.banshee.hp = 30
         damage(self.fight, 10)
-        self.fight.save = lambda *a, **k: False
+        self.fight.save = lambda *args, **kwargs: False
         haunts.agonized_scream(self.fight, self.banshee, [self.thun])
         assert self.thun.hp == self.thun.max - 5
         assert not iago.data["dampener_ready"]

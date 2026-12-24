@@ -40,7 +40,7 @@ def test_vertical_movement_still_rolls_but_does_not_fall():
     fight = make_fight(level=9, strategies={"Thun": {"role": "climb"}})
     thun = pc(fight, "Thun")
     calls = []
-    fight.skill = lambda *a, **k: calls.append(a) or -10
+    fight.skill = lambda *args, **kwargs: calls.append(args) or -10
     fight.climber_turn(thun)
     assert calls and thun.up and not thun.prone
 
@@ -49,7 +49,7 @@ def test_checkless_climb_per_character():
     fight = make_fight(strategies={"Blaze": {"role": "climb", "checkless_climb": True}})
     blaze = pc(fight, "Blaze")
     calls = []
-    fight.skill = lambda *a, **k: calls.append(a) or 10
+    fight.skill = lambda *args, **kwargs: calls.append(args) or 10
     fight.climber_turn(blaze)
     assert not calls and blaze.zone is not None
 
@@ -105,7 +105,7 @@ def test_sun_bolt_bonus_spends_ki():
     thun = pc(fight, "Thun")
     ki = thun.ki
     shots = []
-    fight.weapon_attack = lambda p, w, t, adv=0: shots.append(w["name"]) or False
+    fight.weapon_attack = lambda pc, weapon, target, adv=0: shots.append(weapon["name"]) or False
     fight.hit_target(thun, "palm")
     assert shots == ["Radiant Sun Bolt"] * 3 and thun.ki == ki - 1
 
@@ -116,7 +116,7 @@ def test_extra_attack():
     blaze = pc(fight, "Blaze")
     blaze.near = True
     swings = []
-    fight.weapon_attack = lambda p, w, t, adv=0: swings.append(w["name"]) or False
+    fight.weapon_attack = lambda pc, weapon, target, adv=0: swings.append(weapon["name"]) or False
     fight.hit_target(blaze, "knee")
     assert len(swings) == 2
 

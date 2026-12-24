@@ -190,7 +190,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                     setattr(pc, attr, got[key])
 
     def resources_left(self, pc):
-        """What character p has left -> a dict of hit points, slots by level, the other resources
+        """What character pc has left -> a dict of hit points, slots by level, the other resources
         and their lasting buffs."""
         out = {
             "hp": pc.hp,
@@ -261,9 +261,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         )
 
     def groups(self):
-        # each conscious ground character with everyone standing with them (downed ones too),
-        # biggest first by how many are conscious (Joseph: unconscious characters don't count toward
-        # drawing the Sweep)
+        """Each conscious ground character with everyone standing with them (downed ones too),
+        biggest first by how many are conscious (Joseph: unconscious characters don't count toward
+        drawing the Sweep)"""
         found = [
             [pc]
             + [other for other in self.ground() if other is not pc and self.together(pc, other)]
@@ -272,7 +272,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         ]
         return sorted(
             found,
-            key=lambda x: (sum(pc.up for pc in x), sum(pc.window_dmg for pc in x)),
+            key=lambda group: (sum(pc.up for pc in group), sum(pc.window_dmg for pc in group)),
             reverse=True,
         )
 
@@ -414,7 +414,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         order.append((20, -1, "lair"))  # initiative 20, loses ties
         for mutation in self.mutations:
             order += [(unit.init, self.rng.random(), unit) for unit in mutation.actors()]
-        order.sort(key=lambda t: (t[0], t[1]), reverse=True)
+        order.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
         self.log(
             "Initiative: "
             + ", ".join(

@@ -32,7 +32,7 @@ def meta(fight, pc, option, cost=1):
 
 
 def spell_dice(fight, pc, count, size):
-    # damage dice of a leveled spell, with Empowered Spell rerolling the low ones
+    """Damage dice of a leveled spell, with Empowered Spell rerolling the low ones."""
     dice = [fight.rng.randint(1, size) for _ in range(count)]
     low = (
         sorted(range(count), key=lambda index: dice[index])[: max(1, (pc.data.get("spell_mod", 0)))]

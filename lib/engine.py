@@ -77,12 +77,13 @@ class Unit:
         self.turns = 0
         self.reacted = False
 
-    up = property(lambda s: s.hp > 0 and not s.dead and not s.gone)
-    pc = property(lambda s: s.side == "party")
-    melee_class = property(lambda s: s.data.get("class") in MELEE_CLASSES)
+    up = property(lambda self: self.hp > 0 and not self.dead and not self.gone)
+    pc = property(lambda self: self.side == "party")
+    melee_class = property(lambda self: self.data.get("class") in MELEE_CLASSES)
 
 
-def weapon(sheet_weapon, melee):  # sheet weapon -> engine weapon
+def make_weapon(sheet_weapon, melee):
+    """A character sheet's weapon as the engine's weapon."""
     return {
         "name": sheet_weapon["name"],
         "hit": sheet_weapon["hit"],
@@ -287,7 +288,7 @@ class Fight:
         if not ends: return False  # noqa: E701  # pylint: disable=multiple-statements
         return self.walk(
             mover,
-            self.grid.route(prev, min(ends, key=lambda c: len(self.grid.route(prev, c)))),
+            self.grid.route(prev, min(ends, key=lambda square: len(self.grid.route(prev, square)))),
             goal,
             sq,
         )
@@ -352,15 +353,14 @@ class Fight:
             if square not in taken and any(self.grid.sees(square, foe.pos) for foe in foes)
         ]
         if not ends: return False  # noqa: E701  # pylint: disable=multiple-statements
-        self.walk(
-            mover, self.grid.route(prev, min(ends, key=lambda c: len(self.grid.route(prev, c))))
-        )
+        nearest_end = min(ends, key=lambda square: len(self.grid.route(prev, square)))
+        self.walk(mover, self.grid.route(prev, nearest_end))
         return any(self.sees(mover, foe) for foe in foes)
 
     # ---------- attacks, saves, damage ----------
     def attack(self, attacker, target, weapon, adv=0, extra=None):
-        """One attack roll (a must already be within reach, or see t for a ranged attack). True on a
-        hit. extra(crit) -> bonus damage dice on a hit."""
+        """One attack roll (the attacker must already be within reach, or see the target for a
+        ranged attack). True on a hit. extra(crit) -> bonus damage dice on a hit."""
         if not target.up or not attacker.up:
             return False
         adv = self.attack_advantage(attacker, target, weapon["melee"], adv)
@@ -460,8 +460,8 @@ class Fight:
     # magic matters only to the fights that override hurt() with resistances (lib/haunts.py)
     # pylint: disable-next=unused-argument
     def hurt(self, target, amount, src, magic=False):
-        """t takes n damage from src: a character already down fails a death save instead; at 0 HP t
-        drops, or dies of massive damage."""
+        """target takes amount damage from src: a character already down fails a death save
+        instead; at 0 HP the target drops, or dies of massive damage."""
         if not target.up and (target.pc or target.side == "captive"):
             target.ds[1] += 1
             target.fx.discard("stable")
@@ -532,8 +532,8 @@ class Fight:
 
     # ---------- the loop ----------
     def turn(self, actor):
-        """u takes a turn: a death save if down; otherwise lethargy, laughter and standing up come
-        first, then its brain acts."""
+        """actor takes a turn: a death save if down; otherwise lethargy, laughter and standing up
+        come first, then its brain acts."""
         if actor.dead or actor.gone: return  # noqa: E701  # pylint: disable=multiple-statements
         if not actor.up:
             # Joseph: Chamas makes death saves too
@@ -601,7 +601,7 @@ class Fight:
     def run(self):
         """Rolls initiative and plays rounds until there's a result or the round limit runs out (a
         timeout); returns the fight."""
-        order = sorted(self.units, key=lambda u: -(self.d20() + u.init + u.init / 100))
+        order = sorted(self.units, key=lambda unit: -(self.d20() + unit.init + unit.init / 100))
         while self.result is None:
             self.round += 1
             if self.round > self.tactics["max_rounds"]:
@@ -642,7 +642,7 @@ def captive(fight, me):
 
 def melee_weapon(unit):
     if unit.pc:
-        return weapon(unit.data["melee"], True) if unit.data.get("melee") else None
+        return make_weapon(unit.data["melee"], True) if unit.data.get("melee") else None
     return unit.data["weapon"] if unit.data["weapon"]["melee"] else None
 
 
@@ -661,9 +661,9 @@ def pick_target(fight, me):
     close = [foe for foe in foes if fight.within(me, foe, fight.reach(me))]
     if me.target in close: return me.target  # noqa: E701  # pylint: disable=multiple-statements
     return (
-        min(close, key=lambda x: (x.ac, x.hp))
+        min(close, key=lambda foe: (foe.ac, foe.hp))
         if close
-        else min(foes, key=lambda x: (fight.dist(me, x), x.hp))
+        else min(foes, key=lambda foe: (fight.dist(me, foe), foe.hp))
     )
 
 
@@ -799,7 +799,7 @@ def bodyguard(fight, me):
     for _ in range(second_wind_and_surge(fight, me)):
         near = [foe for foe in fight.foes_of(me) if fight.within(me, foe, fight.reach(me))]
         target = (
-            min(near, key=lambda x: (fight.dist(ward, x) if ward else 0, x.ac, x.hp))
+            min(near, key=lambda foe: (fight.dist(ward, foe) if ward else 0, foe.ac, foe.hp))
             if near
             else pick_target(fight, me)
         )
@@ -1151,10 +1151,10 @@ def strike_in_melee(situation, foe):
         and situation.tactics["booming_blade"]
         and "booming_blade" in sheet.get("cantrips", [])
     ):
-        if fight.attack(me, foe, weapon(sheet["melee"], True)):
+        if fight.attack(me, foe, make_weapon(sheet["melee"], True)):
             foe.fx.add("bb_mark")
         return
-    hit = fight.attack(me, foe, weapon(sheet["melee"], True))
+    hit = fight.attack(me, foe, make_weapon(sheet["melee"], True))
     if hit and can_smite(me, foe):
         me.res["free_smite" if me.res["free_smite"] else "slots"] -= 1
         fight.hurt(foe, fight.roll("2d8"), f"{me.name}'s smite", magic=True)
@@ -1172,10 +1172,10 @@ def can_smite(me, foe):
 def bonus_attacks(situation, foe):
     fight, me, sheet = situation.fight, situation.me, situation.sheet
     if "bonus_attack" in sheet and foe.up:  # Martial Arts, then Flurry of Blows for a ki point
-        fight.attack(me, foe, weapon(sheet["bonus_attack"], True))
+        fight.attack(me, foe, make_weapon(sheet["bonus_attack"], True))
         if me.res["ki"] and foe.up:
             me.res["ki"] -= 1
-            fight.attack(me, foe, weapon(sheet["bonus_attack"], True))
+            fight.attack(me, foe, make_weapon(sheet["bonus_attack"], True))
 
 
 def ranged_turn(situation):
@@ -1382,7 +1382,7 @@ def shoot(situation, foe):
         me.res["javelins"] -= 1
     elif sheet["ranged"].get("ammo") and not me.res["javelins"]:
         return  # out of javelins (melee_throw)
-    fight.attack(me, foe, weapon(sheet["ranged"], False))
+    fight.attack(me, foe, make_weapon(sheet["ranged"], False))
 
 
 # ---------- many fights ----------

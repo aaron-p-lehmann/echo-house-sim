@@ -113,7 +113,7 @@ class TestScene:  # Joseph, Dec 22
         battle = spirits.BedroomFight(us, room, tactics, seed=1)
         seen = d20s(battle, 10)
         want = [0 if unit.pc else 1 for unit in us]
-        monkeypatch.setattr(haunts.HauntFight, "run_sorted", lambda s: s)
+        monkeypatch.setattr(haunts.HauntFight, "run_sorted", lambda self: self)
         battle.run()
         assert seen == want
 
@@ -212,7 +212,7 @@ class TestCurse:
 
     def needle(self, saved):
         calls = []
-        self.fight.save = lambda t, ab, dc, adv=0: calls.append((ab, dc)) or saved
+        self.fight.save = lambda target, ab, dc, adv=0: calls.append((ab, dc)) or saved
         d20s(self.fight, 15)
         self.fight.attack(self.carrionette, self.front, self.carrionette.data["weapon"])
         return calls
@@ -266,7 +266,9 @@ class TestScarecrows:  # Joseph, Dec 22
         self.scarecrow.data["goes_for"] = ""
 
     def test_glares_if_it_acts_before_every_character(self):
-        self.fight.save = lambda t, ab, dc, adv=0: False
+        """A scarecrow that acts before every character glares: one character is paralyzed, and the
+        scarecrow is no longer hidden."""
+        self.fight.save = lambda target, ab, dc, adv=0: False
         spirits.scarecrow(self.fight, self.scarecrow)
         scared = [
             unit
@@ -281,18 +283,18 @@ class TestScarecrows:  # Joseph, Dec 22
         """Once any character has acted, the scarecrow claws twice at the one beside it instead of
         glaring."""
         self.by["Character 5"].turns = 1
-        self.fight.save = lambda t, ab, dc, adv=0: True
+        self.fight.save = lambda target, ab, dc, adv=0: True
         swings = []
         monkeypatch.setattr(
             spirits.SpiritFight,
             "attack",
-            lambda s, a, t, w, adv=0, extra=None: swings.append(t.name),
+            lambda fight, attacker, target, weapon, adv=0, extra=None: swings.append(target.name),
         )
         spirits.scarecrow(self.fight, self.scarecrow)
         assert swings == ["Character 1", "Character 1"]
 
     def test_fright_lasts_to_the_end_of_its_next_turn(self):
-        self.scarecrow.brain = lambda f, me: None
+        self.scarecrow.brain = lambda fight, me: None
         self.fight.scare(self.front, self.scarecrow, "Terrifying Glare", paralyze=True)
         self.fight.turn(self.scarecrow)
         assert "paralyzed" in self.front.fx  # the same turn: still scared
@@ -312,7 +314,7 @@ class TestScarecrows:  # Joseph, Dec 22
         monkeypatch.setattr(
             haunts.HauntFight,
             "attack",
-            lambda s, a, t, w, adv=0, extra=None: advs.append(adv) or False,
+            lambda fight, attacker, target, weapon, adv=0, extra=None: advs.append(adv) or False,
         )
         self.fight.attack(self.scarecrow, self.front, self.scarecrow.data["weapon"])
         assert advs == [1]
@@ -322,13 +324,17 @@ class TestScarecrows:  # Joseph, Dec 22
 class TestScarecrowSettings:
     """Each of the scarecrow's settings, as this fight plays it."""
     def scarecrow(self, **changes):
-        # its own rules alone
+        """A fight with one scarecrow and its own rules alone (changes on top), where every save
+        fails and attacks only note whom they swing at -> the fight, its units by name, the
+        scarecrow and the list of swings."""
         battle, by = fight({"groups": monsters("scarecrow", **changes)})
         scarecrow = crow(by, "back")
         scarecrow.data["goes_for"] = ""
-        battle.save = lambda t, ab, dc, adv=0: False
+        battle.save = lambda target, ab, dc, adv=0: False
         swings = []
-        battle.attack = lambda a, t, w, adv=0, extra=None: swings.append(t.name)
+        battle.attack = (
+            lambda attacker, target, weapon, adv=0, extra=None: swings.append(target.name)
+        )
         return battle, by, scarecrow, swings
 
     @pytest.mark.parametrize(
@@ -377,12 +383,14 @@ class TestScarecrowSettings:
         target = by["Character 1"]
         target.pos = (11, 8)
         calls = []
-        battle.save = lambda u, ab, dc, adv=0: calls.append((ab, dc)) or True
+        battle.save = lambda target, ab, dc, adv=0: calls.append((ab, dc)) or True
         d20s(battle, 20)
         battle.attack(scarecrow, target, scarecrow.data["weapon"])
         assert calls == [("wis", 17)]
 
     def test_claw_target_nearest_not_yet_frightened(self):
+        """With claw_target "nearest not yet frightened", the scarecrow claws the nearest character
+        who isn't frightened yet, even past one with a lower AC."""
         battle, by, scarecrow, swings = self.scarecrow(
             glare="never", claw_target="nearest not yet frightened"
         )
@@ -407,10 +415,12 @@ def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch):
     by["Character 1"].pos = (11, 8)
     by["Character 5"].pos = (12, 7)
     by["Character 1"].ac = 1
-    battle.save = lambda t, ab, dc, adv=0: True
+    battle.save = lambda target, ab, dc, adv=0: True
     swings = []
     monkeypatch.setattr(
-        spirits.SpiritFight, "attack", lambda s_, a, t, w, adv=0, extra=None: swings.append(t.name)
+        spirits.SpiritFight,
+        "attack",
+        lambda fight, attacker, target, weapon, adv=0, extra=None: swings.append(target.name),
     )
     spirits.scarecrow(battle, scarecrow)
     # the back team's scarecrow goes for the last character

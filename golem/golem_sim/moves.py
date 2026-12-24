@@ -196,8 +196,8 @@ def tactic_moves(tactics):
 
 
 def moves_for(pc):
-    # pc's move list this turn: their own moves; a climber climbs; a spotter spots; everyone else
-    # plays their tactics (their own, else their role's)
+    """The character's move list this turn: their own moves; a climber climbs; a spotter spots;
+    everyone else plays their tactics (their own, else their role's)."""
     if pc.strategy.get("moves"):
         return pc.strategy["moves"]
     if (

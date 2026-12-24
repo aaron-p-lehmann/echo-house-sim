@@ -60,7 +60,7 @@ def plus_one(data, item):
         weapon = dict(data["melee"])
         weapon["hit"] += 1
         weapon["dmg"] = (
-            re.sub(r"\+(\d+)$", lambda m: f"+{int(m.group(1)) + 1}", weapon["dmg"])
+            re.sub(r"\+(\d+)$", lambda match: f"+{int(match.group(1)) + 1}", weapon["dmg"])
             if "+" in weapon["dmg"]
             else weapon["dmg"] + "+1"
         )

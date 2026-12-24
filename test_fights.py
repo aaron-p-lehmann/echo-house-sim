@@ -294,6 +294,8 @@ class TestEngineChecks:
             assert (unit.ds, unit.dead) == ([0, 0], False), unit.name
 
     def test_nothing_goes_below_zero_or_over_full(self, fight):
+        """Over eight seeds, nobody ends below 0 or above full hit points, no resource goes below 0,
+        and the dead are at 0 hit points."""
         for seed in range(1, 9):
             battle = start(fight, seed).run()
             for unit in everyone(battle):

@@ -40,7 +40,7 @@ class TestAttacks:
         self.foe = foe(at=(2, 1), ac=15)
         # +6
         self.fight = fight(self.thun, self.foe)
-        self.staff = engine.weapon(self.thun.data["melee"], True)
+        self.staff = engine.make_weapon(self.thun.data["melee"], True)
 
     def swing(self, roll, **kw):
         seen = d20s(self.fight, roll)
@@ -73,7 +73,7 @@ class TestAttacks:
     def test_prone_target_gives_disadvantage_from_further_away(self):
         self.foe.fx.add("prone")
         self.foe.pos = (5, 1)
-        dart = engine.weapon(self.thun.data["ranged"], False)
+        dart = engine.make_weapon(self.thun.data["ranged"], False)
         d20s(self.fight, 10)
         seen = d20s(self.fight, 10)
         self.fight.attack(self.thun, self.foe, dart)
@@ -103,7 +103,7 @@ class TestAttacks:
         that enemy is down."""
         far = foe("Far", at=(6, 1))
         self.fight.units.append(far)
-        dart = engine.weapon(self.thun.data["ranged"], False)
+        dart = engine.make_weapon(self.thun.data["ranged"], False)
         seen = d20s(self.fight, 10)
         self.fight.attack(self.thun, far, dart)
         assert seen[0] == -1
@@ -293,14 +293,14 @@ class TestConcentration:
 
     def test_damage_calls_for_a_con_save_of_10_or_half_the_damage(self):
         seen = []
-        self.fight.save = lambda t, ab, dc, adv=0: seen.append((t.name, ab, dc)) or True
+        self.fight.save = lambda target, ab, dc, adv=0: seen.append((target.name, ab, dc)) or True
         self.gn.hp = self.gn.max = 60
         self.fight.hurt(self.gn, 6, "a claw")
         self.fight.hurt(self.gn, 30, "a claw")
         assert seen == [("G'Norma", "con", 10), ("G'Norma", "con", 15)]
 
     def test_a_failed_save_ends_the_spell_on_its_target(self):
-        self.fight.save = lambda *a, **k: False
+        self.fight.save = lambda *args, **kwargs: False
         self.fight.hurt(self.gn, 3, "a claw")
         assert self.gn.conc is None
         assert "laughing" not in self.foe.fx
@@ -347,7 +347,7 @@ class TestLaughter:
 
     def test_damage_gives_it_a_save_with_advantage(self):
         seen = d20s(self.fight, 15)
-        self.fight.save = lambda t, ab, dc, adv=0: seen.append(("save", adv)) or True
+        self.fight.save = lambda target, ab, dc, adv=0: seen.append(("save", adv)) or True
         self.gn.saves["con"] = 99
         self.fight.hurt(self.foe, 2, "a dart")
         assert ("save", 1) in seen
@@ -362,8 +362,8 @@ class TestOpportunityAttacks:
         self.fight = fight(self.thun, self.foe)
         self.thun.move = 6
         self.swings = []
-        self.fight.attack = (
-            lambda a, t, w, adv=0, extra=None: self.swings.append((a.name, t.name)) or False
+        self.fight.attack = lambda attacker, target, weapon, adv=0, extra=None: (
+            self.swings.append((attacker.name, target.name)) or False
         )
 
     def walk(self, *squares):
@@ -396,7 +396,7 @@ class TestOpportunityAttacks:
 
     def test_sentinel_stops_them_where_they_are(self):
         self.foe.data["sentinel"] = True
-        self.fight.attack = lambda *a, **k: True
+        self.fight.attack = lambda *args, **kwargs: True
         self.walk((1, 2), (0, 2))
         assert self.thun.pos == (2, 2)
 
@@ -450,7 +450,7 @@ class TestReactions:
         battle = fight(thun, guard, mara)
         d20s(battle, 15)
         damage(battle, 6)  # the hit is 6; the cut 6 too
-        battle.attack(thun, mara, engine.weapon(thun.data["melee"], True))
+        battle.attack(thun, mara, engine.make_weapon(thun.data["melee"], True))
         assert mara.hp == 30
         assert guard.reacted
 
@@ -462,7 +462,7 @@ class TestReactions:
         battle = fight(thun, mara)
         d20s(battle, 15)
         damage(battle, 3)
-        battle.attack(thun, mara, engine.weapon(thun.data["melee"], True))
+        battle.attack(thun, mara, engine.make_weapon(thun.data["melee"], True))
         assert mara.res["sup"] == 1
         assert mara.reacted
         assert thun.hp < thun.max
@@ -544,9 +544,9 @@ class TestLoop:
 
     def test_a_fight_past_the_round_cap_is_a_timeout(self):
         monster = foe()
-        monster.brain = lambda f, me: None
+        monster.brain = lambda fight, me: None
         thun = hero()
-        thun.brain = lambda f, me: None
+        thun.brain = lambda fight, me: None
         battle = fight(thun, monster, max_rounds=3).run()
         assert (battle.result, battle.round) == ("timeout", 4)
 
@@ -557,7 +557,7 @@ class TestLoop:
         thun.init = 2
         order = []
         for unit in (slow, quick, thun):
-            unit.brain = lambda f, me: order.append(me.name)
+            unit.brain = lambda fight, me: order.append(me.name)
         battle = fight(thun, slow, quick, max_rounds=1)
         d20s(battle, 10)
         battle.run()

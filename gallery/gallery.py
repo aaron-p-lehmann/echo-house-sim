@@ -274,7 +274,7 @@ class GalleryFight(haunts.HauntFight):
 
     def attack(self, attacker, target, weapon, adv=0, extra=None):
         if target.pc and not attacker.pc:
-            target.data["attacked_by"] = attacker.name  # what's trying to kill t
+            target.data["attacked_by"] = attacker.name  # what's trying to kill the target
         return super().attack(attacker, target, weapon, adv, extra)
 
     def hurt(self, target, amount, src, magic=False):

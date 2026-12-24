@@ -210,7 +210,7 @@ class SpellMixin:
         return False
 
     def feather_fall(self, pc):
-        # a caster's reaction: no fall damage
+        """A caster's reaction: no fall damage."""
         for caster in self.pcs:
             if (
                 caster.up

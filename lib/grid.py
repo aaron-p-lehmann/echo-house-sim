@@ -11,7 +11,7 @@ STEPS = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 
 def _nearest_cell(cells, at):
     """The cell whose centre is the fewest squares across plus up from the point at."""
-    return min(cells, key=lambda c: abs(c[0] + 0.5 - at[0]) + abs(c[1] + 0.5 - at[1]))
+    return min(cells, key=lambda cell: abs(cell[0] + 0.5 - at[0]) + abs(cell[1] + 0.5 - at[1]))
 
 
 def _inside(point, poly):  # ray casting
@@ -136,4 +136,6 @@ def nearest_open(grid, want, taken=()):
     free = [square for square in grid.cells if square not in taken]
     if not free:
         raise ValueError("no open square left in the room")
-    return want if want in free else min(free, key=lambda c: (Grid.dist(c, want), c[1], c[0]))
+    if want in free:
+        return want
+    return min(free, key=lambda cell: (Grid.dist(cell, want), cell[1], cell[0]))

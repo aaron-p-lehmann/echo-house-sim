@@ -50,7 +50,7 @@ def clump(fight, ground):
         [pc] + [other for other in ground if other is not pc and fight.together(pc, other)]
         for pc in ground
     ]
-    return max(groups, key=lambda g: (len(g), -sum(pc.hp for pc in g)), default=[])
+    return max(groups, key=lambda group: (len(group), -sum(pc.hp for pc in group)), default=[])
 
 
 # ---------- heal sources (heal_with) ----------

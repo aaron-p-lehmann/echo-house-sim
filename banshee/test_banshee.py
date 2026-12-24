@@ -114,7 +114,9 @@ class TestWax:  # Joseph, Dec 22: wax in the ears gives advantage on the save, n
     def setup_method(self):
         self.fight, self.by, self.banshee = fight({"muffled": ["Thun"]})
         self.calls = []
-        self.fight.save = lambda t, ab, dc, adv=0: self.calls.append((t.name, ab, adv)) or True
+        self.fight.save = (
+            lambda target, ab, dc, adv=0: self.calls.append((target.name, ab, adv)) or True
+        )
 
     def test_on_the_wail(self):
         hp = self.by["Thun"].hp

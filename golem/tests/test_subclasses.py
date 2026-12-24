@@ -90,7 +90,7 @@ def test_eldritch_cannon(kind):
     gun = battle.feature(nokka, Artillerist)
     assert gun.turn_start() and gun.cannon == kind
     shots = []
-    battle.weapon_attack = lambda p, w, t, adv=0: shots.append(w["name"])
+    battle.weapon_attack = lambda pc, weapon, target, adv=0: shots.append(weapon["name"])
     battle.bonus_used = False
     gun.turn_end()
     assert shots == (["Force Ballista"] if kind == "ballista" else []) and battle.bonus_used
@@ -106,7 +106,7 @@ def test_steel_defender_rends_and_deflects():
     smith = battle.feature(nokka, BattleSmith)
     assert smith.defender_hp == 2 + 3 + 15
     hits = []
-    battle.weapon_attack = lambda p, w, t, adv=0: hits.append(t)
+    battle.weapon_attack = lambda pc, weapon, target, adv=0: hits.append(target)
     battle.bonus_used = False
     smith.turn_end()
     assert hits == ["body"]
