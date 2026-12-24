@@ -6,12 +6,12 @@ Settings: defaults below; a scenario JSON overrides any of them ("peryton", "par
 import contextvars
 import json
 import random
-import re
 import sys
 import statistics as st
 import os
 from pathlib import Path
 
+from lib import dice
 from lib import statblock
 from lib import house
 from party.load import load_party
@@ -172,23 +172,11 @@ RNG = contextvars.ContextVar("rng", default=random)
 def roll(expr, crit=False):
     """Roll a dice expression like "2d6+3" with this run's random numbers; a crit doubles the
     dice."""
-    total = 0
-    for sign, count, sides, flat in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", expr):
-        value = (
-            sum(
-                RNG.get().randint(1, int(sides))
-                for _ in range(int(count or 1) * (2 if crit else 1))
-            )
-            if sides
-            else int(flat)
-        )
-        total += -value if sign == "-" else value
-    return total
+    return dice.roll(RNG.get(), expr, crit)
 
 
 def d20(adv=0):
-    first, second = RNG.get().randint(1, 20), RNG.get().randint(1, 20)
-    return max(first, second) if adv > 0 else min(first, second) if adv < 0 else first
+    return dice.d20(RNG.get(), adv)
 
 
 class PC:
@@ -1040,12 +1028,7 @@ class Fight:
     def loop(self, order):
         """Run rounds in initiative order until the fight has a result: a loss when no one is
         standing, a timeout past max_rounds."""
-        while self.result is None:
-            self.round += 1
-            if self.round > self.tactics["max_rounds"]:
-                self.result = "timeout"
-                break
-            self.log(f"-- Round {self.round}")
+        while self.result is None and dice.next_round(self):
             for _, actor in order:
                 if self.result: break  # noqa: E701  # pylint: disable=multiple-statements
                 if actor is None:

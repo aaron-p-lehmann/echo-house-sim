@@ -45,18 +45,6 @@ def load_module(folder, name):
     return importlib.import_module(f"{folder}.{name}")
 
 
-BANSHEE_STAIRS = {
-    "belladonna": False,
-    "pattern": True,
-    "catch": True,
-    "flier": "Nokka",
-    "hover": True,
-    "visage_start": True,
-    "hp": 80,
-    "scream_min_dice": 3,
-    "descend": True,
-    "last_flight": 2,
-}
 # name -> (folder, module, settings, the Fight class's name in the module, what to call it)
 FIGHTS = {
     "gallery": (
@@ -90,7 +78,7 @@ FIGHTS = {
     "banshee stairs": (
         "banshee",
         "banshee",
-        BANSHEE_STAIRS,
+        {},  # the tuned stairs fight (Dec 22) is banshee.SCENE's defaults
         "Hooked",
         (
             "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone"

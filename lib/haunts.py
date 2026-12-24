@@ -16,6 +16,7 @@ The brains here: biter (a monster whose bite adds extra dice), warden, banshee, 
 side)."""
 
 
+from lib import dice
 from lib import engine
 
 SPELL_WORDS = (
@@ -149,12 +150,7 @@ class HauntFight(engine.Fight):
     def loop(self):
         """Plays rounds in the order already set, with lair actions at the start of each round,
         until there's a result or the round limit runs out; returns the fight."""
-        while self.result is None:
-            self.round += 1
-            if self.round > self.tactics["max_rounds"]:
-                self.result = "timeout"
-                break
-            self.log(f"-- Round {self.round}")
+        while self.result is None and dice.next_round(self):
             self.lair()
             self.check()
             index = 0
@@ -499,6 +495,16 @@ def blackguard(fight, me):
 def ally(fight, me):
     """Iago on the party's side: the same axe and smites, at the party's foes."""
     blackguard(fight, me)
+
+
+def iago_ally(at):
+    """Iago fighting beside the party at square at, with his slots and his Scream Dampener
+    ready."""
+    iago = engine.monster("iago_drastrom", side="party", brain=ally)
+    iago.res["slots"] = iago.data["slots"]
+    iago.data["dampener_ready"] = True
+    iago.pos = tuple(at)
+    return iago
 
 
 def box(width, height, name="open ground"):

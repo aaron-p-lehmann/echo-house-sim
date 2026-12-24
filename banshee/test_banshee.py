@@ -9,7 +9,8 @@ import lineup
 
 pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
 
-STAIRS = lineup.BANSHEE_STAIRS  # the tuned stairs fight (Dec 22)
+# the tuned stairs fight (Dec 22), as lineup.py runs it: banshee.SCENE's defaults
+STAIRS = lineup.FIGHTS["banshee stairs"][2]
 
 
 def fight(over=None, seed=1):
@@ -39,14 +40,11 @@ class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on th
     """The banshee waits until the characters are all on the stairs before the fight starts."""
     def test_everyone_is_on_the_stairs_when_it_starts(self):
         battle, by, _ = fight()
-        steps = sorted(
-            unit.pos[0] for unit in battle.units if unit.pc and unit.name != STAIRS["flier"]
-        )
+        flier = banshee.SCENE["flier"]
+        steps = sorted(unit.pos[0] for unit in battle.units if unit.pc and unit.name != flier)
         assert steps == [1, 2, 3, 4]  # single file on the steps, nobody still up top
-        assert all(
-            unit.pos[1] == 0 for unit in battle.units if unit.pc and unit.name != STAIRS["flier"]
-        )
-        assert by[STAIRS["flier"]].data["flying"]  # Nokka, down in the well with them
+        assert all(unit.pos[1] == 0 for unit in battle.units if unit.pc and unit.name != flier)
+        assert by[flier].data["flying"]  # Nokka, down in the well with them
 
     # after earlier fights, only those still standing come down
     def test_whoever_comes_down_in_a_lineup(self):
@@ -199,19 +197,7 @@ class TestStandard:  # the Dec 23 standard itself is checked in ../test_fights.p
 class TestBelladonnaDrop:
     """The belladonna on the first turn: the banshee falls to the base of the stairs, and the party
     wins more often."""
-    STAIRS = {
-        "belladonna": False,
-        "pattern": True,
-        "catch": True,
-        "flier": "Nokka",
-        "hover": True,
-        "visage_start": True,
-        "hp": 80,
-        "scream_min_dice": 3,
-        "descend": True,
-        "last_flight": 2,
-        "belladonna_when": "first turn",
-    }
+    STAIRS = {**STAIRS, "belladonna_when": "first turn"}
 
     def test_she_falls_and_the_fight_moves_to_the_base(self):
         log = "\n".join(banshee.one_fight(self.STAIRS, seed=3)["log"])

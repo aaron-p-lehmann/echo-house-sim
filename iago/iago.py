@@ -5,9 +5,7 @@ python3 -m iago.iago --log --seed 7          one fight, blow by blow
 python3 -m iago.iago --fights 2000           counts over many fights
 python3 -m iago.iago '{"gasping": true}'     he's still half-suffocated: he starts at half HP"""
 
-import json
-import sys
-
+from lib import command_line
 from lib import engine
 from lib import grid
 from lib import haunts
@@ -55,15 +53,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    args = sys.argv[1:]
-    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
-
-    def opt(flag, default):
-        return int(args[args.index(flag) + 1]) if flag in args else default
-    if "--log" in args:
-        print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
-    else:
-        print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))
+    command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

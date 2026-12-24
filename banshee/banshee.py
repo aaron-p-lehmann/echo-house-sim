@@ -7,9 +7,8 @@ gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunt
     python3 -m banshee.banshee '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
 
 import functools
-import json
-import sys
 
+from lib import command_line
 from lib import engine
 from lib import grid
 from lib import haunts
@@ -638,11 +637,7 @@ def units(cfg):
         banshee.hp = banshee.max = cfg["hp"]
     us = pcs + [banshee]
     if cfg["iago"]:
-        iago = engine.monster("iago_drastrom", side="party", brain=haunts.ally)
-        iago.res["slots"] = iago.data["slots"]
-        iago.data["dampener_ready"] = True
-        iago.pos = tuple(cfg["iago_at"])
-        us.append(iago)
+        us.append(haunts.iago_ally(cfg["iago_at"]))
     # single file down the face-stairs; she lies on the step below the first of them.
     # Joseph, Dec 23: she waits until the characters are all on the stairs (Nokka hanging in the
     # well counts), so the fight starts with every one of them in place; the docs' "more than one
@@ -746,15 +741,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    args = sys.argv[1:]
-    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
-
-    def opt(flag, default):
-        return int(args[args.index(flag) + 1]) if flag in args else default
-    if "--log" in args:
-        print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
-    else:
-        print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))
+    command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

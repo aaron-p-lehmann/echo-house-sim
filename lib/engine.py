@@ -18,6 +18,7 @@ import random
 import re
 import types
 
+from lib import dice
 from lib import statblock
 from party.load import load_party
 
@@ -192,22 +193,10 @@ class Fight:
     # ---------- dice ----------
     def roll(self, expr, crit=False):
         """Rolls a dice expression ("2d6+3"); a crit doubles the dice, not the modifier."""
-        total = 0
-        for sign, count, sides, flat in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", expr):
-            value = (
-                sum(
-                    self.rng.randint(1, int(sides))
-                    for _ in range(int(count or 1) * (2 if crit else 1))
-                )
-                if sides
-                else int(flat)
-            )
-            total += -value if sign == "-" else value
-        return total
+        return dice.roll(self.rng, expr, crit)
 
     def d20(self, adv=0):
-        first, second = self.rng.randint(1, 20), self.rng.randint(1, 20)
-        return max(first, second) if adv > 0 else min(first, second) if adv < 0 else first
+        return dice.d20(self.rng, adv)
 
     def log(self, *a):
         if self.logon:
@@ -602,12 +591,7 @@ class Fight:
         """Rolls initiative and plays rounds until there's a result or the round limit runs out (a
         timeout); returns the fight."""
         order = sorted(self.units, key=lambda unit: -(self.d20() + unit.init + unit.init / 100))
-        while self.result is None:
-            self.round += 1
-            if self.round > self.tactics["max_rounds"]:
-                self.result = "timeout"
-                break
-            self.log(f"-- Round {self.round}")
+        while self.result is None and dice.next_round(self):
             for unit in order:
                 self.log(f" {unit.name}")
                 self.turn(unit)

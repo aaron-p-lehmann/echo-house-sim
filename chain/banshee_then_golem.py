@@ -20,18 +20,6 @@ from party.load import hit_dice
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-BANSHEE = {
-    "belladonna": False,
-    "pattern": True,
-    "catch": True,
-    "flier": "Nokka",
-    "hover": True,
-    "visage_start": True,
-    "hp": 80,
-    "scream_min_dice": 3,
-    "descend": True,
-    "last_flight": 2,
-}
 with open(
     os.path.join(HERE, "..", "golem", "scenarios", "first_smash_thun_duck9.json"), encoding="utf-8"
 ) as golem_file:
@@ -69,7 +57,7 @@ def main():
 def run_chain(fights, rest):
     """Run the banshee fights, and the golem for the survivors of each win. Gives the results: the
     outcome tally, deaths in each fight, and the HP and characters going into the golem."""
-    cfg, tactics = banshee.setup(BANSHEE)
+    cfg, tactics = banshee.setup()  # the tuned stairs fight (Dec 22): the defaults
     rng = random.Random(1)
     heal_rng = random.Random(2)
     dice = hit_dice()
