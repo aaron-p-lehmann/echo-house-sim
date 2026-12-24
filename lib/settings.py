@@ -15,9 +15,10 @@ For one setting:
     description   what it's for, and Joseph's ruling (not checked)
 
 A schema file can start from another (Joseph, Dec 23): "inherits": "monster" at its top gives it every setting of
-lib/configs/monster.schema.json, and its own "properties" add to them. The name is the other file's path under
+lib/configs/monster.schema.json, and its own "properties" add to them. A setting it gives that the other file also has
+takes the other's place (Joseph, Dec 23: a schema can shadow what it inherits). The name is the other file's path under
 lib/configs without ".schema.json" ("monster", or "monsters/scarecrow" to build on a scarecrow). A chain of them works;
-a setting defined in both files, a name with no file, or a loop raises SchemaError.
+a name with no file, or a loop, raises SchemaError.
 
 Files: load(defaults_file, schema_file, changes) reads a defaults file and a schema file (JSON) and returns the
 checked Settings; load_schema(file) reads and checks a schema file alone, with what it inherits. A schema that uses anything else, or a file
@@ -151,7 +152,8 @@ def schema_file(name, folder=CONFIGS):
 
 
 def load_schema(path, folder=CONFIGS, _from=()):
-    """A schema file, read and checked, with the settings of the schema it inherits (looked up in folder) first."""
+    """A schema file, read and checked, with the settings of the schema it inherits (looked up in folder) first. A setting
+    the file gives again replaces the inherited one, in the same place."""
     schema = _read(path, "schema")
     try: check_schema(schema)
     except SchemaError as e: raise SchemaError(f"{path}: {e}") from None
@@ -162,8 +164,6 @@ def load_schema(path, folder=CONFIGS, _from=()):
     if not os.path.exists(parent_path): raise SchemaError(f"{path}: inherits {name!r}, but there is no {parent_path}")
     parent = load_schema(parent_path, folder, _from + (os.path.abspath(path),))
     mine, theirs = schema.get("properties", {}), parent.get("properties", {})
-    twice = set(mine) & set(theirs)
-    if twice: raise SchemaError(f"{path}: {', '.join(sorted(twice))} is already a setting of {name!r}, which it inherits")
     own = {k: v for k, v in schema.items() if k != "inherits"}
     return {**parent, **own, "properties": {**theirs, **mine}}
 

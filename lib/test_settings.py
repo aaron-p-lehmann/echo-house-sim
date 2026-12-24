@@ -176,11 +176,13 @@ class TestInherits:   # Joseph, Dec 23: the scarecrow's schema says "inherits": 
         (tmp_path / "monsters").mkdir(); write("monsters/scarecrow.schema.json", props(ac=WHOLE))
         s = load_schema(write("teddy.schema.json", dict(props(hugs=WHOLE), inherits="monsters/scarecrow")), str(tmp_path))
         assert list(s["properties"]) == ["ac", "hugs"]
-    def test_a_setting_defined_in_both(self, write, tmp_path):
-        write("monster.schema.json", props(ac=WHOLE))
-        path = write("x.schema.json", dict(props(ac=WHOLE), inherits="monster"))
-        with pytest.raises(SchemaError) as e: load_schema(path, str(tmp_path))
-        assert str(e.value) == f"{path}: ac is already a setting of 'monster', which it inherits"
+    def test_a_setting_given_again_shadows_the_inherited_one(self, write, tmp_path):   # Joseph, Dec 23
+        write("monster.schema.json", props(ac=WHOLE, hp=WHOLE))
+        schema = write("x.schema.json", dict(props(ac={"type": "integer", "minimum": 20}, hidden={"type": "boolean"}), inherits="monster"))
+        assert list(load_schema(schema, str(tmp_path))["properties"]) == ["ac", "hp", "hidden"]   # in the inherited place
+        assert load(write("d.json", {"ac": 25, "hp": 5, "hidden": True}), schema, folder=str(tmp_path)).ac == 25
+        with pytest.raises(SettingError) as e: load(write("d.json", {"ac": 5, "hp": 5, "hidden": True}), schema, folder=str(tmp_path))
+        assert str(e.value) == "ac: 5 is under the minimum of 20"   # its own rule, not the inherited minimum of 1
     def test_a_name_with_no_file(self, write, tmp_path):
         path = write("x.schema.json", dict(props(), inherits="monstr"))
         with pytest.raises(SchemaError) as e: load_schema(path, str(tmp_path))
