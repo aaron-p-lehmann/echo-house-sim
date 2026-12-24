@@ -113,9 +113,12 @@ and PR numbers are this repo's pull requests.
   ([#11](https://github.com/aaron-p-lehmann/echo-house-sim/issues/11#issuecomment-8041843335))
 - Import the modules you use directly, not a parent module imported only for what it does to the
   path. ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049300495))
-- Import the module and name things through it: `import a`, then `a.b` in the code, not
-  `from a import b`. The exception is a third-party library whose docs show another style.
-  ([PR 17](https://github.com/aaron-p-lehmann/echo-house-sim/pull/17#discussion_r5050049047))
+- Import the module by its full path and name things through it: `import a.b`, then `a.b.c` in the
+  code, never `from a import b`, for modules too. A name pulled in with `from` reads as an undefined
+  variable until you scroll to the top. The exception is a third-party library whose docs show
+  another style.
+  ([PR 17](https://github.com/aaron-p-lehmann/echo-house-sim/pull/17#discussion_r5050049047),
+  [PR 17](https://github.com/aaron-p-lehmann/echo-house-sim/pull/17#discussion_r5050469677))
 - Organize code as packages, with imports handled through the packages' `__init__.py`, rather than
   adding folders to `sys.path`.
   ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049396468))
