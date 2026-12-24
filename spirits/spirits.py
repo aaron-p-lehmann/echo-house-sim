@@ -43,8 +43,8 @@ class SpiritFight(haunts.HauntFight):
     def scare(s, t, src, why, paralyze=False):
         t.d = dict(t.d, scared_until=src.name, scared_on=s.round); s.log(f"   {t.name} is frightened ({why})")
         if paralyze: t.fx.add("paralyzed"); s.log(f"   {t.name} is paralyzed")
-        if s.t.get("team_up") and src.d.get("scarecrow"):   # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
-            mate = next((u for u in s.units if u.d.get("needle") and src.d.get("team") and u.d.get("team") == src.d.get("team")), None)
+        if s.t["team_up"] and src.d.get("scarecrow"):   # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
+            mate = next((u for u in s.units if u.d.get("needle") and src.d["team"] and u.d["team"] == src.d["team"]), None)
             if mate and mate.up: mate.d = dict(mate.d, mark=t.name)
     def turn(s, u):
         if "paralyzed" in u.fx: s.log(f"  {u.name} is paralyzed"); u.turns += 1; return
@@ -68,7 +68,7 @@ def fall_back(f, me):
     cells = [me.pos] + [c for c in prev if c not in taken and len(f.grid.route(prev, c)) - 1 <= me.move]
     best = min(cells, key=lambda c: (near(c) < 2, min((f.grid.dist(c, x.pos) for x in crows), default=0), -near(c)))
     if best == me.pos: return
-    if me.d.get("nimble_escape"):   # a bonus-action Disengage: no opportunity attacks on the way out
+    if me.d["nimble_escape"]:   # a bonus-action Disengage: no opportunity attacks on the way out
         held = [(x, x.reacted) for x in pcs]
         for x, _ in held: x.reacted = True
         f.walk(me, f.grid.route(prev, best))
@@ -79,7 +79,7 @@ def goes_for(f, me):
     """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first character and one on the
     last): its goes_for, "first" or "last", as a place in the marching order among those still standing. "": none."""
     pcs = sorted((x for x in f.units if x.pc and x.up and "order" in x.d), key=lambda x: x.d["order"])
-    if not pcs or not me.d.get("goes_for"): return None
+    if not pcs or not me.d["goes_for"]: return None
     return pcs[0] if me.d["goes_for"] == "first" else pcs[-1]
 
 def reach_this_turn(f, me, t):
@@ -94,7 +94,7 @@ def carrionette(f, me):
     marching order, as its team's end of the pincer; then
     for the nearest one a fellow carrionette isn't after; everyone cursed: the nearest), runs in and needles them if it can
     reach them this turn, then falls back behind the scarecrows. If it can't reach anyone this turn, it stays back."""
-    if me.d.get("soul_swap"):   # the printed Soul Swap, off by default
+    if me.d["soul_swap"]:   # the printed Soul Swap, off by default
         cursed = [x for x in f.foes_of(me) if x.pc and "cursed" in x.fx and f.dist(me, x) <= 3 and f.sees(me, x)]
         if cursed:
             t = cursed[0]
@@ -117,7 +117,7 @@ def carrionette(f, me):
     mark = [x for x in pcs if x.name == me.d.get("mark") and "cursed" not in x.fx]
     order = mark + mine + sorted(free, key=lambda x: f.dist(me, x))
     t = next((x for x in order if reach_this_turn(f, me, x)), None)
-    if t and me.d.get("hidden"):
+    if t and me.d["hidden"]:
         me.d = dict(me.d, hidden=False); f.log(f"   {me.name} was no toy")
     if t:
         me.claim = t.name; me.target = t
@@ -148,7 +148,7 @@ def scarecrow(f, me):
     ("last target, then lowest AC in reach" is how every monster picks; or the nearest it hasn't frightened yet)."""
     glare = me.d["glare"]
     first = glare in ("first turn and out of reach", "first turn only") and f.round == 1 and all(x.turns == 0 for x in f.units if x.pc)
-    if me.d.get("hidden"): me.d = dict(me.d, hidden=False); f.log(f"   {me.name} was no scarecrow")   # False Appearance ends
+    if me.d["hidden"]: me.d = dict(me.d, hidden=False); f.log(f"   {me.name} was no scarecrow")   # False Appearance ends
     if (glare == "every turn" or first) and glare_at(f, me): return
     me.target = goes_for(f, me) or engine.pick_target(f, me)   # its end of the pincer first (Joseph, Dec 23)
     if me.d["claw_target"] == "nearest not yet frightened" and not goes_for(f, me):
@@ -198,16 +198,16 @@ class _Fight(SpiritFight):
     def run(s):   # False Object: a carrionette still sitting still has advantage on initiative
         roll = s.d20
         s.d20 = lambda adv=0: roll(adv)
-        sur = s.t.get("surprise")
+        sur = s.t["surprise"]
         adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)   # 2024 rules: surprised means disadvantage on initiative
         order = {id(u): -(roll(adv(u)) + u.init + u.init / 100) for u in s.units}
         s.d20 = roll
         s.units.sort(key=lambda u: order[id(u)])
         return super().run_sorted()
     def turn(s, u):   # 2014 rules: a surprised character can't move, act or react on its first turn
-        if s.t.get("surprise") == "2014" and s.round == 1 and u.pc:
+        if s.t["surprise"] == "2014" and s.round == 1 and u.pc:
             u.reacted = True; s.log(f"   {u.name} is surprised"); return
-        if s.round == 2 and u.pc and s.t.get("surprise") == "2014": u.reacted = False
+        if s.round == 2 and u.pc and s.t["surprise"] == "2014": u.reacted = False
         return super().turn(u)
     def foes_of(s, u):   # False Object: the party takes a carrionette for a toy until it moves
         foes = super().foes_of(u)
