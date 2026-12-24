@@ -59,8 +59,8 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
     m = statblock.find(key) if isinstance(key, str) else key
     saves = {k: statblock.mod(v) for k, v in m["abilities"].items()}
     for ab, b in re.findall(r"(\w+) ([+-]\d+)", m.get("saves", "")): saves[ab.lower()] = int(b)
-    a = next(x for x in m["actions"] if "to_hit" in x)
-    d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic")), reach=a.get("reach", 5)))
+    a = next(x for x in m["actions"] if statblock.is_attack(x))
+    d = dict(m, weapon=dict(name=a["name"], hit=a["to_hit"], dmg=a["damage"], melee=bool(a.get("reach")), magic=bool(a.get("magic")), reach=a.get("reach") or 5))
     sp = m.get("speed")   # its fastest way of moving, in squares (it used to be 6, 30 ft, for every monster)
     feet = [int(v) for v in (sp.values() if isinstance(sp, dict) else re.findall(r"\d+", str(sp or ""))) if str(v).isdigit()]
     if feet and max(feet) > 0 and "speed_sq" not in d: d["speed_sq"] = max(feet) // 5

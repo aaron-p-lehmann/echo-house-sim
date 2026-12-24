@@ -244,7 +244,7 @@ def test_a_change_to_a_group_changes_only_what_it_names():
     assert Settings({"speed": {"walk": 30, "fly": 1}}, schema, {"speed": {"fly": 50}}).speed == {"walk": 30, "fly": 50}
 
 
-class TestRequired:   # what may be left out: a fight's monster with no team or goes_for, an action with no to_hit
+class TestRequired:   # what may be left out: a fight's monster with no team, goes_for or at
     SCHEMA = {"type": "object", "required": ["ac"], "properties": {"ac": WHOLE, "languages": {"type": "string"}}}
     def test_an_optional_setting_may_be_left_out(self):
         s = Settings({"ac": 11}, self.SCHEMA)

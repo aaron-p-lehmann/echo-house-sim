@@ -88,3 +88,19 @@ def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():   # 0 means it 
     plain = settings.load_defaults(settings.defaults_file("monster"))
     assert dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], fly=50)))["fields"])["Movement"] == "walk 30 ft., fly 50 ft."
     assert dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], walk=0)))["fields"])["Movement"] == "walk 0 ft."
+
+
+@pytest.mark.parametrize("action, attack", [
+    ({"name": "Claw", "to_hit": 3}, True),                      # an old stat block in lib/monsters: an attack has a to_hit
+    ({"name": "Glare", "text": "Frightened."}, False),
+    ({"name": "Claw", "kind": "Melee Weapon", "to_hit": 0}, True),   # a monster with settings: its kind says so, +0 or not
+    ({"name": "Glare", "kind": "", "to_hit": 0}, False),
+])
+def test_is_attack(action, attack):
+    assert statblock.is_attack(action) is attack
+
+
+def test_an_action_with_sentinels_renders_as_the_form_wants():
+    claw, glare = settings.monster("scarecrow").actions
+    assert statblock.render_action(claw).startswith("Claw. Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 6 (2d4 + 1) slashing damage.")
+    assert statblock.render_action(glare).startswith("Terrifying Glare. One creature")

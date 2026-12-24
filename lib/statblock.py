@@ -28,13 +28,18 @@ def weapon(m, name):   # an action as the sims' {"hit", "dice", "bonus"}: "2d8+4
 def attack(m, name):
     return next(a for a in m["actions"] if a["name"] == name)
 
+def is_attack(a):
+    """Whether an action is an attack. A monster with settings says so with kind ("" when it isn't: every action gives
+    every field); an old stat block in lib/monsters, by having a to_hit."""
+    return bool(a["kind"]) if "kind" in a else "to_hit" in a
+
 def render_action(a):
-    if "to_hit" not in a: return f"{a['name']}. {a['text']}"
+    if not is_attack(a): return f"{a['name']}. {a['text']}"
     kind = a.get("kind") or ("Melee Weapon" if a.get("reach") else "Ranged Weapon")
     rng = f"reach {a['reach']} ft." if a.get("reach") else f"range {a['range']} ft."
     hit = f"{avg(a['damage'])} ({spaced(a['damage'])}) {a['type']} damage"
     if a.get("extra"): hit += f" plus {avg(a['extra'])} ({spaced(a['extra'])}) {a['extra_type']} damage"
-    return (f"{a['name']}. {kind} Attack: +{a['to_hit']} to hit, {rng}, {a.get('target', 'one target')}. Hit: {hit}."
+    return (f"{a['name']}. {kind} Attack: +{a['to_hit']} to hit, {rng}, {a.get('target') or 'one target'}. Hit: {hit}."
             + (" " + a["text"] if a.get("text") else ""))
 
 MONSTERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monsters")
