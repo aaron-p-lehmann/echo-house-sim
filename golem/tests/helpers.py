@@ -29,7 +29,7 @@ def make_fight(
     strategies=None,
     stage="first_smash",
     rules=None,
-    golem=None,
+    golem_settings=None,
     stats=None,
     dice=(),
     level=2,
@@ -41,7 +41,7 @@ def make_fight(
         "party": list(party),
         "strategies": strategies or {},
         "rules": rules or {},
-        "golem": golem or {},
+        "golem": golem_settings or {},
         "stats": stats or {},
     }
     party_data = (

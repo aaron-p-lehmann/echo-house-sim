@@ -221,7 +221,9 @@ def test_three_together_in_the_open_draw_the_sweep(group, sweeps):
     Sweep and are all in its cone; apart, they draw none."""
     strategies = {"Thun": {"role": "climb"}, **(GROUP if group else {})}
     fight = make_fight(
-        strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]}
+        strategies=strategies,
+        golem_settings={"no_sweep_while_climbing": True},
+        rules={"seals": ["palm"]},
     )
     pc(fight, "Thun").zone = ZONE_INDEX("Shoulders")
     fight.pool = fight.st["legendary_pool"]
@@ -238,7 +240,9 @@ def test_group_under_the_ceiling_is_safe():
         **{name: {**strategy, "area": "ceiling"} for name, strategy in GROUP.items()},
     }
     fight = make_fight(
-        strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]}
+        strategies=strategies,
+        golem_settings={"no_sweep_while_climbing": True},
+        rules={"seals": ["palm"]},
     )
     pc(fight, "Thun").zone = ZONE_INDEX("Shoulders")
     fight.pool = fight.st["legendary_pool"]
@@ -249,7 +253,9 @@ def test_group_under_the_ceiling_is_safe():
 def test_unconscious_characters_dont_draw_the_sweep():
     strategies = {"Thun": {"role": "climb"}, **GROUP}
     fight = make_fight(
-        strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]}
+        strategies=strategies,
+        golem_settings={"no_sweep_while_climbing": True},
+        rules={"seals": ["palm"]},
     )
     pc(fight, "Thun").zone = ZONE_INDEX("Shoulders")
     pc(fight, "Nokka").hp = 0

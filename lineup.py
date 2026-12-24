@@ -224,19 +224,19 @@ def make_fight(name, over, party, rng, log=False):
     return fight_class(units, grid, tactics, rng=rng, log=log)
 
 
-def set_up_fight(name, module, base, over, party):
+def set_up_fight(name, module, base, over, party_state):
     """The fight module's tactics and units for the characters ready to fight: (tactics, units,
     grid, reserves); reserves is None but for the ghouls."""
-    who = party.ready()
+    who = party_state.ready()
     # a fight on the settings: the party is given when it's run, not in its settings
     if getattr(module, "FIGHT", None):
         cfg, tactics = module.setup({**base, **over})
-        made = module.units(cfg, engine.party(party.level, who))
+        made = module.units(cfg, engine.party(party_state.level, who))
     else:
         cfg, tactics = module.setup({
             **base,
             "party": who,
-            "level": party.level,
+            "level": party_state.level,
             **(
                 {"file": [pc_name for pc_name in module.SCENE.get("file", PARTY) if pc_name in who]}
                 if "file" in getattr(module, "SCENE", {})
@@ -317,24 +317,24 @@ class PerytonFight:
         return self
 
 
-def run_golem(party, rng):
+def run_golem(party_state, rng):
     """The golem's first smash on its own engine (golem/), started with what the party has (level 2
     only)."""
-    if party.level != 2:
+    if party_state.level != 2:
         raise SystemExit("The golem sim only has the level-2 party.")
     scen = json.loads(
         Path(HERE, "golem", "scenarios", "first_smash_thun_duck9.json").read_text(encoding="utf-8")
     )
-    who = party.ready()
+    who = party_state.ready()
     start = {
         name: {
-            "hp": party.pcs[name]["hp"],
-            "slots": {"1": party.pcs[name]["res"]["slots"]},
-            "lay_on_hands": party.pcs[name]["res"]["loh"],
-            "potions": party.pcs[name]["res"]["potion"],
-            "sorcery_points": party.pcs[name]["res"]["sp"],
-            "bardic_inspiration": party.pcs[name]["res"]["bi"],
-            "ki": party.pcs[name]["res"]["ki"],
+            "hp": party_state.pcs[name]["hp"],
+            "slots": {"1": party_state.pcs[name]["res"]["slots"]},
+            "lay_on_hands": party_state.pcs[name]["res"]["loh"],
+            "potions": party_state.pcs[name]["res"]["potion"],
+            "sorcery_points": party_state.pcs[name]["res"]["sp"],
+            "bardic_inspiration": party_state.pcs[name]["res"]["bi"],
+            "ki": party_state.pcs[name]["res"]["ki"],
         }
         for name in who
     }
@@ -344,7 +344,7 @@ def run_golem(party, rng):
         rng.randint(0, 10**9),
     )[0]
     for name in result.get("dead", []):
-        party.pcs[name]["dead"] = True
+        party_state.pcs[name]["dead"] = True
     out = {"wipe": "loss"}.get(result["outcome"], result["outcome"])  # win, retreat, timeout
     return out, None, {}
 

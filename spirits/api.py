@@ -11,9 +11,9 @@ from spirits.spirits import batch, one_fight
 
 def simulate(req):
     over, seed = req.get("overrides", {}), req.get("seed", 1)
-    party, level = req.get("party", PARTY), req.get("level", 2)
+    party_names, level = req.get("party", PARTY), req.get("level", 2)
     return (
-        one_fight(engine.party(level, party), over, seed)
+        one_fight(engine.party(level, party_names), over, seed)
         if req.get("log")
-        else batch(party, level, over, req.get("fights", 2000), seed)
+        else batch(party_names, level, over, req.get("fights", 2000), seed)
     )

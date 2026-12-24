@@ -13,10 +13,10 @@ CHARACTERS = sorted(
 )
 
 
-@pytest.mark.parametrize("party", list(load.parties()))
+@pytest.mark.parametrize("party_name", list(load.parties()))
 # Joseph, Dec 24: G'Norma is g'norma.json
-def test_every_member_has_a_character_file_named_for_them(party):
-    for name in load.members(party):
+def test_every_member_has_a_character_file_named_for_them(party_name):
+    for name in load.members(party_name):
         assert json.loads(load.character_file(name).read_text(encoding="utf-8"))["name"] == name
 
 
@@ -40,13 +40,13 @@ def test_the_default_party_is_the_first_in_parties_json():
 
 
 def test_every_party_is_a_list_of_names():
-    for party, names in load.parties().items():
+    for party_name, names in load.parties().items():
         assert (
-            isinstance(party, str)
+            isinstance(party_name, str)
             and names
             and all(isinstance(name, str) for name in names)
             and len(set(names)) == len(names)
-        ), party
+        ), party_name
 
 
 @pytest.fixture(name="folder")

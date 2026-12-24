@@ -41,7 +41,7 @@ def block(name, level):
     """The STATS.md lines (Markdown) for the golem stage name at party level: its seals, crystal,
     DCs, attacks and legendary actions."""
     stage = at_level(load_stage(name), level)
-    st, rules, golem = (
+    st, rules, golem_settings = (
         {**DEFAULT_STATS, **stage.get("stats", {})},
         {**DEFAULT_RULES, **stage.get("rules", {})},
         {**DEFAULT_GOLEM, **stage.get("golem", {})},
@@ -70,7 +70,7 @@ def block(name, level):
             f"- **Broadsword** {atk(st['broadsword'])}. **Crystal Bolt** {atk(st['bolt'])}"
             f"{' (only once every seal is broken)' if st['bolt_after_seals'] else ''}."
         ),
-        legendary_line(st, rules, golem),
+        legendary_line(st, rules, golem_settings),
         (
             "- **Stake:**"
             + (
@@ -93,7 +93,7 @@ def block(name, level):
     if "heart_mutation" in ms:
         heart = ms["heart_mutation"]
         out[0] = coverings_line(seals, heart, st, rules)
-        out.append(heart_line(heart, st, rules, golem))
+        out.append(heart_line(heart, st, rules, golem_settings))
     return out
 
 
