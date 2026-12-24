@@ -14,7 +14,7 @@ The fights on lib/engine.py, as each sim runs on a fresh party:
 - the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources below 0
 - no fight runs past the round cap without being called a timeout
 - each sim's api.simulate gives the same answers as its batch and one_fight
-- the tuned fights stay near Joseph's standard (STANDARDS)"""
+- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results, not targets)"""
 import os, random, sys
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,12 +34,13 @@ HP_RULINGS = {
     ("gallery", "the warden"): (41, "its life is its seals and crystal: 12, 12 and 17 (Joseph, Dec 23)"),
 }
 
-# Joseph's standards for the tuned fights: 1000 fights at seed 11 on a fresh party, with lineup.py's settings.
-# Bands are wide on purpose; widen them when a fight is retuned.
+# The results of the settings Joseph picked for the tuned fights, so a change that moves them by accident shows. Not
+# targets he set: each "why" is what his pick gave when he chose it. 1000 fights at seed 11 on a fresh party, with
+# lineup.py's settings. Bands are wide on purpose; move them when a fight is retuned.
 STANDARDS = {
-    "gallery": dict(wins=(950, 1000), deaths_at_most=250, why="Joseph, Dec 23: 97.5% wins, 0.15 deaths (with staggering about 97.8% and 0.13)"),
-    "spirits": dict(wins=(930, 1000), deaths_at_most=300, why="Joseph, Dec 22: 96% wins, 0.20 deaths"),
-    "banshee stairs": dict(wins=(610, 750), rounds=(4, 6), why="Joseph, Dec 22 pick with his Dec 23 default (belladonna after someone drops): about 68% in about 5 rounds"),
+    "gallery": dict(wins=(950, 1000), deaths_at_most=250, why="Joseph's Dec 23 pick (3 heads, seals and crystal 12, 12 and 17) gave 97.5% wins, 0.15 deaths; with staggering, about 97.8% and 0.13"),
+    "spirits": dict(wins=(930, 1000), deaths_at_most=300, why="Joseph's Dec 22 pick gave 96% wins, 0.20 deaths; the Dec 23 pincer gives 96.4% and 0.20"),
+    "banshee stairs": dict(wins=(610, 750), rounds=(4, 6), why="Joseph's Dec 22 pick with his Dec 23 default (belladonna after someone drops) gave about 68% in about 5 rounds"),
 }
 
 
@@ -184,8 +185,8 @@ class TestEngineChecks:
 
 
 @pytest.mark.parametrize("fight", each(STANDARDS))
-def test_near_the_standard(fight):
-    """Only the fights Joseph has tuned have a standard."""
+def test_near_what_joseph_picked(fight):
+    """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are listed)."""
     s = STANDARDS[fight]
     r = batch(fight, 1000, 11)
     lo, hi = s["wins"]; assert lo <= r["win"] <= hi, f"{r['win']} wins in 1000 ({s['why']})"
