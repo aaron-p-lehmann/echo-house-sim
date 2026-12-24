@@ -3,7 +3,7 @@
 How Joseph wants code written and reviewed, in this repo and in his other projects (the Spanish
 flashcard app too). Every rule here is one he stated himself; the link after each goes to where he
 said it. The first part holds for any language; the Python part adds what's specific to this repo's
-Python.
+Python. The last part holds only for this repo, the Echo House fight simulator.
 
 Abbreviations in the links: #11 is [issue 11](https://github.com/aaron-p-lehmann/echo-house-sim/issues/11),
 and PR numbers are this repo's pull requests.
@@ -61,33 +61,14 @@ and PR numbers are this repo's pull requests.
 
 - Two-space indents.
   ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5040754040))
-- Coordinates (and other short arrays of numbers) on one line, like `"at": [4.5, 6]`.
+- A coordinate goes on one line, like `"at": [4.5, 6]`, because it is one value: splitting its x, y
+  and z apart is like splitting a number's whole and decimal parts. A short array isn't kept on one
+  line just for being short.
   ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049280448),
-  [PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049287584))
-- Settings files stay compact by inheriting: each file names what it inherits from, the chain is
-  merged from the root down to the leaf, and the result is checked against the schema, which is
-  built the same way.
-  ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5048002041),
-  [PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5048362294))
-- A field that belongs to every object of a kind is in that kind's schema and has a default, even
-  if it's a sentinel meaning "not set", rather than being optional.
-  ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5041613435),
-  [PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5041664885))
-- Every object must follow its schema, but objects needn't all start from the same defaults file.
-  ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5041628321))
+  [PR 17](https://github.com/aaron-p-lehmann/echo-house-sim/pull/17#discussion_r5049986854))
 - Don't bake in what should be passed in when the code runs (in this repo: a fight doesn't fix the
   party's level or members).
   ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5040786649))
-
-### Settings objects
-
-From Joseph's standard of Dec 23 (in the shared tests task):
-
-- Code takes a settings object built from a generic object (JSON, YAML or a dict) that checks
-  every value and gives a clear error message.
-- One function per setting (settings that can't work apart share one), and the functions don't
-  depend on each other.
-- A bad value raises an exception, so it's easy to test.
 
 ### Tests
 
@@ -122,6 +103,8 @@ From Joseph's standard of Dec 23 (in the shared tests task):
 
 ## Python
 
+- The code conforms to PEP 8.
+  ([PR 17](https://github.com/aaron-p-lehmann/echo-house-sim/pull/17#discussion_r5050053094))
 - flake8 and pylint, both at 100 characters, run by `./lint.sh`.
   ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5041643638))
 - A method's first parameter is `self`: "self. Always self."
@@ -130,8 +113,36 @@ From Joseph's standard of Dec 23 (in the shared tests task):
   ([#11](https://github.com/aaron-p-lehmann/echo-house-sim/issues/11#issuecomment-8041843335))
 - Import the modules you use directly, not a parent module imported only for what it does to the
   path. ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049300495))
+- Import the module and name things through it: `import a`, then `a.b` in the code, not
+  `from a import b`. The exception is a third-party library whose docs show another style.
+  ([PR 17](https://github.com/aaron-p-lehmann/echo-house-sim/pull/17#discussion_r5050049047))
 - Organize code as packages, with imports handled through the packages' `__init__.py`, rather than
   adding folders to `sys.path`.
   ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049396468))
-- Mark tests with explicit labels, like `pytestmark = labels.marks("banshee", "room-30", "present")`.
+- Mark tests with explicit labels, written out on each test file, like
+  `pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]`.
   ([PR 3](https://github.com/aaron-p-lehmann/echo-house-sim/pull/3#discussion_r5039135223))
+
+## This repo only (the Echo House fight simulator)
+
+These come from Joseph's reviews here and don't necessarily hold in other projects.
+([PR 17](https://github.com/aaron-p-lehmann/echo-house-sim/pull/17#discussion_r5050009257))
+
+### Settings files
+
+- A field that belongs to every object of a kind is in that kind's schema and has a default, even
+  if it's a sentinel meaning "not set", rather than being optional.
+  ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5041613435),
+  [PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5041664885))
+- Every object must follow its schema, but objects needn't all start from the same defaults file.
+  ([PR 8](https://github.com/aaron-p-lehmann/echo-house-sim/pull/8#discussion_r5041628321))
+
+### Settings objects
+
+From Joseph's standard of Dec 23 (in the shared tests task):
+
+- Code takes a settings object built from a generic object (JSON, YAML or a dict) that checks
+  every value and gives a clear error message.
+- One function per setting (settings that can't work apart share one), and the functions don't
+  depend on each other.
+- A bad value raises an exception, so it's easy to test.
