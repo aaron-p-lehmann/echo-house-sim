@@ -21,7 +21,7 @@ Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirement
 
 All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder (`pytest.ini` puts this folder on the import path for the tests, `pythonpath = .`). Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
 
-The linters: `./lint.sh` checks that every JSON file is indented two spaces and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one). They aren't part of the tests, and GitHub doesn't run them yet, since the existing code doesn't pass them.
+The linters: `./lint.sh` checks that every JSON file is in `lib/jsonfmt.py`'s layout (two-space indents, arrays of numbers on one line) and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one; settings in `.flake8` and `.pylintrc`). They aren't tests, but GitHub runs them in the same `tests` check, after the tests.
 
 ## Tests
 
