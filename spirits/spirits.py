@@ -6,30 +6,30 @@ starts and who it goes for), inheriting fight.defaults.json and checked against 
 The monsters' own settings, their stat blocks among them, are in
 ../lib/configs/monsters/carrionette.* and scarecrow.*. The party and its level aren't in its
 settings (Joseph, Dec 23): they're given when it's run. On the command line they default to Joseph's
-party (party/load.py PARTY) at level 2. python3 spirits.py --log --seed 7                one fight,
-blow by blow python3 spirits.py --fights 2000 --level 3       counts over many fights, the party at
-level 3 python3 spirits.py --party Thun,Nokka,Iver       another party, in marching order
-python3 spirits.py --party "Echo House"          a party by its name in party/parties.json
-python3 spirits.py '{"team_up": false}'          any of the fight's settings changed (checked like
-the rest): here a
-                                                 scarecrow's fright doesn't send its carrionette
-                                                 after the same character
+party (party/load.py PARTY) at level 2. From the repo's top folder:
+    python3 -m spirits.spirits --log --seed 7             one fight, blow by blow
+    python3 -m spirits.spirits --fights 2000 --level 3    counts over many fights, the party at
+                                                          level 3
+    python3 -m spirits.spirits --party Thun,Nokka,Iver    another party, in marching order
+    python3 -m spirits.spirits --party "Echo House"       a party by its name in party/parties.json
+    python3 -m spirits.spirits '{"team_up": false}'       any of the fight's settings changed
+                                                          (checked like the rest): here a
+                                                          scarecrow's fright doesn't send its
+                                                          carrionette after the same character
 Each monster in a group is its kind and what this fight changes: {"inherits": "monsters/scarecrow",
 "name": "Goliath", "ac": 13, "hp": 48}; its glare, claw_target, needle_dc and the rest are in its
 schema. A monster built on a scarecrow or a carrionette (say, a teddy bear that inherits the
 scarecrow) plays like one."""
 
 import json
-import os
 import re
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
-import house
-import settings
+from lib import engine
+from lib import grid
+from lib import haunts
+from lib import house
+from lib import settings
 
 
 class SpiritFight(haunts.HauntFight):
@@ -484,7 +484,7 @@ def one_fight(pcs, over=None, seed=1):
 def main():
     """The command line (see the top of this file)."""
     # party/load.py: the parties in parties.json; Joseph's is the default
-    from load import PARTY, members
+    from party.load import PARTY, members
 
     args = sys.argv[1:]
     over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}

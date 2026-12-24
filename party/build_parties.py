@@ -1,6 +1,6 @@
 """Write parties/party_l2.json ... party_l10.json from characters/.
 
-    python3 build_parties.py
+    python3 -m party.build_parties
 
 Each character has characters/<name>.json (level-2 numbers from the sheet, plus what the class adds
 at each level), characters/subclasses/<subclass>.json (what the subclass adds), and
@@ -10,11 +10,9 @@ once there and every level picks it up. Max HP follows the house rule (max per H
 
 import copy
 import json
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
-import jsonfmt
+from lib import jsonfmt
 
 ROOT = Path(__file__).parent
 WEAPONS = ("melee", "ranged", "bonus_attack", "fallback_ranged")

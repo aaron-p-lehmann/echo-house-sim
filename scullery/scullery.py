@@ -1,20 +1,19 @@
 """Mother Scullery (the fallen brownie, NPCs & Entities) vs the level-2 party, in the Kitchen (Room
 10, her home hearth) and the First-Floor Hall (Room 9) outside it*. Runs on ../lib/engine.py through
-../lib/haunts.py. python3 scullery.py --log --seed 7           one fight, blow by blow
-python3 scullery.py --fights 2000            counts over many fights
-python3 scullery.py '{"flee_at": null}'      she never leaves (by default she ducks up the chimney
-at half HP, counted as "fled") Stat block: ../lib/monsters/mother_scullery.json."""
+../lib/haunts.py. Stat block: ../lib/monsters/mother_scullery.json. From the repo's top folder:
+    python3 -m scullery.scullery --log --seed 7       one fight, blow by blow
+    python3 -m scullery.scullery --fights 2000        counts over many fights
+    python3 -m scullery.scullery '{"flee_at": null}'  she never leaves (by default she ducks up the
+                                                      chimney at half HP, counted as "fled")"""
 
 import json
 import math
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
-import house
+from lib import engine
+from lib import grid
+from lib import haunts
+from lib import house
 
 # Fauna out, as in the other sims
 SCENE = {

@@ -16,14 +16,12 @@ disadvantage. No Dash, no Disengage, no flanking.
 import os
 import random
 import re
-import sys
 import types
 
+from lib import statblock
+from party.load import load_party
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, "..", "party"))
-import statblock
-from load import load_party
 
 MELEE_CLASSES = ("monk", "paladin", "fighter", "barbarian", "rogue", "ranger")
 RES = (

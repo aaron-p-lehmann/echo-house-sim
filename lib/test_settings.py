@@ -2,8 +2,8 @@
 
 import json
 import pytest
-import settings
-from settings import (
+from lib import settings
+from lib.settings import (
     Settings,
     SettingError,
     SchemaError,

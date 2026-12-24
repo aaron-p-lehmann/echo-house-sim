@@ -1,19 +1,20 @@
 """Mara's physical form (reunited with her body, "Mara the armor") vs the level-2 party in the Tower
 Chamber (Room 26), with her lair actions. Plain Python 3, stdlib only. Runs on ../lib/engine.py
-through ../lib/haunts.py. python3 armor.py --log --seed 7                   one fight, blow by blow
-python3 armor.py '{"held": false}' --fights 2000  freed from the pentagram (the cat walked it again)
-python3 armor.py '{"iago": true}' --fights 2000   Iago fights beside the party (his Scream Dampener)
+through ../lib/haunts.py. From the repo's top folder:
+    python3 -m mara.armor --log --seed 7                   one fight, blow by blow
+    python3 -m mara.armor '{"held": false}' --fights 2000  freed from the pentagram (the cat walked
+                                                           it again)
+    python3 -m mara.armor '{"iago": true}' --fights 2000   Iago fights beside the party (his Scream
+                                                           Dampener)
 Her numbers: ../lib/monsters/lady_mara_silva.json; lair actions from NPCs & Entities."""
 
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
-import house
+from lib import engine
+from lib import grid
+from lib import haunts
+from lib import house
 
 SCENE = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],

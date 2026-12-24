@@ -9,7 +9,7 @@ import json
 import os
 import shutil
 import pytest
-import settings
+from lib import settings
 
 pytestmark = [pytest.mark.settings]
 

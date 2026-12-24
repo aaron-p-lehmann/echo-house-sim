@@ -1,5 +1,5 @@
 """Monster stat blocks for Joseph's sims, laid out for D&D Beyond's homebrew Create Monster form.
-python3 statblock.py brass_peryton  (or a .json path)  prints the form fields, in form order
+python3 -m lib.statblock brass_peryton  (or a .json path)  prints the form fields, in form order
 In code: ddb("brass_peryton") gives them as JSON-ready data, ddb_text() as Markdown.
 In code: block = find("brass_peryton"); block["hp"], attack(block, "Gore") etc. give the sims
 their numbers.
@@ -13,8 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import settings
+from lib import settings
 
 
 def mod(score):

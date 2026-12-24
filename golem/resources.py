@@ -1,6 +1,6 @@
 """What a fight costs: outcomes, deaths and the resources each character has left.
 
-    ../.venv/bin/python resources.py tepest_thun_climbs --level 6 --plan tepest_typical \\
+    python3 -m golem.resources tepest_thun_climbs --level 6 --plan tepest_typical \\
         --start starts/example.json --rounds 10 --fights 1000
 
 --start is a JSON file of what each character has going in, by name; anything left out is full:
@@ -22,10 +22,10 @@ import statistics
 from multiprocessing import Pool
 from pathlib import Path
 
-import shared
-import jsonfmt
-from build_parties import party
-from golem_sim.fight import campaign
+from golem import shared
+from golem.golem_sim.fight import campaign
+from lib import jsonfmt
+from party.build_parties import party
 
 ROOT = Path(__file__).parent
 

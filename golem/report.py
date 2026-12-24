@@ -1,4 +1,4 @@
-"""Summarise saved results: python3 report.py [--stage first_smash | --all]
+"""Summarise saved results: python3 -m golem.report [--stage first_smash | --all]
 
 Reads the newest results folder of every scenario under results/ and writes
 reports/report.md, reports/summary.csv and reports/chart.svg. By default only scenarios on the

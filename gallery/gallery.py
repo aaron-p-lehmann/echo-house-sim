@@ -2,20 +2,18 @@
 party, on the general engine (../lib/engine.py through ../lib/haunts.py). The older
 peryton/gallery.py ran this room as part of the peryton chase; this one is the Gallery fight on its
 own.
-python3 gallery.py --log --seed 7          one fight, blow by blow
-python3 gallery.py --fights 2000           counts over many fights
-python3 gallery.py '{"heads": 0}'          the warden alone
+python3 -m gallery.gallery --log --seed 7          one fight, blow by blow
+python3 -m gallery.gallery --fights 2000           counts over many fights
+python3 -m gallery.gallery '{"heads": 0}'          the warden alone
 Stat blocks: ../lib/monsters/first_warden.json, gnashing_deaths_head.json."""
 
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
-import house
+from lib import engine
+from lib import grid
+from lib import haunts
+from lib import house
 
 # Fauna out, as in the other sims
 SCENE = {

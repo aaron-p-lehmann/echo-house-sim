@@ -1,14 +1,16 @@
 """Pins the sim's seeded output, so a refactor that should change nothing provably changes nothing.
-python3 -m pytest test_golden.py           check
-python3 test_golden.py --update            rewrite golden.json after a change you meant to make"""
+python3 -m pytest peryton/test_golden.py           check
+python3 -m peryton.test_golden --update      rewrite golden.json after a change you meant to make"""
 
-import pytest
 import json
 import os
 import sys
-import peryton
-import jsonfmt
 from pathlib import Path
+
+import pytest
+
+from lib import jsonfmt
+from peryton import peryton
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 

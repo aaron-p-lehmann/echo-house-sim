@@ -15,11 +15,8 @@ The brains here: biter (a monster whose bite adds extra dice), warden, banshee, 
 (Mara's physical form with her lair), blackguard (Iago), and ally (Iago fighting on the party's
 side)."""
 
-import os
-import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import engine
+from lib import engine
 
 SPELL_WORDS = (
     "Magic Missile",

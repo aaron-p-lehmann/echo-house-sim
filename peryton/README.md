@@ -4,11 +4,11 @@ Monte Carlo sim of the brass peryton vs the level-2 party (Thun, Blaze, G'Norma,
 Plain Python 3, standard library only, same style as golem/.
 
 - Two fights (Joseph, Dec 23): the Foyer and the tower. `lineup.py` runs them as `peryton foyer` (it flees at half HP, which counts as a win) and `peryton tower` (the tower on its own, the peryton at full HP: tactic `start: "tower"`), with rests or other fights between them like any lineup. There's no peryton fight in the Gallery: it doesn't stop there for them to catch it. The Gallery's warden and death's heads are the `gallery` fight (../gallery/). On its own, peryton.py still runs the old chase, Foyer then tower, by default.
-- `python3 peryton.py --log --seed 7` : one fight, blow by blow (add a scenario .json first to change settings)
-- `python3 sweep.py scenarios/variants.json --fights 4000` : table of variants (results.md is the last run)
+- `python3 -m peryton.peryton --log --seed 7` : one fight, blow by blow (add a scenario .json first to change settings)
+- `python3 -m peryton.sweep peryton/scenarios/variants.json --fights 4000` : table of variants (results.md is the last run)
 - Settings: `PERYTON` (defaults = the final build in NPCs & Entities), `PARTY` (level 2) and `TACTICS` at the top of peryton.py; a scenario JSON overrides any of them, e.g. `{"party": {"Thun": {"hp": 33}}}` for a higher-level rematch.
-- Tests: `./run_tests.sh peryton` from the top folder (or `python3 -m pytest peryton`). test_golden pins seeded output; after a change you meant to make, `python3 test_golden.py --update`
-- The peryton's HP, AC, attack bonus and damage come from `../lib/monsters/brass_peryton.json`, the same file that prints the D&D Beyond form (`python3 ../lib/statblock.py ../lib/monsters/brass_peryton.json`).
+- Tests: `./run_tests.sh peryton` from the top folder (or `python3 -m pytest peryton`). test_golden pins seeded output; after a change you meant to make, `python3 -m peryton.test_golden --update`
+- The peryton's HP, AC, attack bonus and damage come from `../lib/monsters/brass_peryton.json`, the same file that prints the D&D Beyond form (`python3 -m lib.statblock brass_peryton` from the top folder).
 
 ## Model (assumptions marked *)
 - Stat block from NPCs & Entities (153 HP = 17d8+17 max, AC 15, +5, Gore 1d8+3, Talons 2d6+3, resists nonmagical B/P/S, immune to fire).

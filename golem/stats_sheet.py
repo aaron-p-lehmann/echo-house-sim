@@ -1,16 +1,16 @@
 """Write STATS.md: each golem's numbers as the sim uses them, by party level, with win rates.
 
-../.venv/bin/python stats_sheet.py [--fights 1000]
+python3 -m golem.stats_sheet [--fights 1000]
 """
 
 import argparse
 from multiprocessing import Pool
 from pathlib import Path
 
-from compare import run
-from golem_sim.fight import load_stage, at_level
-from golem_sim.mutations import MUTATIONS
-from golem_sim.settings import DEFAULT_RULES, DEFAULT_STATS, DEFAULT_GOLEM
+from golem.compare import run
+from golem.golem_sim.fight import load_stage, at_level
+from golem.golem_sim.mutations import MUTATIONS
+from golem.golem_sim.settings import DEFAULT_RULES, DEFAULT_STATS, DEFAULT_GOLEM
 
 ROOT = Path(__file__).parent
 FIGHTS = [

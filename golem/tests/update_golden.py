@@ -4,9 +4,9 @@ Run after an intended rule change:  python3 -m tests.update_golden"""
 import hashlib
 import json
 
-from golem_sim.fight import campaign
-from tests.helpers import PARTY, ROOT
-import jsonfmt
+from golem.golem_sim.fight import campaign
+from golem.tests.helpers import PARTY, ROOT
+from lib import jsonfmt
 
 GOLDEN = ROOT / "tests" / "golden.json"
 

@@ -1,21 +1,13 @@
-"""python3 -m pytest test_mara.py"""
+"""python3 -m pytest mara/test_mara.py"""
+
+import json
 
 import pytest
-import importlib.util
-import json
-import os
-import mara
-import engine
+
+from lib import engine
+from mara import api, mara
 
 pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]
-
-# this folder's api.py, by its path: every sim has an api.py, so "import api" could find another
-# folder's
-_spec = importlib.util.spec_from_file_location(
-    "mara_api", os.path.join(os.path.dirname(os.path.abspath(__file__)), "api.py")
-)
-api = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(api)
 
 
 class TestMara:

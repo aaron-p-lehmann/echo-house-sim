@@ -1,18 +1,16 @@
 """Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren.
 Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. His numbers:
 ../lib/monsters/iago_drastrom.json (partly a guess).
-python3 iago.py --log --seed 7          one fight, blow by blow
-python3 iago.py --fights 2000           counts over many fights
-python3 iago.py '{"gasping": true}'     he's still half-suffocated: he starts at half HP"""
+python3 -m iago.iago --log --seed 7          one fight, blow by blow
+python3 -m iago.iago --fights 2000           counts over many fights
+python3 -m iago.iago '{"gasping": true}'     he's still half-suffocated: he starts at half HP"""
 
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
+from lib import engine
+from lib import grid
+from lib import haunts
 
 SCENE = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],

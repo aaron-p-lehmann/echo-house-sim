@@ -1,13 +1,13 @@
-"""python3 -m pytest test_spirits.py  (Joseph's rulings for the angry spirits in the Children's
-                                      Bedroom, Room 23)
+"""python3 -m pytest spirits/test_spirits.py  (Joseph's rulings for the angry spirits in the
+Children's Bedroom, Room 23)
 The party here is plain test characters (testkit.party), "Character 1" at the front of the marching
 order, so no test depends on who is in Joseph's party."""
 
 import pytest
-import spirits
-import haunts
-import testkit
-from testkit import d20s
+from spirits import spirits
+from lib import haunts
+from lib import testkit
+from lib.testkit import d20s
 
 pytestmark = [
     pytest.mark.carrionette,

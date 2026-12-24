@@ -1,18 +1,17 @@
 """Mara's banshee vs the level-2 party on the face-stairs (Room 30). She haunts the Amethyst Cavity
 (Room 31) but comes up to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is
 gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. Her numbers:
-../lib/monsters/mara_banshee.json. python3 banshee.py --log --seed 7
-one fight, blow by blow python3 banshee.py --fights 2000                                    counts
-over many fights python3 banshee.py '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
+../lib/monsters/mara_banshee.json. From the repo's top folder:
+    python3 -m banshee.banshee --log --seed 7      one fight, blow by blow
+    python3 -m banshee.banshee --fights 2000       counts over many fights
+    python3 -m banshee.banshee '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
 
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
+from lib import engine
+from lib import grid
+from lib import haunts
 
 # on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
 SCENE = {
