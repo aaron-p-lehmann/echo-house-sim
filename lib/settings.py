@@ -50,8 +50,8 @@ NAMES = {"boolean": "true or false", "integer": "a whole number", "number": "a n
 class SettingError(ValueError):
     """A setting with a value it can't have. .setting is its name (a dotted path inside lists and groups), .value what
     it was given, .why what's wrong."""
-    def __init__(s, setting, value, why):
-        s.setting, s.value, s.why = setting, value, why
+    def __init__(self, setting, value, why):
+        self.setting, self.value, self.why = setting, value, why
         super().__init__(f"{setting}: {value!r} {why}" if value is not MISSING else f"{setting}: {why}")
 
 
@@ -114,22 +114,22 @@ class Settings:
     """One set of checked settings. Built from a plain dict and a schema; raises SettingError if any value is bad.
     changes (optional) are applied on top of data first (merge: a change to a group changes only what it names), so
     they're checked the same way."""
-    def __init__(s, data, schema, changes=None):
+    def __init__(self, data, schema, changes=None):
         if not isinstance(data, dict): raise SettingError("settings", data, "should be a group of settings")
         merged = merge(data, changes or {})
         check_all(merged, schema)
-        s._values, s._schema = merged, schema
-    def __getattr__(s, key):
-        try: return s.__dict__["_values"][key]
+        self._values, self._schema = merged, schema
+    def __getattr__(self, key):
+        try: return self.__dict__["_values"][key]
         except KeyError: raise AttributeError(f"no setting called {key!r}") from None
-    def __getitem__(s, key): return s._values[key]
-    def __eq__(s, other): return isinstance(other, Settings) and s._values == other._values
-    def as_dict(s):
+    def __getitem__(self, key): return self._values[key]
+    def __eq__(self, other): return isinstance(other, Settings) and self._values == other._values
+    def as_dict(self):
         """A plain dict of the values: what the fights that don't use Settings yet read (their SCENE)."""
-        return dict(s._values)
-    def changed(s, **changes):
+        return dict(self._values)
+    def changed(self, **changes):
         """A new Settings with some values changed, checked again."""
-        return Settings(s._values, s._schema, changes)
+        return Settings(self._values, self._schema, changes)
 
 
 class SchemaError(ValueError):

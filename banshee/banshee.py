@@ -67,75 +67,75 @@ def stairs_room(n):
 
 class BansheeFight(haunts.EdgeFight):
     boss_name = "Mara's Banshee"
-    def turn(s, u):
-        when = s.t.get("belladonna_when") or "never"
-        if u.name == "G'Norma" and when != "never" and s.able(u):
-            b = s.boss()
+    def turn(self, u):
+        when = self.t.get("belladonna_when") or "never"
+        if u.name == "G'Norma" and when != "never" and self.able(u):
+            b = self.boss()
             ready = {"first turn": True, "after wail": bool(b and b.d.get("wailed")),
-                     "after drop": getattr(s, "someone_dropped", False)}[when]
-            if ready and b and b.d.get("incorporeal") and s.dist(u, b) <= 2: s.drop(b, u)
-        if u.name == "Iago Drastrom" and u.up and not u.d.get("dampener_ready") and s.rng.randint(1, 6) == 1:
+                     "after drop": getattr(self, "someone_dropped", False)}[when]
+            if ready and b and b.d.get("incorporeal") and self.dist(u, b) <= 2: self.drop(b, u)
+        if u.name == "Iago Drastrom" and u.up and not u.d.get("dampener_ready") and self.rng.randint(1, 6) == 1:
             u.d["dampener_ready"] = True   # recharges on a 1 at the start of his turn
         super().turn(u)
-    def hurt(s, t, n, src, magic=False):
+    def hurt(self, t, n, src, magic=False):
         super().hurt(t, n, src, magic)
-        if t.pc and not t.up: s.someone_dropped = True   # for belladonna_when "after drop"
-    def drop(s, b, by):
+        if t.pc and not t.up: self.someone_dropped = True   # for belladonna_when "after drop"
+    def drop(self, b, by):
         """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid and loses her
         resistances (Estate Metaphysics), falls to the base of the stairs and takes the fall; there she can't move at all,
         her legs horribly broken (NPCs & Entities), but she can still touch whoever is beside her, wail and scream."""
-        s.log(f"  {by.name} pulls out her belladonna: Mara's Banshee turns solid and falls")
+        self.log(f"  {by.name} pulls out her belladonna: Mara's Banshee turns solid and falls")
         b.d.update(incorporeal=False, resist_nonmagical=False, resist_words=(), speed_sq=0, solid=True)
-        landing = [tuple(c) for c in s.t["landing"]]
-        free = [c for c in landing if c not in s.taken(b)] or landing
+        landing = [tuple(c) for c in self.t["landing"]]
+        free = [c for c in landing if c not in self.taken(b)] or landing
         b.pos = min(free, key=lambda c: (abs(c[0] - b.pos[0]), c[0])); b.move = 0
-        s.hurt(b, s.roll(s.t.get("drop_fall", "2d6")), "the fall")
-    def lair(s):
+        self.hurt(b, self.roll(self.t.get("drop_fall", "2d6")), "the fall")
+    def lair(self):
         """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3 whenever three or more still stand."""
-        b = s.boss()
+        b = self.boss()
         if not b: return
-        if s.t.get("visage_start") and s.round == 1:
-            s.log("  they behold her Horrifying Visage")
-            for x in [x for x in s.foes_of(b) if x.pc]:
-                if not s.save(x, "wis", 13): x.fx.add("frightened"); x.d = dict(x.d, fear_until=11); s.log(f"   {x.name} is frightened")
-        for x in s.units:   # the fear lasts 10 rounds
-            if "frightened" in x.fx and s.round >= x.d.get("fear_until", 99): x.fx.discard("frightened"); s.log(f"   {x.name}'s fear wears off")
-        if not s.t.get("pattern"): return
-        if b.d.get("solid") and not s.t.get("quake_after_drop", True): return
-        foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen") and not x.d.get("flying") and not x.d.get("in_well")]
+        if self.t.get("visage_start") and self.round == 1:
+            self.log("  they behold her Horrifying Visage")
+            for x in [x for x in self.foes_of(b) if x.pc]:
+                if not self.save(x, "wis", 13): x.fx.add("frightened"); x.d = dict(x.d, fear_until=11); self.log(f"   {x.name} is frightened")
+        for x in self.units:   # the fear lasts 10 rounds
+            if "frightened" in x.fx and self.round >= x.d.get("fear_until", 99): x.fx.discard("frightened"); self.log(f"   {x.name}'s fear wears off")
+        if not self.t.get("pattern"): return
+        if b.d.get("solid") and not self.t.get("quake_after_drop", True): return
+        foes = [x for x in self.foes_of(b) if x.up and not x.d.get("fallen") and not x.d.get("flying") and not x.d.get("in_well")]
         standing = [x for x in foes if "prone" not in x.fx]
-        if s.round == 1 or (s.round >= 3 and len(standing) >= 3):
-            s.log("  (lair) Quake")
+        if self.round == 1 or (self.round >= 3 and len(standing) >= 3):
+            self.log("  (lair) Quake")
             over = []   # everyone saves at once; the falls come after
             for x in foes:
-                r = s.d20() + x.saves.get("dex", 0); dc = s.t.get("quake_dc", 13)
+                r = self.d20() + x.saves.get("dex", 0); dc = self.t.get("quake_dc", 13)
                 if r >= dc: continue
                 x.fx.add("prone")
                 if dc - r >= 5: over.append(x)
-                else: s.log(f"   {x.name} is knocked prone (the quake)")
-            for x in over: s.going = {y.name for y in over}; s.over_edge(x, "the quake")
-            s.going = set()
-    def fall(s, x, why):
+                else: self.log(f"   {x.name} is knocked prone (the quake)")
+            for x in over: self.going = {y.name for y in over}; self.over_edge(x, "the quake")
+            self.going = set()
+    def fall(self, x, why):
         """Joseph, Dec 22: the characters on the steps above and below each get an Athletics check (their reaction) to catch
         the faller and lay them on their own step: no fall, no damage, still in reach."""
         if x.d.get("fallen") or x.d.get("in_well"): return   # already down the well
-        if s.t.get("catch") and x.pos and x.pos[1] == 0:
+        if self.t.get("catch") and x.pos and x.pos[1] == 0:
             for dx in (1, -1):
-                c = next((u for u in s.units if u.side == x.side and u.up and not u.reacted and not u.d.get("fallen")
-                          and u.name not in getattr(s, "going", ())
+                c = next((u for u in self.units if u.side == x.side and u.up and not u.reacted and not u.d.get("fallen")
+                          and u.name not in getattr(self, "going", ())
                           and u.pos == (x.pos[0] + dx, 0)), None)
                 if not c: continue
                 c.reacted = True
-                if s.d20(-1 if "frightened" in c.fx else 0) + c.d.get("athletics", 0) >= s.t.get("catch_check_dc", 12):   # fear: disadvantage on checks
-                    x.fx.add("prone"); s.log(f"   {c.name} catches {x.name} ({why}) and lays them on their step"); return
-                s.log(f"   {c.name} grabs for {x.name} and misses")
-        if x.pos and x.pos[1] == 0 and x.pos[0] <= s.t.get("last_flight", 0):   # off the last flight: no damage
-            landing = [tuple(c) for c in s.t["landing"]]
-            free = [c for c in landing if c not in {u.pos for u in s.units if u is not x}]
-            s.log(f"   {x.name} goes over the edge ({why}) from the last flight and drops safely to the bottom")
+                if self.d20(-1 if "frightened" in c.fx else 0) + c.d.get("athletics", 0) >= self.t.get("catch_check_dc", 12):   # fear: disadvantage on checks
+                    x.fx.add("prone"); self.log(f"   {c.name} catches {x.name} ({why}) and lays them on their step"); return
+                self.log(f"   {c.name} grabs for {x.name} and misses")
+        if x.pos and x.pos[1] == 0 and x.pos[0] <= self.t.get("last_flight", 0):   # off the last flight: no damage
+            landing = [tuple(c) for c in self.t["landing"]]
+            free = [c for c in landing if c not in {u.pos for u in self.units if u is not x}]
+            self.log(f"   {x.name} goes over the edge ({why}) from the last flight and drops safely to the bottom")
             x.pos = free[0] if free else landing[0]; x.fx.add("prone"); x.d = dict(x.d, fallen=True); return
         super().fall(x, why)
-    def walls(s, me):   # incorporeal, she flies through people
+    def walls(self, me):   # incorporeal, she flies through people
         return set() if me.d.get("incorporeal") else super().walls(me)
 
 def wail_hook(f):
@@ -311,7 +311,7 @@ def setup(over=None):
                          if cfg["hover"] and not cfg["belladonna"] else None}
 
 class Hooked(BansheeFight):
-    def __init__(s, *a, **k): super().__init__(*a, **k); wail_hook(s)
+    def __init__(self, *a, **k): super().__init__(*a, **k); wail_hook(self)
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=Hooked)

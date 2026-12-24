@@ -23,38 +23,38 @@ class SpiritFight(haunts.HauntFight):
     """Cursed (the needle; Joseph, Dec 22): -1d4 on attack rolls and saving throws, and speed -10 ft. Scared (the scarecrow): disadvantage on attack rolls until the end of
     the scarecrow's next turn. A swapped character fights for the spirits with their own weapon and no class
     features until they drop; the party then has them back once someone pricks them with the needle (after the fight)."""
-    def attack(s, a, t, w, adv=0, extra=None):
+    def attack(self, a, t, w, adv=0, extra=None):
         if a.d.get("scared_until") is not None: adv -= 1
-        if "cursed" in a.fx: w = dict(w, hit=w["hit"] - s.roll("1d4"))
+        if "cursed" in a.fx: w = dict(w, hit=w["hit"] - self.roll("1d4"))
         if "paralyzed" in t.fx: adv += 1
         hit = super().attack(a, t, w, adv, extra)
-        if hit and "paralyzed" in t.fx and w.get("melee") and s.dist(a, t) <= 1 and t.up:   # a hit within 5 ft is a critical
+        if hit and "paralyzed" in t.fx and w.get("melee") and self.dist(a, t) <= 1 and t.up:   # a hit within 5 ft is a critical
             dice = "+".join(re.findall(r"\d*d\d+", w["dmg"]))
-            if dice: s.hurt(t, s.roll(dice), f"{a.name}'s critical on the paralyzed {t.name}", magic=w.get("magic", False))
+            if dice: self.hurt(t, self.roll(dice), f"{a.name}'s critical on the paralyzed {t.name}", magic=w.get("magic", False))
         if hit and t.up and t.pc:
-            if a.d.get("needle") and "cursed" not in t.fx and not s.save(t, "cha", a.d["needle_dc"]):
-                t.fx.add("cursed"); s.log(f"   {t.name} is cursed by the needle")
+            if a.d.get("needle") and "cursed" not in t.fx and not self.save(t, "cha", a.d["needle_dc"]):
+                t.fx.add("cursed"); self.log(f"   {t.name} is cursed by the needle")
                 t.d = dict(t.d, speed_sq=max(1, t.d.get("speed_sq", 6) - 2))   # speed -10 ft
-            if a.d.get("scarecrow") and not s.save(t, "wis", a.d["claw_dc"]): s.scare(t, a, "the scarecrow's claws")
+            if a.d.get("scarecrow") and not self.save(t, "wis", a.d["claw_dc"]): self.scare(t, a, "the scarecrow's claws")
         return hit
-    def save(s, t, ab, dc, adv=0):
+    def save(self, t, ab, dc, adv=0):
         """Cursed (Joseph, Dec 22): -1d4 on ability rolls, so on saving throws here (the sim rolls no ability checks)."""
-        if "cursed" in t.fx: return s.d20(adv) + t.saves.get(ab, 0) - s.roll("1d4") >= dc
+        if "cursed" in t.fx: return self.d20(adv) + t.saves.get(ab, 0) - self.roll("1d4") >= dc
         return super().save(t, ab, dc, adv)
-    def scare(s, t, src, why, paralyze=False):
-        t.d = dict(t.d, scared_until=src.name, scared_on=s.round); s.log(f"   {t.name} is frightened ({why})")
-        if paralyze: t.fx.add("paralyzed"); s.log(f"   {t.name} is paralyzed")
-        if s.t["team_up"] and src.d.get("scarecrow"):   # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
-            mate = next((u for u in s.units if u.d.get("needle") and src.d["team"] and u.d["team"] == src.d["team"]), None)
+    def scare(self, t, src, why, paralyze=False):
+        t.d = dict(t.d, scared_until=src.name, scared_on=self.round); self.log(f"   {t.name} is frightened ({why})")
+        if paralyze: t.fx.add("paralyzed"); self.log(f"   {t.name} is paralyzed")
+        if self.t["team_up"] and src.d.get("scarecrow"):   # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
+            mate = next((u for u in self.units if u.d.get("needle") and src.d["team"] and u.d["team"] == src.d["team"]), None)
             if mate and mate.up: mate.d = dict(mate.d, mark=t.name)
-    def turn(s, u):
-        if "paralyzed" in u.fx: s.log(f"  {u.name} is paralyzed"); u.turns += 1; return
+    def turn(self, u):
+        if "paralyzed" in u.fx: self.log(f"  {u.name} is paralyzed"); u.turns += 1; return
         super().turn(u)
         if u.d.get("scarecrow"):   # its fear (and paralysis) ends at the end of its next turn
-            for x in s.units:   # (fixed Dec 22: a fright it set this turn used to end right here)
-                if x.d.get("scared_until") == u.name and x.d.get("scared_on", s.round) < s.round:
+            for x in self.units:   # (fixed Dec 22: a fright it set this turn used to end right here)
+                if x.d.get("scared_until") == u.name and x.d.get("scared_on", self.round) < self.round:
                     x.d = dict(x.d, scared_until=None); x.fx.discard("paralyzed")
-    def check(s):
+    def check(self):
         super().check()
 
 def fall_back(f, me):
@@ -197,29 +197,29 @@ def units(cfg, pcs):
     return pcs + foes, g
 
 class _Fight(SpiritFight):
-    def run(s):   # False Object: a carrionette still sitting still has advantage on initiative
-        roll = s.d20
-        s.d20 = lambda adv=0: roll(adv)
-        sur = s.t["surprise"]
+    def run(self):   # False Object: a carrionette still sitting still has advantage on initiative
+        roll = self.d20
+        self.d20 = lambda adv=0: roll(adv)
+        sur = self.t["surprise"]
         adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)   # 2024 rules: surprised means disadvantage on initiative
-        order = {id(u): -(roll(adv(u)) + u.init + u.init / 100) for u in s.units}
-        s.d20 = roll
-        s.units.sort(key=lambda u: order[id(u)])
+        order = {id(u): -(roll(adv(u)) + u.init + u.init / 100) for u in self.units}
+        self.d20 = roll
+        self.units.sort(key=lambda u: order[id(u)])
         return super().run_sorted()
-    def turn(s, u):   # 2014 rules: a surprised character can't move, act or react on its first turn
-        if s.t["surprise"] == "2014" and s.round == 1 and u.pc:
-            u.reacted = True; s.log(f"   {u.name} is surprised"); return
-        if s.round == 2 and u.pc and s.t["surprise"] == "2014": u.reacted = False
+    def turn(self, u):   # 2014 rules: a surprised character can't move, act or react on its first turn
+        if self.t["surprise"] == "2014" and self.round == 1 and u.pc:
+            u.reacted = True; self.log(f"   {u.name} is surprised"); return
+        if self.round == 2 and u.pc and self.t["surprise"] == "2014": u.reacted = False
         return super().turn(u)
-    def foes_of(s, u):   # False Object: the party takes a carrionette for a toy until it moves
+    def foes_of(self, u):   # False Object: the party takes a carrionette for a toy until it moves
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
-    def lair(s):
-        for u in list(getattr(s.grid, "late", [])):
-            if s.round >= u.d["wakes"]:
-                s.grid.late.remove(u); s.log(f"   {u.name} wakes up"); s.join(u, s.order[-1])
+    def lair(self):
+        for u in list(getattr(self.grid, "late", [])):
+            if self.round >= u.d["wakes"]:
+                self.grid.late.remove(u); self.log(f"   {u.name} wakes up"); self.join(u, self.order[-1])
         super().lair()
-    def hurt(s, t, n, src, magic=False):
+    def hurt(self, t, n, src, magic=False):
         if t.up and any(w in src for w in t.d.get("vulnerable_words", ())): n *= 2   # the scarecrow burns
         super().hurt(t, n, src, magic)
 

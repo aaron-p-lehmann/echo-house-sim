@@ -23,12 +23,12 @@ TACTICS = dict(potions_each=1, heal_at=0.4, max_rounds=20, withdraw_at=None,
 
 
 class Unit:
-    def __init__(s, name, side, hp, ac, init, saves, data, brain, res, killable=True):
-        s.name, s.side, s.d, s.brain, s.killable = name, side, data, brain, killable
-        s.hp = s.max = hp; s.ac, s.init, s.saves = ac, init, saves
-        s.res = {k: res.get(k, 0) for k in RES}; s.start = dict(s.res)
-        s.fx = set()            # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
-        s.conc = None; s.ds = [0, 0]; s.dead = s.gone = False; s.pos = None; s.move = 0; s.target = None; s.turns = 0; s.reacted = False
+    def __init__(self, name, side, hp, ac, init, saves, data, brain, res, killable=True):
+        self.name, self.side, self.d, self.brain, self.killable = name, side, data, brain, killable
+        self.hp = self.max = hp; self.ac, self.init, self.saves = ac, init, saves
+        self.res = {k: res.get(k, 0) for k in RES}; self.start = dict(self.res)
+        self.fx = set()            # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
+        self.conc = None; self.ds = [0, 0]; self.dead = self.gone = False; self.pos = None; self.move = 0; self.target = None; self.turns = 0; self.reacted = False
     up = property(lambda s: s.hp > 0 and not s.dead and not s.gone)
     pc = property(lambda s: s.side == "party")
     melee_class = property(lambda s: s.d.get("class") in MELEE_CLASSES)
@@ -70,178 +70,178 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
 
 
 class Fight:
-    def __init__(s, units, grid, tactics=None, seed=1, log=False, rng=None):
+    def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
         """units need a .pos: a square of grid (lib/grid.py)."""
-        s.units, s.grid, s.t = units, grid, {**TACTICS, **(tactics or {})}
-        s.rng = rng or random.Random(seed); s.logon, s.lines = log, []
-        s.round = 0; s.result = None
-        s.captive = next((u for u in units if u.side == "captive"), None); s.out = s.leaving = False   # someone the party came to free
+        self.units, self.grid, self.t = units, grid, {**TACTICS, **(tactics or {})}
+        self.rng = rng or random.Random(seed); self.logon, self.lines = log, []
+        self.round = 0; self.result = None
+        self.captive = next((u for u in units if u.side == "captive"), None); self.out = self.leaving = False   # someone the party came to free
 
     # ---------- dice ----------
-    def roll(s, expr, crit=False):
+    def roll(self, expr, crit=False):
         total = 0
         for sign, n, d, k in re.findall(r"([+-]?)(?:(\d*)d(\d+)|(\d+))", expr):
-            v = sum(s.rng.randint(1, int(d)) for _ in range(int(n or 1) * (2 if crit else 1))) if d else int(k)
+            v = sum(self.rng.randint(1, int(d)) for _ in range(int(n or 1) * (2 if crit else 1))) if d else int(k)
             total += -v if sign == "-" else v
         return total
-    def d20(s, adv=0):
-        a, b = s.rng.randint(1, 20), s.rng.randint(1, 20)
+    def d20(self, adv=0):
+        a, b = self.rng.randint(1, 20), self.rng.randint(1, 20)
         return max(a, b) if adv > 0 else min(a, b) if adv < 0 else a
-    def log(s, *a):
-        if s.logon: s.lines.append(" ".join(str(x) for x in a))
+    def log(self, *a):
+        if self.logon: self.lines.append(" ".join(str(x) for x in a))
 
     # ---------- who's who, and where ----------
-    def foes_of(s, u):   # a captive is nobody's target but his keepers', and only theirs to stop
-        if u.side == "captive": return [x for x in s.units if x.side == "foes" and x.up]
-        return [x for x in s.units if x.side not in (u.side, "captive") and x.up]
-    def loose(s): c = s.captive; return c if c and c.d["freed"] and c.up else None
-    def friends_of(s, u): return [x for x in s.units if x.side == u.side and x.up]
-    def downed(s, u): return [x for x in s.units if x.side == u.side and not x.up and not x.dead and not x.gone]
-    def able(s, u): return u.up and not u.fx & {"laughing", "lethargic"}   # can take reactions
-    def dist(s, a, b): return s.grid.dist(a.pos, b.pos)
-    def sees(s, a, b): return s.grid.sees(a.pos, b.pos)
-    def reach(s, u):   # squares
+    def foes_of(self, u):   # a captive is nobody's target but his keepers', and only theirs to stop
+        if u.side == "captive": return [x for x in self.units if x.side == "foes" and x.up]
+        return [x for x in self.units if x.side not in (u.side, "captive") and x.up]
+    def loose(self): c = self.captive; return c if c and c.d["freed"] and c.up else None
+    def friends_of(self, u): return [x for x in self.units if x.side == u.side and x.up]
+    def downed(self, u): return [x for x in self.units if x.side == u.side and not x.up and not x.dead and not x.gone]
+    def able(self, u): return u.up and not u.fx & {"laughing", "lethargic"}   # can take reactions
+    def dist(self, a, b): return self.grid.dist(a.pos, b.pos)
+    def sees(self, a, b): return self.grid.sees(a.pos, b.pos)
+    def reach(self, u):   # squares
         w = melee_weapon(u); return w["reach"] // 5 if w else 0
-    def within(s, a, t, sq): return s.dist(a, t) <= sq and s.sees(a, t)
-    def engaged(s, u): return any(s.able(x) and s.within(x, u, 1) for x in s.foes_of(u))
-    def taken(s, me):   # squares you can't stop in; a unit with "shares_squares" may stop in an enemy's square
-        return {x.pos for x in s.units if x is not me and x.up and not (me.d.get("shares_squares") and x.side != me.side)}
-    def walls(s, me):   # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
-        return set() if me.d.get("shares_squares") else {x.pos for x in s.foes_of(me)}
-    def approach(s, a, goal, sq=1):
+    def within(self, a, t, sq): return self.dist(a, t) <= sq and self.sees(a, t)
+    def engaged(self, u): return any(self.able(x) and self.within(x, u, 1) for x in self.foes_of(u))
+    def taken(self, me):   # squares you can't stop in; a unit with "shares_squares" may stop in an enemy's square
+        return {x.pos for x in self.units if x is not me and x.up and not (me.d.get("shares_squares") and x.side != me.side)}
+    def walls(self, me):   # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
+        return set() if me.d.get("shares_squares") else {x.pos for x in self.foes_of(me)}
+    def approach(self, a, goal, sq=1):
         """a walks toward goal (a unit) until it's within sq squares with a clear line, as far as a's movement goes.
         Leaving an enemy's reach draws an opportunity attack. True if a ends within sq of goal."""
-        if s.within(a, goal, sq): return True
-        prev = s.grid.paths(a.pos, s.walls(a)); taken = s.taken(a)
-        ends = [c for c in prev if c not in taken and s.grid.dist(c, goal.pos) <= sq and s.grid.sees(c, goal.pos)]
+        if self.within(a, goal, sq): return True
+        prev = self.grid.paths(a.pos, self.walls(a)); taken = self.taken(a)
+        ends = [c for c in prev if c not in taken and self.grid.dist(c, goal.pos) <= sq and self.grid.sees(c, goal.pos)]
         if not ends: return False
-        return s.walk(a, s.grid.route(prev, min(ends, key=lambda c: len(s.grid.route(prev, c)))), goal, sq)
-    def walk(s, a, route, goal=None, sq=1):
+        return self.walk(a, self.grid.route(prev, min(ends, key=lambda c: len(self.grid.route(prev, c)))), goal, sq)
+    def walk(self, a, route, goal=None, sq=1):
         moved = False
         for c in route[1:]:
             if a.move <= 0 or not a.up: break
-            if c in s.taken(a) and a.move == 1: break   # can't stop in a friend's square
+            if c in self.taken(a) and a.move == 1: break   # can't stop in a friend's square
             before = a.pos
-            for e in s.foes_of(a):   # opportunity attacks: leaving an enemy's reach
-                w = melee_weapon(e); r = s.reach(e)
-                if w and s.able(e) and not e.reacted and not e.d.get("saves_reaction") and s.grid.dist(before, e.pos) <= r and s.grid.dist(c, e.pos) > r and s.grid.sees(before, e.pos):
-                    e.reacted = True; s.log(f"   {e.name}: opportunity attack on {a.name}")
-                    if s.attack(e, a, w) and e.d.get("sentinel"): a.move = 0; s.log(f"   {a.name} is stopped (Sentinel)")
+            for e in self.foes_of(a):   # opportunity attacks: leaving an enemy's reach
+                w = melee_weapon(e); r = self.reach(e)
+                if w and self.able(e) and not e.reacted and not e.d.get("saves_reaction") and self.grid.dist(before, e.pos) <= r and self.grid.dist(c, e.pos) > r and self.grid.sees(before, e.pos):
+                    e.reacted = True; self.log(f"   {e.name}: opportunity attack on {a.name}")
+                    if self.attack(e, a, w) and e.d.get("sentinel"): a.move = 0; self.log(f"   {a.name} is stopped (Sentinel)")
             if a.move <= 0 or not a.up: break
             a.pos = c; a.move -= 1; moved = True
-            if goal and s.within(a, goal, sq): break
-        if moved: s.log(f"   {a.name} moves to {a.pos}")
+            if goal and self.within(a, goal, sq): break
+        if moved: self.log(f"   {a.name} moves to {a.pos}")
         if moved and "bb_mark" in a.fx:
-            a.fx.discard("bb_mark"); s.log(f"   {a.name} moves: Booming Blade"); s.hurt(a, s.roll("1d8"), "Booming Blade", magic=True)
-        return bool(goal) and s.within(a, goal, sq)
-    def step_to_see(s, a, foes):
+            a.fx.discard("bb_mark"); self.log(f"   {a.name} moves: Booming Blade"); self.hurt(a, self.roll("1d8"), "Booming Blade", magic=True)
+        return bool(goal) and self.within(a, goal, sq)
+    def step_to_see(self, a, foes):
         """a walks to the nearest square that has a clear line to one of foes. True if it can see one after."""
-        if any(s.sees(a, x) for x in foes): return True
-        prev = s.grid.paths(a.pos, s.walls(a)); taken = s.taken(a)
-        ends = [c for c in prev if c not in taken and any(s.grid.sees(c, x.pos) for x in foes)]
+        if any(self.sees(a, x) for x in foes): return True
+        prev = self.grid.paths(a.pos, self.walls(a)); taken = self.taken(a)
+        ends = [c for c in prev if c not in taken and any(self.grid.sees(c, x.pos) for x in foes)]
         if not ends: return False
-        s.walk(a, s.grid.route(prev, min(ends, key=lambda c: len(s.grid.route(prev, c)))))
-        return any(s.sees(a, x) for x in foes)
+        self.walk(a, self.grid.route(prev, min(ends, key=lambda c: len(self.grid.route(prev, c)))))
+        return any(self.sees(a, x) for x in foes)
 
     # ---------- attacks, saves, damage ----------
-    def attack(s, a, t, w, adv=0, extra=None):
+    def attack(self, a, t, w, adv=0, extra=None):
         """One attack roll (a must already be within reach, or see t for a ranged attack). True on a hit.
         extra(crit) -> bonus damage dice on a hit."""
         if not t.up or not a.up: return False
-        if not w["melee"] and s.engaged(a): adv -= 1
-        if t.fx & {"laughing", "prone"}: adv += 1 if s.dist(a, t) <= 1 else -1
+        if not w["melee"] and self.engaged(a): adv -= 1
+        if t.fx & {"laughing", "prone"}: adv += 1 if self.dist(a, t) <= 1 else -1
         if "prone" in a.fx: adv -= 1
         if "faerie_fire" in t.fx: adv += 1
         if "mocked" in a.fx: a.fx.discard("mocked"); adv -= 1
-        r = s.d20((adv > 0) - (adv < 0)); crit = r == 20
-        tot = r + w["hit"] - (s.roll("1d4") if "bane" in a.fx else 0)
+        r = self.d20((adv > 0) - (adv < 0)); crit = r == 20
+        tot = r + w["hit"] - (self.roll("1d4") if "bane" in a.fx else 0)
         if not crit and tot < t.ac and "inspired" in a.fx and tot + 6 >= t.ac:
-            a.fx.discard("inspired"); tot += s.roll("1d6")
+            a.fx.discard("inspired"); tot += self.roll("1d6")
         hit = r != 1 and (crit or tot >= t.ac + (2 if "hasted" in t.fx else 0))
         if not hit:
-            s.log(f"   {a.name}'s {w['name']} misses {t.name}")
-            if w["melee"] and s.able(t) and t.d.get("riposte") and not t.reacted and t.res["sup"] and s.within(t, a, s.reach(t)):   # Riposte
-                t.reacted = True; die = sup_die(t); t.res["sup"] -= 1; s.log(f"   {t.name} ripostes")
-                s.attack(t, a, t.d["weapon"], extra=die)
+            self.log(f"   {a.name}'s {w['name']} misses {t.name}")
+            if w["melee"] and self.able(t) and t.d.get("riposte") and not t.reacted and t.res["sup"] and self.within(t, a, self.reach(t)):   # Riposte
+                t.reacted = True; die = sup_die(t); t.res["sup"] -= 1; self.log(f"   {t.name} ripostes")
+                self.attack(t, a, t.d["weapon"], extra=die)
         else:
-            n = s.roll(w["dmg"], crit) + (s.roll(extra, crit) if extra else 0)
-            g = next((g for g in s.foes_of(a) if g is not t and g.d.get("interception") and s.able(g) and not g.reacted
-                      and s.within(g, t, 1) and (g.d.get("ward") in (None, t.name))), None)
+            n = self.roll(w["dmg"], crit) + (self.roll(extra, crit) if extra else 0)
+            g = next((g for g in self.foes_of(a) if g is not t and g.d.get("interception") and self.able(g) and not g.reacted
+                      and self.within(g, t, 1) and (g.d.get("ward") in (None, t.name))), None)
             if g:   # Interception (reaction): 1d10 + proficiency off the damage
-                g.reacted = True; cut = s.roll(f"1d10+{g.d.get('prof', 2)}"); n = max(0, n - cut); s.log(f"   {g.name} intercepts ({cut})")
-            s.hurt(t, n, f"{a.name}'s {w['name']}", magic=w["magic"])
-        for g in s.foes_of(a):   # Sentinel: a, beside the guard, attacked someone else
-            if g is not t and g.d.get("sentinel") and s.able(g) and not g.reacted and a.up and s.within(g, a, 1):
-                g.reacted = True; s.log(f"   {g.name}: Sentinel"); s.attack(g, a, melee_weapon(g)); break
+                g.reacted = True; cut = self.roll(f"1d10+{g.d.get('prof', 2)}"); n = max(0, n - cut); self.log(f"   {g.name} intercepts ({cut})")
+            self.hurt(t, n, f"{a.name}'s {w['name']}", magic=w["magic"])
+        for g in self.foes_of(a):   # Sentinel: a, beside the guard, attacked someone else
+            if g is not t and g.d.get("sentinel") and self.able(g) and not g.reacted and a.up and self.within(g, a, 1):
+                g.reacted = True; self.log(f"   {g.name}: Sentinel"); self.attack(g, a, melee_weapon(g)); break
         return hit
-    def save(s, t, ab, dc, adv=0): return s.d20(adv) + t.saves.get(ab, 0) >= dc
-    def hurt(s, t, n, src, magic=False):
+    def save(self, t, ab, dc, adv=0): return self.d20(adv) + t.saves.get(ab, 0) >= dc
+    def hurt(self, t, n, src, magic=False):
         if not t.up and (t.pc or t.side == "captive"):
-            t.ds[1] += 1; t.fx.discard("stable"); s.log(f"   {t.name} (down) hit by {src}: a failed death save")
-            if t.ds[1] >= 3: t.dead = True; s.log(f"   {t.name} DIES")
+            t.ds[1] += 1; t.fx.discard("stable"); self.log(f"   {t.name} (down) hit by {src}: a failed death save")
+            if t.ds[1] >= 3: t.dead = True; self.log(f"   {t.name} DIES")
             return
-        t.hp -= n; s.log(f"   {src} deals {n} to {t.name} -> {max(t.hp, 0)}/{t.max}")
-        if "laughing" in t.fx and n > 0 and t.up and s.save(t, "wis", t.laughed_dc, 1): s.end_laughter(t, "the pain snaps it out")
-        if t.conc and t.up and not s.save(t, "con", max(10, n // 2)): s.drop_conc(t)
+        t.hp -= n; self.log(f"   {src} deals {n} to {t.name} -> {max(t.hp, 0)}/{t.max}")
+        if "laughing" in t.fx and n > 0 and t.up and self.save(t, "wis", t.laughed_dc, 1): self.end_laughter(t, "the pain snaps it out")
+        if t.conc and t.up and not self.save(t, "con", max(10, n // 2)): self.drop_conc(t)
         if t.hp > 0: return
-        if (t.pc or t.side == "captive") and -t.hp >= t.max: t.dead = True; s.log(f"   {t.name} DIES (massive damage)")
-        t.hp = 0; s.drop_conc(t); t.fx -= {"laughing", "hasted"}
-        s.log(f"   {t.name} {'drops' if t.pc or t.side == 'captive' else 'is beaten' if t.killable else 'is overwhelmed by the pain'}")
-    def heal(s, t, n, src):
+        if (t.pc or t.side == "captive") and -t.hp >= t.max: t.dead = True; self.log(f"   {t.name} DIES (massive damage)")
+        t.hp = 0; self.drop_conc(t); t.fx -= {"laughing", "hasted"}
+        self.log(f"   {t.name} {'drops' if t.pc or t.side == 'captive' else 'is beaten' if t.killable else 'is overwhelmed by the pain'}")
+    def heal(self, t, n, src):
         if t.dead: return
         if t.hp == 0: t.ds = [0, 0]; t.fx.discard("stable")
         if t.side == "captive": t.fx.add("restored")   # Joseph: any healing and he can walk and dash normally
-        t.hp = min(t.max, t.hp + n); s.log(f"   {src} heals {t.name} {n} -> {t.hp}/{t.max}")
-    def drop_conc(s, c):
+        t.hp = min(t.max, t.hp + n); self.log(f"   {src} heals {t.name} {n} -> {t.hp}/{t.max}")
+    def drop_conc(self, c):
         if not c.conc: return
-        what, on = c.conc; c.conc = None; on.fx.discard(what); s.log(f"   {c.name} loses {what}")
-        if what == "hasted" and on.up: on.fx.add("lethargic"); s.log(f"   {on.name} is lethargic until after her next turn")
-    def end_laughter(s, t, why):
-        t.fx.discard("laughing"); s.log(f"   {why}")
-        for c in s.units:
+        what, on = c.conc; c.conc = None; on.fx.discard(what); self.log(f"   {c.name} loses {what}")
+        if what == "hasted" and on.up: on.fx.add("lethargic"); self.log(f"   {on.name} is lethargic until after her next turn")
+    def end_laughter(self, t, why):
+        t.fx.discard("laughing"); self.log(f"   {why}")
+        for c in self.units:
             if c.conc and c.conc[1] is t and c.conc[0] == "laughing": c.conc = None
-    def concentrate(s, c, what, on):
-        s.drop_conc(c); c.conc = (what, on); on.fx.add(what)
+    def concentrate(self, c, what, on):
+        self.drop_conc(c); c.conc = (what, on); on.fx.add(what)
 
     # ---------- the loop ----------
-    def turn(s, u):
+    def turn(self, u):
         if u.dead or u.gone: return
         if not u.up:
             if not (u.pc or u.side == "captive") or "stable" in u.fx: return   # Joseph: Chamas makes death saves too
-            r = s.d20()
-            if r == 20: u.hp = 1; u.ds = [0, 0]; s.log(f"  {u.name} rolls a 20 and gets up"); return
+            r = self.d20()
+            if r == 20: u.hp = 1; u.ds = [0, 0]; self.log(f"  {u.name} rolls a 20 and gets up"); return
             u.ds[1] += 2 if r == 1 else 1 if r < 10 else 0; u.ds[0] += r >= 10
-            if u.ds[1] >= 3: u.dead = True; s.log(f"  {u.name} DIES")
-            elif u.ds[0] >= 3: u.ds = [0, 0]; u.fx.add("stable"); s.log(f"  {u.name} is stable")
+            if u.ds[1] >= 3: u.dead = True; self.log(f"  {u.name} DIES")
+            elif u.ds[0] >= 3: u.ds = [0, 0]; u.fx.add("stable"); self.log(f"  {u.name} is stable")
             return
         u.turns += 1; u.reacted = False; u.move = u.d.get("speed_sq", 6)
-        if "lethargic" in u.fx: u.fx.discard("lethargic"); s.log(f"  {u.name} can't act (Haste's lethargy)"); return
+        if "lethargic" in u.fx: u.fx.discard("lethargic"); self.log(f"  {u.name} can't act (Haste's lethargy)"); return
         if "laughing" in u.fx:
-            s.log(f"  {u.name} lies on the floor, laughing")
-            if s.save(u, "wis", u.laughed_dc): s.end_laughter(u, f"{u.name} stops laughing")
+            self.log(f"  {u.name} lies on the floor, laughing")
+            if self.save(u, "wis", u.laughed_dc): self.end_laughter(u, f"{u.name} stops laughing")
             return
-        if "prone" in u.fx: u.fx.discard("prone"); u.move //= 2; s.log(f"  {u.name} stands up")
+        if "prone" in u.fx: u.fx.discard("prone"); u.move //= 2; self.log(f"  {u.name} stands up")
         if u.name == "Thun":   # Booming Blade lasts until the start of his next turn
-            for x in s.units: x.fx.discard("bb_mark")
-        u.brain(s, u)
-    def check(s):
-        party = [x for x in s.units if x.pc]
+            for x in self.units: x.fx.discard("bb_mark")
+        u.brain(self, u)
+    def check(self):
+        party = [x for x in self.units if x.pc]
         if not any(x.up for x in party):   # escaped: everyone still alive got out; anyone left lying in the room makes it a loss
-            s.result = "escaped" if any(x.gone for x in party) and not s.downed(party[0]) else "loss"
-        elif any(x.d.get("leader") and not x.up for x in s.units if not x.pc): s.result = "win"   # her guards give up
-        elif not any(x.up for x in s.units if x.side == "foes"): s.result = "win"
-        elif s.t["withdraw_at"] and sum(not x.up for x in party) >= s.t["withdraw_at"]: s.result = "withdrew"
-    def run(s):
-        order = sorted(s.units, key=lambda u: -(s.d20() + u.init + u.init / 100))
-        while s.result is None:
-            s.round += 1
-            if s.round > s.t["max_rounds"]: s.result = "timeout"; break
-            s.log(f"-- Round {s.round}")
+            self.result = "escaped" if any(x.gone for x in party) and not self.downed(party[0]) else "loss"
+        elif any(x.d.get("leader") and not x.up for x in self.units if not x.pc): self.result = "win"   # her guards give up
+        elif not any(x.up for x in self.units if x.side == "foes"): self.result = "win"
+        elif self.t["withdraw_at"] and sum(not x.up for x in party) >= self.t["withdraw_at"]: self.result = "withdrew"
+    def run(self):
+        order = sorted(self.units, key=lambda u: -(self.d20() + u.init + u.init / 100))
+        while self.result is None:
+            self.round += 1
+            if self.round > self.t["max_rounds"]: self.result = "timeout"; break
+            self.log(f"-- Round {self.round}")
             for u in order:
-                s.log(f" {u.name}"); s.turn(u); s.check()
-                if s.result: break
-        s.log(f"== {s.result} after {s.round} rounds")
-        return s
+                self.log(f" {u.name}"); self.turn(u); self.check()
+                if self.result: break
+        self.log(f"== {self.result} after {self.round} rounds")
+        return self
 
 
 # ---------- brains ----------

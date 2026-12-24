@@ -59,7 +59,7 @@ class TestLoop:
     def test_lair_actions_come_first_each_round(self):
         seen = []
         class Lair(haunts.HauntFight):
-            def lair(s): seen.append(("lair", s.round))
+            def lair(self): seen.append(("lair", self.round))
         t, m = hero(), foe()
         t.brain = lambda f, me: seen.append((me.name, f.round)); m.brain = lambda f, me: seen.append((me.name, f.round))
         fight(t, m, cls=Lair, max_rounds=2).run()
@@ -71,7 +71,7 @@ class TestLoop:
     def test_a_spell_tells_the_fight_who_cast_it(self):
         iver, m = hero("Iver"), foe(at=(4, 1)); casts = []
         class Watch(haunts.HauntFight):
-            def on_cast(s, caster): casts.append(caster.name)
+            def on_cast(self, caster): casts.append(caster.name)
         f = fight(iver, m, cls=Watch); f.order = [iver, m]; f.turn(iver)
         assert casts == ["Iver"]; assert "Iver" in f.casters
 

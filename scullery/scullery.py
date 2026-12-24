@@ -18,17 +18,17 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
 FIRE = ("skillet's fire", "Cinders", "Grease", "Soot")
 
 class KitchenFight(haunts.HauntFight):
-    def attack(s, a, t, w, adv=0, extra=None):
+    def attack(self, a, t, w, adv=0, extra=None):
         if "blinded" in a.fx: adv -= 1
         if "blinded" in t.fx: adv += 1
         return super().attack(a, t, w, adv, extra)
-    def hurt(s, t, n, src, magic=False):
+    def hurt(self, t, n, src, magic=False):
         if t.name == "Blaze" and any(w in src for w in FIRE): n //= 2   # tiefling: Hellish Resistance
         super().hurt(t, n, src, magic)
-    def check(s):
+    def check(self):
         super().check()
-        m = next((x for x in s.units if x.name == "Mother Scullery"), None)
-        if m and m.gone and s.result == "win": s.result = "fled"
+        m = next((x for x in self.units if x.name == "Mother Scullery"), None)
+        if m and m.gone and self.result == "win": self.result = "fled"
 
 def cone(f, me, t):
     """Who a 15-ft cone aimed at t catches: t, and anyone within 3 squares of her within about 27 degrees of the line

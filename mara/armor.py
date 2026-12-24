@@ -23,26 +23,26 @@ SHAFT = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]   # the bottom of the towe
 
 class TowerFight(haunts.EdgeFight):
     boss_name = "Lady Mara Silva"
-    def lair(s):
+    def lair(self):
         """Initiative 20 (she loses ties; here, the start of each round): never the same one twice running.
         1. Agonized Scream (Joseph, Dec 21): everyone within 30 ft, 1d10 psychic per Hit Die she's missing (12 HP each),
            DC 13 Wis half.
         2. Phantom Tactical Shift: she moves without provoking (no effect while held; the sim skips it then).
         (Warlord's Command needs an ally echo or guard; she has none here.)"""
-        m = next((x for x in s.units if x.name == "Lady Mara Silva" and x.up), None)
+        m = next((x for x in self.units if x.name == "Lady Mara Silva" and x.up), None)
         if not m: return
-        for x in s.units:
-            if x.name == "Iago Drastrom" and x.up and not x.d.get("dampener_ready") and s.rng.randint(1, 6) == 1: x.d["dampener_ready"] = True
+        for x in self.units:
+            if x.name == "Iago Drastrom" and x.up and not x.d.get("dampener_ready") and self.rng.randint(1, 6) == 1: x.d["dampener_ready"] = True
         missing = (m.max - m.hp) // (m.max // 5)
-        if s.last_lair == "scream" or not missing: s.last_lair = "shift"; s.log(" (lair) Phantom Tactical Shift"); return
-        s.last_lair = "scream"
-        hit = [x for x in s.foes_of(m) if x.up and s.dist(m, x) <= 6]
-        s.log(f" (lair) Agonized Scream ({missing}d10) at {len(hit)} within 30 ft")
+        if self.last_lair == "scream" or not missing: self.last_lair = "shift"; self.log(" (lair) Phantom Tactical Shift"); return
+        self.last_lair = "scream"
+        hit = [x for x in self.foes_of(m) if x.up and self.dist(m, x) <= 6]
+        self.log(f" (lair) Agonized Scream ({missing}d10) at {len(hit)} within 30 ft")
         for t in hit:
-            made = s.save(t, "wis", 13); n = s.roll(f"{missing}d10"); n = n // 2 if made else n
-            damp = haunts.dampener(s, t)
+            made = self.save(t, "wis", 13); n = self.roll(f"{missing}d10"); n = n // 2 if made else n
+            damp = haunts.dampener(self, t)
             if damp: n = int(n * (damp[1] if made else damp[0]))
-            s.hurt(t, n, "Agonized Scream", magic=True)
+            self.hurt(t, n, "Agonized Scream", magic=True)
     last_lair = None
 
 def units(cfg):

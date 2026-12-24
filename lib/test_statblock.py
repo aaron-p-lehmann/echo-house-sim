@@ -68,12 +68,12 @@ def test_every_stat_block_renders_for_dnd_beyond(key):   # wherever it's kept, l
 
 class Reads(dict):
     """A stat block that notes every field read from it (ddb reads them with [] and .get)."""
-    def __init__(s, *a):
-        super().__init__(*a); s.read = set()
-    def __getitem__(s, key):
-        s.read.add(key); return super().__getitem__(key)
-    def get(s, key, default=None):
-        s.read.add(key); return super().get(key, default)
+    def __init__(self, *a):
+        super().__init__(*a); self.read = set()
+    def __getitem__(self, key):
+        self.read.add(key); return super().__getitem__(key)
+    def get(self, key, default=None):
+        self.read.add(key); return super().get(key, default)
 
 
 @pytest.mark.settings

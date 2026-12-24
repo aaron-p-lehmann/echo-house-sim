@@ -20,77 +20,77 @@ SPELL_WORDS = ("Magic Missile", "Vicious Mockery", "Faerie Fire", "Cure Wounds",
 
 
 class HauntFight(engine.Fight):
-    def __init__(s, units, grid, tactics=None, seed=1, log=False, rng=None):
+    def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
         super().__init__(units, grid, tactics, seed, log, rng)
-        s.cast_by = None; s.order = None
+        self.cast_by = None; self.order = None
 
     # ---------- spells, fear ----------
-    def log(s, *a):
+    def log(self, *a):
         text = " ".join(str(x) for x in a)
-        if s.cast_by is None and (any(w in text for w in SPELL_WORDS) or ("Thun's quarterstaff" in text and s.t.get("booming_blade"))):
-            s.cast_by = True   # Thun's quarterstaff swings are Booming Blade at the table
+        if self.cast_by is None and (any(w in text for w in SPELL_WORDS) or ("Thun's quarterstaff" in text and self.t.get("booming_blade"))):
+            self.cast_by = True   # Thun's quarterstaff swings are Booming Blade at the table
         super().log(*a)
-    def on_cast(s, caster): pass
-    def lair(s): pass
-    def attack(s, a, t, w, adv=0, extra=None):
+    def on_cast(self, caster): pass
+    def lair(self): pass
+    def attack(self, a, t, w, adv=0, extra=None):
         if "frightened" in a.fx: adv -= 1
         return super().attack(a, t, w, adv, extra)
-    def turn(s, u):
-        for x in s.units: x.d.pop("just_broke", None)   # a broken part only soaks the rest of the hit that broke it
-        s.cast_by = None; s.acting = u   # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
+    def turn(self, u):
+        for x in self.units: x.d.pop("just_broke", None)   # a broken part only soaks the rest of the hit that broke it
+        self.cast_by = None; self.acting = u   # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
         super().turn(u)
-        if u.pc and s.cast_by: s.on_cast(u); s.casters = getattr(s, "casters", set()) | {u.name}   # who has cast a spell this fight
-        s.cast_by = None
-        if "frightened" in u.fx and u.up and s.save(u, "wis", u.d.get("fear_dc", 13)):
-            u.fx.discard("frightened"); s.log(f"  {u.name} shakes off the fear")
+        if u.pc and self.cast_by: self.on_cast(u); self.casters = getattr(self, "casters", set()) | {u.name}   # who has cast a spell this fight
+        self.cast_by = None
+        if "frightened" in u.fx and u.up and self.save(u, "wis", u.d.get("fear_dc", 13)):
+            u.fx.discard("frightened"); self.log(f"  {u.name} shakes off the fear")
 
     # ---------- damage ----------
-    def hurt(s, t, n, src, magic=False):
+    def hurt(self, t, n, src, magic=False):
         d = t.d
-        if any(w in src for w in d.get("immune_words", ())): s.log(f"   {src}: {t.name} is unaffected"); return
+        if any(w in src for w in d.get("immune_words", ())): self.log(f"   {src}: {t.name} is unaffected"); return
         if t.up and not t.pc:
             if d.get("resist_nonmagical") and not magic: n //= 2
             elif any(w in src for w in d.get("resist_words", ())): n //= 2
         parts = d.get("parts_left")
         if parts and t.up:   # its life is in its parts, one at a time; extra damage on a part is wasted
-            a = getattr(s, "acting", None)
+            a = getattr(self, "acting", None)
             if src.endswith("'s smite") and a is not None and d.pop("just_broke", None) == a.name:   # part of the same hit
-                s.log(f"   {src}: wasted, the {d['last_broken']} already broke"); return
+                self.log(f"   {src}: wasted, the {d['last_broken']} already broke"); return
             d.pop("just_broke", None)
             p = parts[0]; p["hp"] -= n
             if a is not None and a.pc: d.setdefault("hurt_by", {})[a.name] = d.get("hurt_by", {}).get(a.name, 0) + min(n, max(p["hp"] + n, 0))
-            s.log(f"   {src} deals {n} to {t.name}'s {p['name']} -> {max(p['hp'], 0)}")
+            self.log(f"   {src} deals {n} to {t.name}'s {p['name']} -> {max(p['hp'], 0)}")
             if p["hp"] <= 0:
-                parts.pop(0); s.log(f"   {t.name}'s {p['name']} breaks")
+                parts.pop(0); self.log(f"   {t.name}'s {p['name']} breaks")
                 if a is not None: d["just_broke"], d["last_broken"] = a.name, p["name"]
                 if parts: t.ac = parts[0]["ac"]
             t.hp = sum(max(x["hp"], 0) for x in parts)
-            if not parts: t.hp = 0; s.log(f"   {t.name} crumbles")
+            if not parts: t.hp = 0; self.log(f"   {t.name} crumbles")
             return
         super().hurt(t, n, src, magic)
 
     # ---------- the loop, with a lair and late arrivals ----------
-    def join(s, u, after):
+    def join(self, u, after):
         """u acts right after `after` from now on."""
-        s.units.append(u); s.order.insert(s.order.index(after) + 1, u)
-    def run(s):
-        s.order = sorted(s.units, key=lambda u: -(s.d20() + u.init + u.init / 100))
-        return s.loop()
-    def run_sorted(s):
+        self.units.append(u); self.order.insert(self.order.index(after) + 1, u)
+    def run(self):
+        self.order = sorted(self.units, key=lambda u: -(self.d20() + u.init + u.init / 100))
+        return self.loop()
+    def run_sorted(self):
         """run() with the initiative order already in s.units (a fight that rolls initiative its own way)."""
-        s.order = list(s.units)
-        return s.loop()
-    def loop(s):
-        while s.result is None:
-            s.round += 1
-            if s.round > s.t["max_rounds"]: s.result = "timeout"; break
-            s.log(f"-- Round {s.round}")
-            s.lair(); s.check()
+        self.order = list(self.units)
+        return self.loop()
+    def loop(self):
+        while self.result is None:
+            self.round += 1
+            if self.round > self.t["max_rounds"]: self.result = "timeout"; break
+            self.log(f"-- Round {self.round}")
+            self.lair(); self.check()
             i = 0
-            while i < len(s.order) and not s.result:
-                u = s.order[i]; s.log(f" {u.name}"); s.turn(u); s.check(); i += 1
-        s.log(f"== {s.result} after {s.round} rounds")
-        return s
+            while i < len(self.order) and not self.result:
+                u = self.order[i]; self.log(f" {u.name}"); self.turn(u); self.check(); i += 1
+        self.log(f"== {self.result} after {self.round} rounds")
+        return self
 
 
 class EdgeFight(HauntFight):
@@ -102,50 +102,50 @@ class EdgeFight(HauntFight):
     to catch) leaves them prone where they were; else they fall (fall_dice) to one of `landing` squares, prone and out of
     reach. feather_fall: Iver's reaction spell saves a faller the damage (if he's up, unreacted, with a slot or 2 sorcery points)."""
     boss_name = None
-    def boss(s): return next((x for x in s.units if x.name == s.boss_name and x.up), None)
-    def turn(s, u):
-        b = s.boss()
-        if u is b: b.d["la_left"] = s.t.get("legendary", 0)   # the pool refills at the start of the boss's turn
+    def boss(self): return next((x for x in self.units if x.name == self.boss_name and x.up), None)
+    def turn(self, u):
+        b = self.boss()
+        if u is b: b.d["la_left"] = self.t.get("legendary", 0)   # the pool refills at the start of the boss's turn
         super().turn(u)
-        if b and u is not b and b.up and not s.result: s.legendary(b)
-    def over_edge(s, x, why):
-        if s.t.get("catch_dc") is None and not s.t.get("landing"): x.fx.add("prone"); s.log(f"   {x.name} is knocked prone ({why})"); return
-        if s.t.get("catch_dc") is not None and s.save(x, "dex", s.t["catch_dc"]):
-            x.fx.add("prone"); s.log(f"   {x.name} goes over the edge ({why}) but catches a hand in the wall"); return
-        s.fall(x, why)
-    def fall(s, x, why):
-        landing = [tuple(c) for c in s.t["landing"]]
-        free = [c for c in landing if c not in {u.pos for u in s.units if u is not x}]
-        s.log(f"   {x.name} goes over the edge ({why}) and falls")
+        if b and u is not b and b.up and not self.result: self.legendary(b)
+    def over_edge(self, x, why):
+        if self.t.get("catch_dc") is None and not self.t.get("landing"): x.fx.add("prone"); self.log(f"   {x.name} is knocked prone ({why})"); return
+        if self.t.get("catch_dc") is not None and self.save(x, "dex", self.t["catch_dc"]):
+            x.fx.add("prone"); self.log(f"   {x.name} goes over the edge ({why}) but catches a hand in the wall"); return
+        self.fall(x, why)
+    def fall(self, x, why):
+        landing = [tuple(c) for c in self.t["landing"]]
+        free = [c for c in landing if c not in {u.pos for u in self.units if u is not x}]
+        self.log(f"   {x.name} goes over the edge ({why}) and falls")
         x.pos = free[0] if free else landing[0]; x.fx.add("prone"); x.d = dict(x.d, fallen=True)
-        iver = next((u for u in s.units if u.name == "Iver" and u.side == x.side and u.up and not u.reacted), None)
-        if s.t.get("feather_fall") and iver and (iver.res["slots"] or iver.res["sp"] >= 2):
+        iver = next((u for u in self.units if u.name == "Iver" and u.side == x.side and u.up and not u.reacted), None)
+        if self.t.get("feather_fall") and iver and (iver.res["slots"] or iver.res["sp"] >= 2):
             iver.reacted = True
             if iver.res["slots"]: iver.res["slots"] -= 1
             else: iver.res["sp"] -= 2
-            s.log(f"   Iver: Feather Fall, {x.name} floats down unhurt"); return
-        s.hurt(x, s.roll(s.t.get("fall_dice", "2d6")), "the fall")
-    def legendary(s, b):
+            self.log(f"   Iver: Feather Fall, {x.name} floats down unhurt"); return
+        self.hurt(x, self.roll(self.t.get("fall_dice", "2d6")), "the fall")
+    def legendary(self, b):
         if not b.d.get("la_left"): return
-        foes = [x for x in s.foes_of(b) if x.up and not x.d.get("fallen")]
+        foes = [x for x in self.foes_of(b) if x.up and not x.d.get("fallen")]
         standing = [x for x in foes if "prone" not in x.fx]
         if b.d["la_left"] >= 2 and len(standing) >= 3:
-            b.d["la_left"] -= 2; s.log("  (legendary) Quake")
+            b.d["la_left"] -= 2; self.log("  (legendary) Quake")
             for x in foes:
-                r = s.d20() + x.saves.get("dex", 0); dc = s.t.get("quake_dc", 13)
+                r = self.d20() + x.saves.get("dex", 0); dc = self.t.get("quake_dc", 13)
                 if r >= dc: continue
-                if dc - r >= 5: s.over_edge(x, "the quake")
-                else: x.fx.add("prone"); s.log(f"   {x.name} is knocked prone (the quake)")
+                if dc - r >= 5: self.over_edge(x, "the quake")
+                else: x.fx.add("prone"); self.log(f"   {x.name} is knocked prone (the quake)")
             return
-        near = [x for x in foes if s.dist(b, x) <= 1]
+        near = [x for x in foes if self.dist(b, x) <= 1]
         if near:
-            b.d["la_left"] -= 1; x = near[0]; s.log(f"  (legendary) Kick at {x.name}")
-            if not s.save(x, "str", s.t.get("kick_dc", 13)): s.over_edge(x, "a kick")
-    def hurt(s, t, n, src, magic=False):
-        if t.name == s.boss_name and t.up and s.t.get("fortitude") and n >= t.hp:
+            b.d["la_left"] -= 1; x = near[0]; self.log(f"  (legendary) Kick at {x.name}")
+            if not self.save(x, "str", self.t.get("kick_dc", 13)): self.over_edge(x, "a kick")
+    def hurt(self, t, n, src, magic=False):
+        if t.name == self.boss_name and t.up and self.t.get("fortitude") and n >= t.hp:
             radiant = any(w in src for w in ("smite", "Starry Wisp"))
-            if not radiant and s.save(t, "con", 5 + n):   # Undead Fortitude; crits aren't seen here, so they don't stop it
-                s.log(f"   {src} would finish {t.name}, but she clings on (Undead Fortitude)"); t.hp = 1; return
+            if not radiant and self.save(t, "con", 5 + n):   # Undead Fortitude; crits aren't seen here, so they don't stop it
+                self.log(f"   {src} would finish {t.name}, but she clings on (Undead Fortitude)"); t.hp = 1; return
         super().hurt(t, n, src, magic)
 
 

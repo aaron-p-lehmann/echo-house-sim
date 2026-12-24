@@ -20,34 +20,34 @@ SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2,   # F
              ghouls_at=[[11, 5], [11, 6], [10, 4], [10, 6]])
 
 class GhoulFight(haunts.HauntFight):
-    def __init__(s, units, grid, tactics=None, seed=1, log=False, rng=None, reserves=()):
-        super().__init__(units, grid, tactics, seed, log, rng); s.reserves = list(reserves); s.replaced = set()
-    def attack(s, a, t, w, adv=0, extra=None):
+    def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None, reserves=()):
+        super().__init__(units, grid, tactics, seed, log, rng); self.reserves = list(reserves); self.replaced = set()
+    def attack(self, a, t, w, adv=0, extra=None):
         if "poisoned" in a.fx: adv -= 1   # poisoned: disadvantage on attack rolls
         hit = super().attack(a, t, w, adv, extra)
-        fx = s.t["effect"]
-        if hit and a.d.get("ghoul") and t.up and fx not in t.fx and not s.save(t, "con" if fx == "poisoned" else "wis", s.t["poison_dc"]):
-            t.fx.add(fx); t.d = dict(t.d, fear_dc=s.t["poison_dc"]); s.log(f"   {t.name} is {fx}")   # frightened: haunts gives the save each turn
+        fx = self.t["effect"]
+        if hit and a.d.get("ghoul") and t.up and fx not in t.fx and not self.save(t, "con" if fx == "poisoned" else "wis", self.t["poison_dc"]):
+            t.fx.add(fx); t.d = dict(t.d, fear_dc=self.t["poison_dc"]); self.log(f"   {t.name} is {fx}")   # frightened: haunts gives the save each turn
         return hit
-    def turn(s, u):
+    def turn(self, u):
         super().turn(u)
-        if "poisoned" in u.fx and u.up and s.save(u, "con", s.t["poison_dc"]):
-            u.fx.discard("poisoned"); s.log(f"  {u.name} shakes off the poison")
-    def spawn(s, after):
-        g = s.reserves.pop(0); free = [c for c in s.t["entry"] if c not in s.taken(g)]
-        cells = free or sorted(s.grid.cells - s.taken(g), key=lambda c: -c[0])
-        g.pos = tuple(cells[0]); s.log(f"   {g.name} comes in"); s.join(g, after)
-    def check(s):
+        if "poisoned" in u.fx and u.up and self.save(u, "con", self.t["poison_dc"]):
+            u.fx.discard("poisoned"); self.log(f"  {u.name} shakes off the poison")
+    def spawn(self, after):
+        g = self.reserves.pop(0); free = [c for c in self.t["entry"] if c not in self.taken(g)]
+        cells = free or sorted(self.grid.cells - self.taken(g), key=lambda c: -c[0])
+        g.pos = tuple(cells[0]); self.log(f"   {g.name} comes in"); self.join(g, after)
+    def check(self):
         super().check()
-        if s.result == "loss" or not s.reserves: return
-        down = [g for g in s.units if g.d.get("ghoul") and not g.up and g not in s.replaced]
-        if s.t["waves"] == "trickle":
+        if self.result == "loss" or not self.reserves: return
+        down = [g for g in self.units if g.d.get("ghoul") and not g.up and g not in self.replaced]
+        if self.t["waves"] == "trickle":
             for g in down:
-                if s.reserves: s.replaced.add(g); s.spawn(g)
-        elif not any(g.up for g in s.units if g.d.get("ghoul")):
-            for g in down[:s.t["at_once"]]:
-                if s.reserves: s.replaced.add(g); s.spawn(g)
-        if s.result == "win" and any(x.up for x in s.units if x.side == "foes"): s.result = None
+                if self.reserves: self.replaced.add(g); self.spawn(g)
+        elif not any(g.up for g in self.units if g.d.get("ghoul")):
+            for g in down[:self.t["at_once"]]:
+                if self.reserves: self.replaced.add(g); self.spawn(g)
+        if self.result == "win" and any(x.up for x in self.units if x.side == "foes"): self.result = None
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
@@ -64,9 +64,9 @@ def setup(over=None):
                  "entry": [tuple(c) for c in cfg["ghouls_at"]]}
 
 class _Batch:   # engine.batch makes units() -> (units, grid); the reserves ride along on the Fight class
-    def __init__(s, cfg): s.cfg = cfg
-    def __call__(s):
-        us, g, res = units(s.cfg); s.res = res; return us, g
+    def __init__(self, cfg): self.cfg = cfg
+    def __call__(self):
+        us, g, res = units(self.cfg); self.res = res; return us, g
 
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over); mk = _Batch(cfg)

@@ -62,38 +62,38 @@ def parse(text):
 
 class Party:
     """The party between fights."""
-    def __init__(s, level):
-        s.level = level; s.dice = hit_dice()
-        s.pcs = {u.name: dict(hp=u.hp, top=u.max, max=u.max, res=dict(u.res), start=dict(u.res), dead=False, hd=level)
+    def __init__(self, level):
+        self.level = level; self.dice = hit_dice()
+        self.pcs = {u.name: dict(hp=u.hp, top=u.max, max=u.max, res=dict(u.res), start=dict(u.res), dead=False, hd=level)
                  for u in engine.party(level, PARTY)}
-    def ready(s): return [n for n in PARTY if not s.pcs[n]["dead"] and s.pcs[n]["hp"] > 0]
-    def patch(s, units):
+    def ready(self): return [n for n in PARTY if not self.pcs[n]["dead"] and self.pcs[n]["hp"] > 0]
+    def patch(self, units):
         for u in units:
-            if u.pc and u.name in s.pcs:
-                p = s.pcs[u.name]; u.hp, u.max = p["hp"], p["max"]; u.res.update(p["res"]); u.start = dict(u.res)
-    def take(s, units):
+            if u.pc and u.name in self.pcs:
+                p = self.pcs[u.name]; u.hp, u.max = p["hp"], p["max"]; u.res.update(p["res"]); u.start = dict(u.res)
+    def take(self, units):
         for u in units:
-            if u.name in s.pcs and (u.pc or u.d.get("swapped")):
-                p = s.pcs[u.name]; p["dead"] = p["dead"] or u.dead
+            if u.name in self.pcs and (u.pc or u.d.get("swapped")):
+                p = self.pcs[u.name]; p["dead"] = p["dead"] or u.dead
                 p["hp"] = max(0, u.hp); p["max"] = u.max; p["res"] = {k: u.res[k] for k in p["res"]}
-    def patch_up(s):   # *between fights: Lay on Hands brings the fallen to 1
-        blaze = s.pcs["Blaze"]
+    def patch_up(self):   # *between fights: Lay on Hands brings the fallen to 1
+        blaze = self.pcs["Blaze"]
         for n in PARTY:
-            p = s.pcs[n]
+            p = self.pcs[n]
             if not p["dead"] and p["hp"] == 0 and blaze["res"]["loh"] and not blaze["dead"] and blaze["hp"] > 0:
                 blaze["res"]["loh"] -= 1; p["hp"] = 1
-    def rest(s, kind, rng):
+    def rest(self, kind, rng):
         for n in PARTY:
-            p = s.pcs[n]
+            p = self.pcs[n]
             if p["dead"]: continue
             if kind == "short rest":
-                die, con = s.dice[n]
+                die, con = self.dice[n]
                 while p["hd"] and p["hp"] < p["max"] - die // 2:
                     p["hd"] -= 1; p["hp"] = min(p["max"], p["hp"] + max(1, rng.randint(1, die) + con))
                 p["res"]["ki"] = p["start"]["ki"]
             else:
                 potions = p["res"]["potion"]; p["res"] = dict(p["start"]); p["res"]["potion"] = potions
-                p["hd"] = s.level; p["max"] = p["top"]
+                p["hd"] = self.level; p["max"] = p["top"]
                 if kind == "parlor": p["hp"] = p["max"]
 
 def make_fight(name, over, party, rng, log=False):
@@ -128,20 +128,20 @@ class PerytonFight:
     """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(), result, round, lines,
     and units for Party.take. Its characters start with what the party has, so a lineup's HP and slots carry over
     (for a fresh party that means Nokka has her slots; peryton.py on its own spends them on Detect Magic first)."""
-    def __init__(s, m, tactics, party, rng, log=False):
-        s.m, s.rng, s.party = m, rng, party
-        s.f = m.Fight({"tactics": {**tactics, "party": party.ready()}}, log=log)
-        for c in s.f.pcs:
+    def __init__(self, m, tactics, party, rng, log=False):
+        self.m, self.rng, self.party = m, rng, party
+        self.f = m.Fight({"tactics": {**tactics, "party": party.ready()}}, log=log)
+        for c in self.f.pcs:
             p = party.pcs[c.name]; c.hp, c.max = p["hp"], p["max"]
             c.res.update({k: p["res"][k] for k in c.res}); c.start = dict(c.res)
-    def run(s):
-        token = s.m.RNG.set(s.rng)
-        try: s.f.run()
-        finally: s.m.RNG.reset(token)
-        s.result = {"escaped": "fled"}.get(s.f.result, s.f.result); s.round, s.lines = s.f.round, s.f.lines
-        s.units = [types.SimpleNamespace(name=c.name, pc=True, hp=c.hp, max=c.max, dead=c.dead, d={},
-                                         res={**s.party.pcs[c.name]["res"], **c.res}) for c in s.f.pcs]
-        return s
+    def run(self):
+        token = self.m.RNG.set(self.rng)
+        try: self.f.run()
+        finally: self.m.RNG.reset(token)
+        self.result = {"escaped": "fled"}.get(self.f.result, self.f.result); self.round, self.lines = self.f.round, self.f.lines
+        self.units = [types.SimpleNamespace(name=c.name, pc=True, hp=c.hp, max=c.max, dead=c.dead, d={},
+                                         res={**self.party.pcs[c.name]["res"], **c.res}) for c in self.f.pcs]
+        return self
 
 def run_golem(party, rng):
     """The golem's first smash on its own engine (golem/), started with what the party has (level 2 only)."""

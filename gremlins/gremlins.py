@@ -21,36 +21,36 @@ SCENE = dict(room="27", party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], lev
 SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")   # the party's spell attack rolls
 
 class CellarFight(haunts.HauntFight):
-    def on_cast(s, caster):
+    def on_cast(self, caster):
         """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted yet today rolls a d6."""
-        if not s.t.get("allergy"): return
-        for g in [x for x in s.units if x.d.get("allergy_left") and x.up and s.dist(x, caster) <= 6]:
-            g.d["allergy_left"] = False; r = s.rng.randint(1, 6)
+        if not self.t.get("allergy"): return
+        for g in [x for x in self.units if x.d.get("allergy_left") and x.up and self.dist(x, caster) <= 6]:
+            g.d["allergy_left"] = False; r = self.rng.randint(1, 6)
             if r <= 2:
-                s.log(f"   {g.name} sparks: a burst of raw magic")
-                for x in [x for x in s.units if x.up and x is not g and s.dist(x, g) <= 6]:
-                    if not s.save(x, "con", 10): s.hurt(x, s.roll("1d6"), f"{g.name}'s burst", magic=True)
+                self.log(f"   {g.name} sparks: a burst of raw magic")
+                for x in [x for x in self.units if x.up and x is not g and self.dist(x, g) <= 6]:
+                    if not self.save(x, "con", 10): self.hurt(x, self.roll("1d6"), f"{g.name}'s burst", magic=True)
             elif r <= 4:
-                s.heal(g, s.roll("1d6"), f"{g.name} feeds on the spell")
+                self.heal(g, self.roll("1d6"), f"{g.name} feeds on the spell")
             else:
-                s.log(f"   {g.name} EXPLODES into a swarm"); g.hp = 0; g.gone = True
+                self.log(f"   {g.name} EXPLODES into a swarm"); g.hp = 0; g.gone = True
                 sw = engine.monster("gremishka_swarm", brain=haunts.gremlin, name=f"Swarm from {g.name}")
                 sw.d["resist_physical"] = True     # a swarm: weapons do half (handled in hurt below)
                 sw.d["speed_sq"] = 5
                 sw.d["half_damage"] = sw.d["actions"][0]["half_damage"]   # 1d6+2 piercing (plus the force) at half HP or less
                 for ab in ("wis", "dex", "cha"): sw.saves[ab] = 30   # Limited Spell Immunity: it passes saves against spells
-                sw.pos = g.pos; s.join(sw, g)
-    def attack(s, a, t, w, adv=0, extra=None):
+                sw.pos = g.pos; self.join(sw, g)
+    def attack(self, a, t, w, adv=0, extra=None):
         if t.d.get("resist_physical") and t.up and any(x in w["name"] for x in SPELL_ATTACKS):
-            s.log(f"   {a.name}'s {w['name']} misses the swarm (Limited Spell Immunity)")
+            self.log(f"   {a.name}'s {w['name']} misses the swarm (Limited Spell Immunity)")
             if not t.reacted:   # Spell Redirection: the spell hits another creature of its choice within 30 ft
-                others = [x for x in s.units if x.side == "party" and x.up and s.dist(t, x) <= 6 and s.sees(t, x)]
+                others = [x for x in self.units if x.side == "party" and x.up and self.dist(t, x) <= 6 and self.sees(t, x)]
                 if others:
                     t.reacted = True; v = min(others, key=lambda x: x.hp)
-                    s.log(f"   {t.name} turns it on {v.name}"); s.hurt(v, s.roll(w["dmg"]), f"{a.name}'s {w['name']} (turned by the swarm)", magic=True)
+                    self.log(f"   {t.name} turns it on {v.name}"); self.hurt(v, self.roll(w["dmg"]), f"{a.name}'s {w['name']} (turned by the swarm)", magic=True)
             return False
         return super().attack(a, t, w, adv, extra)
-    def hurt(s, t, n, src, magic=False):
+    def hurt(self, t, n, src, magic=False):
         if t.d.get("resist_physical") and t.up:
             if not any(w in src for w in haunts.SPELL_WORDS + ("smite", "burst")): n //= 2   # weapons do half
         super().hurt(t, n, src, magic)

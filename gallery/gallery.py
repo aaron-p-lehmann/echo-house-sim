@@ -68,92 +68,92 @@ def units(cfg):
     return pcs + foes, room()
 
 class GalleryFight(haunts.HauntFight):
-    def run(s):   # False Object: a head or the warden still sitting still has advantage on initiative
-        sur = s.t.get("surprise")
+    def run(self):   # False Object: a head or the warden still sitting still has advantage on initiative
+        sur = self.t.get("surprise")
         adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
-        order = {id(u): -(s.d20(adv(u)) + u.init + u.init / 100) for u in s.units}
-        s.units.sort(key=lambda u: order[id(u)])
-        return s.run_sorted()
-    def harp_start(s):
+        order = {id(u): -(self.d20(adv(u)) + u.init + u.init / 100) for u in self.units}
+        self.units.sort(key=lambda u: order[id(u)])
+        return self.run_sorted()
+    def harp_start(self):
         """The harp's pull on G'Norma (Joseph, Dec 22): it's magic, so a DC 14 Wis save with advantage (Gnome Cunning).
         On a failure she's stuck playing it for the next minute (10 of her turns) and makes a DC 16 Performance check
         (+7) with advantage. If she fails that too, the strings cut her: 1d2 slashing on each of those turns. Playing
         isn't casting a spell. Dropping to 0 HP ends it*."""
-        g = next((x for x in s.units if x.name == "G'Norma"), None)
-        if not g or not s.t.get("harp"): return
+        g = next((x for x in self.units if x.name == "G'Norma"), None)
+        if not g or not self.t.get("harp"): return
         adv = 1 if "wis" in g.d.get("save_adv", []) else 0
-        if s.save(g, "wis", s.t["harp_save_dc"], adv): s.log("   the harp tugs at G'Norma; she shakes it off"); return
+        if self.save(g, "wis", self.t["harp_save_dc"], adv): self.log("   the harp tugs at G'Norma; she shakes it off"); return
         g.d["harping"] = 10
-        g.d["cut"] = s.d20(1) + s.t["perform_bonus"] < s.t["harp_perform_dc"]
-        s.log(f"   G'Norma fails and starts to play the harp: {'she fumbles the song and the strings bite' if g.d['cut'] else 'she has the song'}")
-    def harp_turn(s, u):
+        g.d["cut"] = self.d20(1) + self.t["perform_bonus"] < self.t["harp_perform_dc"]
+        self.log(f"   G'Norma fails and starts to play the harp: {'she fumbles the song and the strings bite' if g.d['cut'] else 'she has the song'}")
+    def harp_turn(self, u):
         """True if u's turn went to the harp: G'Norma playing, or a friend beside her pulling her away."""
-        g = next((x for x in s.units if x.name == "G'Norma" and x.d.get("harping")), None)
+        g = next((x for x in self.units if x.name == "G'Norma" and x.d.get("harping")), None)
         if not g: return False
         if u is g:
             if not u.up: u.d["harping"] = 0; return False   # knocked out, she's no longer playing
-            u.reacted = True; u.d["harping"] -= 1; s.log("   G'Norma plays the harp")
-            if u.d["cut"]: s.hurt(u, s.roll("1d2"), "the harp strings")
-            if u.d["harping"] == 0: s.log("   the minute is up: G'Norma lets go of the harp")
+            u.reacted = True; u.d["harping"] -= 1; self.log("   G'Norma plays the harp")
+            if u.d["cut"]: self.hurt(u, self.roll("1d2"), "the harp strings")
+            if u.d["harping"] == 0: self.log("   the minute is up: G'Norma lets go of the harp")
             return True
-        pull = s.t.get("pull_harper")   # True: always; "if_cut": only if the strings are cutting her
-        if not (pull and (pull is True or g.d["cut"]) and u.up and g.up and s.within(u, g, 1)): return False
-        helpers = [x for x in s.friends_of(u) if x is not g and s.within(x, g, 1)]
+        pull = self.t.get("pull_harper")   # True: always; "if_cut": only if the strings are cutting her
+        if not (pull and (pull is True or g.d["cut"]) and u.up and g.up and self.within(u, g, 1)): return False
+        helpers = [x for x in self.friends_of(u) if x is not g and self.within(x, g, 1)]
         if u is not max(helpers, key=lambda x: x.d["abilities"]["str"]): return False
         mod = (u.d["abilities"]["str"] - 10) // 2
-        if s.d20() + mod >= s.t["pull_dc"]: g.d["harping"] = 0; s.log(f"   {u.name} pulls G'Norma away from the harp")
-        else: s.log(f"   {u.name} tries to pull G'Norma away from the harp and fails")
+        if self.d20() + mod >= self.t["pull_dc"]: g.d["harping"] = 0; self.log(f"   {u.name} pulls G'Norma away from the harp")
+        else: self.log(f"   {u.name} tries to pull G'Norma away from the harp and fails")
         return True
-    def turn(s, u):
-        for x in s.units: x.d.pop("body_hit_by", None)   # a smite rides only on the hit that just landed
-        if s.round == 1 and not getattr(s, "harp_checked", False): s.harp_checked = True; s.harp_start()
-        if s.t.get("surprise") == "2014" and s.round == 1 and u.pc:   # a surprised character can't move, act or react
-            u.reacted = True; s.log(f"   {u.name} is surprised"); return
-        if u.pc and s.harp_turn(u): return
-        if s.round == 2 and u.pc and s.t.get("surprise") == "2014": u.reacted = False
-        if u.pc and s.t.get("party_targets") == "threat":   # Joseph, Dec 22: nobody sees hit points over their heads
-            base = s.t; s.t = dict(base, focus=s.threat(u))
+    def turn(self, u):
+        for x in self.units: x.d.pop("body_hit_by", None)   # a smite rides only on the hit that just landed
+        if self.round == 1 and not getattr(self, "harp_checked", False): self.harp_checked = True; self.harp_start()
+        if self.t.get("surprise") == "2014" and self.round == 1 and u.pc:   # a surprised character can't move, act or react
+            u.reacted = True; self.log(f"   {u.name} is surprised"); return
+        if u.pc and self.harp_turn(u): return
+        if self.round == 2 and u.pc and self.t.get("surprise") == "2014": u.reacted = False
+        if u.pc and self.t.get("party_targets") == "threat":   # Joseph, Dec 22: nobody sees hit points over their heads
+            base = self.t; self.t = dict(base, focus=self.threat(u))
             try: return super().turn(u)
-            finally: s.t = base
+            finally: self.t = base
         if u.name == "the warden" and u.up and u.d.pop("staggered", False):   # it loses this turn's attack; the double damage ends with it
-            u.d["hidden"] = False; u.d["hurt_by"] = {}; s.log("   the warden is staggered and doesn't attack"); return
+            u.d["hidden"] = False; u.d["hurt_by"] = {}; self.log("   the warden is staggered and doesn't attack"); return
         if not u.pc and u.d.get("hidden") and u.up:   # False Object ends when it acts
-            u.d["hidden"] = False; s.log(f"   {u.name} was no {'statue' if u.name == 'the warden' else 'bust'}")
+            u.d["hidden"] = False; self.log(f"   {u.name} was no {'statue' if u.name == 'the warden' else 'bust'}")
         return super().turn(u)
-    def threat(s, u):
+    def threat(self, u):
         """Who u goes after: the warden if u stands next to it, else whatever last attacked u, else the nearest foe."""
-        foes = s.foes_of(u)
+        foes = self.foes_of(u)
         if not foes: return None
-        w = next((x for x in foes if x.name == "the warden" and s.within(u, x, 1)), None)
+        w = next((x for x in foes if x.name == "the warden" and self.within(u, x, 1)), None)
         if w: return w.name
         last = next((x for x in foes if x.name == u.d.get("attacked_by")), None)
         if last: return last.name
-        return min(foes, key=lambda x: (s.dist(u, x), x.name)).name
-    def attack(s, a, t, w, adv=0, extra=None):
+        return min(foes, key=lambda x: (self.dist(u, x), x.name)).name
+    def attack(self, a, t, w, adv=0, extra=None):
         if t.pc and not a.pc: t.d["attacked_by"] = a.name   # what's trying to kill t
         return super().attack(a, t, w, adv, extra)
-    def hurt(s, t, n, src, magic=False):
+    def hurt(self, t, n, src, magic=False):
         if t.name == "the warden" and t.up and not any(w in src for w in t.d.get("immune_words", ())):
-            d = t.d; a = getattr(s, "acting", None)
+            d = t.d; a = getattr(self, "acting", None)
             smite = src.endswith("'s smite") and a is not None and d.get("body_hit_by") == a.name   # part of the hit on the body
             if d.get("aiming_body") or smite:
                 if d.pop("aiming_body", False):   # the first hit: it does nothing to it, so they turn to the seals
                     t.ac = d["parts_left"][0]["ac"]; d["body_hit_by"] = a.name if a is not None else None
-                    s.log(f"   {src} lands on the warden's body and does nothing: the party turns to the seals")
-                return s.body(t, n, src)
-            if d.get("staggered"): n *= 2; s.log("   (staggered: double damage)")
+                    self.log(f"   {src} lands on the warden's body and does nothing: the party turns to the seals")
+                return self.body(t, n, src)
+            if d.get("staggered"): n *= 2; self.log("   (staggered: double damage)")
         super().hurt(t, n, src, magic)
         if t.pc and not t.up and t.d.get("harping"):   # she drops: the song stops (finishing it isn't simulated)
-            t.d["harping"] = 0; s.log(f"   {t.name} drops and the harp falls silent")
-    def body(s, t, n, src):
+            t.d["harping"] = 0; self.log(f"   {t.name} drops and the harp falls silent")
+    def body(self, t, n, src):
         """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem, Staggering)."""
-        d = t.d; rnd, done = d.get("body", (s.round, 0))
-        done = (done if rnd == s.round else 0) + n; d["body"] = (s.round, done)
-        s.log(f"   {src} deals {n} to the warden's body ({done} this round)")
-        if s.t.get("stagger") and done >= d["stagger"] and not d.get("staggered"):
-            d["staggered"] = True; d["body"] = (s.round, 0); s.staggers = getattr(s, "staggers", 0) + 1
-            s.log("   the warden reels: staggered until the end of its next turn")
-    def foes_of(s, u):   # False Object: the party takes them for busts and a statue until they move
+        d = t.d; rnd, done = d.get("body", (self.round, 0))
+        done = (done if rnd == self.round else 0) + n; d["body"] = (self.round, done)
+        self.log(f"   {src} deals {n} to the warden's body ({done} this round)")
+        if self.t.get("stagger") and done >= d["stagger"] and not d.get("staggered"):
+            d["staggered"] = True; d["body"] = (self.round, 0); self.staggers = getattr(self, "staggers", 0) + 1
+            self.log("   the warden reels: staggered until the end of its next turn")
+    def foes_of(self, u):   # False Object: the party takes them for busts and a statue until they move
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
 
