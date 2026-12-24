@@ -10,6 +10,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import jsonfmt
+
 FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
 # map name -> (id, name in the Room Directory, hearth stack)
 ROOMS = {
@@ -189,7 +192,7 @@ def build(folder, out_dir):
         if mine:
             d["furniture"] = mine  # blocks sight and movement (lo, hi: corners in squares)
         path = os.path.join(out_dir, f"{r['id']}.json")
-        open(path, "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+        open(path, "w", encoding="utf-8").write(jsonfmt.dumps(d))
     return rooms, issues
 
 

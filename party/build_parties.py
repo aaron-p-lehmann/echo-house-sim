@@ -10,7 +10,11 @@ once there and every level picks it up. Max HP follows the house rule (max per H
 
 import copy
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import jsonfmt
 
 ROOT = Path(__file__).parent
 WEAPONS = ("melee", "ranged", "bonus_attack", "fallback_ranged")
@@ -215,9 +219,7 @@ def main():
         }
         for c in chars:
             party[c["name"]] = build(c, level)
-        (out / f"party_l{level}.json").write_text(
-            json.dumps(party, indent=2, ensure_ascii=False) + "\n"
-        )
+        (out / f"party_l{level}.json").write_text(jsonfmt.dumps(party))
     print(f"wrote parties/party_l2.json ... party_l10.json ({len(chars)} characters)")
 
 

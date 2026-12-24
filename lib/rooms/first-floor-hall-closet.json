@@ -2,37 +2,19 @@
   "id": "first-floor-hall-closet",
   "name": "First floor hall closet",
   "floor": 1,
-  "squares": [
-    1,
-    2
-  ],
+  "squares": [1, 2],
   "area": 2.0,
   "ceiling_ft": 10,
   "exits": [
     {
       "to": "9",
-      "at": [
-        9.5,
-        13
-      ]
+      "at": [9.5, 13]
     }
   ],
   "corners": [
-    [
-      9,
-      13
-    ],
-    [
-      10,
-      13
-    ],
-    [
-      10,
-      15
-    ],
-    [
-      9,
-      15
-    ]
+    [9, 13],
+    [10, 13],
+    [10, 15],
+    [9, 15]
   ]
 }

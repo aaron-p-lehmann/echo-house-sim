@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import peryton
+import jsonfmt
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
@@ -48,9 +49,7 @@ class TestGolden:
 
 if __name__ == "__main__":
     if "--update" in sys.argv:
-        open(GOLDEN, "w", encoding="utf-8").write(
-            json.dumps(current(), indent=2, ensure_ascii=False) + "\n"
-        )
+        open(GOLDEN, "w", encoding="utf-8").write(jsonfmt.dumps(current()))
         print("golden.json written")
     else:
         print(__doc__)

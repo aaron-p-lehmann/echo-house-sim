@@ -2,46 +2,25 @@
   "id": "6-ne",
   "name": "Billiard Room",
   "floor": 1,
-  "squares": [
-    3,
-    3
-  ],
+  "squares": [3, 3],
   "area": 9.0,
   "hearth_stack": 1,
   "ceiling_ft": 10,
   "exits": [
     {
       "to": "6-se",
-      "at": [
-        2,
-        9
-      ]
+      "at": [2, 9]
     },
     {
       "to": "hallway",
-      "at": [
-        4,
-        6.5
-      ]
+      "at": [4, 6.5]
     }
   ],
   "corners": [
-    [
-      1,
-      6
-    ],
-    [
-      4,
-      6
-    ],
-    [
-      4,
-      9
-    ],
-    [
-      1,
-      9
-    ]
+    [1, 6],
+    [4, 6],
+    [4, 9],
+    [1, 9]
   ],
   "map_name": "northeast sitting room"
 }

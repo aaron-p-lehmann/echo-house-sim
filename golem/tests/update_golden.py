@@ -6,6 +6,7 @@ import json
 
 from golem_sim.fight import campaign
 from tests.helpers import PARTY, ROOT
+import jsonfmt
 
 GOLDEN = ROOT / "tests" / "golden.json"
 
@@ -25,5 +26,5 @@ def fingerprints():
 
 
 if __name__ == "__main__":
-    GOLDEN.write_text(json.dumps(fingerprints(), indent=2, ensure_ascii=False) + "\n")
+    GOLDEN.write_text(jsonfmt.dumps(fingerprints()))
     print("wrote", GOLDEN)

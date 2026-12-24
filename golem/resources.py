@@ -23,6 +23,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import shared
+import jsonfmt
 from build_parties import party
 from golem_sim.fight import campaign
 
@@ -160,7 +161,7 @@ def main():
                     for lvl in sorted(slots)
                 }
             out[name] = left
-        Path(a.out).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+        Path(a.out).write_text(jsonfmt.dumps(out))
 
 
 if __name__ == "__main__":
