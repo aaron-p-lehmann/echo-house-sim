@@ -10,3 +10,8 @@ max-line-length = 100
 [CLASSES]
 # pytest sets a test class's attributes up in setup_method, as unittest does in setUp
 defining-attr-methods = __init__, __new__, setUp, asyncSetUp, __post_init__, setup_method
+
+[BASIC]
+# Joseph, issue #11: no docstring needed on a short helper (under 10 lines), whose name says what it
+# does; longer functions and classes need one
+docstring-min-length = 10
