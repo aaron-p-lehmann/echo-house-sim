@@ -12,6 +12,10 @@ def monsters(kind, **changes):
     cfg, _ = spirits.setup()
     return [dict(m, changes={**m["changes"], **changes}) if m["monster"] == kind else m for m in cfg["monsters"]]
 
+def crow(by, team):
+    """The scarecrow on a team ("front" or "back"), whatever this fight names it."""
+    return next(u for u in by.values() if u.d.get("scarecrow") and u.d.get("team") == team)
+
 def toy(by, team):
     """The carrionette on a team ("front" or "back"), whatever this fight names it."""
     return next(u for u in by.values() if u.d.get("needle") and u.d.get("team") == team)
@@ -33,16 +37,15 @@ class TestScene:   # Joseph, Dec 22
     def test_two_carrionettes_at_full_hp_and_two_scarecrows_at_ac_13_and_75_percent(self):
         f, by = fight()
         for t in ("front", "back"): assert (toy(by, t).hp, toy(by, t).ac, toy(by, t).d["speed_sq"]) == (42, 15, 5)
-        for n in ("Scarecrow 1", "Scarecrow 2"): assert (by[n].hp, by[n].ac) == (48, 13)
+        for t in ("front", "back"): assert (crow(by, t).hp, crow(by, t).ac) == (48, 13)
     @pytest.mark.parametrize("n", [3, 4, 5, 6, 8])
     def test_a_pincer_for_any_party_size(self, n):   # Joseph, Dec 23: a team at each end of the party, all four awake at once
         f, by = fight(n=n); first, last = by["Character 1"], by[f"Character {n}"]
         assert f.grid.late == []
         for team, end in (("front", first), ("back", last)):
-            crow = next(u for u in f.units if u.d.get("scarecrow") and u.d["team"] == team)
-            toy = next(u for u in f.units if u.d.get("needle") and u.d["team"] == team)
-            assert f.grid.dist(crow.pos, toy.pos) <= 2, team
-            assert f.grid.dist(toy.pos, end.pos) <= 3, team   # beside its end of the party
+            sc, c = crow(by, team), toy(by, team)
+            assert f.grid.dist(sc.pos, c.pos) <= 2, team
+            assert f.grid.dist(c.pos, end.pos) <= 3, team   # beside its end of the party
         squares = [u.pos for u in f.units]
         assert len(set(squares)) == len(squares) and all(sq in f.grid.cells for sq in squares)   # everyone on the floor, one to a square
     def test_all_hidden_as_toys(self):   # False Object, and False Appearance run the same way
@@ -73,7 +76,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
             assert c.claim == want, team
     def test_the_last_character_is_the_last_one_standing(self):   # the back team moves up when the last one drops
         f, by = fight(); by["Character 5"].hp = 0
-        assert spirits.goes_for(f, by["Scarecrow 1"]) is by["Character 4"]
+        assert spirits.goes_for(f, crow(by, "back")) is by["Character 4"]
     def test_needles_then_falls_back_out_of_reach(self):
         self.front.pos = (11, 9); d20s(self.f, 15); spirits.carrionette(self.f, self.c)
         assert any(f"{self.c.name}'s Silver Needle" in l for l in self.f.lines)
@@ -89,7 +92,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         spirits.fall_back(f, c)
         assert any("Character 1: opportunity attack" in l for l in f.lines)
     def test_carrionette_goes_for_whoever_its_scarecrow_scared(self):
-        back = self.by["Character 5"]; self.f.scare(back, self.by["Scarecrow 2"], "Terrifying Glare")   # the front team's
+        back = self.by["Character 5"]; self.f.scare(back, crow(self.by, "front"), "Terrifying Glare")   # the front team's
         assert toy(self.by, "front").d["mark"] == "Character 5"; assert self.c.d.get("mark") != "Character 5"
 
 class TestCurse:   # Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on attack and ability rolls, DC 15 Cha
@@ -107,10 +110,10 @@ class TestCurse:   # Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on att
         speed = self.front.d.get("speed_sq", 6); self.needle(False)
         assert self.front.d["speed_sq"] == speed - 2
     def test_cursed_attacks_lose_a_d4(self, monkeypatch):
-        self.front.fx.add("cursed"); crow = self.by["Scarecrow 1"]; hits = []
+        self.front.fx.add("cursed"); scarecrow = crow(self.by, "back"); hits = []
         rec = lambda s, a, t, w, adv=0, extra=None: hits.append(w["hit"]) or False
         monkeypatch.setattr(haunts.HauntFight, "attack", rec)
-        for _ in range(200): self.f.attack(self.front, crow, dict(name="fist", hit=6, dmg="1", melee=True, magic=False, reach=5))
+        for _ in range(200): self.f.attack(self.front, scarecrow, dict(name="fist", hit=6, dmg="1", melee=True, magic=False, reach=5))
         assert set(hits) == {2, 3, 4, 5}
     def test_cursed_saves_lose_a_d4(self):   # the sim's stand-in for ability checks
         self.front.saves["wis"] = 3; d20s(self.f, 12)   # 12 + 3 = 15 against DC 15
@@ -119,12 +122,12 @@ class TestCurse:   # Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on att
 
 class TestScarecrows:   # Joseph, Dec 22
     def setup_method(self):
-        self.f, self.by = fight(); self.s = self.by["Scarecrow 1"]; self.front = self.by["Character 1"]
+        self.f, self.by = fight(); self.s = crow(self.by, "back"); self.front = self.by["Character 1"]
         self.front.pos = (11, 8)   # beside it
         self.s.d["goes_for"] = None   # these are its own rules; the pincer's choice of target is tested below
     def test_glares_if_it_acts_before_every_character(self):
         self.f.save = lambda t, ab, dc, adv=0: False; spirits.scarecrow(self.f, self.s)
-        scared = [x for x in self.f.units if x.d.get("scared_until") == "Scarecrow 1"]
+        scared = [x for x in self.f.units if x.d.get("scared_until") == self.s.name]
         assert len(scared) == 1; assert "paralyzed" in scared[0].fx
         assert not self.s.d["hidden"]
     def test_claws_once_a_character_has_acted(self, monkeypatch):
@@ -149,7 +152,7 @@ class TestScarecrows:   # Joseph, Dec 22
 
 class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
     def scarecrow(self, **changes):
-        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = by["Scarecrow 1"]; s.d["goes_for"] = None   # its own rules alone
+        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = crow(by, "back"); s.d["goes_for"] = None   # its own rules alone
         f.save = lambda t, ab, dc, adv=0: False; swings = []
         f.attack = lambda a, t, w, adv=0, extra=None: swings.append(t.name)
         return f, by, s, swings
@@ -166,15 +169,15 @@ class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight 
         by["Character 1"].pos = (11, 8) if beside else (11, 15)
         if not beside: s.move = 0   # it can't get to anyone this turn
         spirits.scarecrow(f, s)
-        assert any(x.d.get("scared_until") == "Scarecrow 1" for x in f.units) == glares
+        assert any(x.d.get("scared_until") == s.name for x in f.units) == glares
         if beside and not glares: assert swings == ["Character 1", "Character 1"]
     def test_glare_paralyzes_or_only_frightens(self):
         for paralyzes in (True, False):
             f, by, s, _ = self.scarecrow(glare_paralyzes=paralyzes); spirits.scarecrow(f, s)
-            scared = [x for x in f.units if x.d.get("scared_until") == "Scarecrow 1"]
+            scared = [x for x in f.units if x.d.get("scared_until") == s.name]
             assert len(scared) == 1 and ("paralyzed" in scared[0].fx) == paralyzes
     def test_claw_dc(self):
-        f, by = fight({"monsters": monsters("scarecrow", claw_dc=17)}); s = by["Scarecrow 1"]; t = by["Character 1"]
+        f, by = fight({"monsters": monsters("scarecrow", claw_dc=17)}); s = crow(by, "back"); t = by["Character 1"]
         t.pos = (11, 8); calls = []; f.save = lambda u, ab, dc, adv=0: calls.append((ab, dc)) or True
         d20s(f, 20); f.attack(s, t, s.d["weapon"])
         assert calls == [("wis", 17)]
@@ -187,7 +190,7 @@ class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight 
 
 
 def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch):   # Joseph, Dec 23: the pincer
-    f, by = fight(); s = by["Scarecrow 1"]; by["Character 5"].turns = 1   # not its first turn: it claws
+    f, by = fight(); s = crow(by, "back"); by["Character 5"].turns = 1   # not its first turn: it claws
     by["Character 1"].pos = (11, 8); by["Character 5"].pos = (12, 7)   # both beside it; the first has the lower AC
     by["Character 1"].ac = 1; f.save = lambda t, ab, dc, adv=0: True; swings = []
     monkeypatch.setattr(spirits.SpiritFight, "attack", lambda s_, a, t, w, adv=0, extra=None: swings.append(t.name))

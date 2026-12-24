@@ -51,7 +51,7 @@
     },
     {
       "monster": "scarecrow",
-      "name": "Scarecrow 1",
+      "name": "Goliath",
       "team": "back",
       "near": "last",
       "offset": [
@@ -62,7 +62,9 @@
       "wakes": 1,
       "changes": {
         "ac": 13,
-        "hp": 48
+        "hp": 48,
+        "description": "A child-sized stuffed dog.",
+        "size": "Small"
       }
     },
     {
