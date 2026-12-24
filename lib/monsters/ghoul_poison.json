@@ -1,13 +1,45 @@
 {
- "name": "Ghoul (Echo House)", "size": "Medium", "type": "Undead", "alignment": "Chaotic Evil",
- "ac": 12, "ac_type": "", "hp": 40, "hit_dice": "5d8",
- "speed": {"walk": 30}, "cr": "1",
- "abilities": {"str": 13, "dex": 15, "con": 10, "int": 7, "wis": 10, "cha": 6},
- "immune": "Poison", "condition_immune": "Charmed, Exhaustion, Poisoned",
- "senses": "Darkvision 60 ft.", "passive": 10, "languages": "Common",
- "actions": [
-  {"name": "Claws", "to_hit": 4, "reach": 5, "damage": "2d4+2", "type": "slashing", "effect": "DC 10 Con save or poisoned for 1 minute; the target repeats the save at the end of each of its turns"},
-  {"name": "Bite", "to_hit": 2, "reach": 5, "damage": "2d6+2", "type": "piercing"}
- ],
- "notes": "Joseph, 2026-12-22: Monster Manual ghoul, but its claws poison instead of paralyzing. Max HP (5d8 = 40), per the house rule. The save and duration are the ghoul's paralysis ones, a guess. Not in the docs yet."
+  "name": "Ghoul (Echo House)",
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "Chaotic Evil",
+  "ac": 12,
+  "ac_type": "",
+  "hp": 40,
+  "hit_dice": "5d8",
+  "speed": {
+    "walk": 30
+  },
+  "cr": "1",
+  "abilities": {
+    "str": 13,
+    "dex": 15,
+    "con": 10,
+    "int": 7,
+    "wis": 10,
+    "cha": 6
+  },
+  "immune": "Poison",
+  "condition_immune": "Charmed, Exhaustion, Poisoned",
+  "senses": "Darkvision 60 ft.",
+  "passive": 10,
+  "languages": "Common",
+  "actions": [
+    {
+      "name": "Claws",
+      "to_hit": 4,
+      "reach": 5,
+      "damage": "2d4+2",
+      "type": "slashing",
+      "effect": "DC 10 Con save or poisoned for 1 minute; the target repeats the save at the end of each of its turns"
+    },
+    {
+      "name": "Bite",
+      "to_hit": 2,
+      "reach": 5,
+      "damage": "2d6+2",
+      "type": "piercing"
+    }
+  ],
+  "notes": "Joseph, 2026-12-22: Monster Manual ghoul, but its claws poison instead of paralyzing. Max HP (5d8 = 40), per the house rule. The save and duration are the ghoul's paralysis ones, a guess. Not in the docs yet."
 }

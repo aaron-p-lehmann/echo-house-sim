@@ -1,87 +1,87 @@
 {
- "description": "The angry spirits that wake when the nursery ward breaks: two hidden carrionettes and two hidden scarecrows, one pair at each end of the room; the party has just opened the south door and is surprised (Joseph, Dec 22).",
- "room": "23",
- "era": "present",
- "level": 2,
- "party": [
-  "Thun",
-  "Blaze",
-  "G'Norma",
-  "Nokka",
-  "Iver"
- ],
- "party_at": [
-  [
-   9,
-   11
+  "description": "The angry spirits that wake when the nursery ward breaks: two hidden carrionettes and two hidden scarecrows, one pair at each end of the room; the party has just opened the south door and is surprised (Joseph, Dec 22).",
+  "room": "23",
+  "era": "present",
+  "level": 2,
+  "party": [
+    "Thun",
+    "Blaze",
+    "G'Norma",
+    "Nokka",
+    "Iver"
   ],
-  [
-   10,
-   11
+  "party_at": [
+    [
+      9,
+      11
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      10,
+      10
+    ],
+    [
+      9,
+      9
+    ]
   ],
-  [
-   9,
-   10
+  "surprise": "2014",
+  "monsters": [
+    {
+      "monster": "carrionette",
+      "name": "Carrionette 1",
+      "at": [
+        12,
+        8
+      ],
+      "wakes": 1,
+      "changes": {}
+    },
+    {
+      "monster": "carrionette",
+      "name": "Carrionette 2",
+      "at": [
+        12,
+        12
+      ],
+      "wakes": 1,
+      "changes": {}
+    },
+    {
+      "monster": "scarecrow",
+      "name": "Scarecrow 1",
+      "at": [
+        11,
+        7
+      ],
+      "wakes": 1,
+      "changes": {
+        "ac": 13,
+        "hp": 48
+      }
+    },
+    {
+      "monster": "scarecrow",
+      "name": "Scarecrow 2",
+      "at": [
+        11,
+        13
+      ],
+      "wakes": 1,
+      "changes": {
+        "ac": 13,
+        "hp": 48
+      }
+    }
   ],
-  [
-   10,
-   10
-  ],
-  [
-   9,
-   9
-  ]
- ],
- "surprise": "2014",
- "monsters": [
-  {
-   "monster": "carrionette",
-   "name": "Carrionette 1",
-   "at": [
-    12,
-    8
-   ],
-   "wakes": 1,
-   "changes": {}
-  },
-  {
-   "monster": "carrionette",
-   "name": "Carrionette 2",
-   "at": [
-    12,
-    12
-   ],
-   "wakes": 1,
-   "changes": {}
-  },
-  {
-   "monster": "scarecrow",
-   "name": "Scarecrow 1",
-   "at": [
-    11,
-    7
-   ],
-   "wakes": 1,
-   "changes": {
-    "ac": 13,
-    "hp": 48
-   }
-  },
-  {
-   "monster": "scarecrow",
-   "name": "Scarecrow 2",
-   "at": [
-    11,
-    13
-   ],
-   "wakes": 1,
-   "changes": {
-    "ac": 13,
-    "hp": 48
-   }
-  }
- ],
- "first_target": 1,
- "team_up": true,
- "start_cursed": false
+  "first_target": 1,
+  "team_up": true,
+  "start_cursed": false
 }

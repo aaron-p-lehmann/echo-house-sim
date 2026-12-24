@@ -1,5 +1,5 @@
 """python3 -m pytest lib/test_settings.py   (lib/settings.py: checking values against a schema)"""
-import json
+import glob, json, os
 import pytest
 from settings import Settings, SettingError, SchemaError, check, check_schema, load, load_schema
 
@@ -222,3 +222,14 @@ class TestRequired:   # a stat block's optional parts (languages, traits...) may
         assert Settings({"ac": 11, "hidden": True}, schema).as_dict() == {"ac": 11, "hidden": True}
         with pytest.raises(SettingError) as e: Settings({"ac": 11}, schema)
         assert str(e.value) == "hidden: is missing (the defaults file gives every setting a value)"
+
+
+
+LIB = os.path.dirname(os.path.abspath(__file__))
+JSON_FILES = sorted(glob.glob(os.path.join(LIB, "configs", "**", "*.json"), recursive=True)) + sorted(glob.glob(os.path.join(LIB, "monsters", "*.json")))
+
+
+@pytest.mark.parametrize("path", JSON_FILES, ids=lambda p: os.path.relpath(p, LIB))
+def test_json_files_are_indented_two_spaces(path):   # Joseph, Dec 23: the settings and stat block files
+    raw = open(path, encoding="utf-8").read()
+    assert raw == json.dumps(json.loads(raw), indent=2, ensure_ascii=not any(ord(c) > 127 for c in raw)) + "\n"

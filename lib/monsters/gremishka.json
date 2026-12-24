@@ -1,47 +1,47 @@
 {
- "name": "Gremlin (Gremishka)",
- "size": "Tiny",
- "type": "Monstrosity",
- "alignment": "Chaotic Evil",
- "ac": 12,
- "ac_type": "",
- "hp": 16,
- "hit_dice": "4d4",
- "speed": {
-  "walk": 30
- },
- "cr": "1/8",
- "abilities": {
-  "str": 6,
-  "dex": 14,
-  "con": 10,
-  "int": 12,
-  "wis": 11,
-  "cha": 4
- },
- "senses": "Darkvision 30 ft.",
- "passive": 10,
- "languages": "understands Common but can't speak",
- "traits": [
-  {
-   "name": "Magic Allergy (1/Day, reaction)",
-   "text": "Right after a creature within 30 ft casts a spell, roll a d6. 1-2: each creature within 30 ft makes a DC 10 Con save or takes 3 (1d6) force damage. 3-4: it regains 3 (1d6) hit points. 5-6: it explodes and dies, and a swarm of gremlins appears in its space on its initiative."
+  "name": "Gremlin (Gremishka)",
+  "size": "Tiny",
+  "type": "Monstrosity",
+  "alignment": "Chaotic Evil",
+  "ac": 12,
+  "ac_type": "",
+  "hp": 16,
+  "hit_dice": "4d4",
+  "speed": {
+    "walk": 30
   },
-  {
-   "name": "Echo House: they come back",
-   "text": "Killed normally, they dissolve into goo and reform after a long rest, stronger. Only cold iron kills them for good (Room Directory, Room 27)."
-  }
- ],
- "actions": [
-  {
-   "name": "Bite",
-   "to_hit": 4,
-   "reach": 5,
-   "damage": "1d4+2",
-   "type": "piercing",
-   "extra": "1d6",
-   "extra_type": "force"
-  }
- ],
- "notes": "Van Richten's Guide to Ravenloft, read from D&D Beyond's preview of the gremishka (its stat block picture), 2026-12-22: AC 12, 10 HP (4d4; 16 at maximum, Joseph's rule), 30 ft, Bite +4, 1d4+2 piercing plus 1d6 force, Magic Allergy as a reaction. Joseph calls them gremlins."
+  "cr": "1/8",
+  "abilities": {
+    "str": 6,
+    "dex": 14,
+    "con": 10,
+    "int": 12,
+    "wis": 11,
+    "cha": 4
+  },
+  "senses": "Darkvision 30 ft.",
+  "passive": 10,
+  "languages": "understands Common but can't speak",
+  "traits": [
+    {
+      "name": "Magic Allergy (1/Day, reaction)",
+      "text": "Right after a creature within 30 ft casts a spell, roll a d6. 1-2: each creature within 30 ft makes a DC 10 Con save or takes 3 (1d6) force damage. 3-4: it regains 3 (1d6) hit points. 5-6: it explodes and dies, and a swarm of gremlins appears in its space on its initiative."
+    },
+    {
+      "name": "Echo House: they come back",
+      "text": "Killed normally, they dissolve into goo and reform after a long rest, stronger. Only cold iron kills them for good (Room Directory, Room 27)."
+    }
+  ],
+  "actions": [
+    {
+      "name": "Bite",
+      "to_hit": 4,
+      "reach": 5,
+      "damage": "1d4+2",
+      "type": "piercing",
+      "extra": "1d6",
+      "extra_type": "force"
+    }
+  ],
+  "notes": "Van Richten's Guide to Ravenloft, read from D&D Beyond's preview of the gremishka (its stat block picture), 2026-12-22: AC 12, 10 HP (4d4; 16 at maximum, Joseph's rule), 30 ft, Bite +4, 1d4+2 piercing plus 1d6 force, Magic Allergy as a reaction. Joseph calls them gremlins."
 }
