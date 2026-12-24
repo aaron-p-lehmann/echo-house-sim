@@ -21,16 +21,20 @@ takes the other's place (Joseph, Dec 23: a schema can shadow what it inherits). 
 lib/configs without ".schema.json" ("monster", or "monsters/scarecrow" to build on a scarecrow). A chain of them works;
 a name with no file, or a loop, raises SchemaError.
 
-A defaults file can start from another the same way (Joseph, Dec 24): "inherits": "monster" at its top gives it every
-value in lib/configs/monster.defaults.json, and a value it gives itself takes the other's place (inside a group of
-settings, only the ones it names). A monster's defaults may start from those, from another monster's or from none;
-whatever they start from, every monster follows monster.schema.json (monster() checks it).
+Data (Joseph, Dec 24): every data object, a defaults file or a monster in a fight, says what it "inherits": the name of
+a defaults file under lib/configs without ".defaults.json" ("monsters/scarecrow"), or "" at the root. build() follows
+the chain from the object to the root, reads each file, and merges each object onto the one it inherits from
+(functools.reduce over the list, leaf first; merge: inside a group of settings, only what's named changes). Some
+object in the chain names its "schema" (the plain monster's root names "monster", the scarecrow's file names
+"monsters/scarecrow"); the one nearest the object is used, and the merged values, without "inherits" and "schema", are
+checked against it. So a monster in a fight needs only "inherits" and what it changes. A name with no file, a loop or
+no schema raises SchemaError. Every monster follows monster.schema.json too, whatever its chain (monster() checks it).
 
-Files: load(defaults_file, schema_file, changes) reads a defaults file and a schema file (JSON) and returns the
-checked Settings; load_defaults(file) reads a defaults file alone, with what it inherits; load_schema(file) reads and checks a schema file alone, with what it inherits. A schema that uses anything else, or a file
-that isn't JSON, raises SchemaError, which names the file and where in it."""
+Files: load(data_file, changes) builds a data file and returns the checked Settings; load_defaults(file) builds one
+without checking it; load_schema(file) reads and checks a schema file, with what it inherits. A schema that uses
+anything else, or a file that isn't JSON, raises SchemaError, which names the file and where in it."""
 
-import json, os
+import functools, json, os
 
 CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")   # the defaults and schema files
 
@@ -162,12 +166,12 @@ def check_schema(schema, where="schema"):
     return schema
 
 
-def schema_file(name, folder=CONFIGS):
+def schema_file(name, folder=None):
     """The file of the schema called name ("monster" -> lib/configs/monster.schema.json)."""
-    return os.path.join(folder, *name.split("/")) + ".schema.json"
+    return os.path.join(folder or CONFIGS, *name.split("/")) + ".schema.json"
 
 
-def load_schema(path, folder=CONFIGS, _from=()):
+def load_schema(path, folder=None, _from=()):
     """A schema file, read and checked, with the settings of the schema it inherits (looked up in folder) first. A setting
     the file gives again replaces the inherited one, in the same place."""
     schema = _read(path, "schema")
@@ -185,32 +189,54 @@ def load_schema(path, folder=CONFIGS, _from=()):
     return merged
 
 
-def defaults_file(name, folder=CONFIGS):
+def defaults_file(name, folder=None):
     """The file of the defaults called name ("monster" -> lib/configs/monster.defaults.json)."""
-    return os.path.join(folder, *name.split("/")) + ".defaults.json"
+    return os.path.join(folder or CONFIGS, *name.split("/")) + ".defaults.json"
 
 
-def load_defaults(path, folder=CONFIGS, _from=()):
-    """A defaults file, read, as a plain dict, with the values of the defaults it inherits (looked up in folder) under
-    its own: a value the file gives itself replaces the inherited one, and inside a group only what it names
-    ("speed": {"walk": 25} keeps the plain monster's fly, climb, swim and burrow of 0)."""
-    data = _read(path, "defaults")
-    if not isinstance(data, dict): raise SchemaError(f"{path}: should be a JSON object")
-    if "inherits" not in data: return data
-    name = data["inherits"]
-    if not has_type(name, "string") or not name: raise SchemaError(f"{path}: inherits should be the name of a defaults file")
-    parent_path = defaults_file(name, folder)
-    if os.path.abspath(parent_path) in _from + (os.path.abspath(path),):
-        raise SchemaError(f"{path}: inherits {name!r}, which leads back to this file")
-    if not os.path.exists(parent_path): raise SchemaError(f"{path}: inherits {name!r}, but there is no {parent_path}")
-    parent = load_defaults(parent_path, folder, _from + (os.path.abspath(path),))
-    return merge(parent, {k: v for k, v in data.items() if k != "inherits"})
+BOOKKEEPING = ("inherits", "schema")   # what a data object says about where it comes from, not a setting
 
 
-def load(defaults_path, schema_path, changes=None, folder=CONFIGS):
-    """The Settings from a defaults file and a schema file, with changes (a plain dict) on top. folder is where the
-    defaults and schemas they inherit are."""
-    return Settings(load_defaults(defaults_path, folder), load_schema(schema_path, folder), changes)
+def lineage(obj, folder=None, where="settings"):
+    """[obj, the data it inherits, ..., the root], leaf first, and the names of the files read ("monsters/scarecrow",
+    "monster"). Raises SchemaError, naming where, for an object with no inherits, a name with no file or a loop."""
+    objs, names = [obj], []
+    while True:
+        last = objs[-1]; here = defaults_file(names[-1], folder) if names else where
+        if not isinstance(last, dict): raise SchemaError(f"{here}: should be a JSON object")
+        if not has_type(last.get("inherits"), "string"): raise SchemaError(f"{here}: inherits should be the name of a defaults file, or \"\" at the root")
+        name = last["inherits"]
+        if not name: return objs, names
+        if name in names: raise SchemaError(f"{here}: inherits {name!r}, which leads back to it")
+        path = defaults_file(name, folder)
+        if not os.path.exists(path): raise SchemaError(f"{here}: inherits {name!r}, but there is no {path}")
+        objs.append(_read(path, "defaults")); names.append(name)
+
+
+def build(obj, folder=None, where="settings"):
+    """obj merged onto everything it inherits, -> (values without inherits and schema, the schema's name, the names
+    of the files it inherits, nearest first)."""
+    objs, names = lineage(obj, folder, where)
+    merged = functools.reduce(lambda child, parent: merge(parent, child), objs)
+    schema = next((o["schema"] for o in objs if o.get("schema")), None)
+    if not schema: raise SchemaError(f"{where}: nothing it inherits names a schema (the root should)")
+    return {k: v for k, v in merged.items() if k not in BOOKKEEPING}, schema, names
+
+
+def checked(obj, changes=None, folder=None, where="settings"):
+    """build(obj), checked against its schema, with changes on top: -> (Settings, the names of the files it inherits)."""
+    values, schema, names = build(obj, folder, where)
+    return Settings(values, load_schema(schema_file(schema, folder), folder), changes), names
+
+
+def load_defaults(path, folder=None):
+    """A data file, built with what it inherits, as a plain dict (not checked)."""
+    return build(_read(path, "defaults"), folder, path)[0]
+
+
+def load(path, changes=None, folder=None):
+    """The checked Settings of a data file (and what it inherits), with changes (a plain dict) on top."""
+    return checked(_read(path, "defaults"), changes, folder, path)[0]
 
 
 def monster_files(key):
@@ -225,13 +251,19 @@ def monster_schema(key):
 
 
 def monster(key, changes=None):
-    """A monster type's checked Settings: its defaults file, with a fight's changes (a plain dict) on top. Its stat block
-    is checked against monster.schema.json too (Joseph, Dec 24: every monster follows it), so a monster's own schema
-    can't leave out a stat block setting or loosen its rule."""
-    s = Settings(load_defaults(monster_files(key)[0]), monster_schema(key), changes)
+    """A monster type's checked Settings: its defaults file, with changes (a plain dict) on top."""
+    return monster_of(dict(changes or {}, inherits=f"monsters/{key}"))[0]
+
+
+def monster_of(obj, where="monster"):
+    """A monster from a data object (a fight's {"inherits": "monsters/scarecrow", "ac": 13}): its checked Settings, and
+    the names of the files it inherits ("monsters/scarecrow", "monster"). Its stat block is checked against
+    monster.schema.json too (Joseph, Dec 24: every monster follows it), so a monster's own schema can't loosen a stat
+    block rule."""
+    s, names = checked(obj, where=where)
     common = load_schema(schema_file("monster"))
     check_all({k: v for k, v in s.as_dict().items() if k in common["properties"]}, common)
-    return s
+    return s, names
 
 
 def fight_files(key):
@@ -241,15 +273,17 @@ def fight_files(key):
 
 
 def fight(key, changes=None):
-    """A fight's checked Settings: its defaults file, with changes (a plain dict) on top. Each monster's changes are
-    checked against that monster's own schema too, so a bad one names where it is (monsters[2].changes.ac)."""
-    s = Settings(load_defaults(fight_files(key)[0]), load_schema(fight_files(key)[1]), changes)
-    for i, m in enumerate(s.monsters):
-        if bool(m["at"]) == bool(m["near"]):   # [] and "" mean none (Joseph, Dec 24: every field given, sentinels for none)
-            raise SettingError(f"monsters[{i}]", MISSING, "needs either at (a square) or near (and its offset), not both")
-        if m["at"] and len(m["at"]) != 2: raise SettingError(f"monsters[{i}].at", m["at"], "should be a square, [x, y], or [] for none")
-        if not os.path.exists(monster_files(m["monster"])[0]):
-            raise SettingError(f"monsters[{i}].monster", m["monster"], "is not a monster with settings (lib/configs/monsters)")
-        try: monster(m["monster"], m["changes"])
-        except SettingError as e: raise SettingError(f"monsters[{i}].changes.{e.setting}", e.value, e.why) from None
+    """A fight's checked Settings: its defaults file (and what it inherits), with changes (a plain dict) on top. Each
+    monster in its groups is built and checked as a monster too, so a bad one names where it is
+    (groups[1].monsters[0].monster.ac)."""
+    s = checked({"inherits": f"fights/{key}"}, changes, where=f"fights/{key}")[0]
+    for g, group in enumerate(s.groups):
+        for i, m in enumerate(group["monsters"]):
+            here = f"groups[{g}].monsters[{i}]"
+            pos = m["position"]
+            if pos["offset"][2] != 0: raise SettingError(here + ".position.offset", pos["offset"], "should stay on the room's level (z 0) until rooms span floors (issue #10)")
+            if pos["from"] == "room" and min(pos["offset"]) < 0: raise SettingError(here + ".position.offset", pos["offset"], "should be a square in the room, with no part under 0")
+            try: monster_of(m["monster"], where=here + ".monster")
+            except SettingError as e: raise SettingError(f"{here}.monster.{e.setting}", e.value, e.why) from None
+            except SchemaError as e: raise SettingError(f"{here}.monster", m["monster"], f"can't be built: {e}") from None
     return s

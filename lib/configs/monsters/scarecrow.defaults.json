@@ -1,5 +1,6 @@
 {
   "inherits": "monster",
+  "schema": "monsters/scarecrow",
   "source": "https://www.dndbeyond.com/monsters/17200-scarecrow",
   "name": "Scarecrow",
   "size": "Medium",

@@ -19,9 +19,12 @@ def test_every_fight_with_a_settings_file_is_listed_once():
 @pytest.mark.parametrize("key", FIGHTS)
 class TestEachFight:
     def test_the_defaults_pass(self, key):
-        assert settings.fight(key).monsters
-    def test_its_monsters_with_its_changes_pass_their_own_schemas(self, key):
-        for m in settings.fight(key).monsters: settings.monster(m["monster"], m["changes"])
+        assert all(g["monsters"] for g in settings.fight(key).groups)
+    def test_its_monsters_pass_their_own_schemas(self, key):
+        for g in settings.fight(key).groups:
+            for m in g["monsters"]: settings.monster_of(m["monster"])
+    def test_it_inherits_the_plain_fight(self, key):   # so it gets every fight setting
+        assert settings.lineage({"inherits": f"fights/{key}"})[1] == [f"fights/{key}", "fight"]
     def test_its_room_is_a_room_file(self, key):
         assert os.path.exists(os.path.join(os.path.dirname(settings.CONFIGS), "rooms", settings.fight(key).room + ".json"))
     def test_it_names_no_party(self, key):   # Joseph, Dec 23: the party and its level are given when the fight is run
@@ -33,30 +36,39 @@ class TestEachFight:
 NOT_A_MONSTER = next(name for name in (f"no_monster_{i}" for i in range(1, 1000)) if not os.path.exists(settings.monster_files(name)[0]))
 
 
-def one(**placement):
-    return [dict(dict(monster="scarecrow", name="Scarecrow", team="", at=[1, 1], near="", offset=[0, 0], goes_for="", wakes=1, changes={}), **placement)]
+def one(monster=None, **entry):
+    """One group with one scarecrow, with changes to its monster or to the rest of its entry."""
+    m = dict({"inherits": "monsters/scarecrow", "name": "Scarecrow"}, **(monster or {}))
+    return [{"name": "front", "monsters": [dict(dict(monster=m, position={"from": "room", "offset": [1, 1, 0]}, goes_for="", wakes=1), **entry)]}]
 
 
-@pytest.mark.parametrize("monsters, message", [
-    (one(monster=NOT_A_MONSTER), f"monsters[0].monster: {NOT_A_MONSTER!r} is not a monster with settings (lib/configs/monsters)"),
-    (one(changes={"ac": 0}), "monsters[0].changes.ac: 0 is under the minimum of 1"),
-    (one(changes={"glare": "sometimes"}), "monsters[0].changes.glare: 'sometimes' should be one of: 'first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'"),
-    (one(changes={"acc": 13}), "monsters[0].changes.acc: 13 is not a setting here; the settings are: "),
-    (one(wakes=0), "monsters[0].wakes: 0 is under the minimum of 1"),
-    (one(at=[1]), "monsters[0].at: [1] should be a square, [x, y], or [] for none"),
-    (one(at=[1, 2, 3]), "monsters[0].at: [1, 2, 3] has more than 2 items"),
-    ([], "monsters: [] has fewer than 1 items"),
-    (one(near="first"), "monsters[0]: needs either at (a square) or near (and its offset), not both"),
-    (one(at=[]), "monsters[0]: needs either at (a square) or near (and its offset), not both"),
-    (one(at=[], near="middle", offset=[1, 1]), "monsters[0].near: 'middle' should be one of: 'first', 'last', ''"),
-    (one(goes_for="front"), "monsters[0].goes_for: 'front' should be one of: 'first', 'last', ''"),
-    (one(goes_for=None), "monsters[0].goes_for: None should be text"),
-    (one(team=None), "monsters[0].team: None should be text"),
-    ([{k: v for k, v in one()[0].items() if k != "team"}], "monsters[0].team: is missing (the defaults file gives every setting a value)"),
+AT = "groups[0].monsters[0]"
+@pytest.mark.parametrize("groups, message", [
+    (one({"inherits": f"monsters/{NOT_A_MONSTER}"}), f"{AT}.monster: {{'inherits': 'monsters/{NOT_A_MONSTER}', 'name': 'Scarecrow'}} can't be built: {AT}.monster: inherits 'monsters/{NOT_A_MONSTER}', but there is no "),
+    (one({"inherits": ""}), f"{AT}.monster: {{'inherits': '', 'name': 'Scarecrow'}} can't be built: {AT}.monster: nothing it inherits names a schema"),
+    (one({"ac": 0}), f"{AT}.monster.ac: 0 is under the minimum of 1"),
+    (one({"glare": "sometimes"}), f"{AT}.monster.glare: 'sometimes' should be one of: 'first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'"),
+    (one({"acc": 13}), f"{AT}.monster.acc: 13 is not a setting here; the settings are: "),
+    (one(wakes=0), f"{AT}.wakes: 0 is under the minimum of 1"),
+    (one(position={"from": "room", "offset": [1, 1]}), f"{AT}.position.offset: [1, 1] has fewer than 3 items"),
+    (one(position={"from": "room", "offset": [1, 1, 1]}), f"{AT}.position.offset: [1, 1, 1] should stay on the room's level (z 0) until rooms span floors (issue #10)"),
+    (one(position={"from": "room", "offset": [-1, 1, 0]}), f"{AT}.position.offset: [-1, 1, 0] should be a square in the room, with no part under 0"),
+    (one(position={"from": "middle", "offset": [1, 1, 0]}), f"{AT}.position.from: 'middle' should be one of: 'room', 'first', 'last'"),
+    (one(position={"offset": [1, 1, 0]}), f"{AT}.position.from: is missing (the defaults file gives every setting a value)"),
+    (one(goes_for="front"), f"{AT}.goes_for: 'front' should be one of: 'first', 'last', ''"),
+    (one(goes_for=None), f"{AT}.goes_for: None should be text"),
+    ([], "groups: [] has fewer than 1 items"),
+    ([{"name": "front", "monsters": []}], "groups[0].monsters: [] has fewer than 1 items"),
+    ([{"monsters": one()[0]["monsters"]}], "groups[0].name: is missing (the defaults file gives every setting a value)"),
 ])
-def test_a_bad_monster_placement(monsters, message):
-    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"monsters": monsters})
-    assert str(e.value).startswith(message)
+def test_a_bad_group(groups, message):
+    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"groups": groups})
+    assert str(e.value).startswith(message), str(e.value)
+
+
+def test_a_monster_from_the_party_or_the_room():   # Joseph, Dec 24: a position can be relative to the party
+    for pos in ({"from": "room", "offset": [1, 1, 0]}, {"from": "first", "offset": [2, -2, 0]}, {"from": "last", "offset": [-3, 0, 0]}):
+        assert settings.fight("spirits", {"groups": one(position=pos)}).groups[0]["monsters"][0]["position"] == pos
 
 
 def test_a_fight_setting_that_isnt_one():

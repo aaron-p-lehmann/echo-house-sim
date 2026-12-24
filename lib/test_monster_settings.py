@@ -78,7 +78,7 @@ def defaults(key):
 def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):   # every monster follows monster.schema.json
     folder = tmp_path / "configs"; shutil.copytree(settings.CONFIGS, folder); monkeypatch.setattr(settings, "CONFIGS", str(folder))
     (folder / "monsters" / "blob.schema.json").write_text(json.dumps({"inherits": "monster", "properties": {"ac": {"type": "integer", "minimum": 0}}}))
-    (folder / "monsters" / "blob.defaults.json").write_text(json.dumps({"inherits": "monster", "ac": 0}))
+    (folder / "monsters" / "blob.defaults.json").write_text(json.dumps({"inherits": "monster", "schema": "monsters/blob", "ac": 0}))
     with pytest.raises(settings.SettingError) as e: settings.monster("blob")
     assert str(e.value) == "ac: 0 is under the minimum of 1"
 
@@ -87,12 +87,12 @@ def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):
     folder = tmp_path / "configs"; shutil.copytree(settings.CONFIGS, folder); monkeypatch.setattr(settings, "CONFIGS", str(folder))
     whole = settings.load_defaults(settings.monster_files("carrionette")[0])
     (folder / "monsters" / "blob.schema.json").write_text(json.dumps({"inherits": "monsters/carrionette"}))
-    (folder / "monsters" / "blob.defaults.json").write_text(json.dumps(dict(whole, name="Blob")))   # all its own values, no inherits
+    (folder / "monsters" / "blob.defaults.json").write_text(json.dumps(dict(whole, name="Blob", inherits="", schema="monsters/blob")))   # its own root: every value its own
     assert settings.monster("blob").name == "Blob"
 
 
 def test_the_monster_defaults_pass_the_monster_schema():   # every setting a plain monster has, with a sensible value (Joseph, Dec 24)
-    plain = settings.load(settings.defaults_file("monster"), settings.schema_file("monster")).as_dict()
+    plain = settings.load(settings.defaults_file("monster")).as_dict()
     assert set(plain) == set(COMMON) and not plain["actions"] and not plain["legendary"]["actions"]
 
 

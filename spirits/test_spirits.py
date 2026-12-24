@@ -8,9 +8,10 @@ from testkit import d20s
 pytestmark = [pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]
 
 def monsters(kind, **changes):
-    """The fight's monsters, with changes to the settings of every monster of one kind (a carrionette's soul_swap...)."""
+    """The fight's groups, with changes to the settings of every monster of one kind (a carrionette's soul_swap...)."""
     cfg, _ = spirits.setup()
-    return [dict(m, changes={**m["changes"], **changes}) if m["monster"] == kind else m for m in cfg["monsters"]]
+    return [dict(g, monsters=[dict(m, monster={**m["monster"], **changes}) if m["monster"]["inherits"] == f"monsters/{kind}" else m
+                              for m in g["monsters"]]) for g in cfg["groups"]]
 
 def crow(by, team):
     """The scarecrow on a team ("front" or "back"), whatever this fight names it."""
@@ -67,7 +68,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         self.f, self.by = fight(); self.c = toy(self.by, "back"); self.front = self.by["Character 1"]; self.c.move = 5
     def test_never_soul_swap_in_a_fight(self):   # "That would be a major plot point"
         assert "SOUL SWAP" not in logs({"start_cursed": True})
-        assert "SOUL SWAP" in logs({"start_cursed": True, "monsters": monsters("carrionette", soul_swap=True)})   # so the test can see one
+        assert "SOUL SWAP" in logs({"start_cursed": True, "groups": monsters("carrionette", soul_swap=True)})   # so the test can see one
     @pytest.mark.parametrize("n", [4, 5, 6])
     def test_each_team_goes_for_its_end_of_the_party(self, n):   # Joseph, Dec 23: one team on the first, one on the last
         f, by = fight(n=n); last = by[f"Character {n}"]
@@ -87,7 +88,7 @@ class TestCarrionettes:   # Joseph, Dec 22: scary little debuffers
         spirits.fall_back(self.f, self.c)
         assert not self.front.reacted; assert not any("opportunity attack" in l for l in self.f.lines)
     def test_without_it_falling_back_draws_one(self):
-        f, by = fight({"monsters": monsters("carrionette", nimble_escape=False)}); c = toy(by, "back"); front = by["Character 1"]
+        f, by = fight({"groups": monsters("carrionette", nimble_escape=False)}); c = toy(by, "back"); front = by["Character 1"]
         front.pos = (11, 9); c.pos = (12, 9); c.d["hidden"] = False; c.move = 5; d20s(f, 1)
         spirits.fall_back(f, c)
         assert any("Character 1: opportunity attack" in l for l in f.lines)
@@ -152,7 +153,7 @@ class TestScarecrows:   # Joseph, Dec 22
 
 class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
     def scarecrow(self, **changes):
-        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = crow(by, "back"); s.d["goes_for"] = ""   # its own rules alone
+        f, by = fight({"groups": monsters("scarecrow", **changes)}); s = crow(by, "back"); s.d["goes_for"] = ""   # its own rules alone
         f.save = lambda t, ab, dc, adv=0: False; swings = []
         f.attack = lambda a, t, w, adv=0, extra=None: swings.append(t.name)
         return f, by, s, swings
@@ -177,7 +178,7 @@ class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight 
             scared = [x for x in f.units if x.d.get("scared_until") == s.name]
             assert len(scared) == 1 and ("paralyzed" in scared[0].fx) == paralyzes
     def test_claw_dc(self):
-        f, by = fight({"monsters": monsters("scarecrow", claw_dc=17)}); s = crow(by, "back"); t = by["Character 1"]
+        f, by = fight({"groups": monsters("scarecrow", claw_dc=17)}); s = crow(by, "back"); t = by["Character 1"]
         t.pos = (11, 8); calls = []; f.save = lambda u, ab, dc, adv=0: calls.append((ab, dc)) or True
         d20s(f, 20); f.attack(s, t, s.d["weapon"])
         assert calls == [("wis", 17)]
@@ -200,6 +201,8 @@ def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch): 
 
 def test_the_fights_changes_reach_its_monsters():   # a name and a description in the fiction (Joseph, Dec 23)
     cfg, _ = spirits.setup(); f, by = fight()
-    for m in cfg["monsters"]:
-        u = by[m["name"]]
-        for k, v in m["changes"].items(): assert u.d[k] == v, (m["name"], k)
+    for g in cfg["groups"]:
+        for m in g["monsters"]:
+            u = by[m["monster"]["name"]]
+            for k, v in m["monster"].items():
+                if k != "inherits": assert u.d[k] == v, (m["monster"]["name"], k)

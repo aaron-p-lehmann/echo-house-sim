@@ -1,5 +1,6 @@
 {
   "inherits": "monster",
+  "schema": "monsters/carrionette",
   "name": "Carrionette",
   "size": "Small",
   "type": "Construct",

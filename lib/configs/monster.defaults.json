@@ -1,4 +1,6 @@
 {
+  "inherits": "",
+  "schema": "monster",
   "description": "",
   "source": "",
   "name": "Monster",

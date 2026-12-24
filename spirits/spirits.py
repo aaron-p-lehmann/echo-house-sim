@@ -1,7 +1,8 @@
 """The angry spirits that wake when the nursery ward breaks, in the Children's Bedroom (Room 23) vs the party.
 Joseph, 2026-12-22: two carrionettes and a scarecrow (later two scarecrows). Runs on ../lib/engine.py through ../lib/haunts.py.
-Its settings: ../lib/configs/fights/spirits.defaults.json (the room, where everyone starts, the monsters and this
-fight's changes to them, who the first carrionette goes for), checked against spirits.schema.json. The monsters' own
+Its settings: ../lib/configs/fights/spirits.defaults.json (the room, where the party starts, and its two groups, one
+pincer each: every monster, where it starts and who it goes for), inheriting fight.defaults.json and checked against
+spirits.schema.json. The monsters' own
 settings, their stat blocks among them, are in ../lib/configs/monsters/carrionette.* and scarecrow.*.
 The party and its level aren't in its settings (Joseph, Dec 23): they're given when it's run. On the command line they
 default to Joseph's party (party/load.py PARTY) at level 2.
@@ -11,8 +12,9 @@ python3 spirits.py --party Thun,Nokka,Iver       another party, in marching orde
 python3 spirits.py --party "Echo House"          a party by its name in party/parties.json
 python3 spirits.py '{"team_up": false}'          any of the fight's settings changed (checked like the rest): here a
                                                  scarecrow's fright doesn't send its carrionette after the same character
-A monster's settings are changed for this fight in its "changes" (in "monsters"), e.g. a scarecrow's
-{"ac": 13, "hp": 48, "glare": "every turn"}; its glare, claw_target, needle_dc and the rest are in its schema."""
+Each monster in a group is its kind and what this fight changes: {"inherits": "monsters/scarecrow", "name": "Goliath",
+"ac": 13, "hp": 48}; its glare, claw_target, needle_dc and the rest are in its schema. A monster built on a scarecrow
+or a carrionette (say, a teddy bear that inherits the scarecrow) plays like one."""
 import json, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house, settings
@@ -165,30 +167,31 @@ def units(cfg, pcs):
     units, in marching order, given when the fight is run. Each monster comes from its own settings with this fight's
     changes; the carrionettes' needle and the scarecrows' resistances and fire weakness are rules, so they're here."""
     foes, late, placed = [], [], []   # late: toys still waking up; they join on their round
-    for p in cfg["monsters"]:
-        m = settings.monster(p["monster"], p["changes"]).as_dict()
-        if p["monster"] == "carrionette":
-            u = engine.monster(m, brain=carrionette, name=p["name"])
-            b = u.d["actions"][0]; u.d["weapon"] = dict(u.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
-            u.d.update(needle=True, resist_words=("Vicious Mockery",))   # resists psychic
-        elif p["monster"] == "scarecrow":
-            u = engine.monster(m, brain=scarecrow, name=p["name"])
-            u.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
-        else: raise ValueError(f"the bedroom fight has no brain for {p['monster']!r}")
-        u.d.update(team=p["team"], goes_for=p["goes_for"]); placed.append((u, p))
-        if p["wakes"] > 1: u.d.update(wakes=p["wakes"]); late.append(u)
-        else: foes.append(u)
+    for group in cfg["groups"]:   # each group fights together (in the bedroom, one pincer)
+        for p in group["monsters"]:
+            st, kinds = settings.monster_of(p["monster"]); m = st.as_dict()
+            if "monsters/carrionette" in kinds:   # a carrionette, or a monster built on one
+                u = engine.monster(m, brain=carrionette)
+                b = u.d["actions"][0]; u.d["weapon"] = dict(u.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
+                u.d.update(needle=True, resist_words=("Vicious Mockery",))   # resists psychic
+            elif "monsters/scarecrow" in kinds:
+                u = engine.monster(m, brain=scarecrow)
+                u.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
+            else: raise ValueError(f"the bedroom fight has no brain for {m['name']!r} ({kinds[0]})")
+            u.d.update(team=group["name"], goes_for=p["goes_for"]); placed.append((u, p["position"]))
+            if p["wakes"] > 1: u.d.update(wakes=p["wakes"]); late.append(u)
+            else: foes.append(u)
     g = grid.Grid(house.room(cfg["room"])); g.late = late
     pf = cfg["party_formation"]   # any party size (Joseph, Dec 23)
     squares = grid.formation(g, pf["front"], pf["width"], pf["row"], pf["back"], len(pcs))
     for i, (u, at) in enumerate(zip(pcs, squares)): u.pos = at; u.d = dict(u.d, order=i + 1)   # marching order
     taken = list(squares)
-    for u, p in placed:   # a square, or offset from the start of the row of the first or last character
-        if p["at"]: want = tuple(p["at"])
+    for u, pos in placed:   # a square in the room, or offset from the start of the row of the first or last character
+        x, y, _ = pos["offset"]   # z: the room's own level for now (issue #10)
+        if pos["from"] == "room": want = (x, y)
         else:
-            r = 0 if p["near"] == "first" else (len(pcs) - 1) // pf["width"]
-            start = (pf["front"][0] + r * pf["back"][0], pf["front"][1] + r * pf["back"][1])
-            want = (start[0] + p["offset"][0], start[1] + p["offset"][1])
+            r = 0 if pos["from"] == "first" else (len(pcs) - 1) // pf["width"]
+            want = (pf["front"][0] + r * pf["back"][0] + x, pf["front"][1] + r * pf["back"][1] + y)
         u.pos = grid.nearest_open(g, want, taken); taken.append(u.pos)
     if cfg["start_cursed"]:
         for u in pcs: u.fx.add("cursed"); u.d = dict(u.d, speed_sq=max(1, u.d.get("speed_sq", 6) - 2))

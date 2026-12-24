@@ -1,4 +1,6 @@
 {
+  "inherits": "fight",
+  "schema": "fights/spirits",
   "description": "The angry spirits that wake when the nursery ward breaks: two hidden carrionettes and two hidden scarecrows in a pincer, a carrionette and a scarecrow at each end of the party; the team at the front goes for the first character and the team at the back for the last (Joseph, Dec 23). The party has just come in and is surprised (Joseph, Dec 22).",
   "room": "23",
   "era": "present",
@@ -18,75 +20,89 @@
     ]
   },
   "surprise": "2014",
-  "monsters": [
+  "groups": [
     {
-      "monster": "carrionette",
-      "name": "Danny the Dalmatian",
-      "team": "back",
-      "at": [],
-      "near": "last",
-      "offset": [
-        3,
-        -1
-      ],
-      "goes_for": "last",
-      "wakes": 1,
-      "changes": {
-        "description": "A lovable stuffed dog."
-      }
+      "name": "front",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/carrionette",
+            "name": "Thumbelina",
+            "description": "A porcelain ballerina dancing in a wind-up rose."
+          },
+          "position": {
+            "from": "first",
+            "offset": [
+              3,
+              1,
+              0
+            ]
+          },
+          "goes_for": "first",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/scarecrow",
+            "name": "Coatstand",
+            "ac": 13,
+            "hp": 48,
+            "description": "A large, many-armed coatstand with tattered children's outerwear hanging from it."
+          },
+          "position": {
+            "from": "first",
+            "offset": [
+              2,
+              2,
+              0
+            ]
+          },
+          "goes_for": "first",
+          "wakes": 1
+        }
+      ]
     },
     {
-      "monster": "carrionette",
-      "name": "Thumbelina",
-      "team": "front",
-      "at": [],
-      "near": "first",
-      "offset": [
-        3,
-        1
-      ],
-      "goes_for": "first",
-      "wakes": 1,
-      "changes": {
-        "description": "A porcelain ballerina dancing in a wind-up rose."
-      }
-    },
-    {
-      "monster": "scarecrow",
-      "name": "Goliath",
-      "team": "back",
-      "at": [],
-      "near": "last",
-      "offset": [
-        2,
-        -2
-      ],
-      "goes_for": "last",
-      "wakes": 1,
-      "changes": {
-        "ac": 13,
-        "hp": 48,
-        "description": "A child-sized stuffed dog.",
-        "size": "Small"
-      }
-    },
-    {
-      "monster": "scarecrow",
-      "name": "Coatstand",
-      "team": "front",
-      "at": [],
-      "near": "first",
-      "offset": [
-        2,
-        2
-      ],
-      "goes_for": "first",
-      "wakes": 1,
-      "changes": {
-        "ac": 13,
-        "hp": 48,
-        "description": "A large, many-armed coatstand with tattered children's outerwear hanging from it."
-      }
+      "name": "back",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/carrionette",
+            "name": "Danny the Dalmatian",
+            "description": "A lovable stuffed dog."
+          },
+          "position": {
+            "from": "last",
+            "offset": [
+              3,
+              -1,
+              0
+            ]
+          },
+          "goes_for": "last",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/scarecrow",
+            "name": "Goliath",
+            "ac": 13,
+            "hp": 48,
+            "description": "A child-sized stuffed dog.",
+            "size": "Small"
+          },
+          "position": {
+            "from": "last",
+            "offset": [
+              2,
+              -2,
+              0
+            ]
+          },
+          "goes_for": "last",
+          "wakes": 1
+        }
+      ]
     }
   ],
   "team_up": true,

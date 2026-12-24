@@ -1,0 +1,24 @@
+{
+  "inherits": "",
+  "schema": "fight",
+  "description": "",
+  "room": "",
+  "era": "present",
+  "party_formation": {
+    "front": [
+      0,
+      0
+    ],
+    "width": 2,
+    "row": [
+      1,
+      0
+    ],
+    "back": [
+      0,
+      -1
+    ]
+  },
+  "surprise": "none",
+  "groups": []
+}
