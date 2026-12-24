@@ -4,6 +4,7 @@ from . import Feature
 
 
 class Common(Feature):
+    """Features anyone can have: Extra Attack, and the Shield spell."""
     def attacks(self, weapon):
         # Extra Attack (monk, paladin, Valor, Battle Smith): two weapon attacks, not with cantrips
         return 2 if self.on("extra_attack") and not weapon.get("cantrip") else None

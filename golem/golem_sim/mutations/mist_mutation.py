@@ -21,6 +21,8 @@ from ..settings import ZONES, SEAL_ZONE
 
 
 class MistMutation(Mutation):
+    """Mordent's mist mutation: ghostly, the wind and its chains, and the toss; every setting is in
+    DEFAULTS."""
     DEFAULTS = {
         # ghostly
         "ghostly": True,  # resists physical damage to seals, crystal and stagger
@@ -86,7 +88,8 @@ class MistMutation(Mutation):
         self.tosses = 0
 
     def corporeal(self):
-        # is the golem solid right now? (no ghostly, or belladonna where it counts)
+        """Is the golem solid right now? True with no ghostly, or with belladonna where it
+        counts."""
         if self.s["belladonna"] or not self.s["ghostly"]:
             return True
         where = self.s["belladonna_where"]

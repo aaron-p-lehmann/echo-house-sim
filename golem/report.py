@@ -29,7 +29,7 @@ def pct(x):
 
 
 def summarise(name, fights, note):
-    # fight dicts -> one summary row (dict)
+    """One scenario's fights (dicts) as one summary row (a dict), with the characters in them."""
     n = len(fights)
     wins = [f["rounds"] for f in fights if f["win"]]
     chars = list(fights[0]["damage_taken"])
@@ -67,7 +67,7 @@ def fmt(v, d=1):
 
 
 def chart(rows):
-    # rows -> SVG bar chart of win and death rates per scenario
+    """An SVG bar chart of the win and death rates of each scenario in rows."""
     bar_height, gap, left, width = 12, 10, 190, 300
     h = len(rows) * (2 * bar_height + gap) + 40
     out = [
@@ -101,6 +101,7 @@ def chart(rows):
 
 
 def main():
+    """The command line (see the top of this file)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="first_smash")
     ap.add_argument("--all", action="store_true")

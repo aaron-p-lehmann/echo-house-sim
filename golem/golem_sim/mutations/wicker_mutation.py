@@ -18,6 +18,8 @@ from ..settings import ZONES
 
 
 class WickerMutation(Mutation):
+    """Tepest's wicker mutation, without the poppets: difficult terrain, burning and the cage; every
+    setting is in DEFAULTS."""
     DEFAULTS = {
         # difficult terrain
         # the wicker is hard to climb: climb checks are harder (Joseph)...
@@ -206,6 +208,8 @@ class WickerMutation(Mutation):
         return True
 
     def grab(self, target):
+        """Legendary cage: an attack roll to grab target and shut them in the wicker cage in its
+        chest, restrained and out of reach of sword and sweep."""
         f = self.fight
         f.pool -= self.s["cage_cost"]
         self.cages += 1
@@ -268,6 +272,8 @@ class WickerMutation(Mutation):
             self.release(pc, "they break out of the cage")
 
     def release(self, pc, why):
+        """Free pc from the cage (why is the reason, for the log): out on the golem's chest, or
+        dropping out of it, depending on the freed_to setting."""
         f = self.fight
         self.caged.pop(pc, None)
         near, covered = getattr(pc, "cage_home", (True, False))

@@ -5,6 +5,7 @@ from . import Feature
 
 
 class Bard(Feature):
+    """The bard's Countercharm."""
     def ground_action(self):
         # Countercharm: the action, while an ally is frightened; lasts until the start of her next
         # turn

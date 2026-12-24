@@ -81,6 +81,8 @@ def test_lore_bard_takes_mass_healing_word_with_magical_secrets():
 
 
 def test_mass_cure_wounds_waits_for_a_clump():
+    """G'Norma's mass heal waits for the wounded to stand together: nothing for Thun and Nokka
+    apart, and Mass Cure Wounds (when known) heals Blaze and Nokka together."""
     f = make_fight(level=9, strategies={"Blaze": {"shares_area": ["Nokka"]}, "Nokka": {}})
     g = pc(f, "G'Norma")
     from golem_sim.healing import mass_heal

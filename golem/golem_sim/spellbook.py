@@ -83,7 +83,7 @@ def secrets(d):
 
 
 def loadout(d, tactics):
-    # character data + tactics -> their spell list (class features in "spells" are kept)
+    """Character data d + tactics -> their spell list (class features in "spells" are kept)."""
     always = set(d.get("spells_always", []))
     # Lay on Hands, Divine Smite, ...
     keep = [s for s in d.get("spells", []) if s not in CATALOG]

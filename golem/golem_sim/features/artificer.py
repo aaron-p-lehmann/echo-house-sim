@@ -4,6 +4,7 @@ from . import Feature
 
 
 class Artificer(Feature):
+    """The artificer's Flash of Genius."""
     def __init__(self, fight, pc):
         super().__init__(fight, pc)
         pool = pc.d.get("pools", {}).get("flash_of_genius", {})

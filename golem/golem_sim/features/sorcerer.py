@@ -43,6 +43,7 @@ def spell_dice(f, pc, n, size):
 
 
 class Sorcerer(Feature):
+    """The sorcerer's Font of Magic and Metamagic, spending sorcery points when they help."""
     def turn_start(self):
         f, pc = self.f, self.pc
         if f.bonus_used or not pc.up:

@@ -5,6 +5,7 @@ from ..dice import damage
 
 
 class Vengeance(Feature):
+    """The Oath of Vengeance's Vow of Enmity and Hunter's Mark."""
     vow = False
 
     def turn_start(self):

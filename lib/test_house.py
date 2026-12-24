@@ -7,6 +7,7 @@ pytestmark = [pytest.mark.house, pytest.mark.present]
 
 
 class TestHouse:
+    """Room heights, wards and exits as house.py gives them."""
     def test_heights(self):
         assert house.height("2") == 20  # the Foyer is open to the second-floor hall
         assert house.height("5a") == 40  # the tower shaft, four storeys

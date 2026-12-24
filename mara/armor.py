@@ -43,6 +43,8 @@ SHAFT = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]
 
 
 class TowerFight(haunts.EdgeFight):
+    """Mara's physical form in the Tower Chamber: an EdgeFight with her lair actions, never the same
+    one twice running."""
     boss_name = "Lady Mara Silva"
 
     def lair(self):
@@ -83,6 +85,9 @@ class TowerFight(haunts.EdgeFight):
 
 
 def units(cfg):
+    """The fight's combatants and room, from its settings (cfg): the party, Mara with her crossbow
+    (held to the pentagram if cfg says so), and Iago when cfg says so; the room takes in the tower
+    shaft."""
     pcs = engine.party(cfg["level"], cfg["party"])
     m = engine.monster("lady_mara_silva", brain=haunts.warlord)
     m.d["leader"] = True

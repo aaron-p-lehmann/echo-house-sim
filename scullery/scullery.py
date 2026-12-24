@@ -36,6 +36,9 @@ FIRE = ("skillet's fire", "Cinders", "Grease", "Soot")
 
 
 class KitchenFight(haunts.HauntFight):
+    """Mother Scullery's fight: a blinded attacker has disadvantage and a blinded target gives
+    advantage, Blaze resists her fire (Hellish Resistance), and her escape counts as fled, not a
+    win."""
     def attack(self, a, t, w, adv=0, extra=None):
         if "blinded" in a.fx: adv -= 1  # noqa: E701  # pylint: disable=multiple-statements
         if "blinded" in t.fx: adv += 1  # noqa: E701  # pylint: disable=multiple-statements
@@ -124,6 +127,8 @@ def scullery(f, me):
 
 
 def units(cfg):
+    """The fight's combatants and room, from its settings (cfg): the party and Mother Scullery with
+    her Scorching Cinders, in the Kitchen and the hall outside it."""
     pcs = engine.party(cfg["level"], cfg["party"])
     m = engine.monster("mother_scullery", brain=scullery)
     c = next(a for a in m.d["actions"] if a["name"] == "Scorching Cinders")

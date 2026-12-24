@@ -20,6 +20,8 @@ from ..settings import ZONES, HEIGHT, route
 
 
 class Poppet:
+    """One character's wicker poppet (their double): its hit points, AC, where it is, and whether it
+    burns, grabs or hinders."""
     def __init__(self, double, s):
         self.double, self.name = double, f"{double.name}'s poppet"
         self.hp, self.ac = s["hp"], s["ac"]
@@ -44,6 +46,7 @@ class PoppetGroup:
 
 
 class Poppets(Mutation):
+    """Tepest's wicker poppets; every setting is in DEFAULTS."""
     DEFAULTS = {
         "spawn_round": 1,  # the lair action of this round brings them out (the first)
         "initiative": 2,  # ghoul Dex +2; one roll for all of them
@@ -188,6 +191,8 @@ class Poppets(Mutation):
         return pc.up and (pc.zone == pop.zone if pc.zone is not None else pop.zone is None)
 
     def take_turn(self):
+        """The poppets' shared turn: each live poppet follows its double (climbing after them when
+        allowed), then grabs, hinders or claws, and the burning golem may set them alight."""
         f = self.fight
         if not self.out:
             return
@@ -232,9 +237,9 @@ class Poppets(Mutation):
         self.ignite()
 
     def grab(self, pop, d):
-        # grab its double on the ground: its grapple against their Athletics or Acrobatics. While it
-        # hangs on, its claws have advantage and their attacks disadvantage (they fight on rather
-        # than spend turns breaking free)
+        """Grab its double on the ground: its grapple against their Athletics or Acrobatics. While
+        it hangs on, its claws have advantage and their attacks disadvantage (they fight on rather
+        than spend turns breaking free)."""
         f = self.fight
         mine = roll(f.rng, "1d20") + self.s["grapple_bonus"]
         if (
@@ -315,7 +320,7 @@ class Poppets(Mutation):
         return True
 
     def hinder(self, pop, d):
-        # grapple its climbing double where they are, to get in the way of their smashes
+        """Grapple its climbing double where they are, to get in the way of their smashes."""
         f = self.fight
         rolls = [roll(f.rng, "1d20") for _ in range(2 if self.s["grapple_adv_climbing"] else 1)]
         mine = max(rolls) + self.s["grapple_bonus"]
@@ -330,8 +335,8 @@ class Poppets(Mutation):
             f.log(f"  {pop.name} wraps itself around {d.name}, in the way of the stake")
 
     def break_free(self, pc, pop):
-        # a hindered climber whose next target is elsewhere: Athletics or Acrobatics against its
-        # grapple (action)
+        """A hindered climber whose next target is elsewhere: Athletics or Acrobatics against its
+        grapple (action) -> True if they spent the action trying."""
         f = self.fight
         if not pop.hindering or f.goal(pc)[0] == pc.zone:
             return False
@@ -363,6 +368,8 @@ class Poppets(Mutation):
         return not hit
 
     def climb_toward(self, pop, d, to=None):
+        """Poppet pop climbs one zone toward to (by default its double's zone): freely on wicker,
+        else with a climb check, falling on a failure by 5 or more."""
         f = self.fight
         to = d.zone if to is None else to
         if pop.zone == to:
@@ -390,6 +397,8 @@ class Poppets(Mutation):
             f.log(f"  {pop.name} falls off the golem ({dmg})")
 
     def claw(self, pop, target):
+        """Poppet pop attacks target with its claws or bite; on a hit its own double may have to
+        save against its claws' touch effect (frightened, by default) -> True if it hit."""
         f = self.fight
         w = self.s[self.s["attack"]]
         adv = (
@@ -467,6 +476,8 @@ class Poppets(Mutation):
 
     # ---------- fire ----------
     def ignite(self):
+        """Poppets near the burning golem catch fire (or all of them, by setting); the DM may light
+        one first so the party sees it."""
         f = self.fight
         if not self.golem_burning() or self.s["catch_fire"] == "none":
             return

@@ -78,6 +78,7 @@ class SpiritFight(haunts.HauntFight):
         return super().save(t, ab, dc, adv)
 
     def scare(self, t, src, why, paralyze=False):
+        """src frightens t, and paralyzes them too if paralyze is set."""
         t.d = dict(t.d, scared_until=src.name, scared_on=self.round)
         self.log(f"   {t.name} is frightened ({why})")
         if paralyze:
@@ -367,6 +368,8 @@ def units(cfg, pcs):
 
 
 class BedroomFight(SpiritFight):
+    """The spirits' fight: initiative gives anything still sitting still advantage (False Object)
+    and, under the 2024 surprise rule, surprised characters disadvantage."""
     def run(self):  # False Object: a carrionette still sitting still has advantage on initiative
         roll = self.d20
         self.d20 = lambda adv=0: roll(adv)

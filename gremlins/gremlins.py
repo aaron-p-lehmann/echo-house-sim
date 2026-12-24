@@ -52,6 +52,8 @@ SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")
 
 
 class CellarFight(haunts.HauntFight):
+    """The Wine Cellar fight: the gremlins' Magic Allergy to spells cast nearby, and the swarms it
+    can make, which take half damage from weapons and turn spell attacks aside."""
     def on_cast(self, caster):
         """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted
         yet today rolls a d6."""
@@ -118,6 +120,8 @@ class CellarFight(haunts.HauntFight):
 
 
 def units(cfg):
+    """The fight's combatants and room, from its settings (cfg): the party (weapons only if
+    hold_spells) and the gremlins, raised by the stronger settings once per return."""
     pcs = engine.party(cfg["level"], cfg["party"])
     # nothing magical to set the gremlins off: weapons only, no Cure Wounds either
     if cfg["hold_spells"]:

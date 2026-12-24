@@ -125,6 +125,8 @@ OWN_ENGINE = {n for n, f in FIGHTS.items() if f[3] == "peryton" or n == "golem"}
 
 
 def parse(text):
+    """The steps in a lineup's text: each fight or rest by name, in order, with any settings given
+    in braces. An unknown name stops with a list of the names."""
     steps = []
     for part in re.split(r",(?![^{]*})", text):
         part = part.strip()
@@ -182,7 +184,8 @@ class Party:
                 p["max"] = u.max
                 p["res"] = {k: u.res[k] for k in p["res"]}
 
-    def patch_up(self):  # *between fights: Lay on Hands brings the fallen to 1
+    def patch_up(self):
+        """*Between fights: Lay on Hands brings the fallen to 1 while Blaze is up with points."""
         blaze = self.pcs["Blaze"]
         for n in PARTY:
             p = self.pcs[n]
@@ -197,6 +200,7 @@ class Party:
                 p["hp"] = 1
 
     def rest(self, kind, rng):
+        """A short rest, long rest or parlor rest for everyone alive (see the top of this file)."""
         for n in PARTY:
             p = self.pcs[n]
             if p["dead"]: continue  # noqa: E701  # pylint: disable=multiple-statements
@@ -290,6 +294,8 @@ class PerytonFight:
             c.start = dict(c.res)
 
     def run(self):
+        """Runs the peryton fight on the lineup's dice and gathers its result, rounds, log and the
+        characters' state for Party.take; returns itself."""
         token = self.m.RNG.set(self.rng)
         try:
             self.f.run()
@@ -349,6 +355,8 @@ def run_golem(party, rng):
 
 
 def runs(text, n=2000, level=2, seed=1):
+    """Runs the lineup in text n times on fresh parties: the steps, each fight's counts across the
+    runs, and how many runs got through it all."""
     steps = parse(text)
     rng = random.Random(seed)
     fights = [(i, s) for i, s in enumerate(steps) if s[0] == "fight"]
@@ -412,6 +420,7 @@ def runs(text, n=2000, level=2, seed=1):
 
 
 def report(text, n=2000, level=2, seed=1):
+    """The counts from runs() written out, one line per fight or rest."""
     steps, tally, finished = runs(text, n, level, seed)
     lines = [f"{n} runs of: {text} (level {level})"]
     for i, (kind, name, over) in enumerate(steps):
@@ -448,6 +457,8 @@ def report(text, n=2000, level=2, seed=1):
 
 
 def one_log(text, level=2, seed=1):
+    """One run of the lineup in text, blow by blow, with the party's HP before each fight and after
+    each rest; it stops at the first fight that isn't won or fled from."""
     party = Party(level)
     rng = random.Random(seed)
     out = []

@@ -21,6 +21,7 @@ Z = ZONES.index
     ],
 )
 def test_route(start, goal, path):
+    """A climber's route from one zone to another passes through each zone on the way, in order."""
     a = None if start is None else Z(start)
     b = None if goal is None else Z(goal)
     assert [None if z is None else ZONES[z] for z in route(a, b)] == path
@@ -38,6 +39,7 @@ def test_catch_lands_on_the_highest_option(zone):
 
 @pytest.mark.parametrize("zone", ZONES)
 def test_failed_catch_damage_is_1d6_per_10_feet(zone):
+    """A failed catch drops the character to the ground prone, taking 1d6 for every 10 ft fallen."""
     dice = HEIGHT[zone] // 10
     # a d20 draws two numbers (for advantage); 1 = fail
     save = [1, 1] if CATCH[zone] else []
@@ -90,6 +92,8 @@ def test_swat_jumper_is_not_thrown():
     ],
 )
 def test_swat_reach(zone, working, reachable):
+    """The swat can reach a climber working the chest or forehead seal, or passing between seals,
+    but not one working the shoulder or back seal."""
     seals = [working] if working else ["palm"]
     f = make_fight(rules={"seals": seals}, strategies={"Thun": {"role": "climb"}})
     thun = pc(f, "Thun")
@@ -145,6 +149,8 @@ def test_three_hits_while_down_kill():
 # ---------- Booming Blade ----------
 @pytest.mark.parametrize("part, event", [("crystal", "sweep"), ("palm", "swat"), ("knee", "walk")])
 def test_booming_blade_triggers(part, event):
+    """A Booming Blade mark on the crystal, palm or knee goes off on a sweep, swat or walk, hurting
+    that part and clearing the mark."""
     f = make_fight(rules={"seals": ["palm", "knee"]}, dice=[5])
     thun = pc(f, "Thun")
     thun.bb_mark = part
@@ -179,6 +185,8 @@ def test_blood_web_restrains():
     "settings, physical_taken", [({}, 5), ({"belladonna": True}, 10), ({"ghostly": False}, 10)]
 )
 def test_mist_ghostly_resists_physical(settings, physical_taken):
+    """While ghostly, the mist golem takes half physical damage, but not with belladonna or with
+    ghostly off; magic damage is never halved."""
     f = make_fight(stage="first_smash_mist")
     f.mutations[0].s.update(settings)
     thun = pc(f, "Thun")
@@ -190,6 +198,8 @@ def test_mist_ghostly_resists_physical(settings, physical_taken):
 
 
 def test_mist_wind_blows_out_of_cover_unless_holding_a_chain():
+    """The mist's wind blows characters out of cover on a failed Str save, unless they are holding a
+    chain."""
     f = make_fight(
         stage="first_smash_mist",
         strategies={"Nokka": {"area": "ceiling"}, "Blaze": {"area": "ceiling"}},
@@ -209,6 +219,8 @@ def test_mist_wind_blows_out_of_cover_unless_holding_a_chain():
     "zone, check, stays", [("Palm", 20, True), ("Palm", 1, False), ("Torso", 20, False)]
 )
 def test_mist_toss(zone, check, stays):
+    """The mist's toss: at a seal a climber holds on with a good Acrobatics check, between seals
+    they just fall."""
     # at a seal (the palm) an Acrobatics check holds on; between seals (torso) you just fall
     f = make_fight(
         stage="first_smash_mist",
@@ -266,6 +278,8 @@ def test_dropped_stake_is_picked_up():
     ],
 )
 def test_belladonna_where(where, holder_zone, covered, solid):
+    """The belladonna_where setting decides where the belladonna holder must be to make the mist
+    solid: on the golem, in the open, or anywhere."""
     f = make_fight(stage="first_smash_mist", strategies={"G'Norma": {"belladonna": True}})
     mist = f.mutations[0]
     mist.s["belladonna_where"] = where
@@ -277,6 +291,8 @@ def test_belladonna_where(where, holder_zone, covered, solid):
 
 # ---------- the Heart ----------
 def test_heart_covering_takes_two_climber_turns_and_escalates():
+    """A Heart seal takes two climber hits (rip it off, set the piece); ground fire and thunder do
+    nothing. As pieces go in, the broadsword gains +1 to hit at two and catches alight at three."""
     f = make_fight(stage="first_smash_heart", strategies={"Thun": {"role": "climb"}})
     heart = f.mutations[0]
     thun, nokka = pc(f, "Thun"), pc(f, "Nokka")
@@ -313,6 +329,8 @@ def test_heart_fire_rides_on_the_bolt():
 
 
 def test_no_bolt_swings_at_someone_in_reach():
+    """With no Crystal Bolt, the golem swings its broadsword at someone in reach when its top threat
+    is out of reach."""
     f = make_fight(
         stats={"bolt": None}, strategies={"Blaze": {"area": "sword"}, "Thun": {"role": "climb"}}
     )
@@ -327,6 +345,7 @@ def test_no_bolt_swings_at_someone_in_reach():
 
 @pytest.mark.parametrize("seals_left, uses_bolt", [(1, False), (0, True)])
 def test_bolt_after_seals(seals_left, uses_bolt):
+    """With bolt_after_seals on, the golem uses its Crystal Bolt only once every seal is broken."""
     f = make_fight(
         stats={"bolt_after_seals": True},
         strategies={"Blaze": {"area": "sword"}, "Thun": {"role": "climb"}},
@@ -348,6 +367,8 @@ def test_wicker_makes_climbing_harder():
 
 
 def test_wicker_burning_sword_and_climber_fire():
+    """The wicker's lair action sets it alight: climbers on it take fire at the end of the golem's
+    turn and the sword adds 2d6 fire. It stops burning at the start of the next round."""
     f = make_fight(stage="first_smash_wicker", strategies={"Thun": {"role": "climb"}}, dice=[3])
     wicker = f.mutations[0]
     f.round = 2
@@ -366,6 +387,8 @@ def test_wicker_burning_sword_and_climber_fire():
 
 
 def test_wicker_cage_and_breaking_it_open():
+    """The wicker's legendary action cages its top target, restrained and under cover; an ally's
+    damage to the cage frees them and doesn't count toward a stagger."""
     f = make_fight(
         stage="first_smash_wicker", strategies={"Blaze": {"area": "sword"}}, dice=[20, 20]
     )
@@ -446,6 +469,8 @@ def test_ground_character_fights_their_poppet():
 
 
 def test_burning_poppet_keeps_burning_under_the_ceiling():
+    """A burning poppet stays alight when it follows its double under the ceiling, but a poppet
+    there can't catch fire from the burning golem."""
     f, pops = poppet_fight()
     g = pc(f, "G'Norma")
     g.covered = True
@@ -488,6 +513,8 @@ def test_blood_draw_heals_only_the_crystal():
 
 
 def test_spotter_flies_up_and_marks_the_climbers_seal():
+    """In the obscuring blood, a spotter flies up and marks the climber's goal seal, so it's no
+    longer hidden from them."""
     f = make_fight(
         stage="first_smash_blood", strategies={"Thun": {"role": "climb"}, "Nokka": {"role": "spot"}}
     )
@@ -503,6 +530,8 @@ def test_spotter_flies_up_and_marks_the_climbers_seal():
 
 @pytest.mark.parametrize("roll, found_now", [(20, True), (1, False)])
 def test_find_seal_check(roll, found_now):
+    """With find_seal_cost set to a check, a climber finds a hidden seal either way, but hits it the
+    same turn only on a passing check."""
     f = make_fight(
         stage="first_smash_blood",
         strategies={"Thun": {"role": "climb"}},
@@ -533,6 +562,8 @@ def test_faerie_fire_reveals_its_seal_when_on():
 
 # ---------- roles and moves ----------
 def test_stage_strategies_are_defaults_the_scenario_overrides():
+    """A stage's strategies are defaults: a scenario's own strategy settings override them, and the
+    rest are kept."""
     import json
     from golem_sim import settings
 
@@ -582,6 +613,8 @@ def test_debuff_tactic_casts_attack_only_does_not(strategy, spells):
 
 # ---------- heal_low ----------
 def test_heal_low_lowest_first_then_nearest_with_a_potion():
+    """heal_low gives a potion to the most wounded ally, the nearest first among equals, and the
+    dying come first however far away."""
     f = make_fight(
         strategies={n: {"area": "sword", "cover_at": 9} for n in ("Blaze", "G'Norma", "Nokka")}
         | {"Blaze": {"area": "sword", "cover_at": 9, "shares_area": ["Nokka"]}}
@@ -607,6 +640,7 @@ def test_heal_low_ground_does_not_reach_climbers():
 
 
 def test_heal_low_uses_healing_word_as_a_bonus_action_when_out_of_potions():
+    """heal_low falls back to Healing Word as a bonus action when the healer has no potions left."""
     f = make_fight(level=5, strategies={"G'Norma": {"heal_with": ["potion", "healing_word"]}})
     gnorma = pc(f, "G'Norma")
     gnorma.potions = 0
@@ -643,6 +677,7 @@ def test_an_ally_uses_the_downed_characters_own_potion():
 
 
 def test_climber_comes_down_when_nobody_on_the_ground_can_heal():
+    """A climber comes down to heal a downed ally when nobody on the ground can heal."""
     f = make_fight(strategies={"Thun": {"role": "climb"}}, dice=[20, 20] * 4)
     thun = pc(f, "Thun")
     thun.zone = Z("Legs")
@@ -657,6 +692,8 @@ def test_climber_comes_down_when_nobody_on_the_ground_can_heal():
 
 
 def test_palm_grabs_then_throws_next_turn():
+    """With palm_grabs on, the palm grabs and restrains a climber on one turn and throws them off on
+    the next."""
     f = make_fight(
         strategies={"Thun": {"role": "climb"}},
         stats={"palm_grabs": True, "palm_crush": "1d4", "palm_throw": "2d6"},
@@ -672,6 +709,8 @@ def test_palm_grabs_then_throws_next_turn():
 
 @pytest.mark.parametrize("ruling, bonus", [(True, True), (False, False)])
 def test_booming_blade_bonus_strike_ruling(ruling, bonus):
+    """With booming_blade_bonus_strike on, Thun keeps his Martial Arts strike after attacking with
+    Booming Blade."""
     # Joseph: Thun's attack is the spell's somatic component, so he keeps his Martial Arts strike
     f = make_fight(strategies={"Thun": {"booming_blade": True}}, rules={"seals": ["palm", "knee"]})
     thun = pc(f, "Thun")

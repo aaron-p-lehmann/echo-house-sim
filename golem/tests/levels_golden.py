@@ -67,6 +67,8 @@ CASES = {
 
 
 def fingerprints():
+    """A short hash of 40 fights for each case in CASES, set up on top of the barovia_thun_climbs
+    scenario."""
     base = json.loads((ROOT / "scenarios" / "barovia_thun_climbs.json").read_text())
     out = {}
     for name, (lv, subs, stage, extra) in CASES.items():

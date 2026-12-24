@@ -188,6 +188,8 @@ def d20(adv=0):
 
 
 class PC:
+    """A party member in the peryton fight: their sheet, hit points, AC, resources (slots, ki,
+    potions and the like) and death saves."""
     def __init__(self, name, d, potions):
         self.name, self.d = name, d
         self.hp = self.max = d["hp"]
@@ -208,6 +210,8 @@ class PC:
 
 
 class Fight:
+    """One fight against the brass peryton; cfg overrides the default peryton, party and tactics
+    settings, and log keeps a blow-by-blow record."""
     def __init__(self, cfg, log=False):
         self.p = {**PERYTON, **cfg.get("peryton", {})}
         self.t = {**TACTICS, **cfg.get("tactics", {})}
@@ -260,6 +264,9 @@ class Fight:
             self.end_laugh("the pain snaps it out of the laughter")
 
     def hurt_pc(self, c, n, src):
+        """Deal n damage from src to character c. A hit on a downed character is a failed death
+        save; dropping to 0 ends their concentration and grapple, and a lighter hit may still break
+        concentration."""
         if not c.up:
             c.saves[1] += 1
             self.log(f"   {c.name} (down) hit by {src}: failed death save")
@@ -301,6 +308,8 @@ class Fight:
 
     # ---------- the peryton ----------
     def p_attack(self, c, bonus_dice=None):
+        """The peryton's gore and talons against character c. bonus_dice (its dive) add to the first
+        hit, and red-hot plumage or Heat Metal add fire."""
         adv = 0
         hit_any = False
         for name, dmg in (("gore", self.p["gore"]), ("talons", self.p["talons"])):
@@ -323,6 +332,8 @@ class Fight:
                 self.log(f"   {name} misses {c.name}")
 
     def pick_target(self):
+        """Pick the character the peryton attacks, by the tactics' target setting: screen, random,
+        lowest AC, or else lowest hit points."""
         up = self.up()
         # Joseph: Nokka on its first turn, then the melee characters attacking it
         if self.p["target"] == "screen":
@@ -339,6 +350,8 @@ class Fight:
         return min(up, key=lambda c: (c.hp, c.ac))
 
     def peryton_turn(self):
+        """The peryton's whole turn: recharge and light its plumage, then either lie laughing and
+        try to save or act (p_turn), and take Booming Blade thunder if it moved."""
         self.legendary = self.p["legendary"]
         if self.p["plumage"]:
             if (
@@ -386,6 +399,8 @@ class Fight:
             if c.conc == "laugh": c.conc = None  # noqa: E701  # pylint: disable=multiple-statements
 
     def p_turn(self):
+        """What the peryton does on its turn: struggle against a grapple, flee when hurt enough,
+        breathe fire, shove someone off the tower stairs, or dive at a target."""
         if (
             self.p["breath"]
             and not self.breath_ready
@@ -497,6 +512,8 @@ class Fight:
         return True
 
     def feather_fall(self):
+        """Iver casts Feather Fall if standing with a slot or 2 sorcery points to spend -> True,
+        else False."""
         it = next(
             (x for x in self.up() if x.name == "Iver" and (x.res["slots"] or x.res["sp"] >= 2)),
             None,
@@ -510,6 +527,8 @@ class Fight:
         return True
 
     def flee(self):
+        """The peryton flees: the house barrier knocks it prone to the floor, or, when fleeing to
+        the tower, it slams into the Parlor ward and falls prone."""
         self.phase = "fallen"
         # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
         if self.t["flee_to"] != "tower":
@@ -536,6 +555,8 @@ class Fight:
 
     # ---------- the party ----------
     def pc_attack(self, c, weapon, smite=False, adv=0):
+        """Character c attacks the peryton with weapon (bonus, damage, magical), adding Bardic
+        Inspiration to a near miss and Blaze's smite on a hit -> True if it hit."""
         bonus, dmg, magical = weapon
         if weapon in (c.d["melee"], c.d.get("bonus")):
             self.melee_on_it.add(c.name)
@@ -567,6 +588,8 @@ class Fight:
         return True
 
     def shoot(self, c):
+        """Character c's ranged turn: G'Norma may use Vicious Mockery, Iver casts Magic Missile
+        while a slot or sorcery points remain, and anyone else uses their ranged weapon."""
         if (
             c.name == "G'Norma"
             and self.t["gnorma_table"]
@@ -588,6 +611,8 @@ class Fight:
         return self.pc_attack(c, c.d["ranged"])
 
     def pc_turn(self, c):
+        """Character c's turn: death saves if down, else heal someone (magic before potions), drink
+        a potion, retreat, cast a buff, or attack."""
         if c.dead or c.away: return  # noqa: E701  # pylint: disable=multiple-statements
         if not c.up:
             r = d20()
@@ -855,6 +880,8 @@ class Fight:
         self.loop(order)
 
     def run(self):
+        """Roll initiative and run the fight (the foyer, then the room or tower it flees to, or the
+        tower alone) -> this Fight."""
         order = [(d20() + c.d["init"], c) for c in self.pcs] + [(d20() + self.p["init"], None)]
         order.sort(key=lambda x: -x[0])
         self.foyer_rounds = None
@@ -875,6 +902,8 @@ class Fight:
         return self
 
     def loop(self, order):
+        """Run rounds in initiative order until the fight has a result: a loss when no one is
+        standing, a timeout past max_rounds."""
         while self.result is None:
             self.round += 1
             if self.round > self.t["max_rounds"]:
@@ -902,6 +931,8 @@ class Fight:
 
 
 def batch(cfg, n, seed=1):
+    """Run n fights from cfg with a fixed seed -> a summary of win, loss and flee rates, rounds, hit
+    points lost and resources spent."""
     RNG.set(random.Random(seed))
     out = []
     for _ in range(n):

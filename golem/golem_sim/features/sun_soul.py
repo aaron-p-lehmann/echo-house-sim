@@ -6,6 +6,7 @@ from ..dice import roll
 
 
 class SunSoul(Feature):
+    """The Way of the Sun Soul's Radiant Sun Bolt volley and Searing Arc Strike."""
     def after_attack(self, weapon, target, melee):
         f, pc = self.f, self.pc
         if f.bonus_used or not pc.ki:

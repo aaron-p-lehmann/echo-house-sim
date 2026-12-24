@@ -14,6 +14,8 @@ Z = ZONES.index
 
 
 def fight(level, strategies=None, dice=(), **subclasses):
+    """A fresh first_smash Fight at level on round 1, with subclasses by file name
+    (blaze="vengeance") and whose next dice rolls are `dice`."""
     sc = {
         "name": "test",
         "stage": "first_smash",
@@ -30,6 +32,8 @@ def fight(level, strategies=None, dice=(), **subclasses):
 
 
 def test_vow_of_enmity_then_hunters_mark():
+    """A Vengeance paladin's first bonus action is Vow of Enmity and the next is Hunter's Mark; the
+    vow then gives advantage against the golem."""
     f = fight(3, blaze="vengeance")
     blaze = pc(f, "Blaze")
     oath = f.feature(blaze, Vengeance)
@@ -79,6 +83,8 @@ def test_shield():
 
 @pytest.mark.parametrize("kind", ["ballista", "protector"])
 def test_eldritch_cannon(kind):
+    """An Artillerist's Eldritch Cannon comes out at turn start; at turn end the ballista fires as a
+    bonus action, and the protector gives Nokka temporary HP."""
     f = fight(3, strategies={"Nokka": {"cannon": kind}}, nokka="artillerist")
     nokka = pc(f, "Nokka")
     gun = f.feature(nokka, Artillerist)
@@ -93,6 +99,8 @@ def test_eldritch_cannon(kind):
 
 
 def test_steel_defender_rends_and_deflects():
+    """A Battle Smith's steel defender has 20 HP, attacks the golem's body at the end of Nokka's
+    turn, and deflects (disadvantage on) one golem attack a round at Blaze."""
     f = fight(3, nokka="battle_smith")
     nokka, blaze = pc(f, "Nokka"), pc(f, "Blaze")
     smith = f.feature(nokka, BattleSmith)

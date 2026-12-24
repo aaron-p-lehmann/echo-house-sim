@@ -12,7 +12,8 @@ GOLDEN = ROOT / "tests" / "golden.json"
 
 
 def fingerprints():
-    # every scenario file (and the blood test stage for first_smash ones) -> hash of 60 fights
+    """A short hash of 60 fights for every scenario file, and for each first_smash one on the blood
+    test stage too."""
     out = {}
     for f in sorted((ROOT / "scenarios").glob("*.json")):
         base = json.loads(f.read_text())

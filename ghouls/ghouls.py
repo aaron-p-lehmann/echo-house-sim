@@ -40,6 +40,8 @@ SCENE = {
 
 
 class GhoulFight(haunts.HauntFight):
+    """The ghouls' fight: a ghoul's hit can leave its target poisoned or frightened (the effect
+    tactic), and reserve ghouls come in as others drop, one for one or a wave at a time."""
     def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None, reserves=()):
         super().__init__(units, grid, tactics, seed, log, rng)
         self.reserves = list(reserves)
@@ -97,6 +99,8 @@ class GhoulFight(haunts.HauntFight):
 
 
 def units(cfg):
+    """The fight's combatants, room and reserves, from its settings (cfg): the party, the first
+    ghouls in the Family Room, and the rest waiting to come in."""
     pcs = engine.party(cfg["level"], cfg["party"])
     gs = []
     for i in range(cfg["count"]):

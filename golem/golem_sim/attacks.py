@@ -6,6 +6,8 @@ from .settings import BB_TRIGGERS, HIDDEN_FROM_COVER, HIGH, SEAL_ZONE, ZONES
 
 
 class AttackMixin:
+    """Fight's attacks on the golem: damage to the seals, crystal and body, weapon attacks, and the
+    ground characters' targets and turns."""
     body_dmg = 0  # Fight.__init__ (fight.py) sets the real value
 
     def booming(self, part):
@@ -25,8 +27,9 @@ class AttackMixin:
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
     def damage_target(self, pc, target, dmg, smashed=False, magic=0):
-        # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the
-        # crystal or the body
+        """Deal dmg physical damage and magic non-physical damage (spells, smite, thunder) from pc
+        to a seal, the crystal or the body, after the stake and mutation rules; this may stagger the
+        golem or break a seal."""
         golem_part = target == "crystal" or target in self.seals
         totem = False
         if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):
@@ -107,7 +110,8 @@ class AttackMixin:
                         self.fall(c, "shaken off after the seal broke")
 
     def weapon_attack(self, pc, weapon, target, adv=0):
-        # one attack roll with weapon (dict) at target -> True if it hit
+        """Make one attack roll with weapon (a dict) at target and deal its damage on a hit -> True
+        if it hit."""
         # body_ac, crystal_ac, a mutation's (cage_ac), else seal_ac
         ac = self.st.get(f"{target}_ac", self.st["seal_ac"])
         ac -= self.golem_slowed(target)  # Slow: -2 AC
@@ -156,6 +160,8 @@ class AttackMixin:
         return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
 
     def hit_target(self, pc, target, climber=False):
+        """Character pc attacks target: a climber's two-handed smash, or their melee or ranged
+        weapon (with Extra Attack or Booming Blade), then any bonus-action strike."""
         if (
             self.rules["stake"]
             and (target == "crystal" or target in self.seals)
@@ -235,6 +241,8 @@ class AttackMixin:
             self.first(pc, "after_attack", weapon, target, melee)
 
     def pick_target(self, pc):
+        """Pick what ground character pc attacks: a mutation's target, the body, or an open seal
+        (the knee when near, else the seal with the fewest hit points left)."""
         totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
         override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
         if override:

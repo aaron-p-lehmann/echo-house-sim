@@ -4,6 +4,7 @@ from . import Feature, is_spell
 
 
 class Devotion(Feature):
+    """The Oath of Devotion's Sacred Weapon."""
     sacred = False
 
     def turn_start(self):

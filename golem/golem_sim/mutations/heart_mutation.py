@@ -18,6 +18,7 @@ from ..settings import ZONES
 
 
 class HeartMutation(Mutation):
+    """The Heart smash mutation; every setting is in DEFAULTS."""
     DEFAULTS = {
         # the coverings
         "coverings": True,  # seals are coverings worked in steps (no HP)
@@ -105,7 +106,8 @@ class HeartMutation(Mutation):
         return [d for at, d in self.s["fire_at"] if n >= at]
 
     def escalate(self):
-        # recompute the golem's sword and bolt from the number of pieces placed
+        """Recompute the golem's to-hit, legendary pool and fire damage (sword, bolt, sweep) from
+        the number of pieces placed."""
         f, n = self.fight, self.pieces()
         bonus = sum(1 for at in self.s["hit_bonus_at"] if n >= at)
         f.st["legendary_pool"] = self.base_pool + int(n * self.s["legendary_per_piece"])
@@ -318,7 +320,8 @@ class HeartMutation(Mutation):
         f.damage_target(pc, target, 1)
 
     def backlash(self, pc):
-        # the Heart lashes out as a piece goes in (Joseph): n dice for the nth piece
+        """The Heart lashes out at the setter pc, or everyone, as a piece goes in (Joseph): n dice
+        for the nth piece, with an optional Con save for half, and it may heal the crystal."""
         f = self.fight
         if not self.s["backlash"]:
             return

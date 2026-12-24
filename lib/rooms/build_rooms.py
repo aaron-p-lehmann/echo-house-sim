@@ -78,6 +78,7 @@ DOOR_TO = {(3, (6.5, 8)): "second-floor-stair"}
 
 
 def dump(folder):
+    """Every floor's rooms and furniture from the map in folder, as openscad echoes them."""
     src = os.path.join(folder, "echo_house_present_layout.scad")
     with tempfile.TemporaryDirectory() as t:
         scad = os.path.join(t, "dump.scad")
@@ -122,6 +123,8 @@ def inside(p, poly):  # ray casting
 
 
 def build(folder, out_dir):
+    """Writes a room file for each room on the map into out_dir, with exits worked out from the
+    doors; returns the rooms and a list of problems found."""
     rooms = []
     floors, furniture = dump(folder)
     for floor, rs in floors:

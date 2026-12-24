@@ -35,6 +35,8 @@ def name(spell):
 
 
 class SpellMixin:
+    """Fight's spells: the numbers buffs change, healing spells, spells on the golem, buffs and
+    attack spells."""
     lr_left = 0  # Fight.__init__ (fight.py) sets the real value
 
     # ---------- numbers the buffs change ----------
@@ -127,6 +129,8 @@ class SpellMixin:
     # ---------- healing spells (healing.py picks who and when) ----------
     # each -> None if pc can't, True if it took the action, False if the bonus action
     def healing_word(self, pc, who):
+        """Healing Word on who, as a bonus action -> None if pc can't cast it, else False (the bonus
+        action)."""
         if (
             "healing_word" not in pc.d.get("spells", [])
             or not pc.slots
@@ -140,7 +144,8 @@ class SpellMixin:
         return False
 
     def cure_wounds(self, pc, who):
-        # upcast to the lowest slot whose average heal covers what's missing (else the highest left)
+        """Cure Wounds on who, upcast to the lowest slot whose average heal covers what's missing
+        (else the highest left) -> None if pc can't cast it, else True."""
         if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots or not self.can_cast(pc):
             return None
         missing = who.max_hp - who.hp
@@ -179,7 +184,8 @@ class SpellMixin:
         return True
 
     def vitality_pulse(self, pc, who):
-        # Aura of Vitality, once it's up: 2d6 as a bonus action to someone within its 30 feet
+        """Aura of Vitality, once it's up: 2d6 as a bonus action to someone within its 30 feet ->
+        None if it can't, else False (the bonus action)."""
         if (
             pc.conc != "aura_of_vitality"
             or self.bonus_used
@@ -203,7 +209,8 @@ class SpellMixin:
 
     # ---------- spells on the golem ----------
     def cast_on_golem(self, pc, spell, save_bonus):
-        # Faerie Fire (Dex) or Bane (Cha); both golem saves are -2
+        """Cast Faerie Fire (Dex) or Bane (Cha) on the golem; both golem saves are -2. On a failed
+        save pc concentrates on it, and Faerie Fire may light one target."""
         self.cast(pc, spell)
         total = self.golem_save_roll(pc) + save_bonus - self.bane_d4()
         ok = total < pc.d["spell_dc"]
@@ -226,6 +233,8 @@ class SpellMixin:
                 self.bane = pc.name
 
     def slow(self, pc):
+        """Cast Slow on the golem: a Wis save, which Legendary Resistance can turn; on a failure pc
+        concentrates on it -> True (the action)."""
         self.cast(pc, "slow")
         total = self.golem_save_roll(pc) + self.st["wis_save"] - self.bane_d4()
         ok = total < pc.d["spell_dc"] and not self.legendary_resist("Slow")
@@ -263,7 +272,7 @@ class SpellMixin:
                 self.drop_conc(c)
 
     def golem_spell(self, pc, spell):
-        # Faerie Fire, Bane or Slow on the golem if pc can and it isn't up yet -> True if cast
+        """Faerie Fire, Bane or Slow on the golem if pc can and it isn't up yet -> True if cast."""
         if not self.has_spell(pc, spell) or pc.conc:
             return False
         if spell == "faerie_fire" and not self.faerie_fire:
@@ -282,7 +291,7 @@ class SpellMixin:
 
     # ---------- buffs ----------
     def heroism(self, pc):
-        # concentration: Heroism on the first climber who doesn't have it
+        """Concentration: Heroism on the first climber who doesn't have it -> True if cast."""
         climbers = [p for p in self.climbers() if not p.heroism]
         if (
             pc.conc
@@ -298,8 +307,8 @@ class SpellMixin:
         return True
 
     def prebuff(self):
-        # long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1
-        # hour). A buff already up (scenario "start" buffs) isn't cast again.
+        """Long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1
+        hour). A buff already up (scenario "start" buffs) isn't cast again."""
         # Draconic (red): 1 sorcery point for fire resistance (1 hour)
         for p in self.pcs:
             if p.has("elemental_affinity") and "fire_resistance" not in p.fx and p.sp > 0:
@@ -338,8 +347,8 @@ class SpellMixin:
         return None
 
     def twin_target(self, spell, first, caster):
-        # a second ally for a Twinned buff: another climber, the stake backup, then (Haste, Enhance
-        # Ability) whoever is doing the most to the golem
+        """A second ally for a Twinned buff: another climber, the stake backup, then (Haste, Enhance
+        Ability) whoever is doing the most to the golem; None if there's no one."""
         if spell not in ("haste", "spider_climb", "enhance_ability"):
             return None
         ok = [p for p in self.pcs if p.up and p is not first and spell not in p.fx]
@@ -350,8 +359,8 @@ class SpellMixin:
         return max(ok, key=lambda p: p.total_body + p.total_dmg, default=None)
 
     def cast_buff(self, pc):
-        # support tactic: the best support spell pc has that isn't up yet -> True if it took the
-        # action, False if a bonus action, None if nothing
+        """Support tactic: the best support spell pc has that isn't up yet -> True if it took the
+        action, False if a bonus action, None if nothing."""
         for spell in TACTICS["support"]:
             if not self.has_spell(pc, spell) or spell in ("aid", "longstrider", "feather_fall"):
                 continue
@@ -393,8 +402,8 @@ class SpellMixin:
 
     # ---------- attack spells ----------
     def cast_attack_spell(self, pc):
-        # Divine Favor as a bonus action; Shatter or Thunderwave as the action, keeping a slot for
-        # healing
+        """Divine Favor as a bonus action; Shatter or Thunderwave as the action, keeping a slot for
+        healing -> True if it took the action, else None."""
         heals = any(s in pc.d.get("spells", []) for s in TACTICS["heal"])
         if self.has_spell(pc, "divine_favor") and not pc.conc and not self.bonus_used:
             self.cast(pc, "divine_favor")
@@ -421,7 +430,7 @@ class SpellMixin:
         return None
 
     def hunters_mark(self, pc):
-        # Vengeance: Hunter's Mark as a bonus action -> True if cast
+        """Vengeance: Hunter's Mark as a bonus action -> True if cast."""
         if (
             "hunters_mark" in pc.d.get("spells_always", [])
             and pc.s["hunters_mark"]

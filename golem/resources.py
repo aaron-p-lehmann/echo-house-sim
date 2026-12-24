@@ -44,6 +44,7 @@ def flat(left):
 
 
 def main():
+    """The command line (see the top of this file)."""
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

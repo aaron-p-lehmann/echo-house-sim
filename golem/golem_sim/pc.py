@@ -4,6 +4,8 @@ from .settings import DEFAULT_STRATEGY, ZONES
 
 
 class PC:
+    """A player character in a fight: name, their data sheet, their strategy (over DEFAULT_STRATEGY)
+    and their state as the fight goes."""
     def __init__(self, name, data, strategy):
         self.name, self.d = name, data
         # (flyers went highest first; Joseph: nearest, like anyone)

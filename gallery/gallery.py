@@ -85,6 +85,8 @@ def room():
 
 
 def units(cfg):
+    """The fight's combatants and room, from its settings (cfg): the party, the warden with its
+    seals and crystal, and the death's heads."""
     pcs = engine.party(cfg["level"], cfg["party"])
     foes = []
     if cfg["warden"]:
@@ -130,6 +132,8 @@ def units(cfg):
 
 
 class GalleryFight(haunts.HauntFight):
+    """The Gallery fight: the harp's pull on G'Norma, False Object initiative for whatever still
+    sits still, and the warden's body, which takes no harm but can be staggered."""
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.harp_checked = False  # the harp's Performance check, once, in round 1

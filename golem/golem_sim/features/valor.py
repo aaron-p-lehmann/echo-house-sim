@@ -5,6 +5,7 @@ from ..dice import roll
 
 
 class Valor(Feature):
+    """The College of Valor's Combat Inspiration, used on AC."""
     def on_inspire(self, target):
         target.inspired_valor = self.on("combat_inspiration")
 

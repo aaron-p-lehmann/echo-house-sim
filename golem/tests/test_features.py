@@ -60,6 +60,8 @@ def test_evasion(saved, lost):
 
 
 def test_stunning_strike_stuns_on_a_failed_save():
+    """Stunning Strike stuns the golem on a failed Con save and costs a ki point, but not while its
+    seals are up, and never the crystal."""
     f = make_fight(level=5, dice=[1, 1])  # the golem's Con save: natural 1
     thun = pc(f, "Thun")
     ki = thun.ki
@@ -113,6 +115,8 @@ def test_extra_attack():
 
 
 def test_aura_of_protection_needs_shares_area():
+    """Blaze's Aura of Protection adds Blaze's Cha bonus only for characters standing with Blaze
+    (shares_area in the open, or the same climbing zone), and nothing once Blaze drops."""
     f = make_fight(
         level=6,
         strategies={"Blaze": {"area": "sword", "shares_area": ["Thun"]}, "Thun": {"area": "sword"}},
@@ -203,6 +207,8 @@ for n in GROUP:
 
 @pytest.mark.parametrize("group, sweeps", [(True, True), (False, False)])
 def test_three_together_in_the_open_draw_the_sweep(group, sweeps):
+    """With Thun climbing, Blaze, G'Norma and Nokka standing together in the open draw the golem's
+    Sweep and are all in its cone; apart, they draw none."""
     strategies = {"Thun": {"role": "climb"}, **(GROUP if group else {})}
     f = make_fight(
         strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]}
@@ -216,6 +222,7 @@ def test_three_together_in_the_open_draw_the_sweep(group, sweeps):
 
 
 def test_group_under_the_ceiling_is_safe():
+    """The same three standing together under the ceiling draw no Sweep."""
     strategies = {
         "Thun": {"role": "climb"},
         **{n: {**s, "area": "ceiling"} for n, s in GROUP.items()},
@@ -253,6 +260,8 @@ def test_unconscious_characters_dont_draw_the_sweep():
     ],
 )
 def test_aura_reaches_the_next_climbing_zone(blaze, other, inside):
+    """Blaze's aura reaches a character one climbing zone from Blaze (from the Legs, one on the
+    ground), and no further."""
     f = make_fight(level=6, strategies={"Thun": {"area": "sword"}})
     b, t = pc(f, "Blaze"), pc(f, "Thun")
     b.zone = Z(blaze)

@@ -45,6 +45,8 @@ def _crosses(a, b, lo, hi):
 
 
 class Grid:
+    """One room as squares: the cells inside its walls, its furniture, and the square inside each
+    door."""
     def __init__(self, room):
         xs, ys = [c[0] for c in room["corners"]], [c[1] for c in room["corners"]]
         self.cells = {

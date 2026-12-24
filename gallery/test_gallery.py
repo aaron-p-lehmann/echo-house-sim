@@ -21,6 +21,8 @@ def fight(over=None, seed=1):
 
 
 class TestScene:  # Joseph, Dec 22 and 23
+    """How the Gallery fight starts: where everyone stands, the warden's numbers, hiding and
+    surprise."""
     def test_three_heads_in_the_corners_and_the_warden_at_the_tower_door(self):
         f, by = fight()
         heads = [u for u in f.units if u.name.startswith("Death's head")]
@@ -73,11 +75,14 @@ class TestScene:  # Joseph, Dec 22 and 23
 
 
 class TestFirstHit:  # Joseph, Dec 22 and 23
+    """The first hit on the warden goes to its body; after that the party aims at the seals."""
     def test_first_swing_is_at_the_body(self):
         assert fight()[1]["the warden"].ac == 11
 
     # not turned aside (Dec 23)
     def test_first_hit_lands_on_the_body_and_does_nothing_then_they_aim_at_the_seals(self):
+        """The first hit lands on the warden's body and harms no seal; after it, hits go to the
+        seals at their AC."""
         f, by = fight()
         w = by["the warden"]
         f.acting = by["Thun"]
@@ -90,6 +95,8 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
         assert w.d["body"] == (2, 6)
 
     def test_smite_on_the_first_hit_goes_into_the_body(self):
+        """A smite on the first hit uses up a slot or free smite and goes into the warden's body,
+        not a seal."""
         f, by = fight()
         w = by["the warden"]
         blaze = by["Blaze"]
@@ -103,6 +110,7 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
 
 
 class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
+    """The warden's stagger: 10 damage to its body in one round staggers it."""
     def setup_method(self):
         self.f, self.by = fight()
         self.w = self.by["the warden"]
@@ -134,6 +142,8 @@ class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
         assert self.w.d["parts_left"][0]["hp"] == 6
 
     def test_staggered_it_loses_its_next_attack_and_then_it_ends(self):
+        """A staggered warden skips its next attack, and then the stagger and its double damage
+        end."""
         w = self.w
         w.d.pop("aiming_body")
         w.d["staggered"] = True
@@ -155,6 +165,8 @@ class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
         assert not w.d.get("staggered")
 
     def test_crystal_only_after_both_seals(self):
+        """The crystal can be hit only after both seals are broken, and breaking it drops the
+        warden."""
         f, by = fight()
         w = by["the warden"]
         f.acting = by["Blaze"]
@@ -172,6 +184,7 @@ class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
 
 # Joseph, Dec 22: the warden if beside it, else whatever last attacked them
 class TestPartyTargets:
+    """Whom the party attacks: the warden if beside it, otherwise whatever last attacked them."""
     def test_beside_the_warden_they_go_for_it(self):
         f, by = fight()
         by["the warden"].d["hidden"] = False
@@ -187,7 +200,10 @@ class TestPartyTargets:
 
 
 class TestHeads:  # Joseph, Dec 22
+    """Whom a death's head bites."""
     def setup_method(self):
+        """Everyone in view, bites set to miss, the other heads and characters moved aside, and
+        Death's head 1 in Thun's square with Iver beside it."""
         self.f, self.by = fight()
         for u in self.f.units:
             u.d["hidden"] = False
@@ -227,6 +243,8 @@ class TestHeads:  # Joseph, Dec 22
 
 
 class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
+    """G'Norma and the cursed harp: the save to resist it, the song, the cuts, and being pulled
+    off."""
     def setup_method(self):
         self.f, self.by = fight()
         self.g = self.by["G'Norma"]
@@ -272,6 +290,8 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
         assert "G'Norma" not in getattr(self.f, "casters", set())
 
     def test_pulled_off_only_if_the_strings_cut_her(self):
+        """The strongest character beside G'Norma tries to pull her off the harp only once the
+        strings are cutting her, with a DC 12 Str check."""
         blaze = self.by["Blaze"]  # beside her, and the strongest there
         self.harp(False, 20)
         assert not self.f.harp_turn(blaze)  # she has the song: he fights instead

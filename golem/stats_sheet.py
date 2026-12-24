@@ -38,6 +38,8 @@ def atk(w):
 
 
 def block(name, level):
+    """The STATS.md lines (Markdown) for the golem stage name at party level: its seals, crystal,
+    DCs, attacks and legendary actions."""
     s = at_level(load_stage(name), level)
     st, r, g = (
         {**DEFAULT_STATS, **s.get("stats", {})},
@@ -157,6 +159,7 @@ def block(name, level):
 
 
 def main():
+    """The command line (see the top of this file)."""
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

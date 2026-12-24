@@ -34,6 +34,8 @@ RESOURCES = {
 
 
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
+    """One fight against the crystal golem: party_data and scenario set up the party, stage and
+    plans, seed makes the dice reproducible, and verbose keeps a log."""
     def __init__(self, party_data, scenario, seed, verbose=False):
         self.rng = random.Random(seed)
         self.verbose = verbose
@@ -138,8 +140,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.prebuff()
 
     def set_start(self, start):
-        # what each character has left going in (scenario "start", by name); anything not listed is
-        # full
+        """Set what each character has left going in (scenario "start", by name): buffs, hit points,
+        slots and other resources; anything not listed is full."""
         for p in self.pcs:
             got = start.get(p.name, {})
             # already up: {"aid": 5, "longstrider": true, "fire_resistance": true}
@@ -158,6 +160,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                     setattr(p, attr, got[key])
 
     def resources_left(self, p):
+        """What character p has left -> a dict of hit points, slots by level, the other resources
+        and their lasting buffs."""
         out = {
             "hp": p.hp,
             **(
@@ -180,8 +184,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         return [p for p in self.pcs if p.up and p.zone is not None]
 
     def check_areas(self):
-        # shares_area: each name another character in the fight, at most four, and in the same
-        # starting area
+        """Check every character's shares_area: each name another character in the fight, at most
+        four, and in the same starting area; raises ValueError if not."""
         for p in self.pcs:
             for n in p.s["shares_area"]:
                 q = next((x for x in self.pcs if x.name == n), None)
@@ -242,6 +246,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         return self.over
 
     def pc_turn(self, pc):
+        """Character pc's turn: a death save if down, else break free or fight from a hold, climb
+        down, use a feature's action, or run their role's moves (moves.py)."""
         if pc.dead:
             return
         if not pc.up:
@@ -328,6 +334,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         return any(answers)
 
     def run(self):
+        """Roll initiative and run rounds (the lair, the golem, mutation creatures and the party)
+        until the fight ends -> the summary dict."""
         order = [(roll(self.rng, "1d20") + p.d["init"], self.rng.random(), p) for p in self.pcs]
         order.append((roll(self.rng, "1d20") + self.st["initiative"], self.rng.random(), "golem"))
         order.append((20, -1, "lair"))  # initiative 20, loses ties
@@ -382,6 +390,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         return self.summary()
 
     def should_retreat(self):
+        """Should the party retreat, carrying the fallen? True once rules.retreat_when_down
+        characters are down and there aren't enough heals left to bring them back."""
         n = self.rules["retreat_when_down"]
         # Joseph: only once nobody can bring the downed back (no potions, healing spells or Lay on
         # Hands left)
@@ -395,6 +405,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         return not rescue_possible(self) if low is None else heals_left(self) <= low
 
     def summary(self):
+        """The fight's result dict: win, rounds, who dropped or died, damage taken, resources at the
+        start and left, and the outcome."""
         r = self.result
         r.update({
             "win": self.over == "win",

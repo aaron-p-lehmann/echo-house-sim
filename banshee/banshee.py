@@ -121,6 +121,8 @@ def stairs_room(n):
 
 
 class BansheeFight(haunts.EdgeFight):
+    """Mara's banshee on the face-stairs: an EdgeFight with G'Norma's belladonna, Quake as a lair
+    action, neighbours who can catch a faller, and a banshee who flies through people."""
     boss_name = "Mara's Banshee"
 
     def __init__(self, *args, **kwargs):
@@ -516,6 +518,8 @@ def arrive(f, me, goal):
 
 
 def units(cfg):
+    """The fight's combatants and room, from its settings (cfg): the party single file down the
+    face-stairs, the banshee (solid if the belladonna is out), and Iago when cfg says so."""
     pcs = engine.party(cfg["level"], cfg["party"])
     for u in pcs:
         u.brain = going_down(descending(u.brain))

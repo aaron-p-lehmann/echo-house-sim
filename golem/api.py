@@ -27,6 +27,9 @@ ROOT = Path(__file__).parent
 
 
 def merge(base, extra):
+    """The scenario base with extra on top: rules, stats and golem merge key by key,
+    mutation_settings and strategies one level deeper, _plan by character, and anything else
+    replaces."""
     out = dict(base)
     for k, v in extra.items():
         if k in ("rules", "stats", "golem"):
@@ -44,6 +47,8 @@ def merge(base, extra):
 
 
 def plus_one(d, item):
+    """A character's numbers with a +1 item: armor adds 1 to AC, anything else adds 1 to the melee
+    weapon's attack and damage."""
     d = dict(d)
     if item == "armor":
         d["ac"] += 1
@@ -74,6 +79,8 @@ def default_level(scenario):
 
 
 def simulate(req):
+    """Runs one request (see the top of this file): the outcome rates over many fights, or one fight
+    blow by blow when log is set."""
     scenario = merge(_load("scenarios", req["scenario"]), req.get("overrides", {}))
     level = req.get("level") or default_level(scenario)
     plan = {k: v for k, v in _load("plans", req.get("plan")).items() if not k.startswith("_")}

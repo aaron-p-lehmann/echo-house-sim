@@ -19,6 +19,8 @@ _spec.loader.exec_module(api)
 
 
 class TestMara:
+    """Checks on Mara's breakfast fight: the counts, her sheet, her tricks, the guards, the rescue,
+    the screen and where everyone starts."""
     def test_counts_add_up_and_are_json(self):
         r = api.simulate({"fights": 200, "overrides": {"guards": 2}})
         json.dumps(r)
@@ -45,6 +47,8 @@ class TestMara:
 
     # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
     def test_guards(self):
+        """The guards use Interception and Sentinel, and the fight is a win once Mara is down with
+        both guards standing."""
         log = "\n".join(
             line
             for s in range(1, 30)
@@ -71,6 +75,8 @@ class TestMara:
 
     # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
     def test_screen(self):
+        """The screen blocks the view between Iver and Mara until it's gone, and with
+        wait_behind_screen someone waits behind it."""
         cfg, _ = mara.setup()
         us, g = mara.units(cfg)
         at = {u.name: u.pos for u in us}

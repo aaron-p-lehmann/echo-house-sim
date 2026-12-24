@@ -4,7 +4,7 @@ import re
 
 
 def roll(rng, expr):
-    # "2d8+4" (or "1d6", "4") -> integer total
+    """Roll a dice string like "2d8+4" (or "1d6", "4") -> the integer total."""
     total = 0
     for sign, part in re.findall(r"([+-]?)\s*(\d+d\d+|\d+)", expr.replace(" ", "")):
         if "d" in part:

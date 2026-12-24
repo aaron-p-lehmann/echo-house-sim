@@ -93,6 +93,7 @@ FAIL = [
 
 
 class TestCheck:
+    """Checking one value against one schema rule, and the SettingError a bad value raises."""
     @pytest.mark.parametrize("rule, value", PASS)
     def test_a_good_value_passes(self, rule, value):
         assert check("x", value, rule) is value
@@ -116,6 +117,7 @@ class TestCheck:
 
 
 class TestObject:
+    """The Settings object: built from a dict and a schema, with every value checked."""
     def test_built_from_a_plain_dict(self):
         s = Settings(GOOD, SCHEMA)
         assert (s.ac, s["glare"]) == (13, "as now") and s.as_dict() == GOOD
@@ -182,6 +184,7 @@ def write_fixture(tmp_path):
 
 
 class TestFiles:
+    """Loading settings and schemas from files, and errors that name the file."""
     def test_a_data_file_and_the_schema_it_names_make_settings(self, write, tmp_path):
         write("s.schema.json", dict(SCHEMA, inherits=""))
         s = load(
@@ -264,6 +267,7 @@ WHOLE = {"type": "integer", "minimum": 1}
 
 
 class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "monster"
+    """A schema that inherits another schema's settings."""
     def test_it_gets_the_settings_of_the_schema_it_inherits(self, write, tmp_path):
         write("monster.schema.json", dict(props(ac=WHOLE, hp=WHOLE), inherits=""))
         s = load_schema(
@@ -280,6 +284,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
         )
 
     def test_the_inherited_rules_are_checked(self, write, tmp_path):
+        """Settings from an inherited schema are checked like the schema's own, and are required
+        too."""
         write("monster.schema.json", dict(props(ac=WHOLE), inherits=""))
         write("x.schema.json", dict(props(hidden={"type": "boolean"}), inherits="monster"))
 
@@ -313,6 +319,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
 
     # Joseph, Dec 23
     def test_a_setting_given_again_shadows_the_inherited_one(self, write, tmp_path):
+        """A setting a schema gives again replaces the inherited rule, but keeps the inherited
+        setting's place in the order."""
         write("monster.schema.json", dict(props(ac=WHOLE, hp=WHOLE), inherits=""))
         schema = write(
             "x.schema.json",
@@ -369,6 +377,7 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
 
 # Joseph, Dec 24: each data object inherits, down to a root with "" that names its schema
 class TestData:
+    """Data objects that inherit, down to a root defaults file that names the schema."""
     ROOT = {
         "inherits": "",
         "schema": "monster",
@@ -381,6 +390,8 @@ class TestData:
 
     @pytest.fixture
     def folder(self, write, tmp_path):
+        """A folder with a monster schema and defaults, and a scarecrow schema and defaults that
+        inherit them; gives its path."""
         (tmp_path / "monsters").mkdir()
         write(
             "monster.schema.json",
@@ -421,6 +432,8 @@ class TestData:
         )
 
     def test_each_merged_onto_what_it_inherits(self, folder):
+        """Each data object is merged onto what it inherits (groups merge, a list is replaced
+        whole), and the nearest schema is used."""
         values, schema, _ = settings.build(
             {
                 "inherits": "monsters/scarecrow",
@@ -482,6 +495,8 @@ class TestData:
         ],
     )
     def test_a_bad_chain(self, folder, obj, why):
+        """A chain that can't be built (a missing file, a bad inherits, no schema, not an object)
+        raises a SchemaError saying why."""
         with pytest.raises(SchemaError) as e:
             settings.build(obj, folder)
         assert str(e.value) == why.format(folder=folder)
@@ -506,6 +521,7 @@ class TestData:
 )
 # Joseph, Dec 24: every schema field is required
 def test_every_setting_is_required_in_a_group_too(data, message):
+    """Every setting in a group is required too, and a missing one is named by its full path."""
     schema = props(speed={"type": "object", "properties": {"walk": WHOLE, "fly": WHOLE}})
     assert Settings({"speed": {"walk": 30, "fly": 1}}, schema).speed == {"walk": 30, "fly": 1}
     with pytest.raises(SettingError) as e:

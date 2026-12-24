@@ -53,6 +53,8 @@ TACTICS = {
 
 
 class Unit:
+    """One combatant: a character, monster or captive, with its hit points, resources, effects and
+    position."""
     def __init__(self, name, side, hp, ac, init, saves, data, brain, res, killable=True):
         self.name, self.side, self.d, self.brain, self.killable = name, side, data, brain, killable
         self.hp = self.max = hp
@@ -157,6 +159,8 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
 
 
 class Fight:
+    """One fight on a grid: initiative, movement, attacks, saves, damage, death saves and healing,
+    with each unit played by its brain (see the top of this file)."""
     def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
         """units need a .pos: a square of grid (lib/grid.py)."""
         self.units, self.grid, self.t = units, grid, {**TACTICS, **(tactics or {})}
@@ -259,6 +263,9 @@ class Fight:
         )
 
     def walk(self, a, route, goal=None, sq=1):
+        """a moves along route, one square at a time, until out of movement or within sq squares of
+        goal; leaving an enemy's reach draws its opportunity attack. True if a ends within sq
+        squares of goal."""
         moved = False
         for c in route[1:]:
             if a.move <= 0 or not a.up: break  # noqa: E701  # pylint: disable=multiple-statements
@@ -384,6 +391,8 @@ class Fight:
         return self.d20(adv) + t.saves.get(ab, 0) >= dc
 
     def hurt(self, t, n, src, magic=False):
+        """t takes n damage from src: a character already down fails a death save instead; at 0 HP t
+        drops, or dies of massive damage."""
         if not t.up and (t.pc or t.side == "captive"):
             t.ds[1] += 1
             t.fx.discard("stable")
@@ -449,6 +458,8 @@ class Fight:
 
     # ---------- the loop ----------
     def turn(self, u):
+        """u takes a turn: a death save if down; otherwise lethargy, laughter and standing up come
+        first, then its brain acts."""
         if u.dead or u.gone: return  # noqa: E701  # pylint: disable=multiple-statements
         if not u.up:
             # Joseph: Chamas makes death saves too
@@ -492,6 +503,8 @@ class Fight:
         u.brain(self, u)
 
     def check(self):
+        """Sets result once the fight is over: a win, a loss, an escape, or a withdrawal when enough
+        of the party is down."""
         party = [x for x in self.units if x.pc]
         # escaped: everyone still alive got out; anyone left lying in the room makes it a loss
         if not any(x.up for x in party):
@@ -507,6 +520,8 @@ class Fight:
             self.result = "withdrew"
 
     def run(self):
+        """Rolls initiative and plays rounds until there's a result or the round limit runs out (a
+        timeout); returns the fight."""
         order = sorted(self.units, key=lambda u: -(self.d20() + u.init + u.init / 100))
         while self.result is None:
             self.round += 1

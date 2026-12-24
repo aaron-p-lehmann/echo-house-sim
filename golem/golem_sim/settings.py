@@ -247,8 +247,8 @@ def route(a, b):
 
 
 def load_stage(name):
-    # stage name -> its settings from golems/<name>.json ({} for none). A stage can say
-    # "extends": "<other stage>" to start from that one and change only what it lists.
+    """Stage name -> its settings from golems/<name>.json ({} for none). A stage can say "extends":
+    "<other stage>" to start from that one and change only what it lists."""
     if not name:
         return {}
     stage = json.loads((Path(__file__).parent.parent / "golems" / f"{name}.json").read_text())

@@ -50,7 +50,8 @@ def clump(f, ground):
 
 # ---------- heal sources (heal_with) ----------
 def by_potion(f, pc, who):
-    # a downed ally's own potion first (Joseph), else the healer's
+    """Heal who with a potion, using a downed ally's own potion first (Joseph), else the healer's ->
+    True, or None if out of reach or out of potions."""
     if not reach(f, pc, who):
         return None
     if who is not pc and not who.up and who.potions:
@@ -105,9 +106,9 @@ def single_heal_left(f, pc, who):
 
 
 def mass_heal(f, pc, hurt, last_resort=False):
-    # area heals, used cleverly (Joseph): Mass Healing Word (bonus action, 60 ft) whenever two or
-    # more are wounded; Mass Cure Wounds (30-ft sphere) and Aura of Vitality only when two or more
-    # of the wounded stand together, or when nothing else can heal (last_resort)
+    """Area heals, used cleverly (Joseph): Mass Healing Word (bonus action, 60 ft) whenever two or
+    more are wounded; Mass Cure Wounds (30-ft sphere) and Aura of Vitality only when two or more of
+    the wounded stand together, or when nothing else can heal (last_resort)."""
     ground = [p for p in hurt if p.zone is None]
     if pc.zone is not None or not ground:
         return None
@@ -129,12 +130,12 @@ def mass_heal(f, pc, hurt, last_resort=False):
 
 
 def heal_low(f, pc):
-    # heal the wounded character (see wounded) with the lowest HP, the nearest among equals
-    # (Joseph). Area heals first when they fit (mass_heal), the Aura of Vitality's free bonus-action
-    # heal, Healing Word for someone dying (a bonus action: the action is still free), then
-    # heal_with in order (Joseph: potions before spells), and an area heal as a last resort. Touch
-    # heals need reach (a restrained healer only reaches those standing with them). Climbers reach
-    # only climbers, and the ground only the ground.
+    """Heal the wounded character (see wounded) with the lowest HP, the nearest among equals
+    (Joseph) -> True if it took the action. Area heals first when they fit (mass_heal), the Aura of
+    Vitality's free bonus-action heal, Healing Word for someone dying (a bonus action: the action is
+    still free), then heal_with in order (Joseph: potions before spells), and an area heal as a last
+    resort. Touch heals need reach (a restrained healer only reaches those standing with them).
+    Climbers reach only climbers, and the ground only the ground."""
     for _ in range(2):
         hurt = [p for p in f.pcs if wounded(p) and (p.zone is None) == (pc.zone is None)]
         if not hurt:
@@ -200,7 +201,8 @@ def rescue_possible(f):
 
 
 def rescue(f, pc):
-    # a climber climbs down to save a downed friend when nobody on the ground can (Joseph)
+    """A climber climbs down to save a downed friend when nobody on the ground can (Joseph) -> True
+    if they went."""
     down = downed_on_ground(f)
     ground_healers = [p for p in f.ground() if can_heal(p)]
     if pc.zone is None or not down or ground_healers:

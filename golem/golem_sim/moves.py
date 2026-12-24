@@ -17,7 +17,8 @@ from .spellbook import ROLE_TACTICS
 
 
 def duck(f, pc):
-    # free: duck under the ceiling at cover_at HP or below, come back out once healed above it
+    """Free: duck under the ceiling at cover_at HP or below, and come back out once healed above
+    it."""
     if pc.s["cover_at"] is not None and pc.zone is None:
         hide = pc.hp <= pc.s["cover_at"]
         if hide != pc.covered:
@@ -43,8 +44,8 @@ def class_action(f, pc):
 
 
 def take_stake(f, pc):
-    # action: a stake_backup character picks up a dropped stake and becomes a climber (or stays
-    # below, stake_pickup)
+    """Action: a stake_backup character picks up a dropped stake and becomes a climber (or stays
+    below, stake_pickup) -> True if they did."""
     if f.rules["stake"] and f.stake_on_ground and pc.s["stake_backup"]:
         f.stake_on_ground -= 1
         pc.has_stake = True
@@ -58,8 +59,8 @@ def take_stake(f, pc):
 
 
 def pull_up(f, pc):
-    # action: haul a stuck ally up out of the blood (Strength check vs the blood's DC); someone
-    # lying under deep blood can't cast and is easy prey (Joseph)
+    """Action: haul a stuck ally up out of the blood (Strength check vs the blood's DC); someone
+    lying under deep blood can't cast and is easy prey (Joseph)."""
     if pc.restrained or pc.zone is not None:
         return False
     under = [
@@ -86,7 +87,7 @@ def pull_up(f, pc):
 
 
 def inspire(f, pc):
-    # bonus action: Bardic Inspiration, to a climber first
+    """Bonus action: Bardic Inspiration, to a climber first. Never takes the action."""
     if "bardic_inspiration" in pc.d.get("spells", []) and pc.bi_uses and not f.bonus_used:
         needy = [p for p in f.climbers() if not p.inspired] or [
             p for p in f.pcs if p.up and p is not pc and not p.inspired

@@ -262,6 +262,8 @@ class TestEngineChecks:
         assert r["log"][-1] == f"== {r['result']} after {r['rounds']} rounds"
 
     def test_monsters_start_at_full_hp(self, fight, ready):
+        """Every monster starts at full HP, and its maximum is its stat block's HP unless HP_RULINGS
+        gives another."""
         for u in everyone(ready):
             if u.pc or u.side == "captive":
                 continue

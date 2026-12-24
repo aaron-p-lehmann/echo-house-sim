@@ -37,6 +37,8 @@ def batch_seed(name, batch):
 
 
 def run(path, fights):
+    """Runs `fights` fights of the scenario file at path, in batches saved under results/, skipping
+    any batch already saved."""
     text = Path(path).read_text(encoding="utf-8")
     scenario = json.loads(text)
     stage = load_stage(scenario.get("stage"))

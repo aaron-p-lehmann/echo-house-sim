@@ -337,6 +337,8 @@ def defaults(key):
 
 # every monster follows monster.schema.json
 def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):
+    """A monster's own schema can't loosen a rule of the plain monster's: an AC of 0 is still
+    refused."""
     folder = tmp_path / "configs"
     shutil.copytree(settings.CONFIGS, folder)
     monkeypatch.setattr(settings, "CONFIGS", str(folder))
@@ -352,6 +354,8 @@ def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):
 
 
 def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):  # Joseph, Dec 24
+    """A monster's defaults can be their own root, inheriting nothing, as long as they give every
+    value."""
     folder = tmp_path / "configs"
     shutil.copytree(settings.CONFIGS, folder)
     monkeypatch.setattr(settings, "CONFIGS", str(folder))
@@ -397,6 +401,9 @@ def test_every_monster_with_a_settings_file_is_listed_once():
 
 @pytest.mark.parametrize("key", MONSTERS)
 class TestEachMonster:
+    """The checks every monster type's settings get: the defaults pass, every setting has cases, a
+    fight can change any setting, the stat block lives only in the settings, and it follows the
+    monster schema."""
     def test_the_defaults_pass(self, key):
         assert settings.monster(key).as_dict() == defaults(key)
 

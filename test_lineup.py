@@ -7,6 +7,7 @@ pytestmark = [pytest.mark.lineup]
 
 
 class TestSmoke:
+    """Quick checks that lineups run, repeat with the same seed, log, and refuse an unknown name."""
     def test_runs_and_repeats(self):
         a = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3)
         b = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3)

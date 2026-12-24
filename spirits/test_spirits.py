@@ -69,6 +69,8 @@ def logs(over=None, seeds=range(1, 31)):
 
 
 class TestScene:  # Joseph, Dec 22
+    """How the bedroom fight starts: the monsters' numbers, where everyone stands, hiding and
+    surprise."""
     def test_two_carrionettes_at_full_hp_and_two_scarecrows_at_ac_13_and_75_percent(self):
         _, by = fight()
         for t in ("front", "back"):
@@ -79,6 +81,8 @@ class TestScene:  # Joseph, Dec 22
     @pytest.mark.parametrize("n", [3, 4, 5, 6, 8])
     # Joseph, Dec 23: a team at each end of the party, all four awake at once
     def test_a_pincer_for_any_party_size(self, n):
+        """Whatever the party's size, a scarecrow and carrionette team waits beside each end of the
+        party, with everyone on their own floor square."""
         f, by = fight(n=n)
         first, last = by["Character 1"], by[f"Character {n}"]
         assert f.grid.late == []
@@ -116,6 +120,7 @@ class TestScene:  # Joseph, Dec 22
 
 
 class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
+    """The carrionettes: whom they go for, their needle, and falling back out of reach."""
     def setup_method(self):
         self.f, self.by = fight()
         self.c = toy(self.by, "back")
@@ -164,6 +169,7 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         assert not any("opportunity attack" in line for line in self.f.lines)
 
     def test_without_it_falling_back_draws_one(self):
+        """Without Nimble Escape, a carrionette falling back draws an opportunity attack."""
         f, by = fight({"groups": monsters("carrionette", nimble_escape=False)})
         c = toy(by, "back")
         front = by["Character 1"]
@@ -185,6 +191,8 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
 
 # Joseph, Dec 22: the needle alone: -10 ft speed, -1d4 on attack and ability rolls, DC 15 Cha
 class TestCurse:
+    """The carrionette's needle curse: a DC 15 Cha save, then -10 ft speed and -1d4 on attacks and
+    saves."""
     def setup_method(self):
         self.f, self.by = fight()
         self.c = toy(self.by, "back")
@@ -214,6 +222,7 @@ class TestCurse:
         assert self.front.d["speed_sq"] == speed - 2
 
     def test_cursed_attacks_lose_a_d4(self, monkeypatch):
+        """A cursed character's attack rolls lose 1d4."""
         self.front.fx.add("cursed")
         scarecrow = crow(self.by, "back")
         hits = []
@@ -238,6 +247,7 @@ class TestCurse:
 
 
 class TestScarecrows:  # Joseph, Dec 22
+    """The scarecrows: when they glare or claw, and how long their fright lasts."""
     def setup_method(self):
         self.f, self.by = fight()
         self.s = crow(self.by, "back")
@@ -255,6 +265,8 @@ class TestScarecrows:  # Joseph, Dec 22
         assert not self.s.d["hidden"]
 
     def test_claws_once_a_character_has_acted(self, monkeypatch):
+        """Once any character has acted, the scarecrow claws twice at the one beside it instead of
+        glaring."""
         self.by["Character 5"].turns = 1
         self.f.save = lambda t, ab, dc, adv=0: True
         swings = []
@@ -277,6 +289,7 @@ class TestScarecrows:  # Joseph, Dec 22
         assert self.front.d["scared_until"] is None
 
     def test_paralyzed_character_loses_their_turn_and_is_hit_with_advantage(self, monkeypatch):
+        """A paralyzed character loses their turn, and attacks against them have advantage."""
         self.f.scare(self.front, self.s, "Terrifying Glare", paralyze=True)
         self.f.round = 2
         self.f.turn(self.front)
@@ -294,6 +307,7 @@ class TestScarecrows:  # Joseph, Dec 22
 
 # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
 class TestScarecrowSettings:
+    """Each of the scarecrow's settings, as this fight plays it."""
     def scarecrow(self, **changes):
         # its own rules alone
         f, by = fight({"groups": monsters("scarecrow", **changes)})
@@ -320,6 +334,8 @@ class TestScarecrowSettings:
         ],
     )
     def test_glare_when(self, glare, first_turn, beside, glares):
+        """The glare setting picks when the scarecrow glares (first turn, nobody in reach, every
+        turn or never); when it doesn't glare at someone beside it, it claws them twice."""
         f, by, s, swings = self.scarecrow(glare=glare)
         if not first_turn:
             by["Character 5"].turns = 1
@@ -362,6 +378,8 @@ class TestScarecrowSettings:
 
 # Joseph, Dec 23: the pincer
 def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch):
+    """The back team's scarecrow claws the last character in the marching order, even with a lower
+    AC character beside it."""
     # not its first turn: it claws
     f, by = fight()
     s = crow(by, "back")

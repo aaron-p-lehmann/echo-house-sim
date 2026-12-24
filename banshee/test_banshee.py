@@ -39,6 +39,7 @@ class TestSmoke:
 
 
 class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on the stairs
+    """The banshee waits until the characters are all on the stairs before the fight starts."""
     def test_everyone_is_on_the_stairs_when_it_starts(self):
         f, by, _ = fight()
         steps = sorted(u.pos[0] for u in f.units if u.pc and u.name != STAIRS["flier"])
@@ -61,10 +62,12 @@ class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on th
 
 
 class TestNumbers:  # NPCs & Entities, Mara's banshee (Joseph, Dec 21 and 22)
+    """Mara's banshee's numbers: her HP and her once-a-day Wail."""
     def test_80_hp(self):
         assert (fight()[2].hp, fight()[2].max) == (80, 80)
 
     def test_wail_is_once_a_day(self):
+        """The Wail is once a day: she never wails a second time, even with everyone in earshot."""
         assert not STAIRS.get("wail_recharge", banshee.SCENE["wail_recharge"])
         for log in logs():
             assert sum("she WAILS" in line for line in log) <= 1
@@ -78,6 +81,7 @@ class TestNumbers:  # NPCs & Entities, Mara's banshee (Joseph, Dec 21 and 22)
 
 
 class TestScream:  # Joseph, Dec 21 and 22: recharge 6, held until it would roll 3d10
+    """The Agonized Scream: held until it would roll 3d10, and recharging on a 6."""
     def setup_method(self):
         self.f, self.by, self.b = fight()
         self.hearing = [x for x in self.f.units if x.pc]
@@ -105,6 +109,7 @@ class TestScream:  # Joseph, Dec 21 and 22: recharge 6, held until it would roll
 
 
 class TestWax:  # Joseph, Dec 22: wax in the ears gives advantage on the save, not immunity
+    """Wax in the ears gives advantage on saves against the Wail and the Scream, not immunity."""
     def setup_method(self):
         self.f, self.by, self.b = fight({"muffled": ["Thun"]})
         self.calls = []
@@ -126,6 +131,8 @@ class TestWax:  # Joseph, Dec 22: wax in the ears gives advantage on the save, n
 
 
 class TestFallen:  # Joseph, Dec 22
+    """Characters who fall off the stairs: the banshee leaves them alone, and the last flight is a
+    safe drop."""
     def setup_method(self):
         self.f, self.by, self.b = fight()
         self.b.turns = 2
@@ -160,6 +167,8 @@ class TestFallen:  # Joseph, Dec 22
             assert (u.hp < hp) == hurt, f"from step {x}"
 
     def test_a_healer_on_the_last_flight_jumps_down_unhurt(self):
+        """Blaze, on the last flight, jumps down into the well unhurt to heal Thun, who has
+        fallen."""
         # Thun leads, Blaze is second, on the last flight
         f, by, _ = fight()
         thun = by["Thun"]
@@ -183,6 +192,8 @@ class TestStandard:  # the Dec 23 standard itself is checked in ../test_fights.p
 
 
 class TestBelladonnaDrop:
+    """The belladonna on the first turn: the banshee falls to the base of the stairs, and the party
+    wins more often."""
     STAIRS = {
         "belladonna": False,
         "pattern": True,
@@ -217,6 +228,8 @@ class TestDropRulings:
         return f, by["Mara's Banshee"], by
 
     def test_belladonna_makes_her_solid_and_drops_her_to_the_base(self):
+        """Belladonna makes the banshee solid with no resistances, and drops her to the base of the
+        stairs with broken legs, taking up to 2d6."""
         f, b, by = self.fight()
         assert b.d["incorporeal"]
         f.drop(b, by["G'Norma"])
@@ -243,6 +256,7 @@ class TestDropRulings:
         assert b.hp == 75
 
     def test_she_only_touches_whoever_is_beside_her(self):
+        """Once dropped, she touches only someone beside her, and nobody is yet."""
         f, b, by = self.fight(drop_fall="0")
         f.drop(b, by["G'Norma"])
         b.turns = 3
@@ -255,6 +269,8 @@ class TestDropRulings:
         assert b.target is None
 
     def test_she_leaves_the_fallen_alone_and_touches_who_came_down(self):
+        """At the base of the stairs she leaves a fallen character alone and touches one who came
+        down into the well."""
         f, b, by = self.fight(drop_fall="0")
         f.drop(b, by["G'Norma"])
         b.turns = 3
@@ -303,6 +319,8 @@ class TestDropRulings:
         assert b.d.get("solid")
 
     def test_after_someone_drops_is_the_default(self):
+        """By default G'Norma uses the belladonna only after someone drops; a Wail alone isn't
+        enough."""
         assert banshee.SCENE["belladonna_when"] == "after drop"
         assert "belladonna_when" not in STAIRS
         f, b, by = self.fight(belladonna_when="after drop")

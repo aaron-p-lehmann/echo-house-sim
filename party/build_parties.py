@@ -21,7 +21,7 @@ WEAPONS = ("melee", "ranged", "bonus_attack", "fallback_ranged")
 
 
 def apply(d, step):
-    # one level's entry (set / add / features / pools / spells_always) -> merged into d
+    """Merges one level's entry (set, add, features, pools, spells_always) into d."""
     for k, v in step.get("set", {}).items():
         d[k] = copy.deepcopy(v)
     for k, v in step.get("add", {}).items():
@@ -36,8 +36,8 @@ def apply(d, step):
 
 
 def bump(d, path, n):
-    # add n to the number at path ("ac", "saves.dex", "pools.flash_of_genius.size"); a weapon name
-    # ("melee") means its attack and damage bonus
+    """Adds n to the number at path ("ac", "saves.dex", "pools.flash_of_genius.size"); a weapon name
+    ("melee") means its attack and damage bonus."""
     if path in WEAPONS:
         if path in d:
             w = d[path]
@@ -56,8 +56,8 @@ def bump(d, path, n):
 
 
 def apply_asi(d, char, asi, level):
-    # ability score increases taken by `level`, e.g. {"4": {"cha": 2}} -> modifiers rise and move
-    # what they feed
+    """Applies the ability score increases taken by `level`, e.g. {"4": {"cha": 2}}: the modifiers
+    rise and move what they feed."""
     scores = dict(char.get("abilities", {}))
     for lvl, inc in sorted((asi or {}).items(), key=lambda t: int(t[0])):
         if not inc or int(lvl) > level:
@@ -82,8 +82,7 @@ def apply_asi(d, char, asi, level):
 
 
 def build(char, level, subclass=None, asi=None):
-    # a character file + level -> that character's numbers at that level (subclass, asi: try ones
-    # not chosen yet)
+    """A character file's numbers at level (subclass, asi: try ones not chosen yet)."""
     d = copy.deepcopy(char["base"])
     d.update(copy.deepcopy(char.get("base_extra", {})))
     d["level"], d["class"] = level, char["class"]
@@ -161,9 +160,9 @@ def build(char, level, subclass=None, asi=None):
 
 
 def party(level, plan=None, **subclasses):
-    # the party at `level`, built fresh. subclasses by file name try one not chosen yet
-    # (blaze="vengeance"); plan = {"blaze": {"subclass": ..., "asi": {"4": {"cha": 2}}, "item":
-    # "weapon" or "armor"}} tries a whole build
+    """The party at `level`, built fresh. subclasses by file name try one not chosen yet
+    (blaze="vengeance"); plan = {"blaze": {"subclass": ..., "asi": {"4": {"cha": 2}}, "item":
+    "weapon" or "armor"}} tries a whole build."""
     out = {}
     plan = plan or {}
     files = {
@@ -200,6 +199,7 @@ def party(level, plan=None, **subclasses):
 
 
 def main():
+    """The command line (see the top of this file)."""
     chars = []
     for f in sorted((ROOT / "characters").glob("*.json")):
         if f.name.endswith(".choices.json"):

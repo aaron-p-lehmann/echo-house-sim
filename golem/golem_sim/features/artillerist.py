@@ -6,6 +6,7 @@ from ..dice import roll
 
 
 class Artillerist(Feature):
+    """The artillerist's Eldritch Cannon (Force Ballista or Protector) and Explosive Cannon."""
     cannon = None
 
     def turn_start(self):

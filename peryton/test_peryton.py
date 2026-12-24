@@ -15,7 +15,11 @@ def fight(**p):
 
 
 class TestRules:
+    """The peryton's core rules: its breath, its plumage, fleeing at half HP, falling prone and
+    diving."""
     def test_breath_used_when_ready_then_recharges(self):
+        """The peryton breathes on its first turn while the breath is ready, then it recharges on a
+        5 or 6."""
         f = fight()
         f.peryton_turn()
         assert not f.breath_ready  # breathed on turn 1
@@ -56,6 +60,8 @@ class TestRules:
         assert hit > 0  # AC 14 while prone: a +0 attack hits about 35%
 
     def test_stair_fall_feather_fall(self):
+        """A character pushed off the tower stairs drops back to the first floor, and Iver spends a
+        slot on Feather Fall."""
         f = fight()
         f.phase = "tower"
         for c in f.pcs:
@@ -78,6 +84,7 @@ class TestRules:
 
 
 class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells come back)
+    """Healing magic comes before potions."""
     def setup_method(self):
         self.f = Fight({})
         self.by = {c.name: c for c in self.f.pcs}
@@ -116,6 +123,7 @@ class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells c
 
 
 class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumage
+    """Iver's Control Flame snuffing the Searing Plumage, and how the plumage recharges."""
     def test_iver_snuffs_glowing_plumage_with_his_action(self):
         f = Fight({"tactics": {"iver_snuff": True}})
         f.plumage_left = 2
@@ -127,6 +135,7 @@ class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumag
         assert (iver.res["slots"], f.hp) == (slots, hp)  # that was his whole action
 
     def test_recharges_on_a_5_or_6(self):
+        """The Searing Plumage recharges on a 5 or 6."""
         random.seed(5)
         f = Fight({})
         back = 0
@@ -145,6 +154,7 @@ class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumag
 
 
 class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drops it prone, unhurt
+    """The barrier that keeps the peryton in the house: it drops the peryton prone, unhurt."""
     def test_two_tries_then_the_guest_room(self):
         f = Fight({"tactics": {"flee_to": "14-west"}})
         f.p_turns = 2
@@ -178,6 +188,7 @@ class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
 
 # the real fight: it fled into the large guest room (14-west) and was cornered
 class TestGuestRoom:
+    """The real fight: the peryton flees into the large guest room (14-west) and is cornered."""
     def room(self, **p):
         f = Fight({"peryton": p, "tactics": {"flee_to": "14-west", "barrier_tries": 0}})
         f.p_turns = 2
@@ -191,6 +202,8 @@ class TestGuestRoom:
         assert f.phase == "air"  # no slam into the Parlor ward
 
     def test_no_dive_and_stays_in_reach_under_a_10_ft_ceiling(self):
+        """Under the guest room's 10 ft ceiling, the peryton doesn't dive and doesn't fly back up
+        out of reach."""
         f = self.room(gore="0", talons="0", dive="1d8", plumage=None, breath=None)
         f.phase = "room"
         f.logon = True
@@ -203,6 +216,8 @@ class TestGuestRoom:
         assert not any("flies back up" in line for line in f.lines)
 
     def test_cornered_while_thun_or_blaze_stands(self):
+        """In the guest room the peryton stays cornered while Thun or Blaze stands, and escapes once
+        both are down."""
         f = self.room(breath=None)
         f.phase = "room"
         f.hp = 10
@@ -234,6 +249,7 @@ class TestGuestRoom:
 
 
 class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery
+    """The Foyer fight and the tower fight, each run on its own."""
     def test_the_tower_fight_starts_in_the_tower_at_full_hp(self):
         f = Fight({"tactics": {"start": "tower"}}, log=True)
         random.seed(1)

@@ -7,6 +7,8 @@ To add one: write a subclass in this folder and register it in MUTATIONS.
 
 
 class Mutation:
+    """The base stage mutation: every hook leaves the fight as it is until a subclass overrides it;
+    settings override DEFAULTS."""
     DEFAULTS = {}  # every setting, overridable per stage or scenario under
     # "mutation_settings": {"<mutation name>": {...}}
 

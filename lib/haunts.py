@@ -36,6 +36,7 @@ SPELL_WORDS = (
 
 
 class HauntFight(engine.Fight):
+    """An engine.Fight with what the house's haunts need (see the top of this file)."""
     def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
         super().__init__(units, grid, tactics, seed, log, rng)
         self.cast_by = None
@@ -137,6 +138,8 @@ class HauntFight(engine.Fight):
         return self.loop()
 
     def loop(self):
+        """Plays rounds in the order already set, with lair actions at the start of each round,
+        until there's a result or the round limit runs out; returns the fight."""
         while self.result is None:
             self.round += 1
             if self.round > self.t["max_rounds"]:
@@ -194,6 +197,8 @@ class EdgeFight(HauntFight):
         self.fall(x, why)
 
     def fall(self, x, why):
+        """x goes over the edge and lands prone on the first free landing square, taking the fall's
+        damage unless Iver casts Feather Fall."""
         landing = [tuple(c) for c in self.t["landing"]]
         free = [c for c in landing if c not in {u.pos for u in self.units if u is not x}]
         self.log(f"   {x.name} goes over the edge ({why}) and falls")
@@ -219,6 +224,8 @@ class EdgeFight(HauntFight):
         self.hurt(x, self.roll(self.t.get("fall_dice", "2d6")), "the fall")
 
     def legendary(self, b):
+        """b's legendary actions: Quake when three or more foes still stand (a bad miss sends one
+        over the edge), else a kick at a foe beside b that can send them over."""
         if not b.d.get("la_left"): return  # noqa: E701  # pylint: disable=multiple-statements
         foes = [x for x in self.foes_of(b) if x.up and not x.d.get("fallen")]
         standing = [x for x in foes if "prone" not in x.fx]

@@ -12,6 +12,7 @@ pytestmark = [pytest.mark.statblock]
 
 
 class TestDDB:
+    """The brass peryton as D&D Beyond Create Monster fields (statblock.ddb)."""
     def test_fields_in_form_order_and_json_ready(self):
         d = statblock.ddb("brass_peryton")
         json.dumps(d)
@@ -70,6 +71,8 @@ def test_every_stat_block_is_listed_once():
 
 @pytest.mark.parametrize("key", BLOCKS)
 def test_hp_is_the_maximum_of_its_hit_dice(key):
+    """A monster's HP is the most its hit dice can roll, unless HP_RULINGS gives a reason it
+    isn't."""
     if key in HP_RULINGS:
         pytest.skip(HP_RULINGS[key])
     m = statblock.find(key)
@@ -140,6 +143,8 @@ def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():
     ],
 )
 def test_is_attack(action, attack):
+    """An action is an attack by its to_hit in an old stat block, or by its kind in a monster with
+    settings (even at +0)."""
     assert statblock.is_attack(action) is attack
 
 

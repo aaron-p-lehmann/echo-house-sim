@@ -6,6 +6,7 @@ from .settings import PARENT, ZONES
 
 
 class GolemMixin:
+    """Fight's golem: its turn, targeting, legendary actions (swat, sweep) and the lair's Quake."""
     swats = 0  # Fight.__init__ (fight.py) sets the real value
 
     def bane_d4(self):
@@ -28,6 +29,9 @@ class GolemMixin:
                 self.log(f"  the hand carries {c.name} to the Palm")
 
     def golem_turn(self):
+        """The golem's turn: reset its legendary pool, regrow damaged seals and crystal, shake off
+        climbers, crush or throw anyone at the palm, then take its action unless stunned or
+        staggered."""
         self.pool = self.st["legendary_pool"]
         stunned = self.golem_stunned is not None
         if stunned:
@@ -112,6 +116,8 @@ class GolemMixin:
             self.sweep_block = False
 
     def golem_action(self):
+        """The golem's action: pick a target not under cover (by its targeting rules) and swing the
+        broadsword at them, or fire a Crystal Bolt when they're out of reach."""
         up = [p for p in self.pcs if p.up]
         if not up:
             return
@@ -225,7 +231,8 @@ class GolemMixin:
                 self.fall(c, "thrown from the blade", extra_d10=True)
 
     def legendary(self):
-        # called after each creature's turn; spends the pool per the golem tactics
+        """Called after each creature's turn; spends the legendary pool by the golem's tactics on a
+        Sweep, or a swat at a climber or the stake holder."""
         if self.pool == 0 or self.over or self.golem_stunned or self.hook("legendary"):
             return
         climbers = self.climbers()
@@ -293,6 +300,8 @@ class GolemMixin:
             self.swat(reachable)
 
     def sweep(self):
+        """Legendary Sweep (costs 2): every character in the cone makes a Dex save for half the
+        sword's damage; a downed one takes a hit."""
         self.pool -= 2
         self.booming("crystal")
         self.result["sweeps"] += 1
@@ -312,6 +321,8 @@ class GolemMixin:
         self.end_check()
 
     def swat(self, climbers):
+        """Legendary swat (costs 1) at the climber who did the most damage this window: on a hit
+        they save or are knocked off, and beating the save by 5 may let them jump onto the hand."""
         self.pool -= 1
         # the hand moves; this may break the palm seal
         self.booming("palm")
@@ -352,7 +363,8 @@ class GolemMixin:
             self.log(f"  {c.name} jumps onto the back of the hand, at the palm seal")
 
     def swat_holder(self, p, can_swat, who="stake holder"):
-        # nobody climbing: swat the stake holder prone; if they're already prone, Crystal Bolt them
+        """With nobody climbing, swat the stake holder prone; if they're already prone, Crystal Bolt
+        them (costs 2)."""
         if can_swat and not p.prone:
             self.pool -= 1
             self.booming("palm")
@@ -384,6 +396,8 @@ class GolemMixin:
         self.end_check()
 
     def quake(self):
+        """The lair's Quake: everyone standing makes a Dex save; a climber who fails slips back a
+        zone, anyone else is knocked prone."""
         self.log("Lair: QUAKE")
         for p in self.pcs:
             if not p.up:

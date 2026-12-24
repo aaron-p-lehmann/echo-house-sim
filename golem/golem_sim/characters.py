@@ -7,10 +7,12 @@ from .spellcasting import name
 
 
 class CharacterMixin:
+    """Fight's checks, saves, damage, healing and death for characters."""
     stake_on_ground = 0  # Fight.__init__ (fight.py) sets the real value
 
     def check(self, pc, bonus, dc, what, adv=0):
-        # d20 + bonus vs dc, spending a held Bardic Inspiration if it turns a failure -> margin
+        """Roll d20 + bonus against dc, spending a held Bardic Inspiration or an ally's Flash of
+        Genius if it turns a failure -> the margin (below 0 is a failure)."""
         total, margin = test(self.rng, bonus, dc, adv)
         note = f"{what} {total} vs DC {dc}"
         if margin < 0 and pc.inspired and margin >= -int(pc.inspired.split("d")[1]):
@@ -29,8 +31,8 @@ class CharacterMixin:
         return margin
 
     def save(self, pc, kinds, dc, what, adv=0):
-        # best of the listed saves (e.g. ["str", "dex"]) -> margin; restrained = disadvantage on Dex
-        # saves
+        """Roll the best of the listed saves (e.g. ["str", "dex"]) against dc -> the margin.
+        Restrained means disadvantage on Dex saves, and paralyzed fails Str and Dex saves."""
         bonus = max(pc.d["saves"][k] for k in kinds) + self.aura_bonus(pc) + self.bless_die(pc)
         if pc.paralyzed and set(kinds) <= {"str", "dex"}:
             self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
@@ -48,8 +50,9 @@ class CharacterMixin:
         )
 
     def close(self, a, b):
-        # are a and b within 10 ft? (a paladin's aura): the same climbing zone, or standing together
-        # on the ground (shares_area, Joseph)
+        """Are a and b within 10 ft (a paladin's aura)? True in the same or the next climbing zone,
+        at the Legs and the golem's feet, or standing together on the ground (shares_area,
+        Joseph)."""
         if a is b:
             return True
         # both climbing: the same zone or the next one (Joseph)
@@ -63,6 +66,8 @@ class CharacterMixin:
         return self.together(a, b)
 
     def skill(self, pc, dc, what, adv=0):
+        """An Athletics or Acrobatics check (whichever is better) against dc -> the margin, with
+        advantage from Enhance Ability and disadvantage when frightened."""
         if "enhance_ability" in pc.fx:
             # Bull's Strength / Cat's Grace on the climb
             adv += 1
@@ -72,6 +77,8 @@ class CharacterMixin:
         return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, max(-1, adv))
 
     def hurt(self, pc, amount, source):
+        """Deal amount damage from source to pc, temp HP first. A hit while down is a failed death
+        save; dropping to 0 can kill (massive damage), drop the stake and make a climber fall."""
         if pc.dead or amount <= 0:
             return
         if not pc.up:  # already at 0 HP: a hit is a failed death save
@@ -114,7 +121,8 @@ class CharacterMixin:
                 self.fall(pc, "unconscious")
 
     def burn(self, pc, amount, source):
-        # fire damage to pc: a mutation may absorb it (a burning poppet); fire resistance halves it
+        """Deal fire damage to pc: a mutation may absorb it (a burning poppet); fire resistance
+        halves it. amount is a number or a dice string."""
         if isinstance(amount, str):
             amount = roll(self.rng, amount)
         # every mutation sees the fire
@@ -131,6 +139,8 @@ class CharacterMixin:
         self.log(f"  {pc.name} DIES ({why})")
 
     def drop_conc(self, pc):
+        """Character pc loses concentration: their buffs end, along with Faerie Fire, Bane or
+        Heroism."""
         self.log(f"  {pc.name} loses concentration on {name(pc.conc)}")
         self.end_buffs(pc)
         if pc.conc == "faerie_fire":
@@ -143,6 +153,8 @@ class CharacterMixin:
         pc.conc = None
 
     def heal(self, healer, pc, amount, how):
+        """healer heals pc by amount (after any mutation changes it) using how; a downed pc is back
+        up with death saves reset."""
         was_down = not pc.up
         for m in self.mutations:
             amount = m.heal_amount(healer, pc, amount)
@@ -155,7 +167,8 @@ class CharacterMixin:
         self.log(f"  {healer.name} heals {pc.name} with {how} for {amount}: now {pc.hp} HP")
 
     def inspired_roll(self, pc, kind):
-        # spend 2014 Inspiration on this roll? (rules.inspiration) -> 1 for advantage
+        """Spend pc's 2014 Inspiration on this roll, if rules.inspiration says to use it for this
+        kind -> 1 for advantage, else 0."""
         use = self.rules["inspiration"]
         if pc.inspiration and (use == kind or (use == "climb" and kind == "death")):
             pc.inspiration = False
@@ -169,6 +182,8 @@ class CharacterMixin:
         return not (self.rules["keep_heal_slot"] and heals and pc.slots <= 1)
 
     def death_save(self, pc):
+        """Roll pc's death save: a 20 brings them back at 1 HP, a 1 counts as two failures; three
+        failures kill and three successes make them stable."""
         n = self.rng.randint(1, 20)
         if self.inspired_roll(pc, "death"):
             n = max(n, self.rng.randint(1, 20))

@@ -6,6 +6,8 @@ from .features import features_for
 
 
 class FeatureMixin:
+    """Fight's calls to the characters' feature plugins: a character's own features, and help or
+    reactions from anyone."""
     def add_features(self):
         for p in self.pcs:
             p.feats = features_for(self, p)
@@ -70,7 +72,7 @@ class FeatureMixin:
         return True
 
     def golem_attack(self, target, w, adv, label):
-        # the golem's attack roll at target, with everyone's reactions -> (hit, crit)
+        """The golem's attack roll at target, with Bane and everyone's reactions -> (hit, crit)."""
         b = self.bane_d4()
         adv = max(-1, min(1, adv + self.before_golem_attack(target)))
         ac = self.ac(target)

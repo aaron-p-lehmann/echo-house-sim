@@ -32,7 +32,7 @@ def make_fight(
     dice=(),
     level=2,
 ):
-    # a fresh Fight on round 1 whose next dice rolls are `dice`
+    """A fresh Fight on round 1 whose next dice rolls are `dice`."""
     sc = {
         "name": "test",
         "stage": stage,

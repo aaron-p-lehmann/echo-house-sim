@@ -12,6 +12,7 @@ pytestmark = [pytest.mark.engine]
 
 
 class TestDice:
+    """How dice rolls add up, with crits, advantage and disadvantage."""
     def test_dice_and_modifiers_add_up(self):
         f = fight()
         f.rng.randint = lambda lo, hi: hi
@@ -32,6 +33,8 @@ class TestDice:
 
 
 class TestAttacks:
+    """Attack rolls: meeting the AC, natural 20s and 1s, and what gives advantage or
+    disadvantage."""
     def setup_method(self):
         self.thun = hero(at=(1, 1))
         self.foe = foe(at=(2, 1), ac=15)
@@ -96,6 +99,8 @@ class TestAttacks:
         assert self.swing(10)[1] == 0
 
     def test_a_ranged_attack_with_an_enemy_beside_you_has_disadvantage(self):
+        """A ranged attack has disadvantage while an enemy stands beside the attacker, and not once
+        that enemy is down."""
         far = foe("Far", at=(6, 1))
         self.f.units.append(far)
         dart = engine.weapon(self.thun.d["ranged"], False)
@@ -142,6 +147,7 @@ class TestAttacks:
 
 
 class TestDeathSaves:
+    """Death saves for a downed character, and what damage does to them while they're down."""
     def setup_method(self):
         self.blaze = hero("Blaze")
         self.f = fight(self.blaze, foe())
@@ -200,6 +206,7 @@ class TestDeathSaves:
 
 
 class TestHealing:
+    """How far healing goes, and who heals a downed or hurt character, and with what."""
     def setup_method(self):
         self.thun, self.gn = hero("Thun", (1, 1)), hero("G'Norma", (2, 1))
         self.foe = foe(at=(8, 8))
@@ -276,6 +283,7 @@ class TestHealing:
 
 
 class TestConcentration:
+    """Concentration saves, and what ends a concentration spell."""
     def setup_method(self):
         self.gn = hero("G'Norma")
         self.foe = foe(at=(3, 3))
@@ -318,6 +326,7 @@ class TestConcentration:
 
 
 class TestLaughter:
+    """A creature held by the laughing spell loses its turns and gets saves to break free."""
     def setup_method(self):
         self.gn = hero("G'Norma")
         self.foe = foe(at=(3, 3))
@@ -346,6 +355,7 @@ class TestLaughter:
 
 
 class TestOpportunityAttacks:
+    """When moving away draws an opportunity attack, and what stops one."""
     def setup_method(self):
         self.thun = hero(at=(2, 2))
         self.foe = foe(at=(3, 2))
@@ -402,6 +412,7 @@ class TestOpportunityAttacks:
 
 
 class TestSight:
+    """Lines of sight past furniture, and casters stepping out to see their targets."""
     pytestmark = [pytest.mark.grid]
     WALL = [("screen", (3.2, 0), (3.8, 10))]  # a screen from wall to wall between x=3 and x=4
 
@@ -427,7 +438,10 @@ class TestSight:
 
 
 class TestReactions:
+    """The Interception and Riposte reactions."""
     def test_interception_takes_1d10_plus_proficiency_off_the_damage(self):
+        """Interception takes 1d10 plus proficiency off the damage of a hit on an ally, using the
+        guard's reaction."""
         thun, guard, mara = (
             hero(at=(1, 1)),
             foe("Guard", at=(3, 1), interception=True, prof=2),
@@ -441,6 +455,7 @@ class TestReactions:
         assert guard.reacted
 
     def test_riposte_answers_a_miss_with_a_superiority_die(self):
+        """Riposte answers a miss with an attack, using a superiority die and the reaction."""
         thun = hero(at=(1, 1))
         m = foe("Mara", at=(2, 1), ac=30, riposte=True)
         m.res["sup"] = 2
@@ -454,6 +469,7 @@ class TestReactions:
 
 
 class TestBrute:
+    """The brute monster brain: how it moves, attacks and picks a target."""
     def test_walks_up_and_attacks(self):
         thun = hero(at=(1, 1))
         m = foe(at=(6, 1))
@@ -481,6 +497,7 @@ class TestBrute:
 
 
 class TestLoading:
+    """How a monster is loaded: its speed, its saves and its weapon."""
     def test_a_monster_moves_at_its_fastest_speed(self):
         assert engine.monster("brass_peryton").d["speed_sq"] == 12  # flies 60 ft
         assert engine.monster("mara_guard").d["speed_sq"] == 6
@@ -495,6 +512,7 @@ class TestLoading:
 
 
 class TestLoop:
+    """The fight loop: how a fight ends, initiative order, and batches of fights."""
     def test_the_party_wins_when_every_foe_is_down(self):
         f = fight(hero(), foe())
         f.units[1].hp = 0
@@ -528,6 +546,7 @@ class TestLoop:
         assert (f.result, f.round) == ("timeout", 4)
 
     def test_initiative_goes_highest_first(self):
+        """Turns go in initiative order, highest first."""
         a, b = foe("Slow", init=0, at=(1, 1)), foe("Quick", init=5, at=(8, 8))
         t = hero()
         t.init = 2
@@ -548,6 +567,7 @@ class TestLoop:
 
 
 class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching order
+    """Placing a party in rows by marching order, and finding open squares."""
     pytestmark = [pytest.mark.grid]
 
     def test_rows_of_width_from_the_front(self):

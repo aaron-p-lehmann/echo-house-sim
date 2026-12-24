@@ -6,6 +6,8 @@ from ..dice import roll
 
 
 class Monk(Feature):
+    """The monk's features: Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning
+    Strike, Evasion, Stillness of Mind and Unarmored Movement."""
     def clear_condition(self):
         pc = self.pc
         if pc.frightened and self.on("stillness_of_mind", "stillness_of_mind"):

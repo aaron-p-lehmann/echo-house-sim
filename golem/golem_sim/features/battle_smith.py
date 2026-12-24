@@ -6,6 +6,7 @@ from ..dice import damage
 
 
 class BattleSmith(Feature):
+    """The Battle Smith's Steel Defender and Arcane Jolt."""
     def __init__(self, fight, pc):
         super().__init__(fight, pc)
         self.defender_hp = (

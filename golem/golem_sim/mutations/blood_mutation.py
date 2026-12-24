@@ -18,6 +18,7 @@ from ..settings import HEIGHT, SEAL_ZONE, ZONES
 
 
 class BloodMutation(Mutation):
+    """Barovia's blood mutation; every setting is in DEFAULTS."""
     DEFAULTS = {
         # lair action rounds it spreads the blood: "even", "odd" or "every"
         "spread_rounds": "even",
@@ -288,8 +289,8 @@ class BloodMutation(Mutation):
         return True
 
     def heal(self, amount):
-        # damage drawn -> heals the crystal (capped) and then damaged seals; broken seals stay
-        # broken
+        """Damage drawn (amount) heals the crystal (capped) and then damaged seals; broken seals
+        stay broken."""
         f = self.fight
         cap = int(self.s["draw_heal_cap"] * f.rules["crystal_hp"])
         if 0 < f.crystal < f.rules["crystal_hp"]:

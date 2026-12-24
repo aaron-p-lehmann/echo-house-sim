@@ -25,6 +25,8 @@ EXTRA = {
 
 
 def current():
+    """What golden.json pins: the counts of 300 fights for every variant, and the logs of a few
+    seeded fights."""
     out = {
         "batch": {k: peryton.batch(cfg, 300) for k, cfg in {**VARIANTS, **EXTRA}.items()},
         "logs": {

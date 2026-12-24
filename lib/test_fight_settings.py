@@ -32,6 +32,7 @@ def test_every_fight_with_a_settings_file_is_listed_once():
 
 @pytest.mark.parametrize("key", FIGHTS)
 class TestEachFight:
+    """The checks every fight's settings file gets."""
     def test_the_defaults_pass(self, key):
         assert all(g["monsters"] for g in settings.fight(key).groups)
 
@@ -152,6 +153,7 @@ AT = "groups[0].monsters[0]"
     ],
 )
 def test_a_bad_group(groups, message):
+    """A groups setting that breaks a rule is refused with the given message."""
     with pytest.raises(settings.SettingError) as e:
         settings.fight("spirits", {"groups": groups})
     assert str(e.value).startswith(message), str(e.value)
@@ -165,6 +167,8 @@ def test_a_room_that_isnt_one():
 
 # Joseph, Dec 24: the Foyer, the tower and the Amethyst Cavity
 def test_a_monster_up_in_a_room_that_spans_floors():
+    """In a room open to the floor above (the Foyer, 20 ft high) a monster can stand at a height (z)
+    of up to 3, but not 4."""
     import house
 
     assert house.height("2") == 20  # the Foyer, open to the floor above

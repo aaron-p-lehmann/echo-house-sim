@@ -14,6 +14,7 @@ def fight(*units, cls=haunts.HauntFight, **tactics):
 
 
 class TestResistance:
+    """Monster resistance and immunity to damage, by kind or by name."""
     def setup_method(self):
         self.ghost = foe(
             "Ghost",
@@ -88,6 +89,8 @@ class TestParts:
 
 
 class TestFear:
+    """Being frightened: disadvantage on attacks, and a Wis save at the end of each turn to end
+    it."""
     def setup_method(self):
         self.thun = hero(at=(1, 1))
         self.m = foe(at=(2, 1))
@@ -111,7 +114,10 @@ class TestFear:
 
 
 class TestLoop:
+    """What the haunted fight loop adds: lair actions, units that join, and noting who cast a
+    spell."""
     def test_lair_actions_come_first_each_round(self):
+        """Lair actions come first in each round, before anyone's turn."""
         seen = []
 
         class Lair(haunts.HauntFight):
@@ -133,6 +139,8 @@ class TestLoop:
         assert [u.name for u in f.order] == ["Thun", "Late", "First"]
 
     def test_a_spell_tells_the_fight_who_cast_it(self):
+        """A character casting a spell tells the fight who cast it, and the fight adds them to its
+        casters."""
         iver, m = hero("Iver"), foe(at=(4, 1))
         casts = []
 
@@ -152,6 +160,8 @@ class Stairs(haunts.EdgeFight):
 
 
 class TestEdge:
+    """Fights at an edge: falls to the landing, catching the edge, Feather Fall, the boss's
+    legendary actions and Undead Fortitude."""
     def setup_method(self):
         self.thun, self.iver = hero(at=(1, 1)), hero("Iver", (8, 8))
         self.boss = foe("Boss", at=(2, 1))
@@ -225,6 +235,7 @@ class TestEdge:
 
 
 class TestBansheeCries:
+    """The banshee's Wail and Agonized Scream."""
     def setup_method(self):
         self.thun, self.gn = hero(at=(1, 1)), hero("G'Norma", (2, 1))
         self.b = foe("Banshee", hp=80, at=(4, 1))
@@ -268,6 +279,8 @@ class TestBansheeCries:
         assert not haunts.agonized_scream(self.f, self.b, [self.thun])
 
     def test_iagos_aura_halves_it_or_soaks_it_on_a_save(self):
+        """Iago's aura halves the Scream's damage for a character who fails the save, and the aura
+        is then used up."""
         iago = foe("Iago Drastrom", at=(1, 2))
         iago.side = "party"
         iago.d["dampener_ready"] = True
