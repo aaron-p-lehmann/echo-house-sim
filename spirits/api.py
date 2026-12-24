@@ -4,9 +4,9 @@ files. simulate({"party": ["Thun", ...], "level": 2, "overrides": {...}, "fights
 overrides are the fight's settings.
 """
 
-import engine
-from load import PARTY
-from spirits import batch, one_fight
+from lib import engine
+from party.load import PARTY
+from spirits.spirits import batch, one_fight
 
 
 def simulate(req):

@@ -3,7 +3,7 @@ checked by settings.fight)"""
 
 import os
 import pytest
-import settings
+from lib import settings
 
 pytestmark = [pytest.mark.settings]
 
@@ -169,7 +169,7 @@ def test_a_room_that_isnt_one():
 def test_a_monster_up_in_a_room_that_spans_floors():
     """In a room open to the floor above (the Foyer, 20 ft high) a monster can stand at a height (z)
     of up to 3, but not 4."""
-    import house
+    from lib import house
 
     assert house.height("2") == 20  # the Foyer, open to the floor above
     assert (

@@ -422,7 +422,7 @@ def fight(key, changes=None):
     dict) on top. Each monster in its groups is built and checked as a monster too, so a bad one
     names where it is (groups[1].monsters[0].monster.ac)."""
     fight_settings = checked({"inherits": f"fights/{key}"}, changes, where=f"fights/{key}")[0]
-    import house  # lib/house.py: the rooms
+    from lib import house  # lib/house.py: the rooms
 
     if fight_settings.room not in house.ROOMS:
         raise SettingError("room", fight_settings.room, "is not a room in lib/rooms")

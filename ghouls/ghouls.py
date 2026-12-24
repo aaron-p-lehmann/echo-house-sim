@@ -2,23 +2,21 @@
 (Joseph, 2026-12-22: "4 modified ghouls (cause poisoned on scratch rather than paralyzed), two at a
 time"). Runs on ../lib/engine.py through ../lib/haunts.py. Stat block:
 ../lib/monsters/ghoul_poison.json.
-python3 ghouls.py --log --seed 7          one fight, blow by blow
-python3 ghouls.py --fights 2000           counts over many fights
-python3 ghouls.py '{"waves": "trickle"}'  a fresh ghoul comes in each time one drops, instead of a
-                                          pair at a time
-python3 ghouls.py '{"effect": "frightened"}'  their claws frighten instead of poisoning (never
-paralysis: Joseph)
+python3 -m ghouls.ghouls --log --seed 7          one fight, blow by blow
+python3 -m ghouls.ghouls --fights 2000           counts over many fights
+python3 -m ghouls.ghouls '{"waves": "trickle"}'  a fresh ghoul comes in each time one drops,
+                                                 instead of a pair at a time
+python3 -m ghouls.ghouls '{"effect": "frightened"}'  their claws frighten instead of poisoning
+                                                 (never paralysis: Joseph)
 """
 
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import haunts
-import house
+from lib import engine
+from lib import grid
+from lib import haunts
+from lib import house
 
 # Fauna out, as in the other sims
 SCENE = {

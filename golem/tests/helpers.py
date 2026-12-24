@@ -4,8 +4,8 @@ import json
 import random
 from pathlib import Path
 
-import shared
-from golem_sim.fight import Fight
+from golem import shared
+from golem.golem_sim.fight import Fight
 
 ROOT = Path(__file__).parent.parent
 PARTY = json.loads((shared.PARTY / "parties" / "party_l2.json").read_text())

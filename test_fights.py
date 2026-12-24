@@ -23,12 +23,11 @@ The fights on lib/engine.py, as each sim runs on a fresh party:
 
 import os
 import random
-import sys
 import pytest
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "lib"))
 import lineup
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 RESULTS = ("win", "loss", "escaped", "withdrew", "timeout", "fled")
 LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
@@ -318,7 +317,7 @@ class TestEngineChecks:
     def test_api_matches_batch_and_one_fight(self, fight):
         folder, modname = lineup.FIGHTS[fight][:2]
         api = lineup.load_module(folder, "api")
-        if api.batch.__module__ != modname:
+        if api.batch.__module__ != f"{folder}.{modname}":
             pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
         over = settings(fight)
         assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)

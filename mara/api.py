@@ -3,7 +3,7 @@ files. simulate({"overrides": {"guards": 2, "haste": "always", "sword": 1, "tact
 "fights": 2000, "seed": 1, "log": false})
 """
 
-from mara import batch, one_fight
+from mara.mara import batch, one_fight
 
 
 def simulate(req):

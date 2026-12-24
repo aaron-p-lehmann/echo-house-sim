@@ -1,13 +1,14 @@
 """Every scenario's results (60 seeds each) must match tests/golden.json.
 
 A failure means fight behavior changed. If that was intended (a new rule), refresh the golden file:
-    ../.venv/bin/python -m tests.update_golden   (and tests.levels_golden for higher levels)
+    python3 -m golem.tests.update_golden   (and golem.tests.levels_golden for higher levels)
 """
 
-import pytest
 import json
 
-from tests.update_golden import GOLDEN, fingerprints
+import pytest
+
+from golem.tests.update_golden import GOLDEN, fingerprints
 
 pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
 
@@ -23,7 +24,7 @@ def test_all_scenarios_unchanged():
 
 def test_higher_levels_unchanged():
     # subclasses, spell loadouts and the blood options (tests/levels_golden.py)
-    from tests.levels_golden import GOLDEN as LG, fingerprints as level_prints
+    from golem.tests.levels_golden import GOLDEN as LG, fingerprints as level_prints
 
     expected = json.loads(LG.read_text())
     actual = level_prints()

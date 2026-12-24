@@ -1,10 +1,11 @@
-"""Class features from level 3 up (RULES.md section 15). Run: ../.venv/bin/pytest"""
+"""Class features from level 3 up (RULES.md section 15).
+Run: python3 -m pytest golem/tests/test_features.py"""
 
 import pytest
 
-from golem_sim.settings import ZONES
-from golem_sim.features import Artificer, Monk, Paladin
-from tests.helpers import make_fight, pc
+from golem.golem_sim.settings import ZONES
+from golem.golem_sim.features import Artificer, Monk, Paladin
+from golem.tests.helpers import make_fight, pc
 
 pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, pytest.mark.present]
 
@@ -303,7 +304,7 @@ def test_twinned_haste_on_climber_and_stake_backup():
 
 def test_quickened_buff_leaves_the_action_for_a_cantrip():
     fight, iver = _iver_fight({"quickened": True})
-    from golem_sim.features import Sorcerer
+    from golem.golem_sim.features import Sorcerer
 
     Sorcerer(fight, iver).turn_start()
     assert "haste" in pc(fight, "Thun").fx and fight.bonus_used
@@ -314,7 +315,7 @@ def test_font_of_magic_makes_a_slot():
     fight, iver = _iver_fight({})
     iver.slot_levels = {level: 0 for level in iver.slot_levels}
     iver.slots = 0
-    from golem_sim.features import Sorcerer
+    from golem.golem_sim.features import Sorcerer
 
     Sorcerer(fight, iver).turn_start()
     assert iver.slots == 1 and iver.slot_levels[3] == 1 and iver.sp == 1

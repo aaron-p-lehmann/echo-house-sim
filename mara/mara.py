@@ -1,20 +1,18 @@
 """Mara's echo at breakfast in the Master's Library (Room 15) vs the level-2 party, with the
 belladonna out. Plain Python 3, stdlib only.
-python3 mara.py --log --seed 7              one fight, blow by blow
-python3 mara.py --fights 2000               counts over many fights
-python3 mara.py '{"guards": 0, "haste": "always"}' --fights 2000
+python3 -m mara.mara --log --seed 7              one fight, blow by blow
+python3 -m mara.mara --fights 2000               counts over many fights
+python3 -m mara.mara '{"guards": 0, "haste": "always"}' --fights 2000
 Fresh belladonna makes her echo solid (Estate Metaphysics). Her numbers:
 lib/monsters/lady_mara_silva.json.
 """
 
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine
-import grid
-import house
+from lib import engine
+from lib import grid
+from lib import house
 
 # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
 SCENE = {

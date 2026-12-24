@@ -1,7 +1,7 @@
 """python3 -m pytest lib/test_house.py"""
 
 import pytest
-import house
+from lib import house
 
 pytestmark = [pytest.mark.house, pytest.mark.present]
 

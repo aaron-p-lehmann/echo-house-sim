@@ -1,12 +1,12 @@
-"""Subclass features (RULES.md section 16). Run: ../.venv/bin/pytest"""
+"""Subclass features (RULES.md section 16). Run: python3 -m pytest golem/tests/test_subclasses.py"""
 
 import pytest
 
-from build_parties import party
-from golem_sim.features import Artillerist, BattleSmith, Devotion, Vengeance
-from golem_sim.fight import Fight
-from golem_sim.settings import ZONES
-from tests.helpers import ScriptedRng, pc
+from party.build_parties import party
+from golem.golem_sim.features import Artillerist, BattleSmith, Devotion, Vengeance
+from golem.golem_sim.fight import Fight
+from golem.golem_sim.settings import ZONES
+from golem.tests.helpers import ScriptedRng, pc
 
 pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, pytest.mark.present]
 

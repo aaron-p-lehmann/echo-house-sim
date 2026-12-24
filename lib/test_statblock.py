@@ -3,10 +3,12 @@
 import json
 import os
 import re
-import pytest
-import settings
-import statblock
 from pathlib import Path
+
+import pytest
+
+from lib import settings
+from lib import statblock
 
 pytestmark = [pytest.mark.statblock]
 

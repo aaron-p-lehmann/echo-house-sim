@@ -4,7 +4,7 @@ files. simulate({"overrides": {"peryton": {...}, "party": {...}, "tactics": {...
 blow instead (peryton.one_fight).
 """
 
-from peryton import batch, one_fight
+from peryton.peryton import batch, one_fight
 
 
 def simulate(req):

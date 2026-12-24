@@ -4,9 +4,9 @@
 import types
 
 import pytest
-import engine
-import grid
-from testkit import foe, hero, room, fight, d20s, damage
+from lib import engine
+from lib import grid
+from lib.testkit import foe, hero, room, fight, d20s, damage
 
 pytestmark = [pytest.mark.engine]
 

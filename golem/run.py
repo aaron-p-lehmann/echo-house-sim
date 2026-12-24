@@ -1,7 +1,7 @@
 """Run many fights of one or more scenarios, saved in resumable batches.
 
-    python3 run.py scenarios/first_smash_thun_duck9.json --fights 2000
-    python3 run.py scenarios/*.json --fights 1000
+    python3 -m golem.run golem/scenarios/first_smash_thun_duck9.json --fights 2000
+    python3 -m golem.run golem/scenarios/*.json --fights 1000
 
 Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
 <version> is a hash of the scenario, its stage, its party file and the engine code, so changing any
@@ -14,8 +14,8 @@ import hashlib
 import json
 import zlib
 from pathlib import Path
-import shared
-from golem_sim.fight import campaign, load_stage
+from golem import shared
+from golem.golem_sim.fight import campaign, load_stage
 
 BATCH = 100
 ROOT = Path(__file__).parent
