@@ -41,9 +41,9 @@ def name(spell: str) -> str:
     )
 
 
+# abstract: one part of Fight, which the other parts complete
 # Accepted until Joseph's refactor (PR #14): one method per spell
 # pylint: disable-next=too-many-public-methods
-# abstract: one part of Fight, which the other parts complete
 class SpellMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's spells: the numbers buffs change, healing spells, spells on the golem, buffs and
     attack spells."""
