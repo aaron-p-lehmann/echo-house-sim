@@ -1,7 +1,7 @@
 """python3 -m pytest lib/test_settings.py   (lib/settings.py: checking values against a schema)"""
 import glob, json, os
 import pytest
-from settings import Settings, SettingError, SchemaError, check, check_schema, load, load_schema
+from settings import Settings, SettingError, SchemaError, check, check_schema, load, load_defaults, load_schema
 
 pytestmark = [pytest.mark.settings]
 
@@ -197,6 +197,42 @@ class TestInherits:   # Joseph, Dec 23: the scarecrow's schema says "inherits": 
         path = write("a.schema.json", dict(props(), inherits="a"))
         with pytest.raises(SchemaError) as e: load_schema(path, str(tmp_path))
         assert str(e.value) == f"{path}: inherits 'a', which leads back to this file"
+
+
+class TestInheritedDefaults:   # Joseph, Dec 24: every monster's defaults start from monster.defaults.json
+    def test_it_gets_the_values_it_leaves_out(self, write, tmp_path):
+        write("monster.defaults.json", {"ac": 10, "hp": 4, "languages": ""})
+        d = load_defaults(write("x.defaults.json", {"inherits": "monster", "hp": 48}), str(tmp_path))
+        assert d == {"ac": 10, "hp": 48, "languages": ""}   # its own value shadows the inherited one, and "inherits" goes
+    def test_load_checks_the_whole(self, write, tmp_path):
+        write("monster.defaults.json", {"ac": 0}); schema = write("s.schema.json", props(ac=WHOLE, hp=WHOLE))
+        assert load(write("x.defaults.json", {"inherits": "monster", "ac": 3, "hp": 5}), schema, folder=str(tmp_path)).ac == 3
+        with pytest.raises(SettingError) as e: load(write("x.defaults.json", {"inherits": "monster", "hp": 5}), schema, folder=str(tmp_path))
+        assert str(e.value) == "ac: 0 is under the minimum of 1"
+    def test_a_chain_in_a_folder(self, write, tmp_path):
+        (tmp_path / "monsters").mkdir()
+        write("monster.defaults.json", {"ac": 10, "hp": 4, "name": "Monster"})
+        write("monsters/scarecrow.defaults.json", {"inherits": "monster", "ac": 11, "name": "Scarecrow"})
+        d = load_defaults(write("teddy.defaults.json", {"inherits": "monsters/scarecrow", "name": "Teddy"}), str(tmp_path))
+        assert d == {"ac": 11, "hp": 4, "name": "Teddy"}
+    @pytest.mark.parametrize("data, why", [
+        ({"inherits": "monstr"}, "inherits 'monstr', but there is no {folder}/monstr.defaults.json"),
+        ({"inherits": 5}, "inherits should be the name of a defaults file"),
+        ({"inherits": ""}, "inherits should be the name of a defaults file"),
+        ({"inherits": "x"}, "inherits 'x', which leads back to this file"),
+    ])
+    def test_a_bad_inherits(self, write, tmp_path, data, why):
+        path = write("x.defaults.json", data)
+        with pytest.raises(SchemaError) as e: load_defaults(path, str(tmp_path))
+        assert str(e.value) == f"{path}: " + why.format(folder=tmp_path)
+    def test_a_loop(self, write, tmp_path):
+        write("a.defaults.json", {"inherits": "b"}); path = write("b.defaults.json", {"inherits": "a"})
+        with pytest.raises(SchemaError) as e: load_defaults(path, str(tmp_path))
+        assert str(e.value) == f"{tmp_path / 'a.defaults.json'}: inherits 'b', which leads back to this file"
+    def test_not_an_object(self, write, tmp_path):
+        path = write("x.defaults.json", [1, 2])
+        with pytest.raises(SchemaError) as e: load_defaults(path, str(tmp_path))
+        assert str(e.value) == f"{path}: should be a JSON object"
 
 
 class TestRequired:   # a stat block's optional parts (languages, traits...) may be left out

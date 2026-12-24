@@ -39,9 +39,10 @@ COMMON = {
     "languages": (["", "understands the languages of its creator but can't speak"], [(None, "languages: None should be text")]),
     "passive": ([0, 10, 15], [(-1, "passive: -1 is under the minimum of 0"), ("10", "passive: '10' should be a whole number")]),
     "traits": ([[], [{"name": "False Appearance", "text": "It looks like an ordinary scarecrow."}]], [([{"name": "False Appearance"}], "traits[0].text: is missing (the defaults file gives every setting a value)"), ("False Appearance", "traits: 'False Appearance' should be a list")]),
-    "actions": ([[{"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}], [{"name": "Terrifying Glare", "text": "DC 11 Wis save or frightened."}]], [([], "actions: [] has fewer than 1 items"), ([{"text": "two claws"}], "actions[0].name: is missing (the defaults file gives every setting a value)"), ([dict({"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}, to_hit="+3")], "actions[0].to_hit: '+3' should be a whole number"), ([dict({"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}, dice="2d4")], "actions[0].dice: '2d4' is not a setting here; the settings are: damage, effect, extra, extra_type, half_damage, kind, magic, name, range, reach, target, text, to_hit, type")]),
+    "actions": ([[], [{"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}], [{"name": "Terrifying Glare", "text": "DC 11 Wis save or frightened."}]], [([{"text": "two claws"}], "actions[0].name: is missing (the defaults file gives every setting a value)"), ([dict({"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}, to_hit="+3")], "actions[0].to_hit: '+3' should be a whole number"), ([dict({"name": "Claw", "to_hit": 3, "reach": 5, "damage": "2d4+1", "type": "slashing"}, dice="2d4")], "actions[0].dice: '2d4' is not a setting here; the settings are: damage, effect, extra, extra_type, half_damage, kind, magic, name, range, reach, target, text, to_hit, type")]),
     "bonus_actions": ([[], [{"name": "Nimble Escape", "text": "It takes the Disengage action."}]], [([{"name": "Nimble Escape", "text": 5}], "bonus_actions[0].text: 5 should be text")]),
     "reactions": ([[], [{"name": "Parry", "text": "+2 AC against one melee attack."}]], [(None, "reactions: None should be a list")]),
+    "legendary": ([{"intro": "", "actions": []}, {"intro": "It can take 1 legendary action a round.", "actions": [{"name": "Dash", "text": "It takes the Dash action."}]}], [({"intro": ""}, "legendary.actions: is missing (the defaults file gives every setting a value)"), ({"intro": "", "actions": [{"name": "Dash"}]}, "legendary.actions[0].text: is missing (the defaults file gives every setting a value)"), ([], "legendary: [] should be a group of settings")]),
     "notes": (["", "Monster Manual (2014)."], [(None, "notes: None should be text")]),
     "abilities": ([ABILITIES, dict(ABILITIES, str=1), dict(ABILITIES, cha=30)], [(dict(ABILITIES, str=0), "abilities.str: 0 is under the minimum of 1"), (dict(ABILITIES, wis=31), "abilities.wis: 31 is over the maximum of 30"), (dict(ABILITIES, dex="13"), "abilities.dex: '13' should be a whole number"), ({k: v for k, v in ABILITIES.items() if k != "cha"}, "abilities.cha: is missing (the defaults file gives every setting a value)"), (dict(ABILITIES, luck=5), "abilities.luck: 5 is not a setting here; the settings are: cha, con, dex, int, str, wis"), (None, "abilities: None should be a group of settings")]),
 }
@@ -65,8 +66,13 @@ CASES = {
 
 
 def defaults(key):
-    """The monster's defaults file, read into a plain dict (as a fight or a page would)."""
-    with open(settings.monster_files(key)[0], encoding="utf-8") as fh: return json.load(fh)
+    """The monster's defaults, read into a plain dict (as a fight or a page would), with what they inherit from monster.defaults.json."""
+    return settings.load_defaults(settings.monster_files(key)[0])
+
+
+def test_the_monster_defaults_pass_the_monster_schema():   # every setting a plain monster has, with a sensible value (Joseph, Dec 24)
+    plain = settings.load(settings.defaults_file("monster"), settings.schema_file("monster")).as_dict()
+    assert set(plain) == set(COMMON) and not plain["actions"] and not plain["legendary"]["actions"]
 
 
 def each(kind):
@@ -98,6 +104,9 @@ class TestEachMonster:
             assert settings.monster(key, {name: good[-1]})[name] == good[-1], name
     def test_its_stat_block_is_only_in_its_settings(self, key):   # one home for each fact (Joseph, Dec 23)
         assert not os.path.exists(os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json"))
+    def test_its_defaults_inherit_monster(self, key):   # so a setting it leaves out takes the plain monster's value
+        with open(settings.monster_files(key)[0], encoding="utf-8") as fh: assert json.load(fh)["inherits"] == "monster"
+        assert set(defaults(key)) == set(settings.monster_schema(key)["properties"])
     def test_its_schema_inherits_monster(self, key):   # so it has every setting in COMMON (lib/configs/monster.schema.json)
         with open(settings.monster_files(key)[1], encoding="utf-8") as fh: assert json.load(fh)["inherits"] == "monster"
         assert set(settings.load_schema(settings.schema_file("monster"))["properties"]) == set(COMMON)

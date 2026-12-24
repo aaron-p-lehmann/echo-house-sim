@@ -1,7 +1,7 @@
 """python3 -m pytest lib/test_statblock.py"""
 import json, os, re
 import pytest
-import statblock
+import settings, statblock
 
 pytestmark = [pytest.mark.statblock]
 
@@ -64,3 +64,21 @@ def test_hp_is_the_maximum_of_its_hit_dice(key):
 def test_every_stat_block_renders_for_dnd_beyond(key):   # wherever it's kept, lib/monsters or its settings
     d = statblock.ddb(key)
     assert dict(d["fields"])["Name"] == statblock.find(key)["name"] and d["sections"]
+
+
+class Reads(dict):
+    """A stat block that notes every field read from it (ddb reads them with [] and .get)."""
+    def __init__(s, *a):
+        super().__init__(*a); s.read = set()
+    def __getitem__(s, key):
+        s.read.add(key); return super().__getitem__(key)
+    def get(s, key, default=None):
+        s.read.add(key); return super().get(key, default)
+
+
+@pytest.mark.settings
+def test_every_field_ddb_reads_is_a_monster_setting():   # Joseph, Dec 24: so every monster's settings can fill the form
+    m = Reads(settings.load_defaults(settings.defaults_file("monster")))
+    statblock.ddb(m)
+    assert m.read <= set(settings.load_schema(settings.schema_file("monster"))["properties"])
+    assert "legendary" in m.read and "vulnerable" in m.read

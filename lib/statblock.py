@@ -66,14 +66,14 @@ def ddb(monster):
             ("Challenge Rating", m.get("cr", "")),
             *[(k.upper(), f"{v} ({mod(v):+d})") for k, v in s.items()],
             ("Saving Throws", m.get("saves", "")), ("Skills", m.get("skills", "")),
-            ("Damage Resistances", m.get("resist", "")), ("Damage Immunities", m.get("immune", "")),
+            ("Damage Vulnerabilities", m.get("vulnerable", "")), ("Damage Resistances", m.get("resist", "")), ("Damage Immunities", m.get("immune", "")),
             ("Condition Immunities", m.get("condition_immune", "")),
             ("Senses", m.get("senses", "")), ("Passive Perception", m.get("passive", 10 + mod(s["wis"]))),
             ("Languages", m.get("languages", ""))]
     sections = [[title, [render_action(a) if key == "actions" else f"{a['name']}. {a['text']}" for a in m[key]]]
                 for title, key in (("Special Traits", "traits"), ("Actions", "actions"),
                                    ("Bonus Actions", "bonus_actions"), ("Reactions", "reactions")) if m.get(key)]
-    if m.get("legendary"):
+    if m.get("legendary", {}).get("actions"):   # a monster with settings has an empty one when it has none
         L = m["legendary"]
         sections.append(["Legendary Actions (tick the box)", [L["intro"]] + [f"{a['name']}. {a['text']}" for a in L["actions"]]])
     return {"name": m["name"], "fields": [[k, v] for k, v in rows if v != ""], "sections": sections, "notes": m.get("notes", "")}

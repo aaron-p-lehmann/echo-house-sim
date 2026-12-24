@@ -21,8 +21,12 @@ takes the other's place (Joseph, Dec 23: a schema can shadow what it inherits). 
 lib/configs without ".schema.json" ("monster", or "monsters/scarecrow" to build on a scarecrow). A chain of them works;
 a name with no file, or a loop, raises SchemaError.
 
+A defaults file can start from another the same way (Joseph, Dec 24): "inherits": "monster" at its top gives it every
+value in lib/configs/monster.defaults.json, and a value it gives itself takes the other's place. Every monster's
+defaults inherit "monster", so a monster's file holds only what differs from a plain one.
+
 Files: load(defaults_file, schema_file, changes) reads a defaults file and a schema file (JSON) and returns the
-checked Settings; load_schema(file) reads and checks a schema file alone, with what it inherits. A schema that uses anything else, or a file
+checked Settings; load_defaults(file) reads a defaults file alone, with what it inherits; load_schema(file) reads and checks a schema file alone, with what it inherits. A schema that uses anything else, or a file
 that isn't JSON, raises SchemaError, which names the file and where in it."""
 
 import json, os
@@ -182,10 +186,31 @@ def load_schema(path, folder=CONFIGS, _from=()):
     return merged
 
 
+def defaults_file(name, folder=CONFIGS):
+    """The file of the defaults called name ("monster" -> lib/configs/monster.defaults.json)."""
+    return os.path.join(folder, *name.split("/")) + ".defaults.json"
+
+
+def load_defaults(path, folder=CONFIGS, _from=()):
+    """A defaults file, read, as a plain dict, with the values of the defaults it inherits (looked up in folder) under
+    its own: a value the file gives itself replaces the inherited one."""
+    data = _read(path, "defaults")
+    if not isinstance(data, dict): raise SchemaError(f"{path}: should be a JSON object")
+    if "inherits" not in data: return data
+    name = data["inherits"]
+    if not has_type(name, "string") or not name: raise SchemaError(f"{path}: inherits should be the name of a defaults file")
+    parent_path = defaults_file(name, folder)
+    if os.path.abspath(parent_path) in _from + (os.path.abspath(path),):
+        raise SchemaError(f"{path}: inherits {name!r}, which leads back to this file")
+    if not os.path.exists(parent_path): raise SchemaError(f"{path}: inherits {name!r}, but there is no {parent_path}")
+    parent = load_defaults(parent_path, folder, _from + (os.path.abspath(path),))
+    return {**parent, **{k: v for k, v in data.items() if k != "inherits"}}
+
+
 def load(defaults_path, schema_path, changes=None, folder=CONFIGS):
     """The Settings from a defaults file and a schema file, with changes (a plain dict) on top. folder is where the
-    schemas it inherits are."""
-    return Settings(_read(defaults_path, "defaults"), load_schema(schema_path, folder), changes)
+    defaults and schemas they inherit are."""
+    return Settings(load_defaults(defaults_path, folder), load_schema(schema_path, folder), changes)
 
 
 def monster_files(key):
@@ -201,7 +226,7 @@ def monster_schema(key):
 
 def monster(key, changes=None):
     """A monster type's checked Settings: its defaults file, with a fight's changes (a plain dict) on top."""
-    return Settings(_read(monster_files(key)[0], "defaults"), monster_schema(key), changes)
+    return Settings(load_defaults(monster_files(key)[0]), monster_schema(key), changes)
 
 
 def fight_files(key):
@@ -213,7 +238,7 @@ def fight_files(key):
 def fight(key, changes=None):
     """A fight's checked Settings: its defaults file, with changes (a plain dict) on top. Each monster's changes are
     checked against that monster's own schema too, so a bad one names where it is (monsters[2].changes.ac)."""
-    s = Settings(_read(fight_files(key)[0], "defaults"), load_schema(fight_files(key)[1]), changes)
+    s = Settings(load_defaults(fight_files(key)[0]), load_schema(fight_files(key)[1]), changes)
     for i, m in enumerate(s.monsters):
         if ("at" in m) == ("near" in m) or ("near" in m) != ("offset" in m):
             raise SettingError(f"monsters[{i}]", MISSING, "needs either at (a square) or near and offset, not both")

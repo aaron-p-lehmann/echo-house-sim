@@ -1,24 +1,6 @@
 {
-  "title": "Settings every monster has: its stat block, a description and a source (Joseph, Dec 23)",
+  "title": "Settings every monster has: its stat block, a description and a source (Joseph, Dec 23). Every one must be given; monster.defaults.json gives them all a value (Joseph, Dec 24).",
   "type": "object",
-  "required": [
-    "description",
-    "source",
-    "name",
-    "size",
-    "type",
-    "alignment",
-    "ac",
-    "ac_type",
-    "hp",
-    "hit_dice",
-    "speed",
-    "cr",
-    "abilities",
-    "passive",
-    "actions",
-    "notes"
-  ],
   "properties": {
     "description": {
       "type": "string",
@@ -178,7 +160,7 @@
     },
     "traits": {
       "type": "array",
-      "description": "Its special traits, each a name and the text.",
+      "description": "Its special traits, each a name and the text. None is an empty list.",
       "items": {
         "type": "object",
         "required": [
@@ -197,8 +179,7 @@
     },
     "actions": {
       "type": "array",
-      "minItems": 1,
-      "description": "Its actions. One with to_hit is an attack: the sims use the first as its weapon.",
+      "description": "Its actions. One with to_hit is an attack: the sims use the first as its weapon. It may have none (the shrieker has only a reaction).",
       "items": {
         "type": "object",
         "required": [
@@ -254,7 +235,7 @@
     },
     "bonus_actions": {
       "type": "array",
-      "description": "Its bonus actions, each a name and the text.",
+      "description": "Its bonus actions, each a name and the text. None is an empty list.",
       "items": {
         "type": "object",
         "required": [
@@ -273,7 +254,7 @@
     },
     "reactions": {
       "type": "array",
-      "description": "Its reactions, each a name and the text.",
+      "description": "Its reactions, each a name and the text. None is an empty list.",
       "items": {
         "type": "object",
         "required": [
@@ -286,6 +267,33 @@
           },
           "text": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "legendary": {
+      "type": "object",
+      "description": "Its legendary actions: the intro text (how many it takes a round) and each action, a name and the text. None is an empty intro and no actions.",
+      "properties": {
+        "intro": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "text"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
           }
         }
       }

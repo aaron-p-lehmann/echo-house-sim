@@ -1,12 +1,11 @@
 {
-  "description": "",
+  "inherits": "monster",
   "source": "https://www.dndbeyond.com/monsters/17200-scarecrow",
   "name": "Scarecrow",
   "size": "Medium",
   "type": "Construct",
   "alignment": "Chaotic Evil",
   "ac": 11,
-  "ac_type": "",
   "hp": 64,
   "hit_dice": "8d8",
   "speed": {

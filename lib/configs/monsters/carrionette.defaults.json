@@ -1,10 +1,8 @@
 {
-  "description": "",
-  "source": "",
+  "inherits": "monster",
   "name": "Carrionette",
   "size": "Small",
   "type": "Construct",
-  "alignment": "",
   "ac": 15,
   "ac_type": "Natural Armor",
   "hp": 42,
