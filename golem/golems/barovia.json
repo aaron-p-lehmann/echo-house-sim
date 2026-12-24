@@ -18,7 +18,11 @@
     "palm_throw": "2d6"
   },
   "by_level": {
-    "5": {"rules": {"crystal_hp": 16}}
+    "5": {
+      "rules": {
+        "crystal_hp": 16
+      }
+    }
   },
   "rules": {
     "stake": true,

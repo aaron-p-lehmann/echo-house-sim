@@ -32,5 +32,5 @@ class TestGolden:
                 assert want[part][k] == got[part][k], f"{part}: {k}"
 
 if __name__ == "__main__":
-    if "--update" in sys.argv: json.dump(current(), open(GOLDEN, "w"), indent=0); print("golden.json written")
+    if "--update" in sys.argv: open(GOLDEN, "w", encoding="utf-8").write(json.dumps(current(), indent=2, ensure_ascii=False) + "\n"); print("golden.json written")
     else: print(__doc__)

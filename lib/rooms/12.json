@@ -1,11 +1,46 @@
 {
- "id": "12",
- "name": "Music Room",
- "floor": 1,
- "squares": [3, 3],
- "area": 9.0,
- "hearth_stack": 5,
- "ceiling_ft": 10,
- "exits": [{"to": "11", "at": [10.5, 7]}, {"to": "11", "at": [12.5, 7]}],
- "corners": [[10, 4], [13, 4], [13, 7], [10, 7]]
+  "id": "12",
+  "name": "Music Room",
+  "floor": 1,
+  "squares": [
+    3,
+    3
+  ],
+  "area": 9.0,
+  "hearth_stack": 5,
+  "ceiling_ft": 10,
+  "exits": [
+    {
+      "to": "11",
+      "at": [
+        10.5,
+        7
+      ]
+    },
+    {
+      "to": "11",
+      "at": [
+        12.5,
+        7
+      ]
+    }
+  ],
+  "corners": [
+    [
+      10,
+      4
+    ],
+    [
+      13,
+      4
+    ],
+    [
+      13,
+      7
+    ],
+    [
+      10,
+      7
+    ]
+  ]
 }

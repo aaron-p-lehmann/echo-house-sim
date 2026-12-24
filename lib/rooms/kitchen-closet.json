@@ -1,10 +1,38 @@
 {
- "id": "kitchen-closet",
- "name": "Kitchen closet",
- "floor": 1,
- "squares": [1, 1],
- "area": 1.0,
- "ceiling_ft": 10,
- "exits": [{"to": "10", "at": [10.3, 13]}],
- "corners": [[10, 13], [11, 13], [11, 14], [10, 14]]
+  "id": "kitchen-closet",
+  "name": "Kitchen closet",
+  "floor": 1,
+  "squares": [
+    1,
+    1
+  ],
+  "area": 1.0,
+  "ceiling_ft": 10,
+  "exits": [
+    {
+      "to": "10",
+      "at": [
+        10.3,
+        13
+      ]
+    }
+  ],
+  "corners": [
+    [
+      10,
+      13
+    ],
+    [
+      11,
+      13
+    ],
+    [
+      11,
+      14
+    ],
+    [
+      10,
+      14
+    ]
+  ]
 }

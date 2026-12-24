@@ -103,7 +103,7 @@ def build(folder, out_dir):
                 if inside([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], r["corners"])]
         if mine: d["furniture"] = mine   # blocks sight and movement (lo, hi: corners in squares)
         path = os.path.join(out_dir, f"{r['id']}.json")
-        open(path, "w").write("{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v)}" for k, v in d.items()) + "\n}\n")
+        open(path, "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
     return rooms, issues
 
 if __name__ == "__main__":

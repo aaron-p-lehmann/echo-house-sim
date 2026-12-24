@@ -1,79 +1,79 @@
 {
- "Final build (stat block in NPCs & Entities)": {},
- "Final, dive +2d8": {
-  "peryton": {
-   "dive": "2d8"
-  }
- },
- "130 HP, dive +2d8": {
-  "peryton": {
-   "hp": 130,
-   "dive": "2d8"
-  }
- },
- "Breath 4d6, dive +2d8": {
-  "peryton": {
-   "breath": "4d6",
-   "dive": "2d8"
-  }
- },
- "Original stat block (54 HP, AC 13, no breath, no Dash)": {
-  "peryton": {
-   "hp": 54,
-   "ac": 13,
-   "breath": null,
-   "dive": "2d8",
-   "legendary": 0
-  }
- },
- "Final without Iver": {
-  "tactics": {
-   "party": [
-    "Thun",
-    "Blaze",
-    "G'Norma",
-    "Nokka"
-   ]
-  }
- },
- "Table tactics (Booming Blade, javelins, Laughter + Mockery)": {
-  "tactics": {
-   "booming_blade": true,
-   "blaze_javelins": true,
-   "gnorma_table": true,
-   "iver_snuff": true
-  }
- },
- "Flees into the large guest room (14-west), not the tower": {
-  "tactics": {
-   "flee_to": "14-west"
-  }
- },
- "Guest room + table tactics": {
-  "tactics": {
-   "flee_to": "14-west",
-   "booming_blade": true,
-   "blaze_javelins": true,
-   "gnorma_table": true,
-   "iver_snuff": true
-  }
- },
- "As run on Dec 12: guest room, table tactics, AC 13, no Nokka": {
-  "peryton": {
-   "ac": 13
+  "Final build (stat block in NPCs & Entities)": {},
+  "Final, dive +2d8": {
+    "peryton": {
+      "dive": "2d8"
+    }
   },
-  "tactics": {
-   "flee_to": "14-west",
-   "party": [
-    "Thun",
-    "Blaze",
-    "G'Norma",
-    "Iver"
-   ],
-   "booming_blade": true,
-   "blaze_javelins": true,
-   "gnorma_table": true,
-   "iver_snuff": true
+  "130 HP, dive +2d8": {
+    "peryton": {
+      "hp": 130,
+      "dive": "2d8"
+    }
+  },
+  "Breath 4d6, dive +2d8": {
+    "peryton": {
+      "breath": "4d6",
+      "dive": "2d8"
+    }
+  },
+  "Original stat block (54 HP, AC 13, no breath, no Dash)": {
+    "peryton": {
+      "hp": 54,
+      "ac": 13,
+      "breath": null,
+      "dive": "2d8",
+      "legendary": 0
+    }
+  },
+  "Final without Iver": {
+    "tactics": {
+      "party": [
+        "Thun",
+        "Blaze",
+        "G'Norma",
+        "Nokka"
+      ]
+    }
+  },
+  "Table tactics (Booming Blade, javelins, Laughter + Mockery)": {
+    "tactics": {
+      "booming_blade": true,
+      "blaze_javelins": true,
+      "gnorma_table": true,
+      "iver_snuff": true
+    }
+  },
+  "Flees into the large guest room (14-west), not the tower": {
+    "tactics": {
+      "flee_to": "14-west"
+    }
+  },
+  "Guest room + table tactics": {
+    "tactics": {
+      "flee_to": "14-west",
+      "booming_blade": true,
+      "blaze_javelins": true,
+      "gnorma_table": true,
+      "iver_snuff": true
+    }
+  },
+  "As run on Dec 12: guest room, table tactics, AC 13, no Nokka": {
+    "peryton": {
+      "ac": 13
+    },
+    "tactics": {
+      "flee_to": "14-west",
+      "party": [
+        "Thun",
+        "Blaze",
+        "G'Norma",
+        "Iver"
+      ],
+      "booming_blade": true,
+      "blaze_javelins": true,
+      "gnorma_table": true,
+      "iver_snuff": true
+    }
   }
- }
 }

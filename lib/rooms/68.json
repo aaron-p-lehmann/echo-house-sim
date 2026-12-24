@@ -1,11 +1,39 @@
 {
- "id": "68",
- "name": "Small guest room",
- "floor": 2,
- "squares": [3, 2],
- "area": 6.0,
- "hearth_stack": 3,
- "ceiling_ft": 10,
- "exits": [{"to": "13", "at": [4.5, 6]}],
- "corners": [[6, 6], [3, 6], [3, 4], [6, 4]]
+  "id": "68",
+  "name": "Small guest room",
+  "floor": 2,
+  "squares": [
+    3,
+    2
+  ],
+  "area": 6.0,
+  "hearth_stack": 3,
+  "ceiling_ft": 10,
+  "exits": [
+    {
+      "to": "13",
+      "at": [
+        4.5,
+        6
+      ]
+    }
+  ],
+  "corners": [
+    [
+      6,
+      6
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      6,
+      4
+    ]
+  ]
 }

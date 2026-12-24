@@ -1,12 +1,47 @@
 {
- "id": "14-stair",
- "name": "Stair-side guest bedroom",
- "floor": 2,
- "squares": [2, 2],
- "area": 4.0,
- "hearth_stack": 4,
- "ceiling_ft": 10,
- "exits": [{"to": "13", "at": [6, 8.5]}, {"to": "13", "at": [8, 8.5]}],
- "corners": [[6, 7], [8, 7], [8, 9], [6, 9]],
- "map_name": "stair guest bedroom"
+  "id": "14-stair",
+  "name": "Stair-side guest bedroom",
+  "floor": 2,
+  "squares": [
+    2,
+    2
+  ],
+  "area": 4.0,
+  "hearth_stack": 4,
+  "ceiling_ft": 10,
+  "exits": [
+    {
+      "to": "13",
+      "at": [
+        6,
+        8.5
+      ]
+    },
+    {
+      "to": "13",
+      "at": [
+        8,
+        8.5
+      ]
+    }
+  ],
+  "corners": [
+    [
+      6,
+      7
+    ],
+    [
+      8,
+      7
+    ],
+    [
+      8,
+      9
+    ],
+    [
+      6,
+      9
+    ]
+  ],
+  "map_name": "stair guest bedroom"
 }

@@ -24,5 +24,5 @@ def fingerprints():
 
 
 if __name__ == "__main__":
-    GOLDEN.write_text(json.dumps(fingerprints(), indent=1) + "\n")
+    GOLDEN.write_text(json.dumps(fingerprints(), indent=2, ensure_ascii=False) + "\n")
     print("wrote", GOLDEN)

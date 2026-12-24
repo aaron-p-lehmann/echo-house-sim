@@ -1,11 +1,90 @@
 {
- "id": "20",
- "name": "Third-Floor Hall",
- "floor": 3,
- "squares": [4, 5],
- "area": 10.0,
- "ceiling_ft": 10,
- "exits": [{"to": "21-victro", "at": [5, 7.5]}, {"to": "21-agatha", "at": [5, 10.5]}, {"to": "second-floor-stair", "at": [6.5, 8]}, {"to": "third-floor-stair", "at": [7.5, 8]}, {"to": "22", "at": [8.5, 7]}, {"to": "23", "at": [9, 7.5]}],
- "corners": [[9, 8], [6, 8], [6, 11], [5, 11], [5, 6], [8, 6], [8, 7], [9, 7]],
- "map_name": "third floor hall"
+  "id": "20",
+  "name": "Third-Floor Hall",
+  "floor": 3,
+  "squares": [
+    4,
+    5
+  ],
+  "area": 10.0,
+  "ceiling_ft": 10,
+  "exits": [
+    {
+      "to": "21-victro",
+      "at": [
+        5,
+        7.5
+      ]
+    },
+    {
+      "to": "21-agatha",
+      "at": [
+        5,
+        10.5
+      ]
+    },
+    {
+      "to": "second-floor-stair",
+      "at": [
+        6.5,
+        8
+      ]
+    },
+    {
+      "to": "third-floor-stair",
+      "at": [
+        7.5,
+        8
+      ]
+    },
+    {
+      "to": "22",
+      "at": [
+        8.5,
+        7
+      ]
+    },
+    {
+      "to": "23",
+      "at": [
+        9,
+        7.5
+      ]
+    }
+  ],
+  "corners": [
+    [
+      9,
+      8
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      6,
+      11
+    ],
+    [
+      5,
+      11
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      8,
+      7
+    ],
+    [
+      9,
+      7
+    ]
+  ],
+  "map_name": "third floor hall"
 }

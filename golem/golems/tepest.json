@@ -25,7 +25,16 @@
     "seal_ac": 12
   },
   "by_level": {
-    "7": {"mutation_settings": {"wicker_mutation": {"spread_round": 7}, "poppets": {"hp": 14}}}
+    "7": {
+      "mutation_settings": {
+        "wicker_mutation": {
+          "spread_round": 7
+        },
+        "poppets": {
+          "hp": 14
+        }
+      }
+    }
   },
   "rules": {
     "stake": true,
