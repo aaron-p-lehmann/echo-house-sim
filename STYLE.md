@@ -124,9 +124,10 @@ and PR numbers are this repo's pull requests.
 - Organize code as packages, with imports handled through the packages' `__init__.py`, rather than
   adding folders to `sys.path`.
   ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049396468))
-- Use dataclasses and type hints, and check that the typing is correct as part of the tests: a
-  type checker runs in the tests check on GitHub, so a wrong type fails it like a failing test
-  (Dec 24).
+- Use dataclasses and type hints, and check that the typing is correct as part of the tests: mypy
+  in strict mode, run by `./lint.sh` in the tests check on GitHub, so every function has hints and
+  a wrong type fails the check like a failing test (Dec 24,
+  [PR 19](https://github.com/aaron-p-lehmann/echo-house-sim/pull/19#issuecomment-8048251906)).
 - Mark tests with explicit labels, written out on each test file, like
   `pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]`.
   ([PR 3](https://github.com/aaron-p-lehmann/echo-house-sim/pull/3#discussion_r5039135223))
