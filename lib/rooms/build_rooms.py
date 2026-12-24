@@ -129,11 +129,8 @@ def build(folder, out_dir):
                 )
             )
     issues = []
-    for (
-        r
-    ) in (
-        rooms
-    ):  # a door joins every room on its floor whose wall it sits in, whichever room's list holds it
+    # a door joins every room on its floor whose wall it sits in, whichever room's list holds it
+    for r in rooms:
         floor = [o for o in rooms if o["floor"] == r["floor"]]
         pts = {tuple(p) for o in floor for p in o["doors"]}
         r["exits"] = []

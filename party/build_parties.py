@@ -69,9 +69,8 @@ def apply_asi(d, char, asi, level):
                     bump(d, path, delta)
     d["abilities"] = scores
     mod = lambda ab: (scores.get(ab, 10) - 10) // 2
-    if d.get("features", {}).get("battle_ready") and mod("int") > mod(
-        "dex"
-    ):  # Battle Smith: Int for weapons
+    # Battle Smith: Int for weapons
+    if d.get("features", {}).get("battle_ready") and mod("int") > mod("dex"):
         for w in ("ranged", "melee"):
             bump(d, w, mod("int") - (mod("dex") if w == "ranged" else mod("str")))
 
@@ -147,10 +146,10 @@ def build(char, level, subclass=None, asi=None):
     if "metamagic" in choices:
         d["metamagic"] = {k: v for k, v in choices["metamagic"].items() if v}
     apply_asi(d, char, asi if asi is not None else choices.get("asi"), level)
-    if d.get("features", {}).get(
-        "elemental_affinity"
-    ):  # Draconic (red): fire cantrip + Cha (fire resistance:
-        r = d["ranged"]  # 1 point before the fight, Fight.prebuff)
+    # Draconic (red): fire cantrip + Cha (fire resistance:
+    if d.get("features", {}).get("elemental_affinity"):
+        # 1 point before the fight, Fight.prebuff)
+        r = d["ranged"]
         r["dmg"] = r["dmg"].split("+")[0] + f"+{d['spell_mod']}"
     return d
 
@@ -165,9 +164,8 @@ def party(level, plan=None, **subclasses):
         f.stem for f in (ROOT / "characters").glob("*.json") if not f.name.endswith(".choices.json")
     }
     unknown = sorted((set(plan) | set(subclasses)) - files)
-    if (
-        unknown
-    ):  # a misspelt or old file name ("gnorma" for g'norma.json) would be skipped without a word
+    # a misspelt or old file name ("gnorma" for g'norma.json) would be skipped without a word
+    if unknown:
         raise ValueError(
             f"no character file for: {', '.join(unknown)}; the files are:"
             f" {', '.join(sorted(files))}"
@@ -179,9 +177,8 @@ def party(level, plan=None, **subclasses):
         c["file"] = f.stem
         p = plan.get(f.stem, {})
         d = build(c, level, subclass=p.get("subclass") or subclasses.get(f.stem), asi=p.get("asi"))
-        if (
-            p.get("spells") is not None
-        ):  # a fixed spell list (e.g. typical players'), not the loadout
+        # a fixed spell list (e.g. typical players'), not the loadout
+        if p.get("spells") is not None:
             d["spells"] = list(p["spells"]) + [
                 s for s in d.get("spells_always", []) if s not in p["spells"]
             ]

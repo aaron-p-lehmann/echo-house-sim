@@ -49,13 +49,14 @@ class Grid:
             if _inside((x + 0.5, y + 0.5), room["corners"])
         }
         self.furniture = {f["name"]: f for f in room.get("furniture", [])}
+        # the square inside each door
         self.exits = {
             e["to"]: min(
                 self.cells,
                 key=lambda c: abs(c[0] + 0.5 - e["at"][0]) + abs(c[1] + 0.5 - e["at"][1]),
             )
             for e in room.get("exits", [])
-        }  # the square inside each door
+        }
 
     @staticmethod
     def dist(a, b):

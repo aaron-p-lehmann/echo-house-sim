@@ -35,7 +35,8 @@ def merge(base, extra):
             out[k] = {**base.get(k, {})}
             for name, sub in v.items():
                 out[k][name] = {**base.get(k, {}).get(name, {}), **sub}
-        elif k == "_plan":  # change the build plan: {"blaze": {"asi": {"4": {"str": 2}}}}
+        # change the build plan: {"blaze": {"asi": {"4": {"str": 2}}}}
+        elif k == "_plan":
             out[k] = {n: {**base.get("_plan", {}).get(n, {}), **sub} for n, sub in v.items()}
         else:
             out[k] = v

@@ -67,7 +67,8 @@ class Sorcerer(Feature):
             and pc.d.get("features", {}).get("metamagic")
         ):
             before = pc.casts
-            pc.quickening = True  # cast_buff / cast_debuff spend Quickened if they cast
+            # cast_buff / cast_debuff spend Quickened if they cast
+            pc.quickening = True
             try:
                 f.cast_buff(pc) or f.cast_debuff(pc)
             finally:

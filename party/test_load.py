@@ -12,9 +12,8 @@ CHARACTERS = sorted(
 
 
 @pytest.mark.parametrize("party", list(load.parties()))
-def test_every_member_has_a_character_file_named_for_them(
-    party,
-):  # Joseph, Dec 24: G'Norma is g'norma.json
+# Joseph, Dec 24: G'Norma is g'norma.json
+def test_every_member_has_a_character_file_named_for_them(party):
     for name in load.members(party):
         assert json.loads(load.character_file(name).read_text(encoding="utf-8"))["name"] == name
 

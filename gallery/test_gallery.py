@@ -25,24 +25,23 @@ class TestScene:  # Joseph, Dec 22 and 23
         heads = [u for u in f.units if u.name.startswith("Death's head")]
         assert len(heads) == 3
         assert all(list(h.pos) in gallery.SCENE["heads_at"] and h.hp == 25 for h in heads)
+        # at the harp, beside it
         assert by["the warden"].pos == (3, 4)
-        assert by["G'Norma"].pos == (3, 5)  # at the harp, beside it
+        assert by["G'Norma"].pos == (3, 5)
 
     def test_warden_seals_and_crystal_are_12_12_17(self):
         w = fight()[1]["the warden"]
-        assert [(p["name"], p["hp"], p["ac"]) for p in w.d["parts_left"]] == [
-            ("palm", 12, 13),
-            ("forehead", 12, 13),
-            ("crystal", 17, 12),
-        ]
+        assert (
+            [(p["name"], p["hp"], p["ac"]) for p in w.d["parts_left"]]
+            == [("palm", 12, 13), ("forehead", 12, 13), ("crystal", 17, 12)]
+        )
         assert w.hp == 41
 
     def test_warden_sword_and_ray(self):
         w = fight()[1]["the warden"]
-        assert (w.d["weapon"]["hit"], w.d["weapon"]["dmg"], w.d["two_handed"]) == (
-            3,
-            "1d8+3",
-            "1d10+3",
+        assert (
+            (w.d["weapon"]["hit"], w.d["weapon"]["dmg"], w.d["two_handed"])
+            == (3, "1d8+3", "1d10+3")
         )
         assert (w.d["ray"]["hit"], w.d["ray"]["dmg"]) == (2, "1d6")
 
@@ -76,9 +75,8 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
     def test_first_swing_is_at_the_body(self):
         assert fight()[1]["the warden"].ac == 11
 
-    def test_first_hit_lands_on_the_body_and_does_nothing_then_they_aim_at_the_seals(
-        self,
-    ):  # not turned aside (Dec 23)
+    # not turned aside (Dec 23)
+    def test_first_hit_lands_on_the_body_and_does_nothing_then_they_aim_at_the_seals(self):
         f, by = fight()
         w = by["the warden"]
         f.acting = by["Thun"]
@@ -144,8 +142,9 @@ class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
         assert "   the warden is staggered and doesn't attack" in self.f.lines
         assert hp == {u.name: u.hp for u in self.f.units if u.pc}
         assert not w.d.get("staggered")
+        # no more double damage
         self.f.hurt(w, 3, "Thun's quarterstaff")
-        assert w.d["parts_left"][0]["hp"] == 9  # no more double damage
+        assert w.d["parts_left"][0]["hp"] == 9
 
     def test_off_with_stagger_false(self):
         f, by = fight({"stagger": False})
@@ -170,7 +169,8 @@ class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
         assert not w.up
 
 
-class TestPartyTargets:  # Joseph, Dec 22: the warden if beside it, else whatever last attacked them
+# Joseph, Dec 22: the warden if beside it, else whatever last attacked them
+class TestPartyTargets:
     def test_beside_the_warden_they_go_for_it(self):
         f, by = fight()
         by["the warden"].d["hidden"] = False
@@ -190,8 +190,9 @@ class TestHeads:  # Joseph, Dec 22
         self.f, self.by = fight()
         for u in self.f.units:
             u.d["hidden"] = False
+        # every bite misses: we only want whom it picks
         h = self.h = self.by["Death's head 1"]
-        d20s(self.f, 1)  # every bite misses: we only want whom it picks
+        d20s(self.f, 1)
         self.by["Death's head 2"].pos = self.by["Death's head 3"].pos = (4, 11)
         for u in self.f.units:
             if u.pc:
@@ -281,9 +282,8 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
         assert self.f.harp_turn(blaze)
         assert self.g.d["harping"] == 0
 
-    def test_the_song_stops_when_she_drops(
-        self,
-    ):  # Joseph, Dec 23 (someone finishing the song isn't simulated)
+    # Joseph, Dec 23 (someone finishing the song isn't simulated)
+    def test_the_song_stops_when_she_drops(self):
         self.harp(False, 20)
         self.f.acting = self.by["Death's head 1"]
         self.f.hurt(self.g, self.g.hp, "Death's head 1's bite")

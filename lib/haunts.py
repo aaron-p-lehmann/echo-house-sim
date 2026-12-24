@@ -61,19 +61,17 @@ class HauntFight(engine.Fight):
         return super().attack(a, t, w, adv, extra)
 
     def turn(self, u):
+        # a broken part only soaks the rest of the hit that broke it
         for x in self.units:
-            x.d.pop(
-                "just_broke", None
-            )  # a broken part only soaks the rest of the hit that broke it
-        self.cast_by = None
+            x.d.pop("just_broke", None)
         # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
+        self.cast_by = None
         self.acting = u
         super().turn(u)
+        # who has cast a spell this fight
         if u.pc and self.cast_by:
             self.on_cast(u)
-            self.casters = getattr(self, "casters", set()) | {
-                u.name
-            }  # who has cast a spell this fight
+            self.casters = getattr(self, "casters", set()) | {u.name}
         self.cast_by = None
         if "frightened" in u.fx and u.up and self.save(u, "wis", u.d.get("fear_dc", 13)):
             u.fx.discard("frightened")
@@ -91,13 +89,11 @@ class HauntFight(engine.Fight):
             elif any(w in src for w in d.get("resist_words", ())):
                 n //= 2
         parts = d.get("parts_left")
-        if (
-            parts and t.up
-        ):  # its life is in its parts, one at a time; extra damage on a part is wasted
+        # its life is in its parts, one at a time; extra damage on a part is wasted
+        if parts and t.up:
             a = getattr(self, "acting", None)
-            if (
-                src.endswith("'s smite") and a is not None and d.pop("just_broke", None) == a.name
-            ):  # part of the same hit
+            # part of the same hit
+            if src.endswith("'s smite") and a is not None and d.pop("just_broke", None) == a.name:
                 self.log(f"   {src}: wasted, the {d['last_broken']} already broke")
                 return
             d.pop("just_broke", None)
@@ -176,10 +172,9 @@ class EdgeFight(HauntFight):
 
     def turn(self, u):
         b = self.boss()
+        # the pool refills at the start of the boss's turn
         if u is b:
-            b.d["la_left"] = self.t.get(
-                "legendary", 0
-            )  # the pool refills at the start of the boss's turn
+            b.d["la_left"] = self.t.get("legendary", 0)
         super().turn(u)
         if b and u is not b and b.up and not self.result:
             self.legendary(b)
@@ -248,9 +243,8 @@ class EdgeFight(HauntFight):
     def hurt(self, t, n, src, magic=False):
         if t.name == self.boss_name and t.up and self.t.get("fortitude") and n >= t.hp:
             radiant = any(w in src for w in ("smite", "Starry Wisp"))
-            if not radiant and self.save(
-                t, "con", 5 + n
-            ):  # Undead Fortitude; crits aren't seen here, so they don't stop it
+            # Undead Fortitude; crits aren't seen here, so they don't stop it
+            if not radiant and self.save(t, "con", 5 + n):
                 self.log(f"   {src} would finish {t.name}, but she clings on (Undead Fortitude)")
                 t.hp = 1
                 return
@@ -327,17 +321,15 @@ def banshee(f, me):
         f.log("   she WAILS")
         dropped = []
         for x in hearing:  # everyone saves at once; the falls come after
-            if f.save(
-                x, "con", t.get("wail_dc", 13), 1 if "muffled" in x.fx else 0
-            ):  # wax in the ears: advantage, not immunity
+            # wax in the ears: advantage, not immunity
+            if f.save(x, "con", t.get("wail_dc", 13), 1 if "muffled" in x.fx else 0):
                 f.hurt(x, f.roll("3d6"), "the Wail", magic=True)
             else:
                 f.log(f"   {x.name} fails and drops")
                 f.hurt(x, x.hp, "the Wail", magic=True)
                 dropped.append(x)
-        if t.get(
-            "on_stairs"
-        ):  # Puzzles & Secrets: a creature that drops to 0 on the face-stairs also falls
+        # Puzzles & Secrets: a creature that drops to 0 on the face-stairs also falls
+        if t.get("on_stairs"):
             for x in dropped:
                 if hasattr(f, "fall"):
                     f.fall(x, "the Wail")

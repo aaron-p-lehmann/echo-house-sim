@@ -46,9 +46,8 @@ SchemaError, which names the file and where in it.
 
 import functools, json, os
 
-CONFIGS = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "configs"
-)  # the defaults and schema files
+# the defaults and schema files
+CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")
 
 KEYWORDS = {
     "type",
@@ -304,10 +303,8 @@ def defaults_file(name, folder=None):
     return os.path.join(folder or CONFIGS, *name.split("/")) + ".defaults.json"
 
 
-BOOKKEEPING = (
-    "inherits",
-    "schema",
-)  # what a data object says about where it comes from, not a setting
+# what a data object says about where it comes from, not a setting
+BOOKKEEPING = ("inherits", "schema")
 
 
 def _chain(obj, folder, where, file_of, what):
@@ -414,18 +411,15 @@ def fight(key, changes=None):
 
     if s.room not in house.ROOMS:
         raise SettingError("room", s.room, "is not a room in lib/rooms")
-    high = (
-        house.height(s.room) // 5
-    )  # how many 5-ft squares of air the room has, floor to the top of what it's open to
+    # how many 5-ft squares of air the room has, floor to the top of what it's open to
+    high = house.height(s.room) // 5
     for g, group in enumerate(s.groups):
         for i, m in enumerate(group["monsters"]):
             here = f"groups[{g}].monsters[{i}]"
             pos = m["position"]
-            x, y, z = pos[
-                "offset"
             # z: 5-ft squares up from the floor; the Foyer and the tower span floors (Joseph, Dec
             # 24)
-            ]
+            x, y, z = pos["offset"]
             if pos["from"] == "room" and min(x, y) < 0:
                 raise SettingError(
                     here + ".position.offset",

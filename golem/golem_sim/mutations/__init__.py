@@ -21,7 +21,8 @@ class Mutation:
         pass  # after the legendary pool refills, before shake-off
 
     def pc_turn_start(self, pc):
-        pass  # start of a conscious character's turn (e.g. a save against the web)
+        # start of a conscious character's turn (e.g. a save against the web)
+        pass
 
     def lair_action(self):
         return False  # True = it used this round's lair action (instead of the Quake)
@@ -30,48 +31,54 @@ class Mutation:
         return False  # after a creature's turn; True = it spent legendary actions
 
     def target_damage(self, pc, target, physical, magic):
-        return (
-            physical,
-            magic,
-        )  # damage about to hit a seal, the crystal or the body -> (physical, magic)
+        # damage about to hit a seal, the crystal or the body -> (physical, magic)
+        return physical, magic
 
     def attack_disadvantage(self, pc):
-        return False  # True = pc's attacks are at disadvantage (e.g. its poppet has hold of them)
+        # True = pc's attacks are at disadvantage (e.g. its poppet has hold of them)
+        return False
 
     def turn_end(self, actor):
-        pass  # after any creature's turn (a PC, the golem, or a mutation's creature)
+        # after any creature's turn (a PC, the golem, or a mutation's creature)
+        pass
 
     def ground_target(self, pc):
-        return None  # a ground character's target instead of the usual one (e.g. "cage")
+        # a ground character's target instead of the usual one (e.g. "cage")
+        return None
 
     def swat_focus(self):
         return None  # a ground character the golem swats prone before any climber
 
     def climb_dc_extra(self, pc):
-        return 0  # added to this climber's climb DC (e.g. the Heart: pieces carried)
+        # added to this climber's climb DC (e.g. the Heart: pieces carried)
+        return 0
 
     def climber_skips(self, pc, seal):
-        return False  # a climber leaves this seal alone (e.g. the Heart: no piece in hand)
+        # a climber leaves this seal alone (e.g. the Heart: no piece in hand)
+        return False
 
     def sword_hit(self, pc, crit, saved):
-        pass  # after the sword hits pc (an attack, or a sweep; saved = they made the save)
+        # after the sword hits pc (an attack, or a sweep; saved = they made the save)
+        pass
 
     def blown(self, pc, how):
-        return False  # True = a slow fall (flying, Feather Fall, Slow Fall) is blown away instead
+        # True = a slow fall (flying, Feather Fall, Slow Fall) is blown away instead
+        return False
 
     def heal_amount(self, healer, pc, amount):
         return amount  # healing about to land on pc (e.g. the mist damps it)
 
     def absorb_fire(self, pc, amount=0):
-        return False  # True = this mutation takes fire damage meant for pc (a burning poppet)
+        # True = this mutation takes fire damage meant for pc (a burning poppet)
+        return False
 
     def obscures(self, pc, target):
-        return (
-            False  # True = pc can't see target from where they are (ground attacks at disadvantage)
-        )
+        # True = pc can't see target from where they are (ground attacks at disadvantage)
+        return False
 
     def before_smash(self, pc, target):
-        return False  # True = a climber spends their action on something first (finding a seal)
+        # True = a climber spends their action on something first (finding a seal)
+        return False
 
     def knockoff_adv(self, pc):
         return 0  # -1: pc has disadvantage on the swat's knock-off save
@@ -88,15 +95,16 @@ class Mutation:
         return False
 
     def spot_turn(self, pc):
-        return (
-            False  # True = pc spent their turn on this mutation's job (marking seals in the blood)
-        )
+        # True = pc spent their turn on this mutation's job (marking seals in the blood)
+        return False
 
     def submerges(self, pc):
-        return False  # True = pc is under something they can't speak in (prone in deep blood)
+        # True = pc is under something they can't speak in (prone in deep blood)
+        return False
 
     def actors(self):
-        return []  # extra creatures (e.g. wicker poppets): objects with .name, .init and .turn()
+        # extra creatures (e.g. wicker poppets): objects with .name, .init and .turn()
+        return []
 
 
 MUTATIONS = {}  # name used in golems/*.json -> class

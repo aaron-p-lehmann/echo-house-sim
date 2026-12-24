@@ -26,7 +26,8 @@ class Artillerist(Feature):
         if not self.cannon or f.bonus_used:
             return
         f.bonus_used = True  # the bonus action fires it
-        if self.cannon == "protector":  # temp HP to him and whoever stands with him
+        # temp HP to him and whoever stands with him
+        if self.cannon == "protector":
             amt = roll(f.rng, "1d8") + pc.d["spell_mod"]
             for p in [q for q in f.pcs if q.up and (q is pc or f.together(q, pc))]:
                 p.temp = max(p.temp, amt)

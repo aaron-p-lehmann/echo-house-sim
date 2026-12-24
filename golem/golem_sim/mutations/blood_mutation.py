@@ -61,7 +61,8 @@ class BloodMutation(Mutation):
         # "always": found seals stay found; False: new blood covers them all
         # after a draw the seals are visible until the blood spreads again (the doc)
         "draw_uncovers": True,
-        "draw_covers": False,  # ...or the drawn blood covers the seals again (Joseph: it doesn't)
+        # ...or the drawn blood covers the seals again (Joseph: it doesn't)
+        "draw_covers": False,
         "draw_clears_web": True,  # drawing the blood in frees anyone it restrained (Joseph)
         # the sweep throws blood: everyone it hits on the ground saves vs the web
         "sweep_splash": False,
@@ -230,7 +231,8 @@ class BloodMutation(Mutation):
     def pc_turn_start(self, pc):
         f = self.fight
         if self.blood_up and self.s["web"] and not pc.restrained and self.in_blood(pc):
-            if pc.prone and self.s["prone_stuck"]:  # lying in the web: stuck, no save (Joseph)
+            # lying in the web: stuck, no save (Joseph)
+            if pc.prone and self.s["prone_stuck"]:
                 pc.restrained, pc.restrain_dc = True, self.dc()
                 f.log(f"  {pc.name} is lying in the blood: stuck (restrained)")
             elif f.save(pc, ["dex"], self.dc(), "Dex save vs the blood") < 0:
@@ -273,7 +275,8 @@ class BloodMutation(Mutation):
             f.hurt(p, dmg, "blood draw")
             total += before - p.hp
         self.heal(total)
-        if self.s["draw_covers"]:  # the blood soaks into the seals and covers them
+        # the blood soaks into the seals and covers them
+        if self.s["draw_covers"]:
             self.obscured = True
             self.cover_found()
         elif self.s["draw_uncovers"]:

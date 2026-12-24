@@ -127,7 +127,8 @@ def main():
             }
         }
         for name, s0 in start.items():
-            has = lambda k: s0[k] or full[name][k]  # leave out what they never have
+            # leave out what they never have
+            has = lambda k: s0[k] or full[name][k]
             left = {
                 k: med(r[3][name][k] for r in rs)
                 for k in s0
@@ -140,9 +141,10 @@ def main():
                     if b == "aid"
                     else True
                 )
+                # up at the end of most fights
                 for b, k in ups.items()
                 if k * 2 >= n
-            }  # up at the end of most fights
+            }
             if buffs:
                 left["buffs"] = buffs
             slots = {

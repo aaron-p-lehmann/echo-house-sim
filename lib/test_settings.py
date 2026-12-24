@@ -98,10 +98,9 @@ class TestCheck:
     def test_the_error_carries_the_setting_value_and_why(self):
         with pytest.raises(SettingError) as e:
             check("ac", 0, {"minimum": 1})
-        assert (e.value.setting, e.value.value, e.value.why) == (
-            "ac",
-            0,
-            "is under the minimum of 1",
+        assert (
+            (e.value.setting, e.value.value, e.value.why)
+            == ("ac", 0, "is under the minimum of 1")
         )
 
     def test_setting_error_is_a_value_error(self):
@@ -233,10 +232,8 @@ BAD_SCHEMAS = [
         {"properties": {"ac": {"inherits": "monster"}}},
         "schema.ac: inherits only goes at the top of a schema file",
     ),
-    (
-        {"required": ["ac"], "properties": {"ac": {}}},
-        "schema: unknown keyword(s) required",
-    ),  # Joseph, Dec 24: every setting is required
+    # Joseph, Dec 24: every setting is required
+    ({"required": ["ac"], "properties": {"ac": {}}}, "schema: unknown keyword(s) required"),
 ]
 
 
@@ -304,9 +301,8 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
         )
         assert list(s["properties"]) == ["ac", "hugs"]
 
-    def test_a_setting_given_again_shadows_the_inherited_one(
-        self, write, tmp_path
-    ):  # Joseph, Dec 23
+    # Joseph, Dec 23
+    def test_a_setting_given_again_shadows_the_inherited_one(self, write, tmp_path):
         write("monster.schema.json", dict(props(ac=WHOLE, hp=WHOLE), inherits=""))
         schema = write(
             "x.schema.json",
@@ -315,22 +311,17 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
                 inherits="monster",
             ),
         )
-        assert list(load_schema(schema, str(tmp_path))["properties"]) == [
-            "ac",
-            "hp",
-            "hidden",
-        ]  # in the inherited place
+        # in the inherited place
+        assert list(load_schema(schema, str(tmp_path))["properties"]) == ["ac", "hp", "hidden"]
         data = lambda **d: write("d.defaults.json", dict(d, inherits="", schema="x"))
         assert load(data(ac=25, hp=5, hidden=True), folder=str(tmp_path)).ac == 25
         with pytest.raises(SettingError) as e:
             load(data(ac=5, hp=5, hidden=True), folder=str(tmp_path))
-        assert (
-            str(e.value) == "ac: 5 is under the minimum of 20"
-        )  # its own rule, not the inherited minimum of 1
+        # its own rule, not the inherited minimum of 1
+        assert str(e.value) == "ac: 5 is under the minimum of 20"
 
-    def test_a_setting_given_again_keeps_what_it_doesnt_change(
-        self, write, tmp_path
-    ):  # merged like data (Joseph, Dec 24)
+    # merged like data (Joseph, Dec 24)
+    def test_a_setting_given_again_keeps_what_it_doesnt_change(self, write, tmp_path):
         write(
             "monster.schema.json",
             dict(props(ac={"type": "integer", "minimum": 1, "maximum": 30}), inherits=""),
@@ -427,6 +418,7 @@ class TestData:
             },
             folder,
         )
+        # a list is replaced whole
         assert values == {
             "ac": 11,
             "hp": 4,
@@ -434,10 +426,9 @@ class TestData:
             "speed": {"walk": 25, "fly": 0},
             "traits": [],
             "glare": True,
-        }  # a list is replaced whole
-        assert (
-            schema == "monsters/scarecrow"
-        )  # the one nearest the object, so the scarecrow's own settings are checked
+        }
+        # the one nearest the object, so the scarecrow's own settings are checked
+        assert schema == "monsters/scarecrow"
 
     def test_checked_against_the_nearest_schema(self, folder):
         s, names = settings.checked({"inherits": "monsters/scarecrow", "ac": 13}, folder=folder)
@@ -447,9 +438,8 @@ class TestData:
         assert str(e.value) == "glare: 'yes' should be true or false"
         with pytest.raises(SettingError) as e:
             settings.checked({"inherits": "monsters/scarecrow", "acc": 13}, folder=folder)
-        assert str(e.value).startswith(
-            "acc: 13 is not a setting here"
-        )  # a misspelt setting is still caught
+        # a misspelt setting is still caught
+        assert str(e.value).startswith("acc: 13 is not a setting here")
 
     def test_a_file_is_built_the_same_way(self, write, folder):
         assert (
@@ -502,9 +492,8 @@ class TestData:
         ({}, "speed: is missing (the defaults file gives every setting a value)"),
     ],
 )
-def test_every_setting_is_required_in_a_group_too(
-    data, message
-):  # Joseph, Dec 24: every schema field is required
+# Joseph, Dec 24: every schema field is required
+def test_every_setting_is_required_in_a_group_too(data, message):
     schema = props(speed={"type": "object", "properties": {"walk": WHOLE, "fly": WHOLE}})
     assert Settings({"speed": {"walk": 30, "fly": 1}}, schema).speed == {"walk": 30, "fly": 1}
     with pytest.raises(SettingError) as e:

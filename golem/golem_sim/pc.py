@@ -6,20 +6,18 @@ from .settings import DEFAULT_STRATEGY, ZONES
 class PC:
     def __init__(self, name, data, strategy):
         self.name, self.d = name, data
-        self.s = {
-            **DEFAULT_STRATEGY,
-            **strategy,
-        }  # (flyers went highest first; Joseph: nearest, like anyone)
+        # (flyers went highest first; Joseph: nearest, like anyone)
+        self.s = {**DEFAULT_STRATEGY, **strategy}
         self.max_hp = self.hp = data["hp"]
         self.temp = 0
         self.aid = 0  # max HP from Aid
         self.zone = None  # None = on the ground, else an index into ZONES
-        if (
-            self.s["area"] == "golem" or self.s["role"] == "climb"
-        ):  # a climber (Joseph: area "golem")
+        # a climber (Joseph: area "golem")
+        if self.s["area"] == "golem" or self.s["role"] == "climb":
             self.s["role"], self.s["area"] = "climb", "golem"
         self.near = self.s["area"] in ("golem", "sword")
-        self.covered = self.s["area"] == "ceiling"  # under a ceiling: out of the golem's reach (Q8)
+        # under a ceiling: out of the golem's reach (Q8)
+        self.covered = self.s["area"] == "ceiling"
         self.prone = self.dead = self.stable = self.dropped = False
         self.ds_ok = self.ds_fail = 0
         self.slots = data.get("slots", 0)
@@ -31,36 +29,42 @@ class PC:
         self.ki = data.get("ki", 0)
         self.sp = data.get("sorcery_points", 0)  # sorcerer
         self.quickening = False  # casting this spell with Quickened Spell
-        self.bonus_spell = None  # turn_id of a leveled bonus-action spell (no other leveled spell)
+        # turn_id of a leveled bonus-action spell (no other leveled spell)
+        self.bonus_spell = None
         self.potions = 0  # set by the fight from rules.potions_each
         self.bi_uses = data.get("bardic_inspiration", 0)
         self.ammo = data.get("ranged", {}).get("ammo", 99)
         self.inspired = None  # a held Bardic Inspiration die, e.g. "1d6"
         self.conc = None  # spell this PC is concentrating on
         self.heroism = False  # under Blaze's Heroism
-        self.to_palm = False  # (old swat-jump timing; unused unless set by a mutation)
-        self.on_hand = False  # rode a swat onto the back of the hand: safe until their next turn
+        # (old swat-jump timing; unused unless set by a mutation)
+        self.to_palm = False
+        # rode a swat onto the back of the hand: safe until their next turn
+        self.on_hand = False
         self.casts = 0  # spells cast this fight
         self.bb_mark = None  # part sheathed by this PC's Booming Blade
         self.found = set()  # seals this climber has found in the blood
         self.holding_chain = False
         self.has_stake = False
         self.paralyzed = False
-        self.frightened = False  # e.g. its own poppet's touch: disadvantage on attacks and checks
+        # e.g. its own poppet's touch: disadvantage on attacks and checks
+        self.frightened = False
         self.reaction_round = 0  # the round this PC last used their reaction
         self.inspired_valor = False  # the held die is a Valor bard's (Combat Inspiration)
-        self.feats = []  # feature plugins (golem_sim/features/), set by the fight
+        # feature plugins (golem_sim/features/), set by the fight
+        self.feats = []
         self.inspiration = False  # 2014 Inspiration (rules.inspiration)
         self.drowning = None  # rounds of breath left while casting under deep blood
-        self.fx = {}  # spells on this character: {spell: caster} (spellcasting.py)
+        # spells on this character: {spell: caster} (spellcasting.py)
+        self.fx = {}
         self.palm_held = False  # held in the golem's closed hand (palm_grabs)
         self.restrained = False  # e.g. the blood's web; restrain_dc is the escape DC
         self.restrain_dc = 0
-        self.window_dmg = self.total_dmg = (
-            0  # damage to seals/crystal (since golem's last turn / all fight)
-        )
+        # damage to seals/crystal (since golem's last turn / all fight)
+        self.window_dmg = self.total_dmg = 0
         self.window_body = self.total_body = 0  # damage to its body, the same way
-        self.window_out = 0  # damage dealt to anything + healing done (since golem's last turn)
+        # damage dealt to anything + healing done (since golem's last turn)
+        self.window_out = 0
         self.taken = 0
 
     def has(self, feature):

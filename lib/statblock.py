@@ -36,9 +36,8 @@ def save(m, ability):
     return mod(m["abilities"][ability])
 
 
-def weapon(
-    m, name
-):  # an action as the sims' {"hit", "dice", "bonus"}: "2d8+4" -> dice 2d8, bonus 4
+# an action as the sims' {"hit", "dice", "bonus"}: "2d8+4" -> dice 2d8, bonus 4
+def weapon(m, name):
     a = attack(m, name)
     dice, _, bonus = a["damage"].partition("+")
     return {"hit": a["to_hit"], "dice": dice, "bonus": int(bonus or 0)}
@@ -110,10 +109,11 @@ def ddb(monster):
         ("Armor Class Type", m.get("ac_type", "")),
         ("Hit Points", m["hp"]),
         ("Hit Dice", m.get("hit_dice", "")),
+        # 0: it doesn't move that way
         (
             "Movement",
             ", ".join(f"{k} {v} ft." for k, v in m.get("speed", {}).items() if v or k == "walk"),
-        ),  # 0: it doesn't move that way
+        ),
         ("Challenge Rating", m.get("cr", "")),
         *[(k.upper(), f"{v} ({mod(v):+d})") for k, v in s.items()],
         ("Saving Throws", m.get("saves", "")),
@@ -139,9 +139,8 @@ def ddb(monster):
         )
         if m.get(key)
     ]
-    if m.get("legendary", {}).get(
-        "actions"
-    ):  # a monster with settings has an empty one when it has none
+    # a monster with settings has an empty one when it has none
+    if m.get("legendary", {}).get("actions"):
         L = m["legendary"]
         sections.append([
             "Legendary Actions (tick the box)",

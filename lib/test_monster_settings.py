@@ -19,14 +19,8 @@ MONSTERS = [
 ]
 
 # the settings every monster has, its stat block among them (lib/configs/monster.schema.json): every
-# monster type is tested with these
-SPEED = {
-    "walk": 30,
-    "fly": 0,
-    "climb": 0,
-    "swim": 0,
-    "burrow": 0,
-}  # every speed: 0 means it doesn't move that way
+# monster type is tested with these every speed: 0 means it doesn't move that way
+SPEED = {"walk": 30, "fly": 0, "climb": 0, "swim": 0, "burrow": 0}
 # an action gives every field, with a value meaning none where it has none (Joseph, Dec 24:
 # sentinels)
 NO_ACTION = {
@@ -48,9 +42,8 @@ NO_ACTION = {
 CLAW = dict(
     NO_ACTION, name="Claw", kind="Melee Weapon", to_hit=3, reach=5, damage="2d4+1", type="slashing"
 )
-GLARE = dict(
-    NO_ACTION, name="Terrifying Glare", text="DC 11 Wis save or frightened."
-)  # not an attack: kind ""
+# not an attack: kind ""
+GLARE = dict(NO_ACTION, name="Terrifying Glare", text="DC 11 Wis save or frightened.")
 ABILITIES = {"str": 11, "dex": 13, "con": 11, "int": 10, "wis": 10, "cha": 13}
 COMMON = {
     "description": (
@@ -340,9 +333,8 @@ def defaults(key):
     return settings.load_defaults(settings.monster_files(key)[0])
 
 
-def test_a_monster_schema_cant_loosen_a_stat_block_rule(
-    tmp_path, monkeypatch
-):  # every monster follows monster.schema.json
+# every monster follows monster.schema.json
+def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):
     folder = tmp_path / "configs"
     shutil.copytree(settings.CONFIGS, folder)
     monkeypatch.setattr(settings, "CONFIGS", str(folder))
@@ -365,9 +357,10 @@ def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):
     (folder / "monsters" / "blob.schema.json").write_text(
         json.dumps({"inherits": "monsters/carrionette"})
     )
+    # its own root: every value its own
     (folder / "monsters" / "blob.defaults.json").write_text(
         json.dumps(dict(whole, name="Blob", inherits="", schema="monsters/blob"))
-    )  # its own root: every value its own
+    )
     assert settings.monster("blob").name == "Blob"
 
 
@@ -412,16 +405,14 @@ class TestEachMonster:
         for name, (good, _) in {**COMMON, **CASES[key]}.items():
             assert settings.monster(key, {name: good[-1]})[name] == good[-1], name
 
-    def test_its_stat_block_is_only_in_its_settings(
-        self, key
-    ):  # one home for each fact (Joseph, Dec 23)
+    # one home for each fact (Joseph, Dec 23)
+    def test_its_stat_block_is_only_in_its_settings(self, key):
         assert not os.path.exists(
             os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json")
         )
 
-    def test_it_follows_the_monster_schema(
-        self, key
-    ):  # Joseph, Dec 24: whatever its defaults start from
+    # Joseph, Dec 24: whatever its defaults start from
+    def test_it_follows_the_monster_schema(self, key):
         common = settings.load_schema(settings.schema_file("monster"))
         assert (
             set(common["properties"])

@@ -69,9 +69,9 @@ def test_hp_is_the_maximum_of_its_hit_dice(key):
     if key in HP_RULINGS:
         pytest.skip(HP_RULINGS[key])
     m = statblock.find(key)
+    # every die at its highest
     top = sum(
-        (-1 if s == "-" else 1)
-        * (int(n or 1) * int(d) if d else int(k))  # every die at its highest
+        (-1 if s == "-" else 1) * (int(n or 1) * int(d) if d else int(k))
         for s, n, d, k in re.findall(
             r"([+-]?)(?:(\d*)d(\d+)|(\d+))", m["hit_dice"].replace(" ", "")
         )
@@ -80,9 +80,8 @@ def test_hp_is_the_maximum_of_its_hit_dice(key):
 
 
 @pytest.mark.parametrize("key", BLOCKS)
-def test_every_stat_block_renders_for_dnd_beyond(
-    key,
-):  # wherever it's kept, lib/monsters or its settings
+# wherever it's kept, lib/monsters or its settings
+def test_every_stat_block_renders_for_dnd_beyond(key):
     d = statblock.ddb(key)
     assert dict(d["fields"])["Name"] == statblock.find(key)["name"] and d["sections"]
 
@@ -112,7 +111,8 @@ def test_every_field_ddb_reads_is_a_monster_setting():
     assert "legendary" in m.read and "vulnerable" in m.read
 
 
-def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():  # 0 means it doesn't move that way
+# 0 means it doesn't move that way
+def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():
     plain = settings.load_defaults(settings.defaults_file("monster"))
     assert (
         dict(statblock.ddb(dict(plain, speed=dict(plain["speed"], fly=50)))["fields"])["Movement"]
@@ -127,15 +127,11 @@ def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not():  # 0 means it d
 @pytest.mark.parametrize(
     "action, attack",
     [
-        (
-            {"name": "Claw", "to_hit": 3},
-            True,
-        ),  # an old stat block in lib/monsters: an attack has a to_hit
+        # an old stat block in lib/monsters: an attack has a to_hit
+        ({"name": "Claw", "to_hit": 3}, True),
         ({"name": "Glare", "text": "Frightened."}, False),
-        (
-            {"name": "Claw", "kind": "Melee Weapon", "to_hit": 0},
-            True,
-        ),  # a monster with settings: its kind says so, +0 or not
+        # a monster with settings: its kind says so, +0 or not
+        ({"name": "Claw", "kind": "Melee Weapon", "to_hit": 0}, True),
         ({"name": "Glare", "kind": "", "to_hit": 0}, False),
     ],
 )

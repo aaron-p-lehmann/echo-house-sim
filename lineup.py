@@ -113,9 +113,8 @@ FIGHTS = {
         "Tower shaft: the brass peryton at full HP",
     ),
 }
-OWN_ENGINE = {
-    n for n, f in FIGHTS.items() if f[3] == "peryton" or n == "golem"
-}  # not on lib/engine.py
+# not on lib/engine.py
+OWN_ENGINE = {n for n, f in FIGHTS.items() if f[3] == "peryton" or n == "golem"}
 
 
 def parse(text):
@@ -218,9 +217,8 @@ def make_fight(name, over, party, rng, log=False):
     m = _mod(folder, modname)
     if cls == "peryton":
         return PerytonFight(m, {**base, **over}, party, rng, log)
-    if getattr(
-        m, "FIGHT", None
-    ):  # a fight on the settings: the party is given when it's run, not in its settings
+    # a fight on the settings: the party is given when it's run, not in its settings
+    if getattr(m, "FIGHT", None):
         cfg, t = m.setup({**base, **over})
         made = m.units(cfg, engine.party(party.level, who))
     else:

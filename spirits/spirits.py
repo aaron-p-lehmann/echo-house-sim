@@ -40,9 +40,8 @@ class SpiritFight(haunts.HauntFight):
             w = dict(w, hit=w["hit"] - self.roll("1d4"))
         if "paralyzed" in t.fx: adv += 1  # noqa: E701  # pylint: disable=multiple-statements
         hit = super().attack(a, t, w, adv, extra)
-        if (
-            hit and "paralyzed" in t.fx and w.get("melee") and self.dist(a, t) <= 1 and t.up
-        ):  # a hit within 5 ft is a critical
+        # a hit within 5 ft is a critical
+        if hit and "paralyzed" in t.fx and w.get("melee") and self.dist(a, t) <= 1 and t.up:
             dice = "+".join(re.findall(r"\d*d\d+", w["dmg"]))
             if dice:
                 self.hurt(
@@ -77,9 +76,8 @@ class SpiritFight(haunts.HauntFight):
         if paralyze:
             t.fx.add("paralyzed")
             self.log(f"   {t.name} is paralyzed")
-        if self.t["team_up"] and src.d.get(
-            "scarecrow"
-        ):  # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
+        # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
+        if self.t["team_up"] and src.d.get("scarecrow"):
             mate = next(
                 (
                     u
@@ -98,7 +96,8 @@ class SpiritFight(haunts.HauntFight):
             return
         super().turn(u)
         if u.d.get("scarecrow"):  # its fear (and paralysis) ends at the end of its next turn
-            for x in self.units:  # (fixed Dec 22: a fright it set this turn used to end right here)
+            # (fixed Dec 22: a fright it set this turn used to end right here)
+            for x in self.units:
                 if (
                     x.d.get("scared_until") == u.name
                     and x.d.get("scared_on", self.round) < self.round
@@ -281,14 +280,14 @@ def scarecrow(f, me):
         and f.round == 1
         and all(x.turns == 0 for x in f.units if x.pc)
     )
+    # False Appearance ends
     if me.d["hidden"]:
         me.d = dict(me.d, hidden=False)
-        f.log(f"   {me.name} was no scarecrow")  # False Appearance ends
+        f.log(f"   {me.name} was no scarecrow")
     if (glare == "every turn" or first) and glare_at(f, me):
         return
-    me.target = goes_for(f, me) or engine.pick_target(
-        f, me
-    )  # its end of the pincer first (Joseph, Dec 23)
+    # its end of the pincer first (Joseph, Dec 23)
+    me.target = goes_for(f, me) or engine.pick_target(f, me)
     if me.d["claw_target"] == "nearest not yet frightened" and not goes_for(f, me):
         calm = [x for x in f.foes_of(me) if x.up and x.d.get("scared_until") is None]
         if calm:
@@ -339,16 +338,13 @@ def units(cfg, pcs):
     g.late = late
     pf = cfg["party_formation"]  # any party size (Joseph, Dec 23)
     squares = grid.formation(g, pf["front"], pf["width"], pf["row"], pf["back"], len(pcs))
+    # marching order
     for i, (u, at) in enumerate(zip(pcs, squares)):
         u.pos = at
-        u.d = dict(u.d, order=i + 1)  # marching order
+        u.d = dict(u.d, order=i + 1)
     taken = list(squares)
-    for (
-        u,
-        pos,
-    ) in (
-        placed
-    ):  # a square in the room, or offset from the start of the row of the first or last character
+    # a square in the room, or offset from the start of the row of the first or last character
+    for u, pos in placed:
         x, y, _ = pos["offset"]  # z: the room's own level for now (issue #10)
         if pos["from"] == "room":
             want = (x, y)
@@ -369,17 +365,15 @@ class _Fight(SpiritFight):
         roll = self.d20
         self.d20 = lambda adv=0: roll(adv)
         sur = self.t["surprise"]
-        adv = lambda u: (
-            1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
-        )  # 2024 rules: surprised means disadvantage on initiative
+        # 2024 rules: surprised means disadvantage on initiative
+        adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
         order = {id(u): -(roll(adv(u)) + u.init + u.init / 100) for u in self.units}
         self.d20 = roll
         self.units.sort(key=lambda u: order[id(u)])
         return super().run_sorted()
 
-    def turn(
-        self, u
-    ):  # 2014 rules: a surprised character can't move, act or react on its first turn
+    # 2014 rules: a surprised character can't move, act or react on its first turn
+    def turn(self, u):
         if self.t["surprise"] == "2014" and self.round == 1 and u.pc:
             u.reacted = True
             self.log(f"   {u.name} is surprised")
@@ -401,15 +395,14 @@ class _Fight(SpiritFight):
         super().lair()
 
     def hurt(self, t, n, src, magic=False):
+        # the scarecrow burns
         if t.up and any(w in src for w in t.d.get("vulnerable_words", ())):
-            n *= 2  # the scarecrow burns
+            n *= 2
         super().hurt(t, n, src, magic)
 
 
 # its settings: ../lib/configs/fights/spirits.*. lineup.py gives it the party when it runs it
-FIGHT = (
-    "spirits"
-)
+FIGHT = "spirits"
 
 
 def setup(changes=None):
@@ -436,17 +429,14 @@ def one_fight(pcs, over=None, seed=1):
 
 
 if __name__ == "__main__":
-    from load import (
-        PARTY,
-        members,
-    )  # party/load.py: the parties in parties.json; Joseph's is the default
+    # party/load.py: the parties in parties.json; Joseph's is the default
+    from load import PARTY, members
 
     a = sys.argv[1:]
     over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
     opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
-    who = (
-        a[a.index("--party") + 1] if "--party" in a else None
-    )  # a party in parties.json, or names with commas
+    # a party in parties.json, or names with commas
+    who = a[a.index("--party") + 1] if "--party" in a else None
     names = PARTY if who is None else who.split(",") if "," in who else members(who)
     if "--log" in a:
         print(

@@ -102,7 +102,8 @@ class SpellMixin:
         lvl = level or CATALOG[spell]["level"]
         heal = CATALOG[spell]["tactic"] == "heal"
         if pc.bonus_spell == self.turn_id and not pc.quickening:
-            return False  # a leveled spell was cast as a bonus action
+            # a leveled spell was cast as a bonus action
+            return False
         return (
             spell in pc.d.get("spells", [])
             and self.can_cast(pc)
@@ -214,9 +215,8 @@ class SpellMixin:
             pc.conc = spell
             if spell == "faerie_fire":
                 self.faerie_fire = pc.name
-                if self.rules[
-                    "faerie_fire_one_target"
-                ]:  # lights the lowest open seal, else the crystal
+                # lights the lowest open seal, else the crystal
+                if self.rules["faerie_fire_one_target"]:
                     open_seals = [s for s in self.seals if self.seals[s] > 0]
                     self.ff_target = (
                         min(open_seals, key=lambda s: self.seals[s]) if open_seals else "crystal"
@@ -300,15 +300,15 @@ class SpellMixin:
     def prebuff(self):
         # long spells cast before the party touches the crystal: Aid (8 hours), Longstrider (1
         # hour). A buff already up (scenario "start" buffs) isn't cast again.
-        for p in self.pcs:  # Draconic (red): 1 sorcery point for fire resistance (1 hour)
+        # Draconic (red): 1 sorcery point for fire resistance (1 hour)
+        for p in self.pcs:
             if p.has("elemental_affinity") and "fire_resistance" not in p.fx and p.sp > 0:
                 p.sp -= 1
                 p.fx["fire_resistance"] = p
         if not self.rules["prebuff"]:
             return
-        order = sorted(
-            self.pcs, key=lambda p: (p.s["role"] != "climb", p.max_hp)
-        )  # climbers, then the frailest
+        # climbers, then the frailest
+        order = sorted(self.pcs, key=lambda p: (p.s["role"] != "climb", p.max_hp))
         for caster in self.pcs:
             if caster.d.get("level", 2) <= 2:
                 continue

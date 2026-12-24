@@ -13,16 +13,17 @@ import engine, grid, haunts, house
 SCENE = dict(
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     level=2,
-    held=True,  # the candles are down but the pentagram holds her body: she can't step out of it
+    # the candles are down but the pentagram holds her body: she can't step out of it
+    held=True,
     iago=False,  # Iago on the party's side
     # Joseph's ideas (Dec 20) for her: legendary actions a round (Kick, costs 1; Quake, costs 2;
     # haunts.EdgeFight), Undead Fortitude, and kicking or shaking people off the platform down the
-    # open shaft (30 ft, 3d6)
+    # open shaft (30 ft, 3d6) Kick uses her maneuver DC, 15
     legendary=2,
     fortitude=True,
     fall_dice="3d6",
     kick_dc=15,
-    quake_dc=13,  # Kick uses her maneuver DC, 15
+    quake_dc=13,
     no_potion=["Thun"],  # Thun drank his potion in the peryton fight
     # Room 26 is 4 x 4; the pentagram is drawn around the armor in the middle (a guess: the middle 2
     # x 2)
@@ -32,13 +33,8 @@ SCENE = dict(
     iago_at=[-1, 3],
 )
 
-SHAFT = [
-    [9, 9],
-    [10, 9],
-    [9, 10],
-    [10, 10],
-    [11, 9],
-]  # the bottom of the tower shaft (5a): out of reach, no way back mid-fight
+# the bottom of the tower shaft (5a): out of reach, no way back mid-fight
+SHAFT = [[9, 9], [10, 9], [9, 10], [10, 10], [11, 9]]
 
 
 class TowerFight(haunts.EdgeFight):

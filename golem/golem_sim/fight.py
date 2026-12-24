@@ -27,9 +27,10 @@ RESOURCES = {
     "sorcery_points": "sp",
     "lay_on_hands": "loh",
     "bardic_inspiration": "bi_uses",
+    # scenario "start" key -> PC attribute
     "free_smite": "free_smite",
     "potions": "potions",
-}  # scenario "start" key -> PC attribute
+}
 
 
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
@@ -37,11 +38,11 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.rng = random.Random(seed)
         self.verbose = verbose
         self.log_lines = []
-        stage = load_stage(scenario.get("stage"))  # golems/<stage>.json; the scenario overrides it
+        # golems/<stage>.json; the scenario overrides it
+        stage = load_stage(scenario.get("stage"))
         stage = at_level(stage, max(party_data[n].get("level", 0) for n in scenario["party"]))
-        own = lambda src, n: src.get("strategies", {}).get(
-            n, {}
-        )  # a stage's default plan, then the scenario's
+        # a stage's default plan, then the scenario's
+        own = lambda src, n: src.get("strategies", {}).get(n, {})
         self.pcs = [
             PC(n, party_data[n], {**own(stage, n), **own(scenario, n)}) for n in scenario["party"]
         ]
@@ -49,13 +50,18 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.st = copy.deepcopy(
             {**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})}
         )
-        self.ground_steps = False  # heart: the ground team can work coverings too (one step a turn)
-        self.seal_steps = False  # heart: seals are coverings worked in fixed steps, not HP
+        # heart: the ground team can work coverings too (one step a turn)
+        self.ground_steps = False
+        # heart: seals are coverings worked in fixed steps, not HP
+        self.seal_steps = False
         self.climb_dc_bonus = 0  # wicker: difficult terrain makes climb checks harder
-        self.melee_targets = set()  # mutation targets a ground character can hit in melee (poppets)
-        self.golem_stunned = None  # the monk who stunned it (until the end of their next turn)
+        # mutation targets a ground character can hit in melee (poppets)
+        self.melee_targets = set()
+        # the monk who stunned it (until the end of their next turn)
+        self.golem_stunned = None
         self.stun_fresh = False
-        self.countercharm_by = None  # a bard's Countercharm: advantage on saves against fear
+        # a bard's Countercharm: advantage on saves against fear
+        self.countercharm_by = None
         self.turn_id = 0  # counts characters' turns (once-a-turn features)
         self.slowed = None  # the caster whose Slow is on the golem
         self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
@@ -73,9 +79,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             p.inspiration = bool(self.rules["inspiration"])
         self.cone = []
         seals = self.rules["seals"]
-        if isinstance(
-            seals, dict
-        ):  # by party level: {"6": [...], "7": [...]}, the highest at or below it
+        # by party level: {"6": [...], "7": [...]}, the highest at or below it
+        if isinstance(seals, dict):
             lvl = max(p.d.get("level", 0) for p in self.pcs)
             seals = seals[
                 max((k for k in seals if int(k) <= lvl), key=int, default=min(seals, key=int))
@@ -108,7 +113,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.bonus_used = False  # current PC has used their bonus action
         self.blocked_logged = False
         self.check_areas()
-        if self.rules["auto_loadout"]:  # from level 3: spells from each caster's tactics
+        # from level 3: spells from each caster's tactics
+        if self.rules["auto_loadout"]:
             for p in self.pcs:
                 if (
                     p.d.get("level", 2) > 2
@@ -123,9 +129,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             check_moves(p)
         self.add_features()
         self.set_start(scenario.get("start", {}))
-        self.start_left = {
-            p.name: self.resources_left(p) for p in self.pcs
-        }  # before any pre-fight buffs
+        # before any pre-fight buffs
+        self.start_left = {p.name: self.resources_left(p) for p in self.pcs}
         self.prebuff()
 
     def set_start(self, start):
@@ -133,9 +138,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         # full
         for p in self.pcs:
             got = start.get(p.name, {})
-            for buff, v in got.get(
-                "buffs", {}
-            ).items():  # already up: {"aid": 5, "longstrider": true, "fire_resistance": true}
+            # already up: {"aid": 5, "longstrider": true, "fire_resistance": true}
+            for buff, v in got.get("buffs", {}).items():
                 if v:
                     p.fx[buff] = p
                 if buff == "aid" and v:
@@ -242,7 +246,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             return
         self.bonus_used = False
         self.turn_id += 1
-        pc.bb_mark = None  # Booming Blade lasts until the caster's next turn
+        # Booming Blade lasts until the caster's next turn
+        pc.bb_mark = None
         if pc.heroism:
             pc.temp = max(pc.temp, 2)
         self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
@@ -251,19 +256,21 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if not pc.up:
             return
         if self.countercharm_by is pc:
-            self.countercharm_by = None  # ends at the start of her next turn (she may renew it)
+            # ends at the start of her next turn (she may renew it)
+            self.countercharm_by = None
         if pc.paralyzed:
             self.log(f"  {pc.name} is paralyzed")
             return
-        if self.first(pc, "clear_condition"):  # e.g. Stillness of Mind: the action ends fear
+        # e.g. Stillness of Mind: the action ends fear
+        if self.first(pc, "clear_condition"):
             return
-        if pc.restrained:  # heal someone in reach, else the action to break free
+        # heal someone in reach, else the action to break free
+        if pc.restrained:
             if self.hook("prisoner_turn", pc):  # e.g. smashing out of the wicker cage
                 return
             if pc.palm_held and self.seals.get("palm", 0) > 0 and pc.has_stake:
-                self.hit_target(
-                    pc, "palm", climber=True
-                )  # held in the hand: smash the palm seal from inside it
+                # held in the hand: smash the palm seal from inside it
+                self.hit_target(pc, "palm", climber=True)
                 if self.seals.get("palm", 0) <= 0:
                     pc.restrained = pc.palm_held = False
                     self.log(f"  the hand opens as the palm seal breaks: {pc.name} is free")
@@ -274,20 +281,22 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
                 pc.restrained = False
                 self.log(f"  {pc.name} breaks free")
-                if pc.prone:  # free to move again: stand up (out of deep blood)
+                # free to move again: stand up (out of deep blood)
+                if pc.prone:
                     pc.prone = False
                     self.log(f"  {pc.name} stands up")
-                if pc.palm_held:  # out of the hand: climb off the palm with the movement
+                # out of the hand: climb off the palm with the movement
+                if pc.palm_held:
                     pc.palm_held = False
                     if self.climb_check(pc, "climb off the palm to the Shoulders") >= 0:
                         pc.zone = ZONES.index("Shoulders")
             return
-        if (
-            pc.zone is not None and pc.s["role"] != "climb"
-        ):  # a groundling left on the golem (out of the cage)
+        # a groundling left on the golem (out of the cage)
+        if pc.zone is not None and pc.s["role"] != "climb":
             self.climber_turn(pc, descend=True)
             return
-        if self.first(pc, "turn_start"):  # e.g. Sacred Weapon, building the cannon: the action
+        # e.g. Sacred Weapon, building the cannon: the action
+        if self.first(pc, "turn_start"):
             self.features_turn_end(pc)
             return
         if (
@@ -350,9 +359,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                         self.log("The party RETREATS, carrying the fallen")
                         break
                     self.pc_turn(actor)
-                    if (
-                        self.golem_stunned is actor
-                    ):  # Stunning Strike lasts until the end of the monk's next turn
+                    # Stunning Strike lasts until the end of the monk's next turn
+                    if self.golem_stunned is actor:
                         if self.stun_fresh:
                             self.stun_fresh = False
                         else:
@@ -375,7 +383,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if n is None or down < n or not any(p.up for p in self.pcs):
             return False
         low = self.rules["retreat_heals_left"]
-        if low == "fewer_than_down":  # not enough heals left to bring every downed character back
+        # not enough heals left to bring every downed character back
+        if low == "fewer_than_down":
             return heals_left(self) < down
         return not rescue_possible(self) if low is None else heals_left(self) <= low
 

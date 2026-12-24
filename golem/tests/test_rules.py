@@ -39,7 +39,8 @@ def test_catch_lands_on_the_highest_option(zone):
 @pytest.mark.parametrize("zone", ZONES)
 def test_failed_catch_damage_is_1d6_per_10_feet(zone):
     dice = HEIGHT[zone] // 10
-    save = [1, 1] if CATCH[zone] else []  # a d20 draws two numbers (for advantage); 1 = fail
+    # a d20 draws two numbers (for advantage); 1 = fail
+    save = [1, 1] if CATCH[zone] else []
     f = make_fight(dice=save + [3] * dice)
     thun = pc(f, "Thun")
     thun.zone = Z(zone)
@@ -59,9 +60,8 @@ def test_nokka_flutters_down():
 # ---------- the palm ----------
 @pytest.mark.parametrize("save, lost, prone", [(1, 12, True), (20, 6, False)])
 def test_palm_throw(save, lost, prone):
-    f = make_fight(
-        strategies={"Thun": {"role": "climb"}}, dice=[6, 6, save, save]
-    )  # 2d6 = 12, then the Dex save
+    # 2d6 = 12, then the Dex save
+    f = make_fight(strategies={"Thun": {"role": "climb"}}, dice=[6, 6, save, save])
     thun = pc(f, "Thun")
     thun.zone = Z("Palm")
     f.golem_turn()  # round 1: no shake-off in the package
@@ -316,9 +316,10 @@ def test_no_bolt_swings_at_someone_in_reach():
     f = make_fight(
         stats={"bolt": None}, strategies={"Blaze": {"area": "sword"}, "Thun": {"role": "climb"}}
     )
+    # the top threat is out of reach
     thun = pc(f, "Thun")
     thun.zone = Z("Palm")
-    thun.total_dmg = 50  # the top threat is out of reach
+    thun.total_dmg = 50
     f.verbose = True
     f.golem_action()
     assert any("Broadsword at Blaze" in l for l in f.log_lines)
@@ -342,7 +343,8 @@ def test_bolt_after_seals(seals_left, uses_bolt):
 # ---------- the wicker ----------
 def test_wicker_makes_climbing_harder():
     f = make_fight(stage="first_smash_wicker")
-    assert f.climb_dc_bonus == 2  # Joseph: harder checks, not half speed
+    # Joseph: harder checks, not half speed
+    assert f.climb_dc_bonus == 2
 
 
 def test_wicker_burning_sword_and_climber_fire():
@@ -399,7 +401,8 @@ def test_burning_poppet_shields_its_double():
 def test_fear_only_on_the_double():
     f, pops = poppet_fight()
     g, blaze = pc(f, "G'Norma"), pc(f, "Blaze")
-    f.rng.queue = [20, 20, 1, 1, 1, 1, 1, 1]  # hit; 2d4 damage (crit: 4d4); Wis save 1 (fail)
+    # hit; 2d4 damage (crit: 4d4); Wis save 1 (fail)
+    f.rng.queue = [20, 20, 1, 1, 1, 1, 1, 1]
     pops.claw(pops.poppets["G'Norma"], g)
     assert g.frightened and not g.paralyzed
     f.rng.queue = [20, 20, 1, 1, 1, 1]

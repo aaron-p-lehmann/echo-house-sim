@@ -43,9 +43,8 @@ class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on th
         assert all(u.pos[1] == 0 for u in f.units if u.pc and u.name != STAIRS["flier"])
         assert by[STAIRS["flier"]].d["flying"]  # Nokka, down in the well with them
 
-    def test_whoever_comes_down_in_a_lineup(
-        self,
-    ):  # after earlier fights, only those still standing come down
+    # after earlier fights, only those still standing come down
+    def test_whoever_comes_down_in_a_lineup(self):
         cfg, t = banshee.setup(
             {**STAIRS, "party": ["Thun", "G'Norma", "Iver"], "file": ["Thun", "G'Norma", "Iver"]}
         )
@@ -71,9 +70,8 @@ class TestNumbers:  # NPCs & Entities, Mara's banshee (Joseph, Dec 21 and 22)
         b.d["wailed"] = True
         f.t["wail_at"] = 1
         banshee.patterned(f, b)
-        assert not any(
-            "WAILS" in l for l in f.lines
-        )  # with everyone in earshot, she still doesn't wail again
+        # with everyone in earshot, she still doesn't wail again
+        assert not any("WAILS" in l for l in f.lines)
 
 
 class TestScream:  # Joseph, Dec 21 and 22: recharge 6, held until it would roll 3d10
@@ -88,7 +86,8 @@ class TestScream:  # Joseph, Dec 21 and 22: recharge 6, held until it would roll
         assert haunts.agonized_scream(self.f, self.b, self.hearing)
         assert any("AGONIZED SCREAM (3d10)" in l for l in self.f.lines)
 
-    def test_never_more_than_3d10_in_this_fight(self):  # at 80 HP she's gone before she has lost 80
+    # at 80 HP she's gone before she has lost 80
+    def test_never_more_than_3d10_in_this_fight(self):
         for log in logs():
             assert all(l.strip() == "AGONIZED SCREAM (3d10)" for l in log if "AGONIZED SCREAM" in l)
 
@@ -138,9 +137,8 @@ class TestFallen:  # Joseph, Dec 22
     def test_she_leaves_the_fallen_alone(self):
         self.drop("Blaze", "G'Norma", "Nokka", "Iver")
         banshee.patterned(self.f, self.b)
-        assert (
-            self.b.target is self.by["Thun"]
-        )  # the one still on the steps, though she'd rather hit a ranged one
+        # the one still on the steps, though she'd rather hit a ranged one
+        assert self.b.target is self.by["Thun"]
 
     def test_unless_told_to_chase_them(self):
         self.f.t["chase_fallen"] = True
@@ -158,9 +156,10 @@ class TestFallen:  # Joseph, Dec 22
             assert (u.hp < hp) == hurt, f"from step {x}"
 
     def test_a_healer_on_the_last_flight_jumps_down_unhurt(self):
+        # Thun leads, Blaze is second, on the last flight
         f, by, _ = fight()
         thun = by["Thun"]
-        blaze = by["Blaze"]  # Thun leads, Blaze is second, on the last flight
+        blaze = by["Blaze"]
         thun.hp = 0
         thun.d = dict(thun.d, fallen=True)
         thun.pos = (0, 3)
@@ -220,12 +219,12 @@ class TestDropRulings:
         assert not b.d["incorporeal"]
         assert not b.d["resist_nonmagical"]
         assert b.d["resist_words"] == ()
-        assert list(b.pos) in [
-            list(c) for c in banshee.LANDING
-        ]  # the base of the stairs, still Room 30
+        # the base of the stairs, still Room 30
+        assert list(b.pos) in [list(c) for c in banshee.LANDING]
         assert b.hp < 80
         assert b.hp >= 80 - 12  # the fall: 2d6
-        assert b.d["speed_sq"] == 0  # her legs are broken: she can't move
+        # her legs are broken: she can't move
+        assert b.d["speed_sq"] == 0
 
     def test_no_resistance_once_solid(self):
         f, b, by = self.fight(drop_fall="0")
@@ -306,9 +305,10 @@ class TestDropRulings:
         f.round = 1
         f.turn(by["G'Norma"])
         assert b.d["incorporeal"]
+        # a Wail alone isn't enough
         b.d["wailed"] = True
         f.turn(by["G'Norma"])
-        assert b.d["incorporeal"]  # a Wail alone isn't enough
+        assert b.d["incorporeal"]
         f.hurt(by["Iver"], 99, "Corrupting Touch")
         assert not by["Iver"].up
         f.turn(by["G'Norma"])

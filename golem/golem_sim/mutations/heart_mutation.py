@@ -46,7 +46,8 @@ class HeartMutation(Mutation):
         # (None: anyone can set any piece)
         # False (Joseph, test): climbers only set pieces; the ground shoots coverings off
         "climber_rips": True,
-        "dc_per_piece": 0,  # Joseph (test): +climb DC for each piece the climber carries
+        # Joseph (test): +climb DC for each piece the climber carries
+        "dc_per_piece": 0,
         "backlash_to": "setter",  # "setter" or "party" (every conscious character)
         # Joseph (test): each piece placed adds this to its legendary actions a round
         "legendary_per_piece": 0,
@@ -66,7 +67,8 @@ class HeartMutation(Mutation):
         "zaps_per_round": 1,
         "zap_dc": 17,  # Con save
         "zap_target": "lowest_hp",  # "lowest_hp", "random" or "stake_carrier"
-        "bond_seal_dice": "4d4",  # damage of a covering hit, for the bond (coverings have no HP)
+        # damage of a covering hit, for the bond (coverings have no HP)
+        "bond_seal_dice": "4d4",
         "bond_seal_share": 0.5,  # share a bound character takes from a seal hit
         "bond_crystal_share": 1.0,  # share from a crystal hit
     }
@@ -83,11 +85,11 @@ class HeartMutation(Mutation):
         self.cover_hp = {}
         self.zaps = 0
         self.pieces_seen = 0
-        self.channels = {}  # ground character -> the hole they're channeling a piece into
+        # ground character -> the hole they're channeling a piece into
+        self.channels = {}
         n = sum(1 for hp in f.seals.values() if hp > 0)
-        cp = (
-            self.s["climber_pieces"] if any(p.s["role"] == "climb" for p in f.pcs) else 0
-        )  # nobody climbs: all on the ground
+        # nobody climbs: all on the ground
+        cp = self.s["climber_pieces"] if any(p.s["role"] == "climb" for p in f.pcs) else 0
         self.held = None if cp is None else {"climb": min(cp, n), "ground": n - min(cp, n)}
         if self.s["coverings"]:
             f.seal_steps = True
@@ -146,7 +148,8 @@ class HeartMutation(Mutation):
             (pc.zone is None and self.s["climber_only"])
             or (physical <= 0 if pc.zone is not None else physical + magic <= 0)
         ):
-            return 0, 0  # a climber's own hands work a covering (not thunder); from
+            # a climber's own hands work a covering (not thunder); from
+            return 0, 0
             # the ground, any hit sends the piece up
         if self.bound is not None and not self.bound.dead and (physical + magic) > 0:
             if target == "crystal":
@@ -199,7 +202,8 @@ class HeartMutation(Mutation):
                 and self.has_piece(pc)
             ):
                 self.take_piece(pc)
-                f.bonus_used = True  # rip it off, then set the piece as a bonus action
+                # rip it off, then set the piece as a bonus action
+                f.bonus_used = True
                 f.log(
                     f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus"
                     f" action) ({target})"
@@ -287,10 +291,8 @@ class HeartMutation(Mutation):
             and h["climb"]
             and not h["ground"]
         ):
-            h["ground"], h["climb"] = (
-                h["climb"],
-                0,
-            )  # a climber back on the floor hands their pieces off (Joseph)
+            # a climber back on the floor hands their pieces off (Joseph)
+            h["ground"], h["climb"] = h["climb"], 0
             f.log(f"  {pc.name} hands {h['ground']} Heart piece(s) to the ground team")
         if target is None:
             return
@@ -307,9 +309,8 @@ class HeartMutation(Mutation):
         if target is None:
             del self.channels[pc]
             if self.held is not None:
-                self.held[
-                    "climb" if pc.s["role"] == "climb" else "ground"
-                ] += 1  # it falls; its carrier picks it up
+                # it falls; its carrier picks it up
+                self.held["climb" if pc.s["role"] == "climb" else "ground"] += 1
             f.log(f"  {pc.name}'s Heart piece {'finds no hole' if held else 'falls back'}")
             return
         self.channels[pc] = "done"

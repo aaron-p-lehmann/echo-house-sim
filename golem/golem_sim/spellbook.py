@@ -20,11 +20,8 @@ CATALOG = {
         "tactic": "heal",
     },
     "aura_of_vitality": {"level": 3, "classes": ["paladin"], "tactic": "heal"},
-    "mass_healing_word": {
-        "level": 3,
-        "classes": ["cleric"],
-        "tactic": "heal",
-    },  # bards: Magical Secrets
+    # bards: Magical Secrets
+    "mass_healing_word": {"level": 3, "classes": ["cleric"], "tactic": "heal"},
     "mass_cure_wounds": {"level": 5, "classes": ["bard", "druid"], "tactic": "heal"},
     # support
     "haste": {"level": 3, "classes": ["artificer", "sorcerer"], "tactic": "support"},
@@ -88,7 +85,8 @@ def secrets(d):
 def loadout(d, tactics):
     # character data + tactics -> their spell list (class features in "spells" are kept)
     always = set(d.get("spells_always", []))
-    keep = [s for s in d.get("spells", []) if s not in CATALOG]  # Lay on Hands, Divine Smite, ...
+    # Lay on Hands, Divine Smite, ...
+    keep = [s for s in d.get("spells", []) if s not in CATALOG]
     top = max((int(k) for k, v in d.get("slot_levels", {}).items() if v), default=0)
     picks = {"secret": 2 * secrets(d)}  # Magical Secrets picks left
 

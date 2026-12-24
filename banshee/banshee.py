@@ -10,58 +10,71 @@ import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts
 
-SCENE = dict(  # on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
+# on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
+SCENE = dict(
     # The defaults are Joseph's Dec 22 version (lineup.py's "banshee stairs")
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     level=2,
-    # True: G'Norma's flower is out from the start, so she's solid and loses her resistances
+    # True: G'Norma's flower is out from the start, so she's solid and loses her
+    # resistances
     belladonna=False,
-    # Joseph, Dec 20: solid, she can't move at all (her legs are horribly broken); False = the old
-    # 30 ft
+    # Joseph, Dec 20: solid, she can't move at all (her legs are horribly broken); False =
+    # the old 30 ft
     immobile=True,
-    deaf=[],  # who has stopped their ears (Branz's clue in Room 28): the Wail can't touch them
-    visage=False,  # she also uses Horrifying Visage once (off: she wails, then touches)
-    wail_at=2,  # she wails once this many characters who can hear her are within 30 ft
+    # who has stopped their ears (Branz's clue in Room 28): the Wail can't touch them
+    deaf=[],
+    # she also uses Horrifying Visage once (off: she wails, then touches)
+    visage=False,
+    # she wails once this many characters who can hear her are within 30 ft
+    wail_at=2,
     # Iago fights beside the party (if he climbed out of his grave and threw in with them)
     iago=False,
     # his Scream Dampener works on her Wail too (the docs only give it for Agonized Scream)
     dampen_wail=False,
     # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
     muffled=[],
-    # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so off)
+    # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so
+    # off)
     wail_recharge=False,
     # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
     scream=True,
-    scream_once=False,  # softer option: her Agonized Scream never recharges (once a fight)
+    # softer option: her Agonized Scream never recharges (once a fight)
+    scream_once=False,
     wail_dc=13,  # softer option: a lower DC for the Wail's Con save
-    # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into the well
+    # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into
+    # the well
     descend=True,
     # (their whole turn, with the descent check: DC 12, a failure falls the rest of the way, 2d6)
-    # Joseph, Dec 22 (asked): this many places at the front of the line are on the last flight;
+    # Joseph, Dec 22 (asked): this many places at the front of the line are on the last
+    # flight;
     last_flight=2,
     # from there a jump or a fall into the well does no damage, and a healer jumps down in no time
     # she also goes after characters who fell into the well (off: Joseph, Dec 22)
     chase_fallen=False,
-    # she holds the Scream until it would roll this many d10 (3 = 60 HP lost; NPCs & Entities, Dec
-    # 22)
+    # she holds the Scream until it would roll this many d10 (3 = 60 HP lost; NPCs &
+    # Entities, Dec 22)
     scream_min_dice=3,
-    hp=80,  # her hit points (Joseph's Dec 22 pick, as in the stat block)
-    # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she wails;
+    # her hit points (Joseph's Dec 22 pick, as in the stat block)
+    hp=80,
+    # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she
+    # wails;
     pattern=True,
     # after that she touches, screams when it's ready, and Quakes when three or more still stand
     quake_dc=13,  # the Quake's Dex save (NPCs & Entities, tower Mara's Quake)
-    # Joseph, Dec 22: when someone falls, the characters above and below get an Athletics check to
-    # catch them
+    # Joseph, Dec 22: when someone falls, the characters above and below get an Athletics
+    # check to catch them
     catch=True,
     catch_check_dc=12,  # *my pick: the descent check's DC (Puzzles & Secrets)
-    flier="Nokka",  # Joseph, Dec 22: Nokka flies down first and hangs in the well, off the steps
-    hover=True,  # she hangs in the middle of the well, out of reach, flies in to touch and back out
+    # Joseph, Dec 22: Nokka flies down first and hangs in the well, off the steps
+    flier="Nokka",
+    # she hangs in the middle of the well, out of reach, flies in to touch and back out
+    hover=True,
     # (her target gets an opportunity attack as she leaves)
     # Joseph, Dec 22: coming down, everyone beholds her Horrifying Visage (DC 13 Wis or
     visage_start=True,
     # frightened for 10 rounds, a save at the end of each of their turns)
-    # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not the
-    # banshee
+    # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not
+    # the banshee
     legendary=0,
     fortitude=False,  # Undead Fortitude: likewise Mara in the tower's
     # Joseph, Dec 23: on the stairs, when G'Norma pulls out her belladonna: "first turn",
@@ -70,12 +83,15 @@ SCENE = dict(  # on the face-stairs (Room 30): anyone the Wail drops also falls,
     # or "never". It's a free object interaction on her turn, if the banshee is within its
     # 10 ft: she turns solid, falls to the base of the stairs, takes the fall and fights
     # there (still Room 30)
-    drop_fall="2d6",  # *the docs' fall into the well (Puzzles & Secrets, The descent check)
-    quake_after_drop=True,  # *the stairs still quake as her lair action once she lies at the base
+    # *the docs' fall into the well (Puzzles & Secrets, The descent check)
+    drop_fall="2d6",
+    # *the stairs still quake as her lair action once she lies at the base
+    quake_after_drop=True,
     # *after the drop, who goes down to fight her at the base: "melee" (Thun, Blaze),
     go_down="melee",
     # "all", or "none" (healers still go down to a fallen friend, as before)
-    no_potion=["Thun"],  # Thun drank his potion in the peryton fight (Joseph, Dec 20)
+    # Thun drank his potion in the peryton fight (Joseph, Dec 20)
+    no_potion=["Thun"],
     # on the face-stairs, single file, front to back (Joseph: nobody can move around on the trapped
     # stairs)
     file=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
@@ -84,13 +100,8 @@ SCENE = dict(  # on the face-stairs (Room 30): anyone the Wail drops also falls,
 
 # Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
 CATCH_DC = None
-LANDING = [
-    (0, 3),
-    (1, 3),
-    (2, 3),
-    (3, 3),
-    (4, 3),
-]  # the bottom of the open well (Puzzles & Secrets, Dec 22), still in her 30 ft
+# the bottom of the open well (Puzzles & Secrets, Dec 22), still in her 30 ft
+LANDING = [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3)]
 
 
 def stairs_room(n):
@@ -214,18 +225,16 @@ class BansheeFight(haunts.EdgeFight):
                 )
                 if not c: continue  # noqa: E701  # pylint: disable=multiple-statements
                 c.reacted = True
+                # fear: disadvantage on checks
                 if self.d20(-1 if "frightened" in c.fx else 0) + c.d.get(
                     "athletics", 0
-                ) >= self.t.get(
-                    "catch_check_dc", 12
-                ):  # fear: disadvantage on checks
+                ) >= self.t.get("catch_check_dc", 12):
                     x.fx.add("prone")
                     self.log(f"   {c.name} catches {x.name} ({why}) and lays them on their step")
                     return
                 self.log(f"   {c.name} grabs for {x.name} and misses")
-        if (
-            x.pos and x.pos[1] == 0 and x.pos[0] <= self.t.get("last_flight", 0)
-        ):  # off the last flight: no damage
+        # off the last flight: no damage
+        if x.pos and x.pos[1] == 0 and x.pos[0] <= self.t.get("last_flight", 0):
             landing = [tuple(c) for c in self.t["landing"]]
             free = [c for c in landing if c not in {u.pos for u in self.units if u is not x}]
             self.log(
@@ -264,15 +273,17 @@ def patterned(f, me):
     pcs = [x for x in f.foes_of(me) if x.pc]
     on_steps = [x for x in pcs if x.up and not x.d.get("fallen")]
     if me.turns == 1:
+        # the front of the line on the steps
         front = (
             sorted([x for x in on_steps if not x.d.get("flying")], key=lambda x: x.pos[0])[:1]
             or on_steps[:1]
-        )  # the front of the line on the steps
+        )
         me.target = front[0] if front else None
     else:
+        # with wail_at 1 (see setup), this is the Wail
         if not me.d.get("wailed"):
             haunts.banshee(f, me)
-            return  # with wail_at 1 (see setup), this is the Wail
+            return
         hearing = [x for x in pcs if "deaf" not in x.fx and f.dist(me, x) <= 6]
         if f.t.get("scream") and haunts.agonized_scream(f, me, hearing):
             return
@@ -290,9 +301,8 @@ def patterned(f, me):
             if me.target in pool
             else (min(pool, key=lambda x: (x.ac, x.hp)) if pool else None)
         )
-    if me.d.get(
-        "solid"
-    ):  # at the base of the stairs she can't move: she touches whoever is beside her
+    # at the base of the stairs she can't move: she touches whoever is beside her
+    if me.d.get("solid"):
         alive = [
             x
             for x in pcs
@@ -312,9 +322,8 @@ def patterned(f, me):
     if me.target and f.approach(me, me.target, f.reach(me)):
         f.attack(me, me.target, me.d["weapon"])
         home = None if me.d.get("solid") else f.t.get("home")
-        if (
-            home and me.up
-        ):  # back out over the well; a melee target who can react takes a swing as she goes
+        # back out over the well; a melee target who can react takes a swing as she goes
+        if home and me.up:
             x = me.target
             if (
                 x.up
@@ -358,9 +367,10 @@ def descending(orig):
             return orig(f, me)
         low = [x for x in f.downed(me) if x.d.get("fallen") and not x.dead]
         goal = me.d.get("going_to")
+        # no longer needed
         if goal is not None and goal not in low:
             me.d = dict(me.d, going_to=None, to_go=None)
-            goal = None  # no longer needed
+            goal = None
         if goal is None:
             below = [x for x in f.friends_of(me) if x.d.get("fallen") or x.d.get("in_well")]
             helped = any(can_heal(x) or x.res["potion"] for x in below)
@@ -374,9 +384,8 @@ def descending(orig):
             go = can_heal(me) or (me.res["potion"] and not any(can_heal(x) and x.up for x in steps))
             if not (low and not helped and not beside and not going and go):
                 return orig(f, me)
-            if me.pos[0] <= t.get(
-                "last_flight", 0
-            ):  # on the last flight: jump down, no damage, no check
+            # on the last flight: jump down, no damage, no check
+            if me.pos[0] <= t.get("last_flight", 0):
                 f.log(f"  {me.name} jumps off the last flight")
                 arrive(f, me, low[0])
                 return orig(f, me)
@@ -399,9 +408,10 @@ def descending(orig):
             )
         speed = me.d.get("speed", 30)
         left = me.d["to_go"]
+        # there with an action to spare
         if left <= speed:
             arrive(f, me, goal)
-            return orig(f, me)  # there with an action to spare
+            return orig(f, me)
         if left <= 2 * speed:
             arrive(f, me, goal)
             f.log("   (dashing)")
@@ -452,9 +462,8 @@ def going_down(orig):
                 if x.side == me.side and x.pc and x.pos and x.pos[1] == 0 and x is not me
             ]
             left = 5 * me.pos[0] + 5 + len([x for x in steps if x.pos[0] < me.pos[0]]) * speed // 2
-            if (
-                f.d20() + max(me.d.get("athletics", 0), me.d.get("acrobatics", 0)) < 12
-            ):  # the descent check
+            # the descent check
+            if f.d20() + max(me.d.get("athletics", 0), me.d.get("acrobatics", 0)) < 12:
                 f.log(
                     f"  {me.name} starts down, steps on a false face and falls the rest of the way"
                 )
@@ -509,13 +518,11 @@ def units(cfg):
             u.res["potion"] = 0
             u.start["potion"] = 0
     b = engine.monster("mara_banshee", brain=patterned if cfg["pattern"] else haunts.banshee)
-    if not cfg[
-        "belladonna"
-    ]:  # incorporeal: she flies (40 ft) through people and the open shaft, and resists
+    # incorporeal: she flies (40 ft) through people and the open shaft, and resists
+    if not cfg["belladonna"]:
+        # thunder; nobody here deals acid, fire or lightning to her
         b.d["resist_nonmagical"] = True
-        b.d["resist_words"] = (
-            "Booming Blade",
-        )  # thunder; nobody here deals acid, fire or lightning to her
+        b.d["resist_words"] = ("Booming Blade",)
         b.d["incorporeal"] = True
         b.d["speed_sq"] = 8
     else:
@@ -540,17 +547,19 @@ def units(cfg):
         | {(x, 2) for x in range(-1, len(order) + 2)}
     )
     for u in us:
+        # Joseph: no mobility at all
         if u.name in order:
             u.pos = (order.index(u.name) + 1, 0)
-            u.d = dict(u.d, speed_sq=0)  # Joseph: no mobility at all
+            u.d = dict(u.d, speed_sq=0)
+        # hangs in the well
         if u.name == cfg["flier"]:
             u.pos = (-1, 2)
-            u.d = dict(u.d, speed_sq=0, flying=True)  # hangs in the well
-    b.pos = (
-        (0, 0) if cfg["belladonna"] else (0, 1)
-    )  # solid, she lies on the step below; else she hangs in the shaft below them
+            u.d = dict(u.d, speed_sq=0, flying=True)
+    # solid, she lies on the step below; else she hangs in the shaft below them
+    b.pos = (0, 0) if cfg["belladonna"] else (0, 1)
+    # the middle of the well, 10 ft off the steps
     if cfg["hover"] and not cfg["belladonna"]:
-        b.pos = ((len(order) + 1) // 2, 2)  # the middle of the well, 10 ft off the steps
+        b.pos = ((len(order) + 1) // 2, 2)
     return us, g
 
 

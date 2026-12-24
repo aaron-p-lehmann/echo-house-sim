@@ -12,14 +12,18 @@ import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
 
+# Fauna: Heather wanders off
 SCENE = dict(
     room="27",
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,  # Fauna: Heather wanders off
+    level=2,
     count=3,  # Joseph, 2026-12-22: three
-    returns=1,  # times they've reformed since being killed (once, in the October 24 fight)
-    stronger=dict(hp=5, to_hit=1, damage=1),  # a guess at "come back stronger", per return
-    allergy=True,  # Magic Allergy: each gremlin reacts once to a spell cast within 30 ft
+    # times they've reformed since being killed (once, in the October 24 fight)
+    returns=1,
+    # a guess at "come back stronger", per return
+    stronger=dict(hp=5, to_hit=1, damage=1),
+    # Magic Allergy: each gremlin reacts once to a spell cast within 30 ft
+    allergy=True,
     # the casters cast nothing (no cantrips either) and fight with weapons instead
     hold_spells=False,
     # the party comes down the stairs at the west end; the meowing comes from the back (east) corner
@@ -38,12 +42,8 @@ SCENE = dict(
     ],
 )
 
-SPELL_ATTACKS = (
-    "Starry Wisp",
-    "Sorcerous Burst",
-    "Fire Bolt",
-    "Produce Flame",
-)  # the party's spell attack rolls
+# the party's spell attack rolls
+SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")
 
 
 class CellarFight(haunts.HauntFight):
@@ -70,22 +70,22 @@ class CellarFight(haunts.HauntFight):
                 sw = engine.monster(
                     "gremishka_swarm", brain=haunts.gremlin, name=f"Swarm from {g.name}"
                 )
-                sw.d["resist_physical"] = True  # a swarm: weapons do half (handled in hurt below)
+                # a swarm: weapons do half (handled in hurt below)
+                sw.d["resist_physical"] = True
                 sw.d["speed_sq"] = 5
-                sw.d["half_damage"] = sw.d["actions"][0][
-                    "half_damage"
-                ]  # 1d6+2 piercing (plus the force) at half HP or less
+                # 1d6+2 piercing (plus the force) at half HP or less
+                sw.d["half_damage"] = sw.d["actions"][0]["half_damage"]
+                # Limited Spell Immunity: it passes saves against spells
                 for ab in ("wis", "dex", "cha"):
-                    sw.saves[ab] = 30  # Limited Spell Immunity: it passes saves against spells
+                    sw.saves[ab] = 30
                 sw.pos = g.pos
                 self.join(sw, g)
 
     def attack(self, a, t, w, adv=0, extra=None):
         if t.d.get("resist_physical") and t.up and any(x in w["name"] for x in SPELL_ATTACKS):
             self.log(f"   {a.name}'s {w['name']} misses the swarm (Limited Spell Immunity)")
-            if (
-                not t.reacted
-            ):  # Spell Redirection: the spell hits another creature of its choice within 30 ft
+            # Spell Redirection: the spell hits another creature of its choice within 30 ft
+            if not t.reacted:
                 others = [
                     x
                     for x in self.units
@@ -106,28 +106,30 @@ class CellarFight(haunts.HauntFight):
 
     def hurt(self, t, n, src, magic=False):
         if t.d.get("resist_physical") and t.up:
+            # weapons do half
             if not any(w in src for w in haunts.SPELL_WORDS + ("smite", "burst")):
-                n //= 2  # weapons do half
+                n //= 2
         super().hurt(t, n, src, magic)
 
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
-    if cfg[
-        "hold_spells"
-    ]:  # nothing magical to set the gremlins off: weapons only, no Cure Wounds either
+    # nothing magical to set the gremlins off: weapons only, no Cure Wounds either
+    if cfg["hold_spells"]:
         for u in pcs:
             u.res["slots"] = u.res["sp"] = 0
+            # throw the dagger or spear
             if u.d["ranged"].get("cantrip"):
-                u.d = dict(u.d, ranged=dict(u.d["melee"], range=20))  # throw the dagger or spear
+                u.d = dict(u.d, ranged=dict(u.d["melee"], range=20))
     up = cfg["stronger"]
     k = cfg["returns"]
     gs = []
     for i in range(cfg["count"]):
         g = engine.monster("gremishka", brain=haunts.gremlin, name=f"Gremlin {i + 1}")
         g.hp = g.max = g.max + up["hp"] * k
+        # Bite: 1d4+2 piercing plus 1d6 force
         w = g.d["weapon"]
-        force = g.d["actions"][0]["extra"]  # Bite: 1d4+2 piercing plus 1d6 force
+        force = g.d["actions"][0]["extra"]
         g.d["weapon"] = dict(
             w,
             hit=w["hit"] + up["to_hit"] * k,

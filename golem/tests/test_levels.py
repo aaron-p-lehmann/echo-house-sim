@@ -61,9 +61,8 @@ def test_ability_score_increase_moves_what_it_feeds():
     up = party(6, {"thun": {"asi": {"4": {"dex": 2}}}})["Thun"]
     assert up["ac"] == base["ac"] + 1 and up["melee"]["hit"] == base["melee"]["hit"] + 1
     assert up["saves"]["dex"] == base["saves"]["dex"] + 1
-    assert (
-        party(3, {"thun": {"asi": {"4": {"dex": 2}}}})["Thun"]["ac"] == party(3)["Thun"]["ac"]
-    )  # not yet
+    # not yet
+    assert party(3, {"thun": {"asi": {"4": {"dex": 2}}}})["Thun"]["ac"] == party(3)["Thun"]["ac"]
 
 
 def test_battle_smith_uses_int_for_weapons():

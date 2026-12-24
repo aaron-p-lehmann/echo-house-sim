@@ -99,10 +99,11 @@ class TestFear:
         assert seen[0] == -1
 
     def test_a_wisdom_save_at_the_end_of_each_turn_shakes_it_off(self):
+        # 9 + 3 < 13
         self.f.order = list(self.f.units)
         d20s(self.f, 9)
         self.f.turn(self.thun)
-        assert "frightened" in self.thun.fx  # 9 + 3 < 13
+        assert "frightened" in self.thun.fx
         d20s(self.f, 10)
         self.f.turn(self.thun)
         assert "frightened" not in self.thun.fx
@@ -261,10 +262,9 @@ class TestBansheeCries:
         assert self.thun.hp == self.thun.max - 5
 
     def test_held_until_she_has_lost_enough(self):
+        # 30 lost is 1d10, under the 2 it waits for
         self.b.hp = 50
-        assert not haunts.agonized_scream(
-            self.f, self.b, [self.thun]
-        )  # 30 lost is 1d10, under the 2 it waits for
+        assert not haunts.agonized_scream(self.f, self.b, [self.thun])
 
     def test_iagos_aura_halves_it_or_soaks_it_on_a_save(self):
         iago = foe("Iago Drastrom", at=(1, 2))

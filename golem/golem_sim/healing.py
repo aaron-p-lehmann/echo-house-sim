@@ -141,9 +141,8 @@ def heal_low(f, pc):
             return False
         took = mass_heal(f, pc, hurt)
         if took is None:
-            for who in sorted(
-                hurt, key=lambda p: (p.hp, distance(f, pc, p))
-            ):  # lowest HP first, then nearest
+            # lowest HP first, then nearest
+            for who in sorted(hurt, key=lambda p: (p.hp, distance(f, pc, p))):
                 took = f.vitality_pulse(pc, who)
                 if took is None and not who.up:
                     took = by_healing_word(f, pc, who)
@@ -160,7 +159,8 @@ def heal_low(f, pc):
                     break
         if took is None and not any(single_heal_left(f, pc, p) for p in hurt):
             took = mass_heal(f, pc, hurt, last_resort=True)
-        if took is not False:  # the action (True), or nothing could heal (None)
+        # the action (True), or nothing could heal (None)
+        if took is not False:
             return bool(took)
     return False
 

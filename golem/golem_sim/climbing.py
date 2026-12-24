@@ -18,7 +18,8 @@ class ClimbingMixin:
         if pc.d["fly"]:
             if self.hook("blown", pc, "flying down"):
                 return
-            pc.zone, pc.near, pc.covered = None, True, False  # Nokka flutters down: no damage (Q16)
+            # Nokka flutters down: no damage (Q16)
+            pc.zone, pc.near, pc.covered = None, True, False
             self.log(f"  {pc.name} flies down to the ground, no damage")
             return
         if (
@@ -49,13 +50,11 @@ class ClimbingMixin:
         if self.checkless(pc, landing):
             self.log(f"  {pc.name}: {what} (no check)")
             return 0
-        bonus = (
-            0 if pc.d["fly"] else self.climb_dc_bonus
-        )  # the wicker's footing doesn't bother a flyer (Joseph)
+        # the wicker's footing doesn't bother a flyer (Joseph)
+        bonus = 0 if pc.d["fly"] else self.climb_dc_bonus
         bonus += sum(m.climb_dc_extra(pc) for m in self.mutations)
-        if self.rules[
-            "climb_save"
-        ]:  # the Heart golem's energy body: holding on is a Con save (Joseph)
+        # the Heart golem's energy body: holding on is a Con save (Joseph)
+        if self.rules["climb_save"]:
             return self.save(pc, [self.rules["climb_save"]], self.st["climb_dc"] + bonus, what, adv)
         return self.skill(
             pc, self.st["climb_dc"] + bonus, what + (" (staggered: advantage)" if adv else ""), adv
@@ -66,7 +65,8 @@ class ClimbingMixin:
         # them, else the nearest above; "highest_first" goes for the highest seal; then the crystal
         seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in self.seals if self.seals[s] > 0]
         if seals and all(self.hook("climber_skips", pc, s) for _, s in seals):
-            return pc.zone, "body"  # nothing left for this climber (Heart: no piece in hand)
+            # nothing left for this climber (Heart: no piece in hand)
+            return pc.zone, "body"
         seals = [t for t in seals if not self.hook("climber_skips", pc, t[1])]
         if not seals:
             return ZONES.index("Blade"), "crystal"
@@ -100,7 +100,8 @@ class ClimbingMixin:
         if not action_used:  # e.g. Step of the Wind
             for ft in pc.feats:
                 move += ft.extra_move(needed, move, base)
-        if needed > move // 15:  # can't reach the target anyway: Dash with the action
+        # can't reach the target anyway: Dash with the action
+        if needed > move // 15:
             move += base
             action_used = True
             self.log(f"  {pc.name} Dashes (action)")
@@ -108,7 +109,8 @@ class ClimbingMixin:
         while zones and pc.zone != target_zone:
             zones -= 1
             dest = route(pc.zone, target_zone)[0]
-            landing = dest == target_zone and target is not None  # onto the seal (or the crystal)
+            # onto the seal (or the crystal)
+            landing = dest == target_zone and target is not None
             margin = self.climb_check(
                 pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", 0, landing
             )

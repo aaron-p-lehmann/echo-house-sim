@@ -52,23 +52,23 @@ class CharacterMixin:
         # on the ground (shares_area, Joseph)
         if a is b:
             return True
-        if (
-            a.zone is not None and b.zone is not None
-        ):  # both climbing: the same zone or the next one (Joseph)
+        # both climbing: the same zone or the next one (Joseph)
+        if a.zone is not None and b.zone is not None:
             za, zb = ZONES[a.zone], ZONES[b.zone]
             return za == zb or PARENT[za] == zb or PARENT[zb] == za
-        if (
-            a.zone is not None or b.zone is not None
-        ):  # one at the Legs, the other at the golem's feet
+        # one at the Legs, the other at the golem's feet
+        if a.zone is not None or b.zone is not None:
             c, g = (a, b) if a.zone is not None else (b, a)
             return ZONES[c.zone] == "Legs" and self.spot(g) == "sword"
         return self.together(a, b)
 
     def skill(self, pc, dc, what, adv=0):
         if "enhance_ability" in pc.fx:
-            adv += 1  # Bull's Strength / Cat's Grace on the climb
+            # Bull's Strength / Cat's Grace on the climb
+            adv += 1
         if pc.frightened:
-            adv = min(adv, 0) - 1  # frightened: disadvantage on ability checks
+            # frightened: disadvantage on ability checks
+            adv = min(adv, 0) - 1
         return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, max(-1, adv))
 
     def hurt(self, pc, amount, source):
@@ -144,7 +144,8 @@ class CharacterMixin:
         was_down = not pc.up
         for m in self.mutations:
             amount = m.heal_amount(healer, pc, amount)
-        healer.window_out += amount  # healing counts like damage for the sword's fallback
+        # healing counts like damage for the sword's fallback
+        healer.window_out += amount
         pc.hp = min(pc.max_hp, pc.hp + amount)
         if was_down:
             pc.ds_ok = pc.ds_fail = 0

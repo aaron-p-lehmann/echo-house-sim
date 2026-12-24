@@ -31,14 +31,16 @@ class GolemMixin:
         self.pool = self.st["legendary_pool"]
         stunned = self.golem_stunned is not None
         if stunned:
-            self.pool = 0  # no legendary actions until the stun ends
+            # no legendary actions until the stun ends
+            self.pool = 0
         else:
             self.hook("golem_turn_start")
         if (
             self.rules["regen_from_round"] is not None
             and self.round >= self.rules["regen_from_round"]
         ):
-            n = self.rules["regen_per_round"]  # the crystal knits its unbroken parts back together
+            # the crystal knits its unbroken parts back together
+            n = self.rules["regen_per_round"]
             for seal in self.seals:
                 if 0 < self.seals[seal] < self.rules["seal_hp"]:
                     self.seals[seal] = min(self.rules["seal_hp"], self.seals[seal] + n)
@@ -72,9 +74,8 @@ class GolemMixin:
                 and not c.on_hand
                 and (self.palm_up() or self.g["crush_after_palm"])
             ):
-                if (
-                    self.st["palm_grabs"] and not c.palm_held
-                ):  # Tepest on: crushed and held, thrown next turn
+                # Tepest on: crushed and held, thrown next turn
+                if self.st["palm_grabs"] and not c.palm_held:
                     if self.st["palm_crush"]:
                         self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
                     if c.up and c.zone is not None:
@@ -86,9 +87,8 @@ class GolemMixin:
                 if self.st["palm_crush"] and not self.st["palm_grabs"]:
                     self.hurt(c, roll(self.rng, self.st["palm_crush"]), "palm crush")
                 c.palm_held = c.restrained = False
-                if (
-                    c.up and c.zone is not None and self.st["palm_throw"]
-                ):  # then it throws them down
+                # then it throws them down
+                if c.up and c.zone is not None and self.st["palm_throw"]:
                     dmg = roll(self.rng, self.st["palm_throw"])
                     dc = self.st["palm_throw_dc"] or self.st["dc"]
                     ok = self.save(c, ["dex"], dc, "Dex save vs the throw") >= 0
@@ -120,13 +120,10 @@ class GolemMixin:
             self.log("  nobody it can reach")
             return
         # K: most seal/crystal damage (this turn, then whole fight), else most body damage, else the
-        # best hitter
-        caster_first = (
-            self.g["target"] == "casters"
-        )  # concentrating casters, then anyone who has cast a spell
-        helpless_first = (
-            self.g["target"] == "helpless"
-        )  # stuck or prone: its sword has advantage on them
+        # best hitter concentrating casters, then anyone who has cast a spell
+        caster_first = self.g["target"] == "casters"
+        # stuck or prone: its sword has advantage on them
+        helpless_first = self.g["target"] == "helpless"
         reachable_now = lambda p: p.zone is None and (p.near or self.g["moves"])
         top = max(
             up,
@@ -148,13 +145,16 @@ class GolemMixin:
                 self.rng.random(),
             ),
         )
-        new = self.rules[
-            "sword_hunts"
-        ]  # Joseph (Mordent): flyers always in reach, fallback by output
+        # Joseph (Mordent): flyers always in reach, fallback by output
+        new = self.rules["sword_hunts"]
         reach = lambda p: (new and p.airborne) or (p.zone is None and (p.near or self.g["moves"]))
         bolt = self.st["bolt"] is not None and not (
-            self.st["bolt_after_seals"] and any(hp > 0 for hp in self.seals.values())
-        )  # later stages: only once the crystal is uncovered
+            self.st["bolt_after_seals"]
+            and any(
+                # later stages: only once the crystal is uncovered
+                hp > 0 for hp in self.seals.values()
+            )
+        )
         if not reach(top) and not bolt:  # no bolt now: swing at whoever it can reach
             reachable = [p for p in up if reach(p)]
             if not reachable:
@@ -190,9 +190,8 @@ class GolemMixin:
                 self.booming("knee")  # it walks to reach them
                 self.booming("body")
             w = self.st["broadsword"]
-            if (
-                self.st["broadsword_two_handed"] and not self.palm_up()
-            ):  # both hands on the hilt once the palm seal is gone
+            # both hands on the hilt once the palm seal is gone
+            if self.st["broadsword_two_handed"] and not self.palm_up():
                 w = {**w, "dice": self.st["broadsword_two_handed"]}
             for _ in range(self.st["broadsword_attacks"]):
                 if not top.up:
@@ -229,10 +228,10 @@ class GolemMixin:
         ground_up = [p for p in self.ground() if p.up and not p.covered]
         palm_gone = not self.palm_up() and self.g["sweep_every_turn_after_palm"]
         group = next((g for g in self.groups() if not g[0].covered), [])
-        bunched = (
-            sum(p.up for p in group) >= 3
-        )  # someone conscious with two or more conscious others with them
-        if len(group) >= 2:  # the cone takes in the biggest group, maybe others too
+        # someone conscious with two or more conscious others with them
+        bunched = sum(p.up for p in group) >= 3
+        # the cone takes in the biggest group, maybe others too
+        if len(group) >= 2:
             self.cone = group + [
                 p
                 for p in self.ground()
@@ -258,8 +257,9 @@ class GolemMixin:
         # Joseph: with nobody climbing it goes after the stake holder instead (swat prone, else
         # Crystal Bolt)
         holder = None if climbers else next((p for p in ground_up if p.has_stake), None)
+        # Joseph: a group of three always draws it
         want_sweep = caught and (
-            (bunched and self.g["sweep_if_bunched"])  # Joseph: a group of three always draws it
+            (bunched and self.g["sweep_if_bunched"])
             or (
                 not quiet
                 and not holder
@@ -309,7 +309,8 @@ class GolemMixin:
 
     def swat(self, climbers):
         self.pool -= 1
-        self.booming("palm")  # the hand moves; this may break the palm seal
+        # the hand moves; this may break the palm seal
+        self.booming("palm")
         self.swats += 1
         self.result["swats"] += 1
         climbers = [c for c in self.climbers() if self.swattable(c)]
@@ -333,7 +334,8 @@ class GolemMixin:
         if margin < 0:
             self.fall(c, "swatted off")
             if c.zone is None:
-                self.hook("after_swat", c)  # e.g. the wicker golem picks them up for its cage
+                # e.g. the wicker golem picks them up for its cage
+                self.hook("after_swat", c)
         elif (
             margin >= 5
             and c.s["swat_jump"]
@@ -368,9 +370,8 @@ class GolemMixin:
             self.booming("crystal")
             self.result["holder_bolts"] = self.result.get("holder_bolts", 0) + 1
             w = self.st["bolt"] or self.st["swat"]
-            adv = (1 if p.restrained else 0) - (
-                1 if p.prone else 0
-            )  # ranged attacks at a prone target: disadvantage
+            # ranged attacks at a prone target: disadvantage
+            adv = (1 if p.restrained else 0) - (1 if p.prone else 0)
             hit, crit = self.golem_attack(p, w, adv, "LEGENDARY: Crystal Bolt (stake holder)")
             if hit:
                 self.hurt(p, damage(self.rng, w["dice"], w["bonus"], crit), "crystal bolt")

@@ -171,13 +171,13 @@ class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
 
         assert (scene("2")["airborne"], scene("2")["refuge"]) == (True, "Parlor")
         assert (
-            scene("5a")["height"],
-            scene("14-west")["airborne"],
-            scene("14-west")["refuge"],
-        ) == (40, False, None)
+            (scene("5a")["height"], scene("14-west")["airborne"], scene("14-west")["refuge"])
+            == (40, False, None)
+        )
 
 
-class TestGuestRoom:  # the real fight: it fled into the large guest room (14-west) and was cornered
+# the real fight: it fled into the large guest room (14-west) and was cornered
+class TestGuestRoom:
     def room(self, **p):
         f = Fight({"peryton": p, "tactics": {"flee_to": "14-west", "barrier_tries": 0}})
         f.p_turns = 2
@@ -207,7 +207,8 @@ class TestGuestRoom:  # the real fight: it fled into the large guest room (14-we
         f.phase = "room"
         f.hp = 10
         f.p_turn()
-        assert f.result is None  # the balcony doesn't count: it can't leave the house
+        # the balcony doesn't count: it can't leave the house
+        assert f.result is None
         for c in f.pcs:
             if c.name in ("Thun", "Blaze"):
                 c.hp = 0

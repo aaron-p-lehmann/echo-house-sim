@@ -29,7 +29,8 @@ class WickerMutation(Mutation):
         "burn_rounds": "even",
         "burn_duration": 1,  # rounds it stays alight once lit
         "climber_fire": "1d4",  # fire on each climber...
-        "fire_tick": "every_turn",  # ..."every_turn" in the initiative order, or "golem_turn" only
+        # ..."every_turn" in the initiative order, or "golem_turn" only
+        "fire_tick": "every_turn",
         "sword_fire": "2d6",  # added to the sword (and sweep) while burning
         "fire_on_sweep": True,
         "fire_on_bolt": False,
@@ -53,7 +54,8 @@ class WickerMutation(Mutation):
         # has the points (Joseph: a strategy it likes)
         # a prisoner smashes their way out as if the cage were a seal (Joseph)
         "prisoner_smashes": True,
-        "cage_hp": 20,  # damage to the cage that frees its prisoner (not toward stagger)
+        # damage to the cage that frees its prisoner (not toward stagger)
+        "cage_hp": 20,
         "cage_ac": 15,
         "cage_break_dc": 17,  # Strength check from inside (their action)
         "cage_fire": True,  # a caged character burns while the golem does
@@ -122,7 +124,8 @@ class WickerMutation(Mutation):
         f = self.fight
         r = self.s["burn_rounds"]
         if self.spread():
-            return False  # already burning for good: the lair does something else
+            # already burning for good: the lair does something else
+            return False
         if not self.s["burn"] or not (r == "every" or (r == "even") == (f.round % 2 == 0)):
             return False
         self.burning_until = f.round + self.s["burn_duration"] - 1
@@ -132,9 +135,8 @@ class WickerMutation(Mutation):
 
     def turn_end(self, actor):
         f = self.fight
-        if (
-            actor in self.caged and not actor.restrained
-        ):  # broke out with a Strength check this turn
+        # broke out with a Strength check this turn
+        if actor in self.caged and not actor.restrained:
             self.release(actor, "they break out of the cage")
         if not self.burning():
             return
@@ -218,7 +220,8 @@ class WickerMutation(Mutation):
         if hit:
             self.caged[target] = 0
             target.zone, target.restrained, target.restrain_dc = None, True, self.s["cage_break_dc"]
-            target.covered = True  # inside the chest: out of reach of sword and sweep
+            # inside the chest: out of reach of sword and sweep
+            target.covered = True
             target.cage_home = (target.near, target.s["area"] == "ceiling")
             f.log(f"  {target.name} is shut in the wicker cage in its chest")
 

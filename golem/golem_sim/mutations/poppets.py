@@ -56,11 +56,13 @@ class Poppets(Mutation):
         "touch_effect": "frightened",
         # of the ghoul's paralysis), "paralyzed", or None
         "touch_save": "wis",  # the save against it: "wis" for fear, "con" for paralysis
-        "paralysis_dc": 10,  # its DC; the double repeats the save at the end of each of their turns
+        # its DC; the double repeats the save at the end of each of their turns
+        "paralysis_dc": 10,
         "elves_immune": True,  # elves are immune to ghoul paralysis (not to fear)
         # double out of reach: attack the nearest "other" character, or "wait"
         "unreachable_double": "other",
-        "climb": False,  # poppets climb after a double on the golem (the doc: they can't)
+        # poppets climb after a double on the golem (the doc: they can't)
+        "climb": False,
         "grapple_bonus": 3,  # its grapple: Str +1, proficient (ghoul)
         # advantage grappling a climber (hinder): they're climbing, it only has to hang on
         "grapple_adv_climbing": True,
@@ -86,7 +88,8 @@ class Poppets(Mutation):
         # them off); while it holds on, each smash needs an attack roll against the
         # seal's (or crystal's) AC
         "hinder_disadvantage": False,  # (Joseph) ...and that attack roll is at disadvantage
-        "hinder_contest": True,  # False: it latches on as soon as it reaches them, no contest
+        # False: it latches on as soon as it reaches them, no contest
+        "hinder_contest": True,
         # (2026-12-05) a climbing poppet heads for the seal its double is going for and
         "guard_seal": False,
         # clings to it: their smash there needs an attack roll while it's there
@@ -103,7 +106,8 @@ class Poppets(Mutation):
         "after_lesson": "ignore",
         "climb_zones": 1,  # zones a poppet climbs a turn after its double
         "climb_bonus": 1,  # their climb checks (ghoul Str +1)
-        "climb_checks": True,  # False: wicker poppets scramble up the wicker golem with no checks
+        # False: wicker poppets scramble up the wicker golem with no checks
+        "climb_checks": True,
         # who catches the golem's fire: "at_golem" (climbing it, or waiting at its
         "catch_fire": "at_golem",
         # feet for a climbing double), "all" (any poppet), or "none"
@@ -437,7 +441,8 @@ class Poppets(Mutation):
         return True
 
     def turn_end(self, actor):
-        if self.s["cling_burn"]:  # burning poppets beside their climbing doubles
+        # burning poppets beside their climbing doubles
+        if self.s["cling_burn"]:
             for pop in self.poppets.values():
                 d = pop.double
                 if pop.alive and pop.burning and d.up and d.zone is not None and pop.zone == d.zone:
@@ -517,7 +522,8 @@ class Poppets(Mutation):
         mine = self.poppets.get(pc.name)
         if mine and mine.alive and mine.zone is None and not mine.at_feet:
             return f"poppet:{pc.name}"
-        if self.s["help_shooter"]:  # theirs is dealt with: help the stake's holder with theirs
+        # theirs is dealt with: help the stake's holder with theirs
+        if self.s["help_shooter"]:
             for p in self.fight.pcs:
                 pop = self.poppets.get(p.name)
                 if (
@@ -534,7 +540,7 @@ class Poppets(Mutation):
 
     def target_damage(self, pc, target, physical, magic):
         if target.startswith("poppet:"):
-            pop = self.poppets.get(target[len("poppet:") :])
+            pop = self.poppets.get(target[len("poppet:"):])
             if pop and pop.alive:
                 pop.hp -= physical + magic
                 self.fight.log(f"  {physical + magic} to {pop.name} ({max(0, pop.hp)} left)")

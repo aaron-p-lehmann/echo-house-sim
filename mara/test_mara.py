@@ -24,13 +24,9 @@ class TestMara:
 
     def test_sheet_numbers(self):
         m = engine.monster("lady_mara_silva")
-        assert (m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"]) == (
-            60,
-            18,
-            6,
-            7,
-            5,
-            5,
+        assert (
+            (m.hp, m.ac, m.init, m.saves["str"], m.saves["con"], m.res["sup"])
+            == (60, 18, 6, 7, 5, 5)
         )
 
     def test_sword_and_haste(self):
@@ -44,9 +40,8 @@ class TestMara:
         assert "Trip Attack" in log
         assert "ripostes" in log
 
-    def test_guards(
-        self,
-    ):  # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
+    # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
+    def test_guards(self):
         log = "\n".join(
             l
             for s in range(1, 30)
@@ -71,9 +66,8 @@ class TestMara:
         assert "Guards, the doors!" in log
         assert mara.batch({"tactics": {"fight_out": True}}, 200)["pcs_got_out"] > 0
 
-    def test_screen(
-        self,
-    ):  # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
+    # Joseph, 2026-12-13: it hides her table from the hall door until it's knocked over
+    def test_screen(self):
         cfg, _ = mara.setup()
         us, g = mara.units(cfg)
         at = {u.name: u.pos for u in us}

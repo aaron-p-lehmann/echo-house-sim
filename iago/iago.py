@@ -14,9 +14,10 @@ SCENE = dict(
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     level=2,
     gasping=False,
+    # on the grounds, a few steps from the grave
     party_at=[[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]],
     iago_at=[3, 5],
-)  # on the grounds, a few steps from the grave
+)
 
 
 def units(cfg):

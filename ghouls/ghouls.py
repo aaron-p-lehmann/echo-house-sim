@@ -15,15 +15,18 @@ import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
 
+# Fauna out, as in the other sims
 SCENE = dict(
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,  # Fauna out, as in the other sims
+    level=2,
     count=4,
     at_once=2,
-    # "pairs": the next two come in once both are down; "trickle": one comes in as each drops
+    # "pairs": the next two come in once both are down; "trickle": one comes in as each
+    # drops
     waves="pairs",
     poison_dc=10,  # the ghoul's paralysis DC, kept for its claws' effect (a guess)
-    effect="poisoned",  # Joseph, 2026-12-22: never paralysis. "poisoned" (default) or "frightened"
+    # Joseph, 2026-12-22: never paralysis. "poisoned" (default) or "frightened"
+    effect="poisoned",
     # the party comes in from the third-floor hall door (8, 6); the ghouls start, and the rest come
     # in, at the far east end* (where they come from isn't written down)
     party_at=[[8, 6], [9, 6], [8, 5], [9, 5], [7, 5]],
@@ -49,9 +52,10 @@ class GhoulFight(haunts.HauntFight):
             and fx not in t.fx
             and not self.save(t, "con" if fx == "poisoned" else "wis", self.t["poison_dc"])
         ):
+            # frightened: haunts gives the save each turn
             t.fx.add(fx)
             t.d = dict(t.d, fear_dc=self.t["poison_dc"])
-            self.log(f"   {t.name} is {fx}")  # frightened: haunts gives the save each turn
+            self.log(f"   {t.name} is {fx}")
         return hit
 
     def turn(self, u):
@@ -98,7 +102,7 @@ def units(cfg):
         u.pos = tuple(at)
     for u, at in zip(gs[: cfg["at_once"]], cfg["ghouls_at"]):
         u.pos = tuple(at)
-    return pcs + gs[: cfg["at_once"]], grid.Grid(house.room("22")), gs[cfg["at_once"] :]
+    return pcs + gs[:cfg["at_once"]], grid.Grid(house.room("22")), gs[cfg["at_once"]:]
 
 
 def setup(over=None):

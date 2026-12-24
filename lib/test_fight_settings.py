@@ -50,9 +50,8 @@ class TestEachFight:
             )
         )
 
-    def test_it_names_no_party(
-        self, key
-    ):  # Joseph, Dec 23: the party and its level are given when the fight is run
+    # Joseph, Dec 23: the party and its level are given when the fight is run
+    def test_it_names_no_party(self, key):
         assert not {"party", "level"} & set(settings.fight(key).as_dict())
 
 
@@ -73,10 +72,7 @@ def one(monster=None, **entry):
         "monsters": [
             dict(
                 dict(
-                    monster=m,
-                    position={"from": "room", "offset": [1, 1, 0]},
-                    goes_for="",
-                    wakes=1,
+                    monster=m, position={"from": "room", "offset": [1, 1, 0]}, goes_for="", wakes=1
                 ),
                 **entry,
             )

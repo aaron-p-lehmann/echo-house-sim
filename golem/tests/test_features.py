@@ -13,9 +13,8 @@ Z = ZONES.index
 
 # ---------- Thun (monk, Sun Soul) ----------
 def test_slow_fall_cuts_fall_damage():
-    f = make_fight(
-        level=4, rules={"auto_loadout": False}, dice=[1, 1] + [6] * 3
-    )  # fails the catch, 3d6 = 18 from the shoulders
+    # fails the catch, 3d6 = 18 from the shoulders
+    f = make_fight(level=4, rules={"auto_loadout": False}, dice=[1, 1] + [6] * 3)
     thun = pc(f, "Thun")
     thun.zone = Z("Shoulders")
     f.fall(thun, "test")
@@ -143,9 +142,8 @@ def test_aura_of_courage():
 
 def test_smite_scales_with_slot():
     f = make_fight(level=9)
-    assert (
-        f.feature(pc(f, "Blaze"), Paladin).smite_dice() == 2
-    )  # lowest slot first: 1st level = 2d8
+    # lowest slot first: 1st level = 2d8
+    assert f.feature(pc(f, "Blaze"), Paladin).smite_dice() == 2
 
 
 # ---------- G'Norma (bard) ----------

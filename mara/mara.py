@@ -12,16 +12,18 @@ import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, house
 
+# Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
 SCENE = dict(
-    # Joseph, 2026-12-13: moved here from Room 68 (now the small guest room), which is too small
     room="15",
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     level=2,
-    # Joseph: two, one each side of the hall door, inside: one intercepts, one is the sentinel
+    # Joseph: two, one each side of the hall door, inside: one intercepts, one is the
+    # sentinel
     guards=2,
     # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
     screen=True,
-    haste=None,  # a ring of haste (Joseph left it off): None, "always", or "concentration"
+    # a ring of haste (Joseph left it off): None, "always", or "concentration"
+    haste=None,
     # Joseph, 2026-12-13: the party fights to save Chamas, Mara's table, not to kill guards. Freeing
     # him from the copper frame is an action next to him (d20 + Str or Dex + proficiency vs dc).
     # Joseph, 2026-12-19: the melee fighters cover whoever frees him (Nokka did best of the
@@ -46,15 +48,15 @@ SCENE = dict(
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
+    # her guards give up when she falls
     m = engine.monster("lady_mara_silva", brain=engine.fighter)
-    m.d["leader"] = True  # her guards give up when she falls
+    m.d["leader"] = True
     guards = [
         engine.monster("mara_guard", brain=engine.bodyguard, name=f"Guard {i + 1}")
         for i in range(cfg["guards"])
     ]
-    for i, g in enumerate(
-        guards
-    ):  # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
+    # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
+    for i, g in enumerate(guards):
         g.d.update(
             ward=m.name,
             **(dict(interception=True, saves_reaction=True) if i % 2 == 0 else dict(sentinel=True)),
@@ -87,11 +89,8 @@ def units(cfg):
 
 def setup(over=None):
     cfg = {**SCENE, **(over or {})}
-    return cfg, {
-        "mindless": True,
-        **cfg.get("tactics", {}),
-        "haste": cfg["haste"],
-    }  # Joseph: echoes can't be charmed or controlled
+    # Joseph: echoes can't be charmed or controlled
+    return cfg, {"mindless": True, **cfg.get("tactics", {}), "haste": cfg["haste"]}
 
 
 def batch(over=None, n=2000, seed=1):

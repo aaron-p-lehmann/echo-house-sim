@@ -55,9 +55,8 @@ class Unit:
         self.ac, self.init, self.saves = ac, init, saves
         self.res = {k: res.get(k, 0) for k in RES}
         self.start = dict(self.res)
-        self.fx = (
-            set()
-        )  # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
+        # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
+        self.fx = set()
         self.conc = None
         self.ds = [0, 0]
         self.dead = self.gone = False
@@ -124,9 +123,8 @@ def monster(key, side="foes", brain=None, killable=True, name=None):
             reach=a.get("reach") or 5,
         ),
     )
-    sp = m.get(
-        "speed"
-    )  # its fastest way of moving, in squares (it used to be 6, 30 ft, for every monster)
+    # its fastest way of moving, in squares (it used to be 6, 30 ft, for every monster)
+    sp = m.get("speed")
     feet = [
         int(v)
         for v in (sp.values() if isinstance(sp, dict) else re.findall(r"\d+", str(sp or "")))
@@ -162,8 +160,9 @@ class Fight:
         self.logon, self.lines = log, []
         self.round = 0
         self.result = None
+        # someone the party came to free
         self.captive = next((u for u in units if u.side == "captive"), None)
-        self.out = self.leaving = False  # someone the party came to free
+        self.out = self.leaving = False
 
     # ---------- dice ----------
     def roll(self, expr, crit=False):
@@ -222,18 +221,16 @@ class Fight:
     def engaged(self, u):
         return any(self.able(x) and self.within(x, u, 1) for x in self.foes_of(u))
 
-    def taken(
-        self, me
-    ):  # squares you can't stop in; a unit with "shares_squares" may stop in an enemy's square
+    # squares you can't stop in; a unit with "shares_squares" may stop in an enemy's square
+    def taken(self, me):
         return {
             x.pos
             for x in self.units
             if x is not me and x.up and not (me.d.get("shares_squares") and x.side != me.side)
         }
 
-    def walls(
-        self, me
-    ):  # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
+    # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
+    def walls(self, me):
         return set() if me.d.get("shares_squares") else {x.pos for x in self.foes_of(me)}
 
     def approach(self, a, goal, sq=1):
@@ -330,6 +327,7 @@ class Fight:
         hit = r != 1 and (crit or tot >= t.ac + (2 if "hasted" in t.fx else 0))
         if not hit:
             self.log(f"   {a.name}'s {w['name']} misses {t.name}")
+            # Riposte
             if (
                 w["melee"]
                 and self.able(t)
@@ -337,7 +335,7 @@ class Fight:
                 and not t.reacted
                 and t.res["sup"]
                 and self.within(t, a, self.reach(t))
-            ):  # Riposte
+            ):
                 t.reacted = True
                 die = sup_die(t)
                 t.res["sup"] -= 1
@@ -418,8 +416,9 @@ class Fight:
         if t.hp == 0:
             t.ds = [0, 0]
             t.fx.discard("stable")
+        # Joseph: any healing and he can walk and dash normally
         if t.side == "captive":
-            t.fx.add("restored")  # Joseph: any healing and he can walk and dash normally
+            t.fx.add("restored")
         t.hp = min(t.max, t.hp + n)
         self.log(f"   {src} heals {t.name} {n} -> {t.hp}/{t.max}")
 
@@ -449,8 +448,9 @@ class Fight:
     def turn(self, u):
         if u.dead or u.gone: return  # noqa: E701  # pylint: disable=multiple-statements
         if not u.up:
+            # Joseph: Chamas makes death saves too
             if not (u.pc or u.side == "captive") or "stable" in u.fx:
-                return  # Joseph: Chamas makes death saves too
+                return
             r = self.d20()
             if r == 20:
                 u.hp = 1
@@ -490,14 +490,14 @@ class Fight:
 
     def check(self):
         party = [x for x in self.units if x.pc]
-        if not any(
-            x.up for x in party
-        ):  # escaped: everyone still alive got out; anyone left lying in the room makes it a loss
+        # escaped: everyone still alive got out; anyone left lying in the room makes it a loss
+        if not any(x.up for x in party):
             self.result = (
                 "escaped" if any(x.gone for x in party) and not self.downed(party[0]) else "loss"
             )
+        # her guards give up
         elif any(x.d.get("leader") and not x.up for x in self.units if not x.pc):
-            self.result = "win"  # her guards give up
+            self.result = "win"
         elif not any(x.up for x in self.units if x.side == "foes"):
             self.result = "win"
         elif self.t["withdraw_at"] and sum(not x.up for x in party) >= self.t["withdraw_at"]:
@@ -586,9 +586,8 @@ def fighter(f, me):
     if f.t.get("wait_behind_screen") and not any(f.sees(me, x) for x in f.foes_of(me)):
         f.log("   waits behind the screen")
         return
-    if (
-        f.t.get("haste") and me.turns == 1
-    ):  # "always": the ring's haste never ends; "concentration": it works like the spell
+    # "always": the ring's haste never ends; "concentration": it works like the spell
+    if f.t.get("haste") and me.turns == 1:
         f.concentrate(me, "hasted", me) if f.t["haste"] == "concentration" else me.fx.add("hasted")
         f.log("   her ring: Haste")
     if me.res["second_wind"] and me.hp <= me.max // 2:
@@ -640,11 +639,9 @@ def fighter(f, me):
                 ),
                 None,
             )
-            if (
-                g
             # Commander's Strike: she gives up her next attack and her bonus action; a guard swings
             # at the prone target
-            ):
+            if g:
                 cs_used = True
                 skip = True
                 die = sup_die(me)
@@ -692,27 +689,28 @@ def pc_brain(f, me):
     Spells and shots need a clear line; touch spells and melee need them to walk up first."""
     t, d, foes = f.t, me.d, f.foes_of(me)
     if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
-    if t.get(
-        "spare_laughing"
-    ):  # leave a laughing foe alone: damage gives it a save to stop (unless that's all there is)
+    # leave a laughing foe alone: damage gives it a save to stop (unless that's all there is)
+    if t.get("spare_laughing"):
         foes = [x for x in foes if "laughing" not in x.fx] or foes
     cap = f.captive if f.captive and not f.captive.gone and not f.captive.dead else None
     rescuers = [x for x in f.friends_of(me) if cap and x.name in cap.d["rescuers"]]
-    screen = (
-        t.get("screen") and cap and not cap.d["freed"] and rescuers
-    )  # screening: everyone hits whoever is nearest the rescuer
+    # screening: everyone hits whoever is nearest the rescuer
+    screen = t.get("screen") and cap and not cap.d["freed"] and rescuers
+    # else whoever is nearest him
     near_cap = lambda x: (
         (min(f.dist(x, r) for r in rescuers) if screen else f.grid.dist(x.pos, cap.pos))
         if cap
         else 0
-    )  # else whoever is nearest him
+    )
     choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(
         pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x))
     )
     down = f.downed(me)
+    # get Chamas on his feet
     if not down and cap and cap.d["freed"] and (not cap.up or "restored" not in cap.fx):
-        down = [cap]  # get Chamas on his feet
+        down = [cap]
     lt = next((x for x in foes if x.name == t.get("laugh_at")), None)
+    # Laughter before healing
     if (
         t.get("laugh_first")
         and me.name == "G'Norma"
@@ -721,7 +719,7 @@ def pc_brain(f, me):
         and me.res["slots"] >= 2
     ):
         down = []
-        hurt = []  # Laughter before healing
+        hurt = []
     else:
         hurt = (
             down
@@ -782,9 +780,8 @@ def pc_brain(f, me):
         open_ = [c for c in f.grid.exits.values() if c not in {x.pos for x in foes}]
         near = lambda u: any(f.grid.dist(u.pos, c) <= 1 for c in open_)
         down = f.downed(me)
-        carried = all(
-            any(f.grid.dist(x.pos, y.pos) <= 1 for y in f.friends_of(me)) for x in down
-        )  # someone can drag each fallen friend
+        # someone can drag each fallen friend
+        carried = all(any(f.grid.dist(x.pos, y.pos) <= 1 for y in f.friends_of(me)) for x in down)
         if (
             open_
             and not f.leaving
@@ -796,9 +793,10 @@ def pc_brain(f, me):
             f.log("  the party makes a break for it")
         if f.leaving and open_:
             drag = next((x for x in down if f.grid.dist(x.pos, me.pos) <= 1), None)
+            # back for a fallen friend
             if down and not drag:
                 f.approach(me, min(down, key=lambda x: f.dist(me, x)), 1)
-                return  # back for a fallen friend
+                return
             if drag: me.move //= 2  # noqa: E701  # pylint: disable=multiple-statements
             door = min(open_, key=lambda c: f.grid.dist(me.pos, c))
             prev = f.grid.paths(me.pos, f.walls(me))
@@ -883,8 +881,9 @@ def pc_brain(f, me):
                 return  # it takes the action next turn
     if not seen and not f.step_to_see(me, foes):
         return
+    # go where she can see her
     if me.name == "G'Norma" and lt and not me.conc and me.res["slots"] >= 2:
-        f.step_to_see(me, [lt])  # go where she can see her
+        f.step_to_see(me, [lt])
     seen = [x for x in foes if f.sees(me, x)]
     foe = choose(seen)
     # openers: control and buffs, keeping a slot back for Cure Wounds

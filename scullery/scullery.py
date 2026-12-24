@@ -10,18 +10,17 @@ import json, math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
 
+# Fauna out, as in the other sims
 SCENE = dict(
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,  # Fauna out, as in the other sims
-    # Joseph, 2026-12-22: she doesn't fight to the end. At this fraction of her HP she steps into
-    # the
+    level=2,
+    # Joseph, 2026-12-22: she doesn't fight to the end. At this fraction of her HP she
+    # steps into the
     flee_at=0.5,
     # hearth and smoke-rides away (Smoke Ride needs no recharge); None = she fights on*
-    hearth=[
-        12,
-        12,
-    # the kitchen hearth on stack 6 (the map's f1_stacks); she never strays more than a step from it
-    ],
+    # the kitchen hearth on stack 6 (the map's f1_stacks); she never strays more than a
+    # step from it
+    hearth=[12, 12],
     # she comes out of the kitchen hearth (stack 6)*; the party comes from the hall
     scullery_at=[12, 11],
     party_at=[[10, 12], [10, 11], [9, 12], [9, 11], [9, 10]],
@@ -37,8 +36,9 @@ class KitchenFight(haunts.HauntFight):
         return super().attack(a, t, w, adv, extra)
 
     def hurt(self, t, n, src, magic=False):
+        # tiefling: Hellish Resistance
         if t.name == "Blaze" and any(w in src for w in FIRE):
-            n //= 2  # tiefling: Hellish Resistance
+            n //= 2
         super().hurt(t, n, src, magic)
 
     def check(self):

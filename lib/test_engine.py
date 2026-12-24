@@ -32,8 +32,9 @@ class TestAttacks:
     def setup_method(self):
         self.thun = hero(at=(1, 1))
         self.foe = foe(at=(2, 1), ac=15)
+        # +6
         self.f = fight(self.thun, self.foe)
-        self.staff = engine.weapon(self.thun.d["melee"], True)  # +6
+        self.staff = engine.weapon(self.thun.d["melee"], True)
 
     def swing(self, roll, **kw):
         seen = d20s(self.f, roll)
@@ -98,20 +99,23 @@ class TestAttacks:
         seen = d20s(self.f, 10)
         self.f.attack(self.thun, far, dart)
         assert seen[0] == -1
+        # nobody beside him now
         self.foe.hp = 0
         seen = d20s(self.f, 10)
         self.f.attack(self.thun, far, dart)
-        assert seen[0] == 0  # nobody beside him now
+        assert seen[0] == 0
 
     def test_haste_adds_2_to_ac(self):
+        # 16 against 17
         self.foe.fx.add("hasted")
         assert not self.swing(10)[0]
-        assert self.swing(11)[0]  # 16 against 17
+        assert self.swing(11)[0]
 
     def test_bane_takes_a_d4_off_the_roll(self):
+        # 10 + 6 - 2 = 14
         self.thun.fx.add("bane")
         damage(self.f, 2)
-        assert not self.swing(10)[0]  # 10 + 6 - 2 = 14
+        assert not self.swing(10)[0]
 
     def test_bardic_inspiration_turns_a_close_miss_into_a_hit_and_is_used_up(self):
         self.thun.fx.add("inspired")
@@ -120,9 +124,10 @@ class TestAttacks:
         assert "inspired" not in self.thun.fx
 
     def test_bardic_inspiration_is_kept_when_it_cant_help(self):
+        # 8 + 6 < 15
         self.thun.fx.add("inspired")
         assert not self.swing(2)[0]
-        assert "inspired" in self.thun.fx  # 8 + 6 < 15
+        assert "inspired" in self.thun.fx
 
     def test_nobody_attacks_or_is_attacked_while_down(self):
         self.foe.hp = 0
@@ -224,15 +229,15 @@ class TestHealing:
         assert self.gn.res["slots"] == slots - 1
         assert self.gn.res["potion"] == 1
 
-    def test_magic_before_potions(
-        self,
-    ):  # Joseph, 2026-12-13: with a healer standing, nobody spends a potion on a fallen friend
+    # Joseph, 2026-12-13: with a healer standing, nobody spends a potion on a fallen friend
+    def test_magic_before_potions(self):
         self.gn.res["slots"] = 0
         self.thun.hp = 0
         nokka = hero("Nokka", (1, 2))
         self.f.units.append(nokka)
+        # G'Norma has no slot left, but Nokka still has Cure Wounds
         d20s(self.f, 15)
-        self.f.turn(self.gn)  # G'Norma has no slot left, but Nokka still has Cure Wounds
+        self.f.turn(self.gn)
         assert self.gn.res["potion"] == 1
         assert self.thun.hp == 0
 
@@ -250,9 +255,8 @@ class TestHealing:
         self.f.turn(self.thun)
         assert (self.thun.res["potion"], self.thun.hp) == (0, 12)
 
-    def test_lay_on_hands_gives_a_downed_friend_5(
-        self,
-    ):  # enough to get them up, keeping the rest of the pool
+    # enough to get them up, keeping the rest of the pool
+    def test_lay_on_hands_gives_a_downed_friend_5(self):
         blaze = hero("Blaze", (1, 2))
         self.f.units.append(blaze)
         self.thun.hp = 0
@@ -260,9 +264,10 @@ class TestHealing:
         assert (self.thun.hp, blaze.res["loh"]) == (5, 5)
 
     def test_lay_on_hands_gives_a_standing_friend_what_they_are_missing_from_the_pool(self):
+        # 14 missing, a pool of 10
         blaze = hero("Blaze", (1, 2))
         self.f.units.append(blaze)
-        self.thun.hp = 6  # 14 missing, a pool of 10
+        self.thun.hp = 6
         self.f.turn(blaze)
         assert (self.thun.hp, blaze.res["loh"]) == (16, 0)
 
@@ -555,12 +560,8 @@ class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching 
 
     def test_a_square_off_the_floor_moves_to_the_nearest_open_one(self):
         g = room(3, 3)  # squares 0 to 2
-        assert grid.formation(g, (1, 1), 3, (1, 0), (0, -1), 4) == [
-            (1, 1),
-            (2, 1),
-            (2, 0),
-            (1, 0),
-        ]  # (3, 1) is off the floor
+        # (3, 1) is off the floor
+        assert grid.formation(g, (1, 1), 3, (1, 0), (0, -1), 4) == [(1, 1), (2, 1), (2, 0), (1, 0)]
 
     def test_nearest_open_skips_taken_squares(self):
         g = room()

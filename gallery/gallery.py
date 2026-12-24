@@ -12,54 +12,57 @@ import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import engine, grid, haunts, house
 
+# Fauna out, as in the other sims
 SCENE = dict(
     party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    level=2,  # Fauna out, as in the other sims
+    level=2,
     heads=3,
     warden=True,  # Joseph, Dec 23: three heads (the docs say four)
     heads_share_squares=True,
     warden_ray=True,  # Joseph, Dec 22
-    # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight: the party
+    # Joseph, Dec 22: False Object on the heads and the warden, as in the bedroom fight:
+    # the party
     hidden=True,
     # doesn't target one until it acts, and it has advantage on initiative
-    warden_parts_hp=[
-        12,
-        12,
-        17,
-    ],  # Joseph, Dec 23: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
-    # Joseph, Dec 22 and 23: they swing at its body (AC 11) until the first hit lands, which shows
-    # them
+    # Joseph, Dec 23: palm seal, forehead seal, crystal (None = the stat block's 3, 3, 8)
+    warden_parts_hp=[12, 12, 17],
+    # Joseph, Dec 22 and 23: they swing at its body (AC 11) until the first hit lands,
+    # which shows them
     body_first=True,
     # it doesn't hurt it; then they go for the seals. That hit isn't turned aside (Dec 23): it
     # counts toward a stagger
-    # Joseph, Dec 23: 10 damage to its body in a round (the stat block's "stagger") staggers it: it
+    # Joseph, Dec 23: 10 damage to its body in a round (the stat block's "stagger")
+    # staggers it: it
     stagger=True,
     # loses its next attack, and its seals and crystal take double damage until the end of its next
-    # turn
-    # Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck playing it
+    # turn Joseph, Dec 22: G'Norma at the tower ward's harp: DC 14 Wis save or she's stuck
+    # playing it
     harp=True,
+    # a character beside her may spend an action
     harp_save_dc=14,
     harp_perform_dc=16,
     perform_bonus=7,
     pull_dc=12,
-    pull_harper="if_cut",  # a character beside her may spend an action
+    pull_harper="if_cut",
     # on a DC 12 Str check to pull her away
     # Joseph, Dec 22: the warden if next to it, else whatever last attacked them, else the
     party_targets="threat",
     # nearest; "weakest" = the engine's old rule (fewest hit points)
     # heads: the character in their own square first, a caster first among equals
     caster_first=False,
-    # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on initiative;
-    # None)
+    # as in the bedroom fight: the party loses its first turn ("2024": disadvantage on
+    # initiative; None)
     surprise="2014",
     # the Gallery is a 2 x 2 main room plus a nook at (5,5) (5 squares). The fight starts when the
     # room is full (Joseph, Dec 22): the warden at the tower door (3,4), the party in the other four
     # squares, Iver in the hallway at the door*. They've come to play the harp for the tower ward,
     # so G'Norma and the harp are beside the warden at (3,5) (Joseph, Dec 22)
+    # Thun, Blaze, G'Norma, Nokka, Iver
     party_at=[[4, 4], [4, 5], [3, 5], [5, 5], [5, 6]],
-    warden_at=[3, 4],  # Thun, Blaze, G'Norma, Nokka, Iver
+    warden_at=[3, 4],
+    # one in each corner of the main room (Joseph, Dec 22)
     heads_at=[[3, 4], [4, 4], [3, 5], [4, 5]],
-)  # one in each corner of the main room (Joseph, Dec 22)
+)
 
 
 def room():
@@ -82,23 +85,23 @@ def units(cfg):
     if cfg["warden"]:
         w = engine.monster("first_warden", brain=haunts.warden, name="the warden")
         w.d["parts_left"] = [dict(p) for p in w.d["parts"]]
+        # palm, forehead, crystal
         for p, hp in zip(w.d["parts_left"], cfg["warden_parts_hp"] or []):
-            p["hp"] = hp  # palm, forehead, crystal
+            p["hp"] = hp
         w.hp = w.max = sum(p["hp"] for p in w.d["parts_left"])
         w.ac = w.d["parts_left"][0]["ac"]
         w.d["two_handed"] = w.d["actions"][1]["damage"]
         w.d["immune_words"] = ("Vicious Mockery",)  # immune to psychic
-        if cfg[
-            "warden_ray"
         # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
-        ]:
+        if cfg["warden_ray"]:
             r = next(a for a in w.d["actions"] if a["name"] == "Crystal Ray")
             w.d["ray"] = dict(
                 name=r["name"], hit=r["to_hit"], dmg=r["damage"], melee=False, magic=True, reach=5
             )
+        # AC 11 until the first hit shows them it's no use
         if cfg["body_first"]:
             w.ac = w.d["ac"]
-            w.d["aiming_body"] = True  # AC 11 until the first hit shows them it's no use
+            w.d["aiming_body"] = True
         w.d["hidden"] = cfg["hidden"]
         w.pos = tuple(cfg["warden_at"])
         foes.append(w)
@@ -106,9 +109,8 @@ def units(cfg):
         h = engine.monster("gnashing_deaths_head", brain=haunts.head, name=f"Death's head {i + 1}")
         b = h.d["actions"][0]
         h.d["weapon"] = dict(h.d["weapon"], dmg=f"{b['damage']}+{b['extra']}")
-        h.d["shares_squares"] = cfg[
-            "heads_share_squares"
-        ]  # Tiny, in a tiny room: fly through and stop in a foe's square
+        # Tiny, in a tiny room: fly through and stop in a foe's square
+        h.d["shares_squares"] = cfg["heads_share_squares"]
         h.d["hidden"] = cfg["hidden"]
         h.pos = tuple(cfg["heads_at"][i])
         foes.append(h)
@@ -118,9 +120,8 @@ def units(cfg):
 
 
 class GalleryFight(haunts.HauntFight):
-    def run(
-        self,
-    ):  # False Object: a head or the warden still sitting still has advantage on initiative
+    # False Object: a head or the warden still sitting still has advantage on initiative
+    def run(self):
         sur = self.t.get("surprise")
         adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
         order = {id(u): -(self.d20(adv(u)) + u.init + u.init / 100) for u in self.units}
@@ -164,9 +165,8 @@ class GalleryFight(haunts.HauntFight):
             if u.d["harping"] == 0:
                 self.log("   the minute is up: G'Norma lets go of the harp")
             return True
-        pull = self.t.get(
-            "pull_harper"
-        )  # True: always; "if_cut": only if the strings are cutting her
+        # True: always; "if_cut": only if the strings are cutting her
+        pull = self.t.get("pull_harper")
         if not (pull and (pull is True or g.d["cut"]) and u.up and g.up and self.within(u, g, 1)):
             return False
         helpers = [x for x in self.friends_of(u) if x is not g and self.within(x, g, 1)]
@@ -181,32 +181,30 @@ class GalleryFight(haunts.HauntFight):
         return True
 
     def turn(self, u):
+        # a smite rides only on the hit that just landed
         for x in self.units:
-            x.d.pop("body_hit_by", None)  # a smite rides only on the hit that just landed
+            x.d.pop("body_hit_by", None)
         if self.round == 1 and not getattr(self, "harp_checked", False):
             self.harp_checked = True
             self.harp_start()
-        if (
-            self.t.get("surprise") == "2014" and self.round == 1 and u.pc
-        ):  # a surprised character can't move, act or react
+        # a surprised character can't move, act or react
+        if self.t.get("surprise") == "2014" and self.round == 1 and u.pc:
             u.reacted = True
             self.log(f"   {u.name} is surprised")
             return
         if u.pc and self.harp_turn(u): return  # noqa: E701  # pylint: disable=multiple-statements
         if self.round == 2 and u.pc and self.t.get("surprise") == "2014":
             u.reacted = False
-        if (
-            u.pc and self.t.get("party_targets") == "threat"
-        ):  # Joseph, Dec 22: nobody sees hit points over their heads
+        # Joseph, Dec 22: nobody sees hit points over their heads
+        if u.pc and self.t.get("party_targets") == "threat":
             base = self.t
             self.t = dict(base, focus=self.threat(u))
             try:
                 return super().turn(u)
             finally:
                 self.t = base
-        if (
-            u.name == "the warden" and u.up and u.d.pop("staggered", False)
-        ):  # it loses this turn's attack; the double damage ends with it
+        # it loses this turn's attack; the double damage ends with it
+        if u.name == "the warden" and u.up and u.d.pop("staggered", False):
             u.d["hidden"] = False
             u.d["hurt_by"] = {}
             self.log("   the warden is staggered and doesn't attack")
@@ -240,13 +238,11 @@ class GalleryFight(haunts.HauntFight):
         ):
             d = t.d
             a = getattr(self, "acting", None)
-            smite = (
-                src.endswith("'s smite") and a is not None and d.get("body_hit_by") == a.name
-            )  # part of the hit on the body
+            # part of the hit on the body
+            smite = src.endswith("'s smite") and a is not None and d.get("body_hit_by") == a.name
             if d.get("aiming_body") or smite:
-                if d.pop(
-                    "aiming_body", False
-                ):  # the first hit: it does nothing to it, so they turn to the seals
+                # the first hit: it does nothing to it, so they turn to the seals
+                if d.pop("aiming_body", False):
                     t.ac = d["parts_left"][0]["ac"]
                     d["body_hit_by"] = a.name if a is not None else None
                     self.log(
@@ -258,9 +254,8 @@ class GalleryFight(haunts.HauntFight):
                 n *= 2
                 self.log("   (staggered: double damage)")
         super().hurt(t, n, src, magic)
-        if (
-            t.pc and not t.up and t.d.get("harping")
-        ):  # she drops: the song stops (finishing it isn't simulated)
+        # she drops: the song stops (finishing it isn't simulated)
+        if t.pc and not t.up and t.d.get("harping"):
             t.d["harping"] = 0
             self.log(f"   {t.name} drops and the harp falls silent")
 
@@ -278,9 +273,8 @@ class GalleryFight(haunts.HauntFight):
             self.staggers = getattr(self, "staggers", 0) + 1
             self.log("   the warden reels: staggered until the end of its next turn")
 
-    def foes_of(
-        self, u
-    ):  # False Object: the party takes them for busts and a statue until they move
+    # False Object: the party takes them for busts and a statue until they move
+    def foes_of(self, u):
         foes = super().foes_of(u)
         return [x for x in foes if not x.d.get("hidden")] if u.pc else foes
 

@@ -74,9 +74,8 @@ class TestScene:  # Joseph, Dec 22
             assert (crow(by, t).hp, crow(by, t).ac) == (48, 13)
 
     @pytest.mark.parametrize("n", [3, 4, 5, 6, 8])
-    def test_a_pincer_for_any_party_size(
-        self, n
-    ):  # Joseph, Dec 23: a team at each end of the party, all four awake at once
+    # Joseph, Dec 23: a team at each end of the party, all four awake at once
+    def test_a_pincer_for_any_party_size(self, n):
         f, by = fight(n=n)
         first, last = by["Character 1"], by[f"Character {n}"]
         assert f.grid.late == []
@@ -85,9 +84,8 @@ class TestScene:  # Joseph, Dec 22
             assert f.grid.dist(sc.pos, c.pos) <= 2, team
             assert f.grid.dist(c.pos, end.pos) <= 3, team  # beside its end of the party
         squares = [u.pos for u in f.units]
-        assert len(set(squares)) == len(squares) and all(
-            sq in f.grid.cells for sq in squares
-        )  # everyone on the floor, one to a square
+        # everyone on the floor, one to a square
+        assert len(set(squares)) == len(squares) and all(sq in f.grid.cells for sq in squares)
 
     def test_all_hidden_as_toys(self):  # False Object, and False Appearance run the same way
         f, by = fight()
@@ -123,14 +121,14 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
 
     def test_never_soul_swap_in_a_fight(self):  # "That would be a major plot point"
         assert "SOUL SWAP" not in logs({"start_cursed": True})
+        # so the test can see one
         assert "SOUL SWAP" in logs(
             {"start_cursed": True, "groups": monsters("carrionette", soul_swap=True)}
-        )  # so the test can see one
+        )
 
     @pytest.mark.parametrize("n", [4, 5, 6])
-    def test_each_team_goes_for_its_end_of_the_party(
-        self, n
-    ):  # Joseph, Dec 23: one team on the first, one on the last
+    # Joseph, Dec 23: one team on the first, one on the last
+    def test_each_team_goes_for_its_end_of_the_party(self, n):
         f, by = fight(n=n)
         for team, want in (("front", "Character 1"), ("back", f"Character {n}")):
             c = toy(by, team)
@@ -139,9 +137,8 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
             spirits.carrionette(f, c)
             assert c.claim == want, team
 
-    def test_the_last_character_is_the_last_one_standing(
-        self,
-    ):  # the back team moves up when the last one drops
+    # the back team moves up when the last one drops
+    def test_the_last_character_is_the_last_one_standing(self):
         f, by = fight()
         by["Character 5"].hp = 0
         assert spirits.goes_for(f, crow(by, "back")) is by["Character 4"]
@@ -176,8 +173,9 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         assert any("Character 1: opportunity attack" in l for l in f.lines)
 
     def test_carrionette_goes_for_whoever_its_scarecrow_scared(self):
+        # the front team's
         back = self.by["Character 5"]
-        self.f.scare(back, crow(self.by, "front"), "Terrifying Glare")  # the front team's
+        self.f.scare(back, crow(self.by, "front"), "Terrifying Glare")
         assert toy(self.by, "front").d["mark"] == "Character 5"
         assert self.c.d.get("mark") != "Character 5"
 
@@ -240,9 +238,8 @@ class TestScarecrows:  # Joseph, Dec 22
         self.s = crow(self.by, "back")
         self.front = self.by["Character 1"]
         self.front.pos = (11, 8)  # beside it
-        self.s.d["goes_for"] = (
-            ""  # these are its own rules; the pincer's choice of target is tested below
-        )
+        # these are its own rules; the pincer's choice of target is tested below
+        self.s.d["goes_for"] = ""
 
     def test_glares_if_it_acts_before_every_character(self):
         self.f.save = lambda t, ab, dc, adv=0: False
@@ -293,9 +290,10 @@ class TestScarecrows:  # Joseph, Dec 22
 # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
 class TestScarecrowSettings:
     def scarecrow(self, **changes):
+        # its own rules alone
         f, by = fight({"groups": monsters("scarecrow", **changes)})
         s = crow(by, "back")
-        s.d["goes_for"] = ""  # its own rules alone
+        s.d["goes_for"] = ""
         f.save = lambda t, ab, dc, adv=0: False
         swings = []
         f.attack = lambda a, t, w, adv=0, extra=None: swings.append(t.name)
@@ -350,20 +348,22 @@ class TestScarecrowSettings:
         f, by, s, swings = self.scarecrow(glare="never", claw_target="nearest not yet frightened")
         a, b = by["Character 1"], by["Character 2"]
         a.pos, b.pos = (11, 8), (10, 7)
+        # the lowest AC in reach, but already frightened
         a.d = dict(a.d, scared_until=crow(by, "front").name)
-        a.ac = 1  # the lowest AC in reach, but already frightened
+        a.ac = 1
         spirits.scarecrow(f, s)
         assert swings == ["Character 2", "Character 2"]
 
 
-def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(
-    monkeypatch,
-):  # Joseph, Dec 23: the pincer
+# Joseph, Dec 23: the pincer
+def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch):
+    # not its first turn: it claws
     f, by = fight()
     s = crow(by, "back")
-    by["Character 5"].turns = 1  # not its first turn: it claws
+    by["Character 5"].turns = 1
+    # both beside it; the first has the lower AC
     by["Character 1"].pos = (11, 8)
-    by["Character 5"].pos = (12, 7)  # both beside it; the first has the lower AC
+    by["Character 5"].pos = (12, 7)
     by["Character 1"].ac = 1
     f.save = lambda t, ab, dc, adv=0: True
     swings = []
@@ -371,10 +371,8 @@ def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(
         spirits.SpiritFight, "attack", lambda s_, a, t, w, adv=0, extra=None: swings.append(t.name)
     )
     spirits.scarecrow(f, s)
-    assert swings == [
-        "Character 5",
-        "Character 5",
-    ]  # the back team's scarecrow goes for the last character
+    # the back team's scarecrow goes for the last character
+    assert swings == ["Character 5", "Character 5"]
 
 
 # a name and a description in the fiction (Joseph, Dec 23)

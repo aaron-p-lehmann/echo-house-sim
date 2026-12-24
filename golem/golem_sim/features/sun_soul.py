@@ -30,7 +30,8 @@ class SunSoul(Feature):
             and pc.near
             and not pc.covered
         ):
-            f.bonus_used = True  # 2 ki: Burning Hands at the golem's legs (its body)
+            # 2 ki: Burning Hands at the golem's legs (its body)
+            f.bonus_used = True
             pc.ki -= 2
             dmg = roll(f.rng, "3d6")
             saved = roll(f.rng, "1d20") + f.st["dex_save"] >= pc.d.get("ki_dc", 13)

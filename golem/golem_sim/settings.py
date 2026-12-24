@@ -14,14 +14,8 @@ SB = statblock.load(
 )
 
 # ---------- the golem's body ----------
-ZONES = [
-    "Legs",
-    "Torso",
-    "Shoulders",
-    "Palm",
-    "Blade",
-    "Head",
-]  # climbing zones (RULES §0 Q1, TG zone table)
+# climbing zones (RULES §0 Q1, TG zone table)
+ZONES = ["Legs", "Torso", "Shoulders", "Palm", "Blade", "Head"]
 PARENT = {
     "Legs": None,
     "Torso": "Legs",
@@ -30,18 +24,13 @@ PARENT = {
     "Palm": "Shoulders",
     "Blade": "Palm",
 }
-HEIGHT = {
-    "Head": 35,
-    "Legs": 10,
-    "Torso": 20,
-    "Shoulders": 30,
-    "Palm": 25,
-    "Blade": 30,
-}  # feet (Q6)
+# feet (Q6)
+HEIGHT = {"Head": 35, "Legs": 10, "Torso": 20, "Shoulders": 30, "Palm": 25, "Blade": 30}
+# J: no falling across the body
 CATCH = {
     "Head": ["Shoulders", "Torso", "Legs"],
     "Blade": ["Legs"],
-    "Palm": ["Legs"],  # J: no falling across the body
+    "Palm": ["Legs"],
     "Shoulders": ["Torso", "Legs"],
     "Torso": ["Legs"],
     "Legs": [],
@@ -54,21 +43,11 @@ SEAL_ZONE = {
     "back": "Torso",
     "chest": "Torso",
 }  # lower back and chest share the torso zone
-HIGH = (
-    "shoulder",
-    "palm",
-    "forehead",
-    "back",
-    "chest",
-    "crystal",
-)  # out of melee reach from the ground
+# out of melee reach from the ground
+HIGH = ("shoulder", "palm", "forehead", "back", "chest", "crystal")
 HIDDEN_FROM_COVER = ("back",)  # the golem's body blocks the shot from under the ceiling (Joseph)
-BB_TRIGGERS = (
-    "crystal",
-    "palm",
-    "knee",
-    "body",
-)  # parts that move willingly: swing, swat, walking (Joseph)
+# parts that move willingly: swing, swat, walking (Joseph)
+BB_TRIGGERS = ("crystal", "palm", "knee", "body")
 STAGGER = 15
 
 # ---------- the golem's numbers (stage "stats"); the first smash's come from its stat block in lib/
@@ -110,19 +89,18 @@ DEFAULT_STATS = {
 
 # ---------- per-character strategy (scenario "strategies") ----------
 DEFAULT_STRATEGY = {
-    "role": "seals",  # climb / seals / body / support / spot (a flyer marks seals in the blood)
+    # climb / seals / body / support / spot (a flyer marks seals in the blood)
+    "role": "seals",
     # where they are ("air": a flyer hovering, out of sword reach, sweeps and floor fire): "golem"
     # (climbing it; same as role "climb"), "sword" (on the ground
     "area": "open",
     # in its reach), "open" (on the ground out of reach), "ceiling" (under cover)
-    "shares_area": [],  # up to four other characters standing with them (in the same area)
-    "tactics": None,  # e.g. ["heal", "support", "debuff", "attack"]: spell loadout and turn order
-    "heal_with": [
-        "potion",
-        "healing_word",
-        "cure_wounds",
-        "lay_on_hands",
-    ],  # heal_low's sources, first usable wins
+    # up to four other characters standing with them (in the same area)
+    "shares_area": [],
+    # e.g. ["heal", "support", "debuff", "attack"]: spell loadout and turn order
+    "tactics": None,
+    # heal_low's sources, first usable wins
+    "heal_with": ["potion", "healing_word", "cure_wounds", "lay_on_hands"],
     "climber_attack": "smash",  # smash / weapon
     # a climber's own poppet beside them: ignore / strike / strike_first (only the first
     "poppet": "ignore",
@@ -131,11 +109,14 @@ DEFAULT_STRATEGY = {
     "swat_jump": True,
     "ki_dash": True,
     "seal_order": "nearest_down",  # nearest_down / highest_first / a list of seal names
-    "heal_at": 9,  # HP at or below which they count as wounded when they have no cover_at (Joseph)
+    # HP at or below which they count as wounded when they have no cover_at (Joseph)
+    "heal_at": 9,
     "cover_at": None,  # HP at or below which a ground character ducks under the ceiling
     "booming_blade": False,  # True / "smart" / "smash" (Thun)
-    "stake": False,  # starts with the stake (else the first climbers in party order do)
-    "stake_backup": False,  # a ground character who picks up a dropped stake and starts climbing
+    # starts with the stake (else the first climbers in party order do)
+    "stake": False,
+    # a ground character who picks up a dropped stake and starts climbing
+    "stake_backup": False,
     # ...or "ground": keeps fighting from below with it (needs rule stake_ground_dice)
     "stake_pickup": "climb",
     # a stake holder on the ground only stands and attacks (no spells): its poppet or the cage when
@@ -150,12 +131,15 @@ DEFAULT_STRATEGY = {
     "searing_arc_strike": False,
     "stillness_of_mind": True,  # monk: use the action to end being frightened
     "countercharm": True,  # bard: use the action to steady frightened allies
-    "sacred_weapon": True,  # Devotion: Channel Divinity (the action) for +Cha to weapon attacks
-    "vow_of_enmity": True,  # Vengeance: Channel Divinity (bonus action) for advantage on the golem
+    # Devotion: Channel Divinity (the action) for +Cha to weapon attacks
+    "sacred_weapon": True,
+    # Vengeance: Channel Divinity (bonus action) for advantage on the golem
+    "vow_of_enmity": True,
     "hunters_mark": True,  # Vengeance: Hunter's Mark (bonus action, a slot, concentration)
     "cutting_words": True,  # Lore: spend Bardic Inspiration to turn aside the golem's hits
     "cannon": "ballista",  # Artillerist: "ballista", "protector", or null (don't build one)
-    "steel_defender": True,  # Battle Smith: command the defender (bonus action) and let it deflect
+    # Battle Smith: command the defender (bonus action) and let it deflect
+    "steel_defender": True,
     "arcane_jolt": True,  # Battle Smith (9): +2d6 force on a hit, Int-mod times a day
     "shield": True,  # cast Shield (reaction) when it would turn a hit
 }
@@ -194,11 +178,8 @@ DEFAULT_RULES = {
     "climber_smash": True,
     "seal_hp": 18,
     "crystal_hp": 25,
-    "seals": [
-        "knee",
-        "shoulder",
-        "palm",
-    ],  # any of SEAL_ZONE's keys; or by party level {"6": [...], "7": [...]}
+    # any of SEAL_ZONE's keys; or by party level {"6": [...], "7": [...]}
+    "seals": ["knee", "shoulder", "palm"],
     "stagger_threshold": STAGGER,
     "stagger_vulnerable": True,  # while staggered, seals and crystal take double damage
     "stagger_loses_action": True,  # a stagger costs it its next action
@@ -227,7 +208,8 @@ DEFAULT_RULES = {
     # e.g. "con": climb checks are saves of this kind (the Heart golem's energy, Joseph)
     "climb_save": None,
     "stun_stops_shake_off": True,  # a stunned golem doesn't shake off climbers either
-    "auto_loadout": True,  # from level 3, casters' spells come from their tactics (spellbook.py)
+    # from level 3, casters' spells come from their tactics (spellbook.py)
+    "auto_loadout": True,
     "prebuff": True,  # Aid and Longstrider are cast before the fight (from level 3)
     # (Joseph: they always have it) 2014 Inspiration, one each: spent on the first "death" save, or
     # by a climber on
@@ -259,7 +241,7 @@ def route(a, b):
     i = 0
     while i < min(len(la), len(lb)) and la[i] == lb[i]:
         i += 1
-    steps = la[i - 1 : -1][::-1] + lb[i:]  # up to the common zone, then down to b
+    steps = la[i - 1:-1][::-1] + lb[i:]  # up to the common zone, then down to b
     return [None if z is None else ZONES.index(z) for z in steps]
 
 
