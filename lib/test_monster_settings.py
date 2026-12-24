@@ -2,7 +2,7 @@
 For every setting: the defaults file is read into a plain dict, the setting is set to some good values and some bad
 ones, and the Settings come out with that value or SettingError with the expected message. A monster type with a
 settings file gets these by a line in MONSTERS, with its labels, and its settings in CASES; nothing else needs writing."""
-import json, os
+import json, os, shutil
 import pytest
 import settings
 
@@ -71,6 +71,22 @@ def defaults(key):
     return settings.load_defaults(settings.monster_files(key)[0])
 
 
+def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):   # every monster follows monster.schema.json
+    folder = tmp_path / "configs"; shutil.copytree(settings.CONFIGS, folder); monkeypatch.setattr(settings, "CONFIGS", str(folder))
+    (folder / "monsters" / "blob.schema.json").write_text(json.dumps({"inherits": "monster", "properties": {"ac": {"type": "integer", "minimum": 0}}}))
+    (folder / "monsters" / "blob.defaults.json").write_text(json.dumps({"inherits": "monster", "ac": 0}))
+    with pytest.raises(settings.SettingError) as e: settings.monster("blob")
+    assert str(e.value) == "ac: 0 is under the minimum of 1"
+
+
+def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):   # Joseph, Dec 24
+    folder = tmp_path / "configs"; shutil.copytree(settings.CONFIGS, folder); monkeypatch.setattr(settings, "CONFIGS", str(folder))
+    whole = settings.load_defaults(settings.monster_files("carrionette")[0])
+    (folder / "monsters" / "blob.schema.json").write_text(json.dumps({"inherits": "monsters/carrionette"}))
+    (folder / "monsters" / "blob.defaults.json").write_text(json.dumps(dict(whole, name="Blob")))   # all its own values, no inherits
+    assert settings.monster("blob").name == "Blob"
+
+
 def test_the_monster_defaults_pass_the_monster_schema():   # every setting a plain monster has, with a sensible value (Joseph, Dec 24)
     plain = settings.load(settings.defaults_file("monster"), settings.schema_file("monster")).as_dict()
     assert set(plain) == set(COMMON) and not plain["actions"] and not plain["legendary"]["actions"]
@@ -105,12 +121,10 @@ class TestEachMonster:
             assert settings.monster(key, {name: good[-1]})[name] == good[-1], name
     def test_its_stat_block_is_only_in_its_settings(self, key):   # one home for each fact (Joseph, Dec 23)
         assert not os.path.exists(os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json"))
-    def test_its_defaults_inherit_monster(self, key):   # so a setting it leaves out takes the plain monster's value
-        with open(settings.monster_files(key)[0], encoding="utf-8") as fh: assert json.load(fh)["inherits"] == "monster"
-        assert set(defaults(key)) == set(settings.monster_schema(key)["properties"])
-    def test_its_schema_inherits_monster(self, key):   # so it has every setting in COMMON (lib/configs/monster.schema.json)
-        with open(settings.monster_files(key)[1], encoding="utf-8") as fh: assert json.load(fh)["inherits"] == "monster"
-        assert set(settings.load_schema(settings.schema_file("monster"))["properties"]) == set(COMMON)
+    def test_it_follows_the_monster_schema(self, key):   # Joseph, Dec 24: whatever its defaults start from
+        common = settings.load_schema(settings.schema_file("monster"))
+        assert set(common["properties"]) == set(COMMON) <= set(settings.monster_schema(key)["properties"])
+        settings.check_all({k: v for k, v in defaults(key).items() if k in COMMON}, common)
 
 
 @pytest.mark.parametrize("key, name, value", each("good"))

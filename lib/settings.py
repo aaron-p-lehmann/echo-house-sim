@@ -22,8 +22,9 @@ lib/configs without ".schema.json" ("monster", or "monsters/scarecrow" to build 
 a name with no file, or a loop, raises SchemaError.
 
 A defaults file can start from another the same way (Joseph, Dec 24): "inherits": "monster" at its top gives it every
-value in lib/configs/monster.defaults.json, and a value it gives itself takes the other's place. Every monster's
-defaults inherit "monster", so a monster's file holds only what differs from a plain one.
+value in lib/configs/monster.defaults.json, and a value it gives itself takes the other's place (inside a group of
+settings, only the ones it names). A monster's defaults may start from those, from another monster's or from none;
+whatever they start from, every monster follows monster.schema.json (monster() checks it).
 
 Files: load(defaults_file, schema_file, changes) reads a defaults file and a schema file (JSON) and returns the
 checked Settings; load_defaults(file) reads a defaults file alone, with what it inherits; load_schema(file) reads and checks a schema file alone, with what it inherits. A schema that uses anything else, or a file
@@ -231,13 +232,18 @@ def monster_files(key):
 
 
 def monster_schema(key):
-    """A monster type's schema, with what it inherits: every monster's inherits "monster" (lib/configs/monster.schema.json)."""
+    """A monster type's schema, with what it inherits (the scarecrow's inherits "monster", lib/configs/monster.schema.json)."""
     return load_schema(monster_files(key)[1])
 
 
 def monster(key, changes=None):
-    """A monster type's checked Settings: its defaults file, with a fight's changes (a plain dict) on top."""
-    return Settings(load_defaults(monster_files(key)[0]), monster_schema(key), changes)
+    """A monster type's checked Settings: its defaults file, with a fight's changes (a plain dict) on top. Its stat block
+    is checked against monster.schema.json too (Joseph, Dec 24: every monster follows it), so a monster's own schema
+    can't leave out a stat block setting or loosen its rule."""
+    s = Settings(load_defaults(monster_files(key)[0]), monster_schema(key), changes)
+    common = load_schema(schema_file("monster"))
+    check_all({k: v for k, v in s.as_dict().items() if k in common["properties"]}, common)
+    return s
 
 
 def fight_files(key):

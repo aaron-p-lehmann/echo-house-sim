@@ -199,7 +199,7 @@ class TestInherits:   # Joseph, Dec 23: the scarecrow's schema says "inherits": 
         assert str(e.value) == f"{path}: inherits 'a', which leads back to this file"
 
 
-class TestInheritedDefaults:   # Joseph, Dec 24: every monster's defaults start from monster.defaults.json
+class TestInheritedDefaults:   # Joseph, Dec 24: a defaults file can start from another (the scarecrow's from monster.defaults.json)
     def test_it_gets_the_values_it_leaves_out(self, write, tmp_path):
         write("monster.defaults.json", {"ac": 10, "hp": 4, "languages": ""})
         d = load_defaults(write("x.defaults.json", {"inherits": "monster", "hp": 48}), str(tmp_path))
