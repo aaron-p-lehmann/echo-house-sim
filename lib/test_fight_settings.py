@@ -28,12 +28,17 @@ class TestEachFight:
         assert not {"party", "level"} & set(settings.fight(key).as_dict())
 
 
+# a monster kind with no settings file: the first of no_monster_1, no_monster_2... that isn't one, so a new monster
+# file (a teddy_bear, say) can't make the test below pass a kind that now exists
+NOT_A_MONSTER = next(name for name in (f"no_monster_{i}" for i in range(1, 1000)) if not os.path.exists(settings.monster_files(name)[0]))
+
+
 def one(**placement):
     return [dict(dict(monster="scarecrow", name="Scarecrow", at=[1, 1], wakes=1, changes={}), **placement)]
 
 
 @pytest.mark.parametrize("monsters, message", [
-    (one(monster="teddy_bear"), "monsters[0].monster: 'teddy_bear' is not a monster with settings (lib/configs/monsters)"),
+    (one(monster=NOT_A_MONSTER), f"monsters[0].monster: {NOT_A_MONSTER!r} is not a monster with settings (lib/configs/monsters)"),
     (one(changes={"ac": 0}), "monsters[0].changes.ac: 0 is under the minimum of 1"),
     (one(changes={"glare": "sometimes"}), "monsters[0].changes.glare: 'sometimes' should be one of: 'first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'"),
     (one(changes={"acc": 13}), "monsters[0].changes.acc: 13 is not a setting here; the settings are: "),
