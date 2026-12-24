@@ -4,10 +4,17 @@ heal_low is the move at the start of every role (moves.py). The heal spells them
 spellcasting.py; this file decides who and when. Each heal source returns None if pc can't use it, True if it
 took the action, False if it took the bonus action.
 """
+
 from .dice import roll
 from .settings import route
 
-HEAL_SPELLS = ("healing_word", "cure_wounds", "mass_cure_wounds", "mass_healing_word", "aura_of_vitality")
+HEAL_SPELLS = (
+    "healing_word",
+    "cure_wounds",
+    "mass_cure_wounds",
+    "mass_healing_word",
+    "aura_of_vitality",
+)
 
 
 def wounded(p):
@@ -55,7 +62,7 @@ def by_potion(f, pc, who):
 
 
 def by_healing_word(f, pc, who):
-    return f.healing_word(pc, who)                     # 60 ft: no reach needed
+    return f.healing_word(pc, who)  # 60 ft: no reach needed
 
 
 def by_cure_wounds(f, pc, who):
@@ -69,21 +76,30 @@ def by_lay_on_hands(f, pc, who):
     pc.loh -= amt
     f.heal(pc, who, amt, "Lay on Hands")
     if pc.d.get("lay_on_hands_action"):
-        return True                                        # 2014: the action
+        return True  # 2014: the action
     f.bonus_used = True
     return False
 
 
-HEALS = {"potion": by_potion, "healing_word": by_healing_word, "cure_wounds": by_cure_wounds,
-         "lay_on_hands": by_lay_on_hands}
+HEALS = {
+    "potion": by_potion,
+    "healing_word": by_healing_word,
+    "cure_wounds": by_cure_wounds,
+    "lay_on_hands": by_lay_on_hands,
+}
 
 
 def single_heal_left(f, pc, who):
     # could pc heal who without an area spell?
     spells = pc.d.get("spells", [])
-    return ((pc.potions or (not who.up and who.potions)) and reach(f, pc, who)) or \
-        (pc.slots and ("healing_word" in spells or ("cure_wounds" in spells and reach(f, pc, who)))) or \
-        ("lay_on_hands" in spells and pc.loh and reach(f, pc, who))
+    return (
+        ((pc.potions or (not who.up and who.potions)) and reach(f, pc, who))
+        or (
+            pc.slots
+            and ("healing_word" in spells or ("cure_wounds" in spells and reach(f, pc, who)))
+        )
+        or ("lay_on_hands" in spells and pc.loh and reach(f, pc, who))
+    )
 
 
 def mass_heal(f, pc, hurt, last_resort=False):
@@ -101,7 +117,11 @@ def mass_heal(f, pc, hurt, last_resort=False):
     targets = group if len(group) >= 2 else ground[:1]
     if f.has_spell(pc, "mass_cure_wounds"):
         return f.mass_cure_wounds(pc, targets)
-    if f.has_spell(pc, "aura_of_vitality") and pc.conc != "aura_of_vitality" and reach(f, pc, targets[0]):
+    if (
+        f.has_spell(pc, "aura_of_vitality")
+        and pc.conc != "aura_of_vitality"
+        and reach(f, pc, targets[0])
+    ):
         return f.aura_of_vitality(pc, min(targets, key=lambda p: p.hp))
     return None
 
@@ -118,17 +138,26 @@ def heal_low(f, pc):
             return False
         took = mass_heal(f, pc, hurt)
         if took is None:
-            for who in sorted(hurt, key=lambda p: (p.hp, distance(f, pc, p))):   # lowest HP first, then nearest
+            for who in sorted(
+                hurt, key=lambda p: (p.hp, distance(f, pc, p))
+            ):  # lowest HP first, then nearest
                 took = f.vitality_pulse(pc, who)
                 if took is None and not who.up:
                     took = by_healing_word(f, pc, who)
                 if took is None:
-                    took = next((t for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"]) if t is not None), None)
+                    took = next(
+                        (
+                            t
+                            for t in (HEALS[h](f, pc, who) for h in pc.s["heal_with"])
+                            if t is not None
+                        ),
+                        None,
+                    )
                 if took is not None:
                     break
         if took is None and not any(single_heal_left(f, pc, p) for p in hurt):
             took = mass_heal(f, pc, hurt, last_resort=True)
-        if took is not False:                          # the action (True), or nothing could heal (None)
+        if took is not False:  # the action (True), or nothing could heal (None)
             return bool(took)
     return False
 
@@ -137,8 +166,11 @@ def heal_low(f, pc):
 def can_heal(pc):
     # does pc carry a way to heal: a potion, a healing spell and a slot for it, Lay on Hands?
     spells = pc.d.get("spells", [])
-    return pc.up and (pc.potions > 0 or ("lay_on_hands" in spells and pc.loh > 0)
-                      or (pc.slots > 0 and any(s in spells for s in HEAL_SPELLS)))
+    return pc.up and (
+        pc.potions > 0
+        or ("lay_on_hands" in spells and pc.loh > 0)
+        or (pc.slots > 0 and any(s in spells for s in HEAL_SPELLS))
+    )
 
 
 def downed_on_ground(f):
@@ -158,8 +190,9 @@ def heals_left(f):
 
 def rescue_possible(f):
     # can anyone still bring a downed ally back? (their own heals, or a downed ally's potion)
-    return any(can_heal(p) for p in f.pcs) or (any(p.up for p in f.pcs)
-                                              and any(p.potions for p in downed_on_ground(f)))
+    return any(can_heal(p) for p in f.pcs) or (
+        any(p.up for p in f.pcs) and any(p.potions for p in downed_on_ground(f))
+    )
 
 
 def rescue(f, pc):

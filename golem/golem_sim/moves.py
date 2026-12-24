@@ -10,6 +10,7 @@ Each move's own numbers are strategy settings (cover_at, heal_at, heal_with, ...
 Every move is a function (fight, pc) -> True if it took the action. Healing is in healing.py, spells in
 spellcasting.py.
 """
+
 from .healing import HEALS, heal_low, rescue
 from .spellbook import ROLE_TACTICS
 
@@ -21,7 +22,9 @@ def duck(f, pc):
         if hide != pc.covered:
             pc.covered = hide
             pc.near = not hide and pc.s["area"] == "sword"
-            f.log(f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}")
+            f.log(
+                f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}"
+            )
     return False
 
 
@@ -57,12 +60,24 @@ def pull_up(f, pc):
     # blood can't cast and is easy prey (Joseph)
     if pc.restrained or pc.zone is not None:
         return False
-    under = [p for p in f.pcs if p is not pc and p.up and p.zone is None and p.restrained and f.submerged(p)]
+    under = [
+        p
+        for p in f.pcs
+        if p is not pc and p.up and p.zone is None and p.restrained and f.submerged(p)
+    ]
     if not under:
         return False
     who = under[0]
     dc = who.restrain_dc or f.st["dc"]
-    if f.check(pc, max(pc.d["athletics"], pc.d["str_mod"]), dc, f"Strength to pull {who.name} out of the blood") >= 0:
+    if (
+        f.check(
+            pc,
+            max(pc.d["athletics"], pc.d["str_mod"]),
+            dc,
+            f"Strength to pull {who.name} out of the blood",
+        )
+        >= 0
+    ):
         who.restrained = who.prone = False
         f.log(f"  {pc.name} hauls {who.name} up out of the blood")
     return True
@@ -71,13 +86,14 @@ def pull_up(f, pc):
 def inspire(f, pc):
     # bonus action: Bardic Inspiration, to a climber first
     if "bardic_inspiration" in pc.d.get("spells", []) and pc.bi_uses and not f.bonus_used:
-        needy = [p for p in f.climbers() if not p.inspired] or \
-            [p for p in f.pcs if p.up and p is not pc and not p.inspired]
+        needy = [p for p in f.climbers() if not p.inspired] or [
+            p for p in f.pcs if p.up and p is not pc and not p.inspired
+        ]
         if needy:
             pc.bi_uses -= 1
             needy[0].inspired = pc.d.get("inspiration_die", "1d6")
             needy[0].inspired_valor = False
-            for ft in pc.feats:                            # e.g. Combat Inspiration
+            for ft in pc.feats:  # e.g. Combat Inspiration
                 ft.on_inspire(needy[0])
             f.bonus_used = True
             f.log(f"  {pc.name} gives {needy[0].name} Bardic Inspiration ({pc.bi_uses} left)")
@@ -136,10 +152,23 @@ def spot(f, pc):
 
 
 MOVES = {
-    "duck": duck, "stand": stand, "class_action": class_action, "take_stake": take_stake, "heal_low": heal_low,
-    "rescue": rescue, "pull_up": pull_up, "inspire": inspire, "faerie_fire": faerie_fire, "bane": bane,
-    "heroism": heroism, "buff": buff, "debuff": debuff, "attack_spell": attack_spell, "attack": attack,
-    "climb": climb, "spot": spot,
+    "duck": duck,
+    "stand": stand,
+    "class_action": class_action,
+    "take_stake": take_stake,
+    "heal_low": heal_low,
+    "rescue": rescue,
+    "pull_up": pull_up,
+    "inspire": inspire,
+    "faerie_fire": faerie_fire,
+    "bane": bane,
+    "heroism": heroism,
+    "buff": buff,
+    "debuff": debuff,
+    "attack_spell": attack_spell,
+    "attack": attack,
+    "climb": climb,
+    "spot": spot,
 }
 
 _START = ["stand", "heal_low", "pull_up", "duck", "class_action", "take_stake", "inspire"]
@@ -148,7 +177,7 @@ TACTIC_MOVES = {"heal": [], "support": ["buff"], "debuff": ["debuff"], "attack":
 # roles with their own list; every other role is a tactics list (spellbook.ROLE_TACTICS)
 ROLES = {
     "climb": ["heal_low", "rescue", "climb"],
-    "spot":  ["stand", "heal_low", "spot"] + _START[2:] + ["attack"],
+    "spot": ["stand", "heal_low", "spot"] + _START[2:] + ["attack"],
 }
 
 
@@ -163,7 +192,7 @@ def moves_for(pc):
     if pc.s.get("moves"):
         return pc.s["moves"]
     if pc.has_stake and pc.s["stake_focus"] and pc.zone is None and pc.s["role"] != "climb":
-        return ["stand", "attack"]                   # holding the stake below: just keep firing it
+        return ["stand", "attack"]  # holding the stake below: just keep firing it
     if pc.s["role"] in ROLES:
         return ROLES[pc.s["role"]]
     return tactic_moves(pc.s.get("tactics") or ROLE_TACTICS[pc.s["role"]])
@@ -178,7 +207,12 @@ def run_moves(f, pc, moves=None):
 
 def check_moves(pc):
     names = pc.s.get("moves") or []
-    bad = [m for m in names if m not in MOVES] + [h for h in pc.s["heal_with"] if h not in HEALS] + \
-        [t for t in (pc.s.get("tactics") or []) if t not in TACTIC_MOVES]
+    bad = (
+        [m for m in names if m not in MOVES]
+        + [h for h in pc.s["heal_with"] if h not in HEALS]
+        + [t for t in (pc.s.get("tactics") or []) if t not in TACTIC_MOVES]
+    )
     if bad or (pc.s["role"] not in ROLES and pc.s["role"] not in ROLE_TACTICS):
-        raise ValueError(f"{pc.name}: unknown move(s) {bad} or role '{pc.s['role']}'. Moves: {sorted(MOVES)}")
+        raise ValueError(
+            f"{pc.name}: unknown move(s) {bad} or role '{pc.s['role']}'. Moves: {sorted(MOVES)}"
+        )

@@ -1,4 +1,5 @@
 """College of Lore: Cutting Words."""
+
 from . import Feature
 from ..dice import roll
 
@@ -8,8 +9,12 @@ class Lore(Feature):
         # reaction: spend Bardic Inspiration, roll it off the golem's attack roll when it could turn a hit
         f, pc = self.f, self.pc
         die = pc.d["inspiration_die"]
-        if (0 <= margin < int(die.split("d")[1]) and self.on("cutting_words", "cutting_words") and pc.bi_uses
-                and self.reaction_free()):
+        if (
+            0 <= margin < int(die.split("d")[1])
+            and self.on("cutting_words", "cutting_words")
+            and pc.bi_uses
+            and self.reaction_free()
+        ):
             pc.bi_uses -= 1
             self.use_reaction()
             n = roll(f.rng, die)

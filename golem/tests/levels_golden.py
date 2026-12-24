@@ -1,5 +1,6 @@
 """Fingerprints of higher-level fights (subclasses, spell loadouts, the blood options), to pin refactors.
 Write: python3 -m tests.levels_golden   Check: tests/test_regression.py"""
+
 import hashlib
 import json
 
@@ -13,17 +14,53 @@ B = "blood_mutation"
 CASES = {
     "barovia_l5": (5, SUBS, "barovia", {}),
     "barovia_l6": (6, SUBS, "barovia", {}),
-    "barovia_l9_lore_devotion_artillerist": (9, {"blaze": "devotion", "g'norma": "lore", "nokka": "artillerist"}, "barovia", {}),
-    "barovia_l5_action_find_ff_reveal": (5, SUBS, "barovia", {"mutation_settings": {B: {"find_seal_cost": "action", "faerie_fire_reveals": True}},
-                                                              "strategies": {"Nokka": {"role": "support"}}}),
-    "barovia_l5_spotter_drown": (5, SUBS, "barovia", {"mutation_settings": {B: {"submerged_casting": "drown", "draw_when": "always", "draw_covers": True}},
-                                                      "strategies": {"Nokka": {"role": "spot"}}}),
-    "barovia_l5_tactics_heal_ceiling": (5, SUBS, "barovia", {"strategies": {"G'Norma": {"tactics": ["heal", "support", "debuff", "attack"]},
-                                                                             "Nokka": {"area": "ceiling"}}, "rules": {"inspiration": "death", "keep_heal_slot": True}}),
+    "barovia_l9_lore_devotion_artillerist": (
+        9,
+        {"blaze": "devotion", "g'norma": "lore", "nokka": "artillerist"},
+        "barovia",
+        {},
+    ),
+    "barovia_l5_action_find_ff_reveal": (
+        5,
+        SUBS,
+        "barovia",
+        {
+            "mutation_settings": {B: {"find_seal_cost": "action", "faerie_fire_reveals": True}},
+            "strategies": {"Nokka": {"role": "support"}},
+        },
+    ),
+    "barovia_l5_spotter_drown": (
+        5,
+        SUBS,
+        "barovia",
+        {
+            "mutation_settings": {
+                B: {"submerged_casting": "drown", "draw_when": "always", "draw_covers": True}
+            },
+            "strategies": {"Nokka": {"role": "spot"}},
+        },
+    ),
+    "barovia_l5_tactics_heal_ceiling": (
+        5,
+        SUBS,
+        "barovia",
+        {
+            "strategies": {
+                "G'Norma": {"tactics": ["heal", "support", "debuff", "attack"]},
+                "Nokka": {"area": "ceiling"},
+            },
+            "rules": {"inspiration": "death", "keep_heal_slot": True},
+        },
+    ),
     "mist_l5": (5, SUBS, "first_smash_mist", {}),
     "poppets_l6": (6, SUBS, "first_smash_wicker_poppets", {}),
     "heart_l5": (5, SUBS, "first_smash_heart", {}),
-    "blood_l2_old_rules": (2, {}, "first_smash_blood", {"rules": {"retreat_heals_left": None, "inspiration": None}}),
+    "blood_l2_old_rules": (
+        2,
+        {},
+        "first_smash_blood",
+        {"rules": {"retreat_heals_left": None, "inspiration": None}},
+    ),
 }
 
 
@@ -33,10 +70,16 @@ def fingerprints():
     for name, (lv, subs, stage, extra) in CASES.items():
         P = party(lv, **subs)
         # pylint: disable=no-member  (pylint mixes up the case tuples)
-        sc = {**base, "stage": stage, "rules": {**extra.get("rules", {})},
-              "mutation_settings": extra.get("mutation_settings", {}),
-              "strategies": {n: {**base["strategies"].get(n, {}), **extra.get("strategies", {}).get(n, {})}
-                             for n in base["party"]}}
+        sc = {
+            **base,
+            "stage": stage,
+            "rules": {**extra.get("rules", {})},
+            "mutation_settings": extra.get("mutation_settings", {}),
+            "strategies": {
+                n: {**base["strategies"].get(n, {}), **extra.get("strategies", {}).get(n, {})}
+                for n in base["party"]
+            },
+        }
         # pylint: enable=no-member
         h = hashlib.sha256()
         for i in range(40):

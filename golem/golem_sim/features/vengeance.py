@@ -1,4 +1,5 @@
 """Oath of Vengeance: Vow of Enmity, Hunter's Mark."""
+
 from . import Feature, is_spell
 from ..dice import damage
 
@@ -9,10 +10,10 @@ class Vengeance(Feature):
     def turn_start(self):
         f, pc = self.f, self.pc
         if self.on("vow_of_enmity", "vow_of_enmity") and not self.vow and not f.bonus_used:
-            self.vow = f.bonus_used = True                 # bonus action, 1 minute: longer than any fight here
+            self.vow = f.bonus_used = True  # bonus action, 1 minute: longer than any fight here
             self.log(f"  {pc.name} swears a Vow of Enmity against the golem (advantage on attacks)")
         else:
-            f.hunters_mark(pc)                             # the oath spell, a bonus action (spellcasting.py)
+            f.hunters_mark(pc)  # the oath spell, a bonus action (spellcasting.py)
         return False
 
     def attack_mod(self, weapon, target):

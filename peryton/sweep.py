@@ -1,8 +1,42 @@
 """Run named variants and print a table. python3 sweep.py variants.json [--fights N]"""
+
 import json, sys
 from peryton import batch
-v = json.load(open(sys.argv[1])); n = int(sys.argv[sys.argv.index("--fights") + 1]) if "--fights" in sys.argv else 2000
-cols = ["win", "killed", "fled", "loss", "win_3_6", "target", "rounds", "foyer_combo", "t_kill", "t_loss", "t_rounds", "combo", "hp_lost", "spent", "used_slots", "used_ki", "used_loh", "used_bi", "used_free_smite", "used_potion", "drop", "death"]
-print("| variant | " + " | ".join(cols) + " |"); print("|---" * (len(cols) + 1) + "|")
+
+v = json.load(open(sys.argv[1]))
+n = int(sys.argv[sys.argv.index("--fights") + 1]) if "--fights" in sys.argv else 2000
+cols = [
+    "win",
+    "killed",
+    "fled",
+    "loss",
+    "win_3_6",
+    "target",
+    "rounds",
+    "foyer_combo",
+    "t_kill",
+    "t_loss",
+    "t_rounds",
+    "combo",
+    "hp_lost",
+    "spent",
+    "used_slots",
+    "used_ki",
+    "used_loh",
+    "used_bi",
+    "used_free_smite",
+    "used_potion",
+    "drop",
+    "death",
+]
+print("| variant | " + " | ".join(cols) + " |")
+print("|---" * (len(cols) + 1) + "|")
 for name, cfg in v.items():
-    r = batch(cfg, n); print(f"| {name} | " + " | ".join(f"{r[c]:.0f}" if c not in ("rounds", "t_rounds") else f"{r[c]:.1f}" for c in cols) + " |")
+    r = batch(cfg, n)
+    print(
+        f"| {name} | "
+        + " | ".join(
+            f"{r[c]:.0f}" if c not in ("rounds", "t_rounds") else f"{r[c]:.1f}" for c in cols
+        )
+        + " |"
+    )

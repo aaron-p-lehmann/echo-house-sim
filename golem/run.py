@@ -8,6 +8,7 @@ Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
 them starts a fresh folder and never overwrites old results. Rerunning the same command
 skips batches that already exist.
 """
+
 import argparse, hashlib, json, zlib
 from pathlib import Path
 import shared
@@ -54,7 +55,7 @@ def run(path, fights):
             lines.append(json.dumps(r))
         tmp = f.with_suffix(".tmp")
         tmp.write_text("\n".join(lines) + "\n")
-        tmp.rename(f)                      # a batch file exists only once it's complete
+        tmp.rename(f)  # a batch file exists only once it's complete
         done += 1
     print(f"{scenario['name']}: {done} new batches, results in {out.relative_to(ROOT)}")
 

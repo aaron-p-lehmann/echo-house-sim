@@ -14,8 +14,15 @@ Z = ZONES.index
 
 
 def fight(level, strategies=None, dice=(), **subclasses):
-    sc = {"name": "test", "stage": "first_smash", "party": ["Thun", "Blaze", "G'Norma", "Nokka"],
-          "strategies": strategies or {}, "rules": {}, "golem": {}, "stats": {}}
+    sc = {
+        "name": "test",
+        "stage": "first_smash",
+        "party": ["Thun", "Blaze", "G'Norma", "Nokka"],
+        "strategies": strategies or {},
+        "rules": {},
+        "golem": {},
+        "stats": {},
+    }
     f = Fight(party(level, **subclasses), sc, 0)
     f.rng = ScriptedRng(*dice)
     f.round = 1
@@ -41,11 +48,11 @@ def test_sacred_weapon_takes_the_action():
     oath = f.feature(blaze, Devotion)
     assert oath.turn_start() and oath.sacred
     assert oath.attack_mod(blaze.d["melee"], "body")[0] == blaze.d["spell_mod"]
-    assert oath.attack_mod(blaze.d["fallback_ranged"], "body")[0] == 0   # Fire Bolt is a spell
+    assert oath.attack_mod(blaze.d["fallback_ranged"], "body")[0] == 0  # Fire Bolt is a spell
 
 
 def test_cutting_words_turns_a_near_hit():
-    f = fight(3, dice=[6, 6], **{"g'norma": "lore"})           # a d6 of 6 against a hit by 2
+    f = fight(3, dice=[6, 6], **{"g'norma": "lore"})  # a d6 of 6 against a hit by 2
     assert not f.turn_aside(pc(f, "Thun"), 2)
     assert pc(f, "G'Norma").reaction_round == f.round
 
@@ -58,13 +65,15 @@ def test_cutting_words_not_on_a_big_hit():
 
 def test_combat_inspiration_on_ac():
     f = fight(3, dice=[5], **{"g'norma": "valor"})
-    thun = pc(f, "Thun"); thun.inspired, thun.inspired_valor = "1d6", True
+    thun = pc(f, "Thun")
+    thun.inspired, thun.inspired_valor = "1d6", True
     assert not f.turn_aside(thun, 3) and thun.inspired is None
 
 
 def test_shield():
     f = fight(3, nokka="artillerist")
-    nokka = pc(f, "Nokka"); slots = nokka.slots
+    nokka = pc(f, "Nokka")
+    slots = nokka.slots
     assert not f.turn_aside(nokka, 4) and nokka.slots == slots - 1
 
 
@@ -94,7 +103,7 @@ def test_steel_defender_rends_and_deflects():
     smith.turn_end()
     assert hits == ["body"]
     blaze.near, blaze.zone, blaze.covered = True, None, False
-    assert f.before_golem_attack(blaze) == -1 and f.before_golem_attack(blaze) == 0   # once a round
+    assert f.before_golem_attack(blaze) == -1 and f.before_golem_attack(blaze) == 0  # once a round
 
 
 def test_arcane_jolt():
@@ -104,4 +113,4 @@ def test_arcane_jolt():
     jolts = smith.jolts
     phys, magic = smith.on_hit(nokka.d["ranged"], "body", False)
     assert magic > 0 and smith.jolts == jolts - 1
-    assert smith.on_hit(nokka.d["ranged"], "body", False) == (0, 0)                  # once a turn
+    assert smith.on_hit(nokka.d["ranged"], "body", False) == (0, 0)  # once a turn

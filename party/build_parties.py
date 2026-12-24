@@ -7,6 +7,7 @@ at each level), characters/subclasses/<subclass>.json (what the subclass adds), 
 characters/<name>.choices.json (subclass, ability score increases, spells, infusions). Fix a fact
 once there and every level picks it up. Max HP follows the house rule (max per Hit Die plus Con).
 """
+
 import copy
 import json
 from pathlib import Path
@@ -67,7 +68,9 @@ def apply_asi(d, char, asi, level):
                     bump(d, path, delta)
     d["abilities"] = scores
     mod = lambda ab: (scores.get(ab, 10) - 10) // 2
-    if d.get("features", {}).get("battle_ready") and mod("int") > mod("dex"):   # Battle Smith: Int for weapons
+    if d.get("features", {}).get("battle_ready") and mod("int") > mod(
+        "dex"
+    ):  # Battle Smith: Int for weapons
         for w in ("ranged", "melee"):
             bump(d, w, mod("int") - (mod("dex") if w == "ranged" else mod("str")))
 
@@ -88,7 +91,11 @@ def build(char, level, subclass=None, asi=None):
         apply(d, step)
     d["subclass"] = sub
     # numbers that come straight from the level
-    d["hp"] = char["base"]["hp"] + (level - 2) * (char["hit_die"] + char["con_mod"]) + level * d.get("hp_per_level", 0)
+    d["hp"] = (
+        char["base"]["hp"]
+        + (level - 2) * (char["hit_die"] + char["con_mod"])
+        + level * d.get("hp_per_level", 0)
+    )
     pb = 2 + (level - 1) // 4
     delta = pb - 2
     prof = char["proficient"]
@@ -105,12 +112,12 @@ def build(char, level, subclass=None, asi=None):
         d[sk] += pb // 2 - 1
     if prof.get("spell_dc") and "spell_dc" in d:
         d["spell_dc"] += delta
-    if "martial_arts_die" in d:                      # monk: unarmed strikes and the sun bolt grow
+    if "martial_arts_die" in d:  # monk: unarmed strikes and the sun bolt grow
         for w in ("bonus_attack", "ranged"):
             if w in d and (w == "bonus_attack" or d[w]["name"] == "Radiant Sun Bolt"):
                 d[w]["dmg"] = d["martial_arts_die"] + "+" + d[w]["dmg"].split("+")[1]
     tier = 1 + (level >= 5) + (level >= 11) + (level >= 17)
-    for w in WEAPONS:                                # cantrips add a die at levels 5, 11 and 17
+    for w in WEAPONS:  # cantrips add a die at levels 5, 11 and 17
         if w in d and d[w].get("cantrip") and "d" in d[w]["dmg"]:
             dice, _, rest = d[w]["dmg"].partition("+")
             n, size = dice.split("d")
@@ -124,7 +131,7 @@ def build(char, level, subclass=None, asi=None):
         d["slot_levels"] = levels
         d["slots"] = sum(levels.values())
     if "ki_dc" in d:
-        d["ki_dc"] += delta                          # 8 + proficiency + Wis
+        d["ki_dc"] += delta  # 8 + proficiency + Wis
     # pools the engine reads directly
     pools = d.get("pools", {})
     if "ki" in pools:
@@ -138,8 +145,10 @@ def build(char, level, subclass=None, asi=None):
     if "metamagic" in choices:
         d["metamagic"] = {k: v for k, v in choices["metamagic"].items() if v}
     apply_asi(d, char, asi if asi is not None else choices.get("asi"), level)
-    if d.get("features", {}).get("elemental_affinity"):      # Draconic (red): fire cantrip + Cha (fire resistance:
-        r = d["ranged"]                                      # 1 point before the fight, Fight.prebuff)
+    if d.get("features", {}).get(
+        "elemental_affinity"
+    ):  # Draconic (red): fire cantrip + Cha (fire resistance:
+        r = d["ranged"]  # 1 point before the fight, Fight.prebuff)
         r["dmg"] = r["dmg"].split("+")[0] + f"+{d['spell_mod']}"
     return d
 
@@ -149,10 +158,17 @@ def party(level, plan=None, **subclasses):
     # plan = {"blaze": {"subclass": ..., "asi": {"4": {"cha": 2}}, "item": "weapon" or "armor"}} tries a whole build
     out = {}
     plan = plan or {}
-    files = {f.stem for f in (ROOT / "characters").glob("*.json") if not f.name.endswith(".choices.json")}
+    files = {
+        f.stem for f in (ROOT / "characters").glob("*.json") if not f.name.endswith(".choices.json")
+    }
     unknown = sorted((set(plan) | set(subclasses)) - files)
-    if unknown:   # a misspelt or old file name ("gnorma" for g'norma.json) would be skipped without a word
-        raise ValueError(f"no character file for: {', '.join(unknown)}; the files are: {', '.join(sorted(files))}")
+    if (
+        unknown
+    ):  # a misspelt or old file name ("gnorma" for g'norma.json) would be skipped without a word
+        raise ValueError(
+            f"no character file for: {', '.join(unknown)}; the files are:"
+            f" {', '.join(sorted(files))}"
+        )
     for f in sorted((ROOT / "characters").glob("*.json")):
         if f.name.endswith(".choices.json"):
             continue
@@ -160,10 +176,14 @@ def party(level, plan=None, **subclasses):
         c["file"] = f.stem
         p = plan.get(f.stem, {})
         d = build(c, level, subclass=p.get("subclass") or subclasses.get(f.stem), asi=p.get("asi"))
-        if p.get("spells") is not None:                # a fixed spell list (e.g. typical players'), not the loadout
-            d["spells"] = list(p["spells"]) + [s for s in d.get("spells_always", []) if s not in p["spells"]]
+        if (
+            p.get("spells") is not None
+        ):  # a fixed spell list (e.g. typical players'), not the loadout
+            d["spells"] = list(p["spells"]) + [
+                s for s in d.get("spells_always", []) if s not in p["spells"]
+            ]
             d["fixed_spells"] = True
-        if p.get("metamagic") is not None:             # Metamagic options to try (sorcerer)
+        if p.get("metamagic") is not None:  # Metamagic options to try (sorcerer)
             d["metamagic"] = dict(p["metamagic"])
         if p.get("item") == "armor":
             d["ac"] += 1
@@ -186,10 +206,16 @@ def main():
     order = ["Thun", "Blaze", "Fauna", "G'Norma", "Nokka"]
     chars.sort(key=lambda c: order.index(c["name"]) if c["name"] in order else 99)
     for level in range(2, 11):
-        party = {"_note": f"Level {level}, built by build_parties.py from characters/. Don't edit by hand."}
+        party = {
+            "_note": (
+                f"Level {level}, built by build_parties.py from characters/. Don't edit by hand."
+            )
+        }
         for c in chars:
             party[c["name"]] = build(c, level)
-        (out / f"party_l{level}.json").write_text(json.dumps(party, indent=2, ensure_ascii=False) + "\n")
+        (out / f"party_l{level}.json").write_text(
+            json.dumps(party, indent=2, ensure_ascii=False) + "\n"
+        )
     print(f"wrote parties/party_l2.json ... party_l10.json ({len(chars)} characters)")
 
 

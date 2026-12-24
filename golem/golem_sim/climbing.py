@@ -1,24 +1,31 @@
 """Climbing the golem: falls, choosing the next seal, a climber's turn. Part of Fight (fight.py)."""
+
 from .dice import roll
 from .settings import CATCH, HEIGHT, SEAL_ZONE, ZONES, route
 from .healing import heal_low
 
 
 class ClimbingMixin:
-    stake_on_ground = 0   # Fight.__init__ (fight.py) sets the real value
+    stake_on_ground = 0  # Fight.__init__ (fight.py) sets the real value
+
     def fall(self, pc, why, extra_d10=False, catch=True):
         # pc falls from their zone: DC 12 Dex save to catch a lower zone (CATCH), else 1d6 per 10 ft and prone
         z = ZONES[pc.zone]
         self.log(f"  {pc.name} falls from {z} ({why})")
-        if pc.palm_held:                                   # out of the closed hand
+        if pc.palm_held:  # out of the closed hand
             pc.palm_held = pc.restrained = False
         if pc.d["fly"]:
             if self.hook("blown", pc, "flying down"):
                 return
-            pc.zone, pc.near, pc.covered = None, True, False      # Nokka flutters down: no damage (Q16)
+            pc.zone, pc.near, pc.covered = None, True, False  # Nokka flutters down: no damage (Q16)
             self.log(f"  {pc.name} flies down to the ground, no damage")
             return
-        if catch and pc.up and CATCH[z] and self.save(pc, ["dex"], self.st["climb_dc"], "Dex save to catch a lower zone") >= 0:
+        if (
+            catch
+            and pc.up
+            and CATCH[z]
+            and self.save(pc, ["dex"], self.st["climb_dc"], "Dex save to catch a lower zone") >= 0
+        ):
             pc.zone = ZONES.index(CATCH[z][0])
             self.log(f"  {pc.name} catches hold at {pc.where}")
             return
@@ -29,7 +36,7 @@ class ClimbingMixin:
             return
         dice = f"{HEIGHT[z] // 10}d6" + ("+1d10" if extra_d10 else "")
         dmg = roll(self.rng, dice)
-        for ft in pc.feats:                                # e.g. Slow Fall
+        for ft in pc.feats:  # e.g. Slow Fall
             cut = ft.fall_damage(dmg)
             if cut < dmg and self.hook("blown", pc, "slowing their fall"):
                 return
@@ -41,22 +48,28 @@ class ClimbingMixin:
         if self.checkless(pc, landing):
             self.log(f"  {pc.name}: {what} (no check)")
             return 0
-        bonus = 0 if pc.d["fly"] else self.climb_dc_bonus      # the wicker's footing doesn't bother a flyer (Joseph)
+        bonus = (
+            0 if pc.d["fly"] else self.climb_dc_bonus
+        )  # the wicker's footing doesn't bother a flyer (Joseph)
         bonus += sum(m.climb_dc_extra(pc) for m in self.mutations)
-        if self.rules["climb_save"]:                    # the Heart golem's energy body: holding on is a Con save (Joseph)
+        if self.rules[
+            "climb_save"
+        ]:  # the Heart golem's energy body: holding on is a Con save (Joseph)
             return self.save(pc, [self.rules["climb_save"]], self.st["climb_dc"] + bonus, what, adv)
-        return self.skill(pc, self.st["climb_dc"] + bonus, what + (" (staggered: advantage)" if adv else ""), adv)
+        return self.skill(
+            pc, self.st["climb_dc"] + bonus, what + (" (staggered: advantage)" if adv else ""), adv
+        )
 
     def goal(self, pc):
         # climber -> (zone index, name) of their next target: the nearest unbroken seal at or below them,
         # else the nearest above; "highest_first" goes for the highest seal; then the crystal
         seals = [(ZONES.index(SEAL_ZONE[s]), s) for s in self.seals if self.seals[s] > 0]
         if seals and all(self.hook("climber_skips", pc, s) for _, s in seals):
-            return pc.zone, "body"                              # nothing left for this climber (Heart: no piece in hand)
+            return pc.zone, "body"  # nothing left for this climber (Heart: no piece in hand)
         seals = [t for t in seals if not self.hook("climber_skips", pc, t[1])]
         if not seals:
             return ZONES.index("Blade"), "crystal"
-        if isinstance(pc.s["seal_order"], list):            # e.g. ["shoulder", "palm", "knee"]
+        if isinstance(pc.s["seal_order"], list):  # e.g. ["shoulder", "palm", "knee"]
             for name in pc.s["seal_order"]:
                 if self.seals.get(name, 0) > 0:
                     return ZONES.index(SEAL_ZONE[name]), name
@@ -70,7 +83,7 @@ class ClimbingMixin:
         # descend: climb down to the ground (to save a downed friend) and heal if the action is still free
         climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
         fly = pc.d["fly"]
-        move = fly or climb                                 # fly speed, or climbing speed
+        move = fly or climb  # fly speed, or climbing speed
         if pc.prone:
             pc.prone = False
             move //= 2
@@ -79,13 +92,13 @@ class ClimbingMixin:
         needed = len(route(pc.zone, target_zone))
         base, action_used = move, False
         if self.rules["stake"] and not pc.has_stake and pc.zone is None and self.stake_on_ground:
-            self.stake_on_ground -= 1                      # pick up the dropped stake (action)
+            self.stake_on_ground -= 1  # pick up the dropped stake (action)
             pc.has_stake = action_used = True
             self.log(f"  {pc.name} picks up the stake")
-        if not action_used:                                # e.g. Step of the Wind
+        if not action_used:  # e.g. Step of the Wind
             for ft in pc.feats:
                 move += ft.extra_move(needed, move, base)
-        if needed > move // 15:                 # can't reach the target anyway: Dash with the action
+        if needed > move // 15:  # can't reach the target anyway: Dash with the action
             move += base
             action_used = True
             self.log(f"  {pc.name} Dashes (action)")
@@ -93,8 +106,10 @@ class ClimbingMixin:
         while zones and pc.zone != target_zone:
             zones -= 1
             dest = route(pc.zone, target_zone)[0]
-            landing = dest == target_zone and target is not None           # onto the seal (or the crystal)
-            margin = self.climb_check(pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", 0, landing)
+            landing = dest == target_zone and target is not None  # onto the seal (or the crystal)
+            margin = self.climb_check(
+                pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", 0, landing
+            )
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
@@ -105,8 +120,11 @@ class ClimbingMixin:
                 pc.zone = dest
                 if pc.zone is None:
                     return
-            elif margin <= -5 and not (pc.d["fly"] and not self.rules["flyer_miss_falls"]) \
-                    and not self.first(pc, "no_climb_fall"):
+            elif (
+                margin <= -5
+                and not (pc.d["fly"] and not self.rules["flyer_miss_falls"])
+                and not self.first(pc, "no_climb_fall")
+            ):
                 if pc.zone is None:
                     pc.prone = True
                     self.log(f"  {pc.name} falls off while getting on, prone")
@@ -120,7 +138,13 @@ class ClimbingMixin:
         if pc.zone == target_zone and not action_used:
             self.hit_target(pc, target, climber=True)
             # hop: step back off the palm after smashing it, if there's movement left
-            if (pc.s["palm"] == "hop" and pc.zone is not None and ZONES[pc.zone] == "Palm" and self.palm_up()
-                    and zones and pc.up):
+            if (
+                pc.s["palm"] == "hop"
+                and pc.zone is not None
+                and ZONES[pc.zone] == "Palm"
+                and self.palm_up()
+                and zones
+                and pc.up
+            ):
                 if self.climb_check(pc, "climb back to the Shoulders") >= 0:
                     pc.zone = ZONES.index("Shoulders")

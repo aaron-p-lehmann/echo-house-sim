@@ -1,4 +1,5 @@
 """Checks, damage, healing and death for characters. Part of Fight (fight.py)."""
+
 from .dice import roll, test
 from .settings import PARENT, ZONES
 from .healing import HEAL_SPELLS
@@ -6,7 +7,8 @@ from .spellcasting import name
 
 
 class CharacterMixin:
-    stake_on_ground = 0   # Fight.__init__ (fight.py) sets the real value
+    stake_on_ground = 0  # Fight.__init__ (fight.py) sets the real value
+
     def check(self, pc, bonus, dc, what, adv=0):
         # d20 + bonus vs dc, spending a held Bardic Inspiration if it turns a failure -> margin
         total, margin = test(self.rng, bonus, dc, adv)
@@ -16,7 +18,7 @@ class CharacterMixin:
             pc.inspired = None
             margin += die
             note += f" +BI {die}"
-        if margin < 0:                                     # an ally's reaction (Flash of Genius)
+        if margin < 0:  # an ally's reaction (Flash of Genius)
             for ft in self.everyone():
                 add = ft.help_check(pc, margin)
                 if add:
@@ -35,34 +37,43 @@ class CharacterMixin:
         adv += -1 if pc.restrained and kinds == ["dex"] else 0
         adv += 1 if "haste" in pc.fx and kinds == ["dex"] else 0
         if len(kinds) == 1 and kinds[0] in pc.d.get("save_adv", []):
-            adv += 1                                       # e.g. Gnomish Cunning on Wis saves
-        return self.check(pc, bonus, dc, what + (" (restrained)" if pc.restrained and kinds == ["dex"] else ""),
-                          max(-1, min(1, adv)))
+            adv += 1  # e.g. Gnomish Cunning on Wis saves
+        return self.check(
+            pc,
+            bonus,
+            dc,
+            what + (" (restrained)" if pc.restrained and kinds == ["dex"] else ""),
+            max(-1, min(1, adv)),
+        )
 
     def close(self, a, b):
         # are a and b within 10 ft? (a paladin's aura): the same climbing zone, or standing together on the
         # ground (shares_area, Joseph)
         if a is b:
             return True
-        if a.zone is not None and b.zone is not None:      # both climbing: the same zone or the next one (Joseph)
+        if (
+            a.zone is not None and b.zone is not None
+        ):  # both climbing: the same zone or the next one (Joseph)
             za, zb = ZONES[a.zone], ZONES[b.zone]
             return za == zb or PARENT[za] == zb or PARENT[zb] == za
-        if a.zone is not None or b.zone is not None:       # one at the Legs, the other at the golem's feet
+        if (
+            a.zone is not None or b.zone is not None
+        ):  # one at the Legs, the other at the golem's feet
             c, g = (a, b) if a.zone is not None else (b, a)
             return ZONES[c.zone] == "Legs" and self.spot(g) == "sword"
         return self.together(a, b)
 
     def skill(self, pc, dc, what, adv=0):
         if "enhance_ability" in pc.fx:
-            adv += 1                                       # Bull's Strength / Cat's Grace on the climb
+            adv += 1  # Bull's Strength / Cat's Grace on the climb
         if pc.frightened:
-            adv = min(adv, 0) - 1                          # frightened: disadvantage on ability checks
+            adv = min(adv, 0) - 1  # frightened: disadvantage on ability checks
         return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, max(-1, adv))
 
     def hurt(self, pc, amount, source):
         if pc.dead or amount <= 0:
             return
-        if not pc.up:                          # already at 0 HP: a hit is a failed death save
+        if not pc.up:  # already at 0 HP: a hit is a failed death save
             pc.ds_fail += 1
             pc.stable = False
             self.log(f"  {pc.name} is hit while down ({source}): death save failure {pc.ds_fail}/3")
@@ -75,9 +86,16 @@ class CharacterMixin:
         pc.taken += amount
         before = pc.hp
         pc.hp = max(0, pc.hp - amount)
-        self.log(f"  {pc.name} takes {amount + absorbed} ({source}){f', {absorbed} to temp HP' if absorbed else ''}: {before} -> {pc.hp} HP")
+        self.log(
+            f"  {pc.name} takes {amount + absorbed}"
+            f" ({source}){f', {absorbed} to temp HP' if absorbed else ''}: {before} -> {pc.hp} HP"
+        )
         if pc.conc and amount > 0:
-            if pc.hp == 0 or self.save(pc, ["con"], max(10, amount // 2), f"concentration on {name(pc.conc)}") < 0:
+            if (
+                pc.hp == 0
+                or self.save(pc, ["con"], max(10, amount // 2), f"concentration on {name(pc.conc)}")
+                < 0
+            ):
                 self.drop_conc(pc)
         if pc.hp == 0:
             pc.dropped = True
@@ -91,7 +109,7 @@ class CharacterMixin:
                 pc.has_stake = False
                 self.stake_on_ground += 1
                 self.log(f"  the stake falls from {pc.name}'s hand to the cavern floor")
-            if pc.zone is not None:            # unconscious climbers let go
+            if pc.zone is not None:  # unconscious climbers let go
                 self.fall(pc, "unconscious")
 
     def burn(self, pc, amount, source):
@@ -125,7 +143,7 @@ class CharacterMixin:
         was_down = not pc.up
         for m in self.mutations:
             amount = m.heal_amount(healer, pc, amount)
-        healer.window_out += amount                        # healing counts like damage for the sword's fallback
+        healer.window_out += amount  # healing counts like damage for the sword's fallback
         pc.hp = min(pc.max_hp, pc.hp + amount)
         if was_down:
             pc.ds_ok = pc.ds_fail = 0

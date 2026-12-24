@@ -8,6 +8,7 @@ simulate({"scenario": "heart_thun_climbs",   # a name in scenarios/, or the scen
           "fights": 1000, "seed": 0,        # fights use seeds seed .. seed+fights-1
           "log": false})                    # true: one fight blow by blow (seed) instead of a summary
 Each fight has its own Random, so calls can run side by side."""
+
 import collections
 import json
 import re
@@ -30,7 +31,7 @@ def merge(base, extra):
             out[k] = {**base.get(k, {})}
             for name, sub in v.items():
                 out[k][name] = {**base.get(k, {}).get(name, {}), **sub}
-        elif k == "_plan":                 # change the build plan: {"blaze": {"asi": {"4": {"str": 2}}}}
+        elif k == "_plan":  # change the build plan: {"blaze": {"asi": {"4": {"str": 2}}}}
             out[k] = {n: {**base.get("_plan", {}).get(n, {}), **sub} for n, sub in v.items()}
         else:
             out[k] = v
@@ -42,8 +43,13 @@ def plus_one(d, item):
     if item == "armor":
         d["ac"] += 1
     else:
-        w = dict(d["melee"]); w["hit"] += 1
-        w["dmg"] = re.sub(r"\+(\d+)$", lambda m: f"+{int(m.group(1)) + 1}", w["dmg"]) if "+" in w["dmg"] else w["dmg"] + "+1"
+        w = dict(d["melee"])
+        w["hit"] += 1
+        w["dmg"] = (
+            re.sub(r"\+(\d+)$", lambda m: f"+{int(m.group(1)) + 1}", w["dmg"])
+            if "+" in w["dmg"]
+            else w["dmg"] + "+1"
+        )
         d["melee"] = w
     return d
 
@@ -55,7 +61,10 @@ def _load(kind, x):
 
 def default_level(scenario):
     from golem_sim.settings import load_stage
-    pf = scenario.get("party_file") or load_stage(scenario.get("stage")).get("party_file", "parties/party_l2.json")
+
+    pf = scenario.get("party_file") or load_stage(scenario.get("stage")).get(
+        "party_file", "parties/party_l2.json"
+    )
     return int(re.search(r"l(\d+)", pf).group(1))
 
 
@@ -74,8 +83,14 @@ def simulate(req):
     rs = [campaign(P, scenario, seed + i)[0] for i in range(fights)]
     c = collections.Counter(r["outcome"] for r in rs)
     pct = lambda x: 100 * x / fights
-    return {"level": level, "fights": fights, "win": pct(c["win"]), "retreat": pct(c["retreat"]),
-            "wipe": pct(c["wipe"]), "timeout": pct(c["timeout"]),
-            "someone_dies": pct(sum(bool(r["dead"]) for r in rs)),
-            "rounds": statistics.mean(r["rounds"] for r in rs),
-            "staggers": statistics.mean(r["staggers"] for r in rs)}
+    return {
+        "level": level,
+        "fights": fights,
+        "win": pct(c["win"]),
+        "retreat": pct(c["retreat"]),
+        "wipe": pct(c["wipe"]),
+        "timeout": pct(c["timeout"]),
+        "someone_dies": pct(sum(bool(r["dead"]) for r in rs)),
+        "rounds": statistics.mean(r["rounds"] for r in rs),
+        "staggers": statistics.mean(r["staggers"] for r in rs),
+    }

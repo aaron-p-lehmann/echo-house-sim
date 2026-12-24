@@ -1,5 +1,6 @@
 """Monk (2014): Martial Arts, Flurry of Blows, Step of the Wind, Slow Fall, Stunning Strike, Evasion,
 Stillness of Mind, Unarmored Movement up walls."""
+
 from . import Feature
 from ..dice import roll
 
@@ -8,7 +9,7 @@ class Monk(Feature):
     def clear_condition(self):
         pc = self.pc
         if pc.frightened and self.on("stillness_of_mind", "stillness_of_mind"):
-            pc.frightened = False                          # the action ends it
+            pc.frightened = False  # the action ends it
             self.log(f"  {pc.name} uses Stillness of Mind: no longer frightened")
             return True
         return False
@@ -42,13 +43,22 @@ class Monk(Feature):
         # stunned until the end of the monk's next turn (Joseph: punching a seal, covering or the crystal doesn't stun it)
         f, pc = self.f, self.pc
         melee = weapon is pc.d.get("melee") or weapon is pc.d.get("bonus_attack")
-        if not (melee and self.on("stunning_strike", "stunning_strike") and pc.ki and not f.golem_stunned
-                and target == "body" and not any(v > 0 for v in f.seals.values())):
+        if not (
+            melee
+            and self.on("stunning_strike", "stunning_strike")
+            and pc.ki
+            and not f.golem_stunned
+            and target == "body"
+            and not any(v > 0 for v in f.seals.values())
+        ):
             return
         pc.ki -= 1
         total = roll(f.rng, "1d20") + f.st["con_save"]
         dc = pc.d.get("ki_dc", 13)
-        self.log(f"  {pc.name} uses Stunning Strike (ki left {pc.ki}): golem's Con save {total} vs DC {dc}")
+        self.log(
+            f"  {pc.name} uses Stunning Strike (ki left {pc.ki}): golem's Con save {total} vs DC"
+            f" {dc}"
+        )
         if total < dc and not f.legendary_resist("Stunning Strike"):
             f.golem_stunned, f.stun_fresh = pc, True
             self.log("  THE GOLEM IS STUNNED until the end of " + pc.name + "'s next turn")

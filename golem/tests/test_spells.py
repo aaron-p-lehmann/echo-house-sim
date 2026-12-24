@@ -1,4 +1,5 @@
 """Spell loadouts and the spells they bring (RULES.md section 19). Run: ../.venv/bin/pytest"""
+
 import pytest
 
 from golem_sim.spellbook import loadout, limit
@@ -20,12 +21,12 @@ def test_loadout_fills_the_limit_from_the_tactics_in_order():
     g = pc(f, "G'Norma")
     spells = [s for s in g.d["spells"] if s != "bardic_inspiration"]
     assert len(spells) <= limit(g.d) and "healing_word" in spells and "faerie_fire" in spells
-    assert "charm_person" not in spells                  # the golem can't be charmed: dropped
+    assert "charm_person" not in spells  # the golem can't be charmed: dropped
 
 
 def test_only_castable_spells():
     f = make_fight(level=5)
-    assert "haste" not in pc(f, "Nokka").d["spells"]     # 3rd-level slots come at artificer 9
+    assert "haste" not in pc(f, "Nokka").d["spells"]  # 3rd-level slots come at artificer 9
     assert "haste" in loadout(make_fight(level=9).pcs[3].d, ["support"])
 
 
@@ -58,13 +59,15 @@ def test_cure_wounds_upcasts_for_a_big_wound():
     nokka, blaze = pc(f, "Nokka"), pc(f, "Blaze")
     blaze.hp = 1
     from golem_sim.healing import by_cure_wounds
+
     by_cure_wounds(f, nokka, blaze)
-    assert nokka.slot_levels[2] < 2                      # spent a 2nd-level slot
+    assert nokka.slot_levels[2] < 2  # spent a 2nd-level slot
 
 
 def test_feather_fall_stops_fall_damage():
     f = make_fight(level=5, strategies={"Thun": {"role": "climb"}}, dice=[1, 1])
-    thun = pc(f, "Thun"); thun.zone = Z("Shoulders")
+    thun = pc(f, "Thun")
+    thun.zone = Z("Shoulders")
     assert "feather_fall" in pc(f, "G'Norma").d["spells"]
     f.fall(thun, "test")
     assert thun.hp == thun.max_hp and not thun.prone
@@ -72,6 +75,7 @@ def test_feather_fall_stops_fall_damage():
 
 def test_lore_bard_takes_mass_healing_word_with_magical_secrets():
     from tests.test_subclasses import party
+
     d = party(6, **{"g'norma": "lore"})["G'Norma"]
     assert "mass_healing_word" in loadout(d, ["heal", "support"])
 
@@ -80,10 +84,11 @@ def test_mass_cure_wounds_waits_for_a_clump():
     f = make_fight(level=9, strategies={"Blaze": {"shares_area": ["Nokka"]}, "Nokka": {}})
     g = pc(f, "G'Norma")
     from golem_sim.healing import mass_heal
+
     blaze, nokka, thun = pc(f, "Blaze"), pc(f, "Nokka"), pc(f, "Thun")
-    thun.hp, nokka.hp = 3, 3                             # wounded, but not standing together
+    thun.hp, nokka.hp = 3, 3  # wounded, but not standing together
     assert mass_heal(f, g, [thun, nokka]) is None
-    blaze.hp = 3                                         # Blaze and Nokka stand together
+    blaze.hp = 3  # Blaze and Nokka stand together
     if "mass_cure_wounds" in g.d["spells"]:
         assert mass_heal(f, g, [thun, nokka, blaze]) is True and nokka.hp > 3 and blaze.hp > 3
 
@@ -91,6 +96,7 @@ def test_mass_cure_wounds_waits_for_a_clump():
 def test_a_restrained_healer_reaches_only_who_stands_with_them():
     f = make_fight(strategies={"Blaze": {"shares_area": ["G'Norma"]}})
     from golem_sim.healing import reach
+
     g, blaze, nokka = pc(f, "G'Norma"), pc(f, "Blaze"), pc(f, "Nokka")
     g.restrained = True
     assert reach(f, g, blaze) and reach(f, g, g) and not reach(f, g, nokka)

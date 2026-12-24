@@ -1,4 +1,5 @@
 """Artificer (2014 / Tasha's): Flash of Genius."""
+
 from . import Feature
 
 

@@ -1,4 +1,5 @@
 """Oath of Devotion: Sacred Weapon."""
+
 from . import Feature, is_spell
 
 

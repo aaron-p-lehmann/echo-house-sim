@@ -48,54 +48,103 @@ class Feature:
         self.pc.reaction_round = self.f.round
 
     # own hooks
-    def clear_condition(self): return False
-    def turn_start(self): return False
-    def turn_end(self): pass
-    def extra_move(self, needed, move, base): return 0
-    def attacks(self, weapon): return None
-    def attack_mod(self, weapon, target): return 0, 0
-    def on_hit(self, weapon, target, crit): return 0, 0
-    def after_hit(self, weapon, target): pass
-    def after_attack(self, weapon, target, melee): return False
-    def fall_damage(self, dmg): return dmg
-    def dex_half(self, dmg, saved): return None
-    def checkless(self): return False
-    def no_climb_fall(self): return False
-    def on_inspire(self, target): pass
-    def ground_action(self): return False
+    def clear_condition(self):
+        return False
+
+    def turn_start(self):
+        return False
+
+    def turn_end(self):
+        pass
+
+    def extra_move(self, needed, move, base):
+        return 0
+
+    def attacks(self, weapon):
+        return None
+
+    def attack_mod(self, weapon, target):
+        return 0, 0
+
+    def on_hit(self, weapon, target, crit):
+        return 0, 0
+
+    def after_hit(self, weapon, target):
+        pass
+
+    def after_attack(self, weapon, target, melee):
+        return False
+
+    def fall_damage(self, dmg):
+        return dmg
+
+    def dex_half(self, dmg, saved):
+        return None
+
+    def checkless(self):
+        return False
+
+    def no_climb_fall(self):
+        return False
+
+    def on_inspire(self, target):
+        pass
+
+    def ground_action(self):
+        return False
 
     # hooks for anyone
-    def save_bonus(self, ally): return 0
-    def fear_immune(self, ally): return False
-    def fear_adv(self, ally): return False
-    def help_check(self, ally, margin): return 0
-    def before_golem_attack(self, ally): return 0
-    def turn_aside(self, ally, margin): return margin
+    def save_bonus(self, ally):
+        return 0
+
+    def fear_immune(self, ally):
+        return False
+
+    def fear_adv(self, ally):
+        return False
+
+    def help_check(self, ally, margin):
+        return 0
+
+    def before_golem_attack(self, ally):
+        return 0
+
+    def turn_aside(self, ally, margin):
+        return margin
 
 
 def is_spell(weapon):
     return bool(weapon.get("magic") or weapon.get("cantrip"))
 
 
-from .common import Common                    # noqa: E402
-from .monk import Monk                        # noqa: E402
-from .sun_soul import SunSoul                 # noqa: E402
-from .paladin import Paladin                  # noqa: E402
-from .devotion import Devotion                # noqa: E402
-from .vengeance import Vengeance              # noqa: E402
-from .bard import Bard                        # noqa: E402
-from .lore import Lore                        # noqa: E402
-from .valor import Valor                      # noqa: E402
-from .artificer import Artificer              # noqa: E402
-from .artillerist import Artillerist          # noqa: E402
-from .battle_smith import BattleSmith         # noqa: E402
-from .sorcerer import Sorcerer                # noqa: E402
+from .common import Common  # noqa: E402
+from .monk import Monk  # noqa: E402
+from .sun_soul import SunSoul  # noqa: E402
+from .paladin import Paladin  # noqa: E402
+from .devotion import Devotion  # noqa: E402
+from .vengeance import Vengeance  # noqa: E402
+from .bard import Bard  # noqa: E402
+from .lore import Lore  # noqa: E402
+from .valor import Valor  # noqa: E402
+from .artificer import Artificer  # noqa: E402
+from .artillerist import Artillerist  # noqa: E402
+from .battle_smith import BattleSmith  # noqa: E402
+from .sorcerer import Sorcerer  # noqa: E402
 
 # subclass plugins come before their class's, so a subclass's bonus action (Sun Bolts) wins the choice
 FEATURES = {
-    "sun_soul": SunSoul, "devotion": Devotion, "vengeance": Vengeance, "lore": Lore, "valor": Valor,
-    "artillerist": Artillerist, "battle_smith": BattleSmith,
-    "monk": Monk, "paladin": Paladin, "bard": Bard, "artificer": Artificer, "sorcerer": Sorcerer,
+    "sun_soul": SunSoul,
+    "devotion": Devotion,
+    "vengeance": Vengeance,
+    "lore": Lore,
+    "valor": Valor,
+    "artillerist": Artillerist,
+    "battle_smith": BattleSmith,
+    "monk": Monk,
+    "paladin": Paladin,
+    "bard": Bard,
+    "artificer": Artificer,
+    "sorcerer": Sorcerer,
 }
 
 

@@ -11,6 +11,7 @@ damage of the next hit on a seal, or all of a hit on the crystal; the bond then 
 Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Override them in a stage
 or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
 """
+
 from . import Mutation
 from ..dice import roll
 from ..settings import ZONES
@@ -19,44 +20,44 @@ from ..settings import ZONES
 class HeartMutation(Mutation):
     DEFAULTS = {
         # the coverings
-        "coverings": True,              # seals are coverings worked in steps (no HP)
-        "steps_per_covering": 2,        # rip it off, insert the piece: one climber action each
-        "insert_bonus": False,          # test: setting the piece can be a bonus action right after ripping it off
-        "climber_only": True,           # only a climber can work a covering; False (Joseph, test): from the ground too,
-                                        # a hit with an attack rips a covering off or sends a piece up, one step a turn
-        "covering_hp": None,            # Joseph: HP a covering has against ground fire (a climber still rips it off in a turn);
-                                        # once it's gone, a ground hit sends the piece up
-        "crystal_absorbs": 0.5,         # share of ground damage to a covering the crystal soaks instead (the Heart of Sorrow)
-        "backlash_heals": 0.5,          # share of the backlash that heals the crystal
-        "ground_steps_per_round": None, # cap on covering steps the whole ground team makes a round (None = one each)
-        "backlash": None,               # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
-        "backlash_grows": True,         # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
-        "backlash_save": None,          # Joseph (test): DC of a Con save for half the backlash
-        "climber_pieces": None,         # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
-                                        # by channeling); the ground team holds the rest
-                                        # (None: anyone can set any piece)
-        "climber_rips": True,           # False (Joseph, test): climbers only set pieces; the ground shoots coverings off
-        "dc_per_piece": 0,              # Joseph (test): +climb DC for each piece the climber carries
-        "backlash_to": "setter",        # "setter" or "party" (every conscious character)
-        "legendary_per_piece": 0,       # Joseph (test): each piece placed adds this to its legendary actions a round
-        "ground_channel": False,        # Joseph: sending a piece up from the ground takes until the sender's next turn
-                                        # (backlash as it starts); knocked prone meanwhile, it falls back. The golem
-                                        # swats channelers first
+        "coverings": True,  # seals are coverings worked in steps (no HP)
+        "steps_per_covering": 2,  # rip it off, insert the piece: one climber action each
+        "insert_bonus": False,  # test: setting the piece can be a bonus action right after ripping it off
+        "climber_only": True,  # only a climber can work a covering; False (Joseph, test): from the ground too,
+        # a hit with an attack rips a covering off or sends a piece up, one step a turn
+        "covering_hp": None,  # Joseph: HP a covering has against ground fire (a climber still rips it off in a turn);
+        # once it's gone, a ground hit sends the piece up
+        "crystal_absorbs": 0.5,  # share of ground damage to a covering the crystal soaks instead (the Heart of Sorrow)
+        "backlash_heals": 0.5,  # share of the backlash that heals the crystal
+        "ground_steps_per_round": None,  # cap on covering steps the whole ground team makes a round (None = one each)
+        "backlash": None,  # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
+        "backlash_grows": True,  # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
+        "backlash_save": None,  # Joseph (test): DC of a Con save for half the backlash
+        "climber_pieces": None,  # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
+        # by channeling); the ground team holds the rest
+        # (None: anyone can set any piece)
+        "climber_rips": True,  # False (Joseph, test): climbers only set pieces; the ground shoots coverings off
+        "dc_per_piece": 0,  # Joseph (test): +climb DC for each piece the climber carries
+        "backlash_to": "setter",  # "setter" or "party" (every conscious character)
+        "legendary_per_piece": 0,  # Joseph (test): each piece placed adds this to its legendary actions a round
+        "ground_channel": False,  # Joseph: sending a piece up from the ground takes until the sender's next turn
+        # (backlash as it starts); knocked prone meanwhile, it falls back. The golem
+        # swats channelers first
         # escalation per Heart piece placed
-        "hit_bonus_at": [2, 4, 6],      # +1 to hit at each of these piece counts
-        "fire_at": [[3, "1d6"], [6, "1d6"]],   # extra fire dice on the sword at these piece counts
-        "fire_on_sweep": True,          # the burning sword's fire also rides on the sweep
-        "fire_on_bolt": True,           # ...and on the Crystal Bolt, if this stage has one (Joseph)
-        "burning_blade": True,          # climbers on the blade take the fire on each golem turn
+        "hit_bonus_at": [2, 4, 6],  # +1 to hit at each of these piece counts
+        "fire_at": [[3, "1d6"], [6, "1d6"]],  # extra fire dice on the sword at these piece counts
+        "fire_on_sweep": True,  # the burning sword's fire also rides on the sweep
+        "fire_on_bolt": True,  # ...and on the Crystal Bolt, if this stage has one (Joseph)
+        "burning_blade": True,  # climbers on the blade take the fire on each golem turn
         # the zap (legendary)
         "zap": True,
         "zap_cost": 2,
         "zaps_per_round": 1,
-        "zap_dc": 17,                   # Con save
-        "zap_target": "lowest_hp",      # "lowest_hp", "random" or "stake_carrier"
-        "bond_seal_dice": "4d4",        # damage of a covering hit, for the bond (coverings have no HP)
-        "bond_seal_share": 0.5,         # share a bound character takes from a seal hit
-        "bond_crystal_share": 1.0,      # share from a crystal hit
+        "zap_dc": 17,  # Con save
+        "zap_target": "lowest_hp",  # "lowest_hp", "random" or "stake_carrier"
+        "bond_seal_dice": "4d4",  # damage of a covering hit, for the bond (coverings have no HP)
+        "bond_seal_share": 0.5,  # share a bound character takes from a seal hit
+        "bond_crystal_share": 1.0,  # share from a crystal hit
     }
 
     def __init__(self, fight, settings=None):
@@ -71,15 +72,17 @@ class HeartMutation(Mutation):
         self.cover_hp = {}
         self.zaps = 0
         self.pieces_seen = 0
-        self.channels = {}                              # ground character -> the hole they're channeling a piece into
+        self.channels = {}  # ground character -> the hole they're channeling a piece into
         n = sum(1 for hp in f.seals.values() if hp > 0)
-        cp = self.s["climber_pieces"] if any(p.s["role"] == "climb" for p in f.pcs) else 0   # nobody climbs: all on the ground
+        cp = (
+            self.s["climber_pieces"] if any(p.s["role"] == "climb" for p in f.pcs) else 0
+        )  # nobody climbs: all on the ground
         self.held = None if cp is None else {"climb": min(cp, n), "ground": n - min(cp, n)}
         if self.s["coverings"]:
             f.seal_steps = True
             f.ground_steps = not self.s["climber_only"]
             for seal in f.seals:
-                if f.seals[seal] > 0:                   # broken (carried over) seals stay broken
+                if f.seals[seal] > 0:  # broken (carried over) seals stay broken
                     f.seals[seal] = self.s["steps_per_covering"]
 
     def pieces(self):
@@ -106,8 +109,10 @@ class HeartMutation(Mutation):
             f.st["sweep_dice_two_handed"] = "+".join([self.base_sweep[1]] + fire)
         if n != self.pieces_seen:
             self.pieces_seen = n
-            f.log(f"  the Heart grows stronger: {n} piece(s) in place, +{bonus} to hit"
-                  + (f", sword alight ({'+'.join(fire)} fire)" if fire else ""))
+            f.log(
+                f"  the Heart grows stronger: {n} piece(s) in place, +{bonus} to hit"
+                + (f", sword alight ({'+'.join(fire)} fire)" if fire else "")
+            )
 
     def round_start(self):
         self.zaps = 0
@@ -126,15 +131,21 @@ class HeartMutation(Mutation):
     def target_damage(self, pc, target, physical, magic):
         f = self.fight
         covering = self.s["coverings"] and target not in ("crystal", "body")
-        if covering and ((pc.zone is None and self.s["climber_only"]) or
-                         (physical <= 0 if pc.zone is not None else physical + magic <= 0)):
-            return 0, 0                                 # a climber's own hands work a covering (not thunder); from
-                                                        # the ground, any hit sends the piece up
+        if covering and (
+            (pc.zone is None and self.s["climber_only"])
+            or (physical <= 0 if pc.zone is not None else physical + magic <= 0)
+        ):
+            return 0, 0  # a climber's own hands work a covering (not thunder); from
+            # the ground, any hit sends the piece up
         if self.bound is not None and not self.bound.dead and (physical + magic) > 0:
             if target == "crystal":
                 share = int((physical + magic) * self.s["bond_crystal_share"])
             elif target != "body":
-                raw = roll(f.rng, self.s["bond_seal_dice"]) if self.s["coverings"] else physical + magic
+                raw = (
+                    roll(f.rng, self.s["bond_seal_dice"])
+                    if self.s["coverings"]
+                    else physical + magic
+                )
                 share = int(raw * self.s["bond_seal_share"])
             else:
                 share = 0
@@ -160,7 +171,7 @@ class HeartMutation(Mutation):
         if covering:
             if pc.zone is None:
                 if getattr(pc, "step_round", None) == f.round:
-                    return 0, 0                         # one covering step a turn from the ground
+                    return 0, 0  # one covering step a turn from the ground
                 cap = self.s["ground_steps_per_round"]
                 if cap is not None:
                     if self.ground_round != f.round:
@@ -169,11 +180,19 @@ class HeartMutation(Mutation):
                         return 0, 0
                     self.ground_used += 1
                 pc.step_round = f.round
-            if f.seals[target] > 1 and self.s["insert_bonus"] and not f.bonus_used and pc.zone is not None \
-                    and self.has_piece(pc):
+            if (
+                f.seals[target] > 1
+                and self.s["insert_bonus"]
+                and not f.bonus_used
+                and pc.zone is not None
+                and self.has_piece(pc)
+            ):
                 self.take_piece(pc)
-                f.bonus_used = True                     # rip it off, then set the piece as a bonus action
-                f.log(f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus action) ({target})")
+                f.bonus_used = True  # rip it off, then set the piece as a bonus action
+                f.log(
+                    f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus"
+                    f" action) ({target})"
+                )
                 self.backlash(pc)
                 return f.seals[target], 0
             setting = f.seals[target] == 1
@@ -182,15 +201,18 @@ class HeartMutation(Mutation):
                 del self.channels[pc]
             if setting and not channeled:
                 if not self.has_piece(pc):
-                    return 0, 0                         # nothing to put in the hole
+                    return 0, 0  # nothing to put in the hole
                 self.take_piece(pc)
             if setting and pc.zone is None and self.s["ground_channel"] and not channeled:
                 self.channels[pc] = target
                 f.log(f"  {pc.name} starts channeling a Heart piece up into the {target} hole")
                 self.backlash(pc)
                 return 0, 0
-            f.log(f"  {pc.name} {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
-                  f"{' from the ground' if pc.zone is None else ''} ({target})")
+            f.log(
+                f"  {pc.name}"
+                f" {'sets a Heart piece in the hole' if setting else 'rips off the covering'}{' from the ground' if pc.zone is None else ''}"
+                f" ({target})"
+            )
             if setting and not channeled:
                 self.backlash(pc)
             return 1, 0
@@ -205,10 +227,16 @@ class HeartMutation(Mutation):
 
     def swat_focus(self):
         # the golem swats a channeler prone before anyone else (Joseph)
-        return next((p for p, t in self.channels.items() if t != "done" and p.up and not p.prone), None)
+        return next(
+            (p for p, t in self.channels.items() if t != "done" and p.up and not p.prone), None
+        )
 
     def climb_dc_extra(self, pc):
-        return self.s["dc_per_piece"] * self.held["climb"] if self.held and pc.s["role"] == "climb" else 0
+        return (
+            self.s["dc_per_piece"] * self.held["climb"]
+            if self.held and pc.s["role"] == "climb"
+            else 0
+        )
 
     def climber_skips(self, pc, seal):
         # a climber with no piece left leaves the open holes to the ground team, and anyone leaves a hole
@@ -225,7 +253,11 @@ class HeartMutation(Mutation):
         f = self.fight
         taken = [t for p, t in self.channels.items() if p is not pc and t != "done"]
         busy = pc in self.channels or not self.has_piece(pc)
-        open_ = [s for s in f.seals if f.seals[s] > 0 and s not in taken and not (busy and f.seals[s] == 1)]
+        open_ = [
+            s
+            for s in f.seals
+            if f.seals[s] > 0 and s not in taken and not (busy and f.seals[s] == 1)
+        ]
         if not any(f.seals[s] > 0 for s in f.seals):
             return None
         return min(open_, key=lambda s: f.seals[s]) if open_ else "body"
@@ -234,18 +266,37 @@ class HeartMutation(Mutation):
         # a channeled piece lands at the start of the channeler's next turn, unless they were knocked prone
         f, target = self.fight, self.channels.get(pc)
         h = self.held
-        if h and pc.s["role"] == "climb" and pc.zone is None and pc.up and h["climb"] and not h["ground"]:
-            h["ground"], h["climb"] = h["climb"], 0      # a climber back on the floor hands their pieces off (Joseph)
+        if (
+            h
+            and pc.s["role"] == "climb"
+            and pc.zone is None
+            and pc.up
+            and h["climb"]
+            and not h["ground"]
+        ):
+            h["ground"], h["climb"] = (
+                h["climb"],
+                0,
+            )  # a climber back on the floor hands their pieces off (Joseph)
             f.log(f"  {pc.name} hands {h['ground']} Heart piece(s) to the ground team")
         if target is None:
             return
         held = pc.up and not pc.prone
         if not held or f.seals.get(target, 0) != 1:
-            target = next((s for s in f.seals if f.seals[s] == 1 and s not in self.channels.values()), None) if held else None
+            target = (
+                next(
+                    (s for s in f.seals if f.seals[s] == 1 and s not in self.channels.values()),
+                    None,
+                )
+                if held
+                else None
+            )
         if target is None:
             del self.channels[pc]
             if self.held is not None:
-                self.held["climb" if pc.s["role"] == "climb" else "ground"] += 1   # it falls; its carrier picks it up
+                self.held[
+                    "climb" if pc.s["role"] == "climb" else "ground"
+                ] += 1  # it falls; its carrier picks it up
             f.log(f"  {pc.name}'s Heart piece {'finds no hole' if held else 'falls back'}")
             return
         self.channels[pc] = "done"
@@ -261,7 +312,10 @@ class HeartMutation(Mutation):
         dice = "+".join([self.s["backlash"]] * (n if self.s["backlash_grows"] else 1))
         for p in ([pc] if self.s["backlash_to"] == "setter" else [p for p in f.pcs if p.up]):
             dmg = roll(f.rng, dice)
-            if self.s["backlash_save"] and f.save(p, ["con"], self.s["backlash_save"], "Con save vs the backlash") >= 0:
+            if (
+                self.s["backlash_save"]
+                and f.save(p, ["con"], self.s["backlash_save"], "Con save vs the backlash") >= 0
+            ):
                 dmg //= 2
             f.hurt(p, dmg, f"the Heart's backlash ({n} pieces)")
             heal = int(dmg * self.s["backlash_heals"])
@@ -271,8 +325,12 @@ class HeartMutation(Mutation):
 
     def legendary(self):
         f = self.fight
-        if not (self.s["zap"] and self.bound is None and f.pool >= self.s["zap_cost"]
-                and self.zaps < self.s["zaps_per_round"]):
+        if not (
+            self.s["zap"]
+            and self.bound is None
+            and f.pool >= self.s["zap_cost"]
+            and self.zaps < self.s["zaps_per_round"]
+        ):
             return False
         up = [p for p in f.pcs if p.up]
         if not up:

@@ -1,4 +1,5 @@
 """Where the fight asks the characters' feature plugins (golem_sim/features/) for help. Part of Fight."""
+
 from .dice import attack
 from .features import features_for
 
@@ -27,7 +28,12 @@ class FeatureMixin:
         # no climb check for this move? A flyer crosses zones freely but lands on the seal with a check, since
         # the golem dodges about (Joseph)
         flies = pc.d["fly"] and self.rules["flyers_fly_to_seals"] and not landing
-        return pc.s["checkless_climb"] or "spider_climb" in pc.fx or self.first(pc, "checkless") or flies
+        return (
+            pc.s["checkless_climb"]
+            or "spider_climb" in pc.fx
+            or self.first(pc, "checkless")
+            or flies
+        )
 
     def dex_half(self, pc, dmg, saved):
         # damage from a Dex save for half -> what pc takes (Evasion changes it)
@@ -69,7 +75,10 @@ class FeatureMixin:
         ac = self.ac(target)
         hit, crit, nat = attack(self.rng, w["hit"] - b, ac, adv)
         total = nat + w["hit"] - b
-        self.log(f"  {label} at {target.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
+        self.log(
+            f"  {label} at {target.name}: {nat}+{w['hit']}{f'-{b} bane' if b else ''} vs AC {ac} ->"
+            f" {'CRIT' if crit else 'hit' if hit else 'miss'}"
+        )
         if hit and not crit:
             hit = self.turn_aside(target, total - ac)
         return hit, crit

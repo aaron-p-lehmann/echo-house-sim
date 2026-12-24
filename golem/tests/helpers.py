@@ -1,4 +1,5 @@
 """Helpers for building small fights with chosen dice."""
+
 import json
 import random
 from pathlib import Path
@@ -21,12 +22,31 @@ class ScriptedRng(random.Random):
         return self.queue.pop(0) if self.queue else super().randint(a, b)
 
 
-def make_fight(party=("Thun", "Blaze", "G'Norma", "Nokka"), strategies=None, stage="first_smash",
-               rules=None, golem=None, stats=None, dice=(), level=2):
+def make_fight(
+    party=("Thun", "Blaze", "G'Norma", "Nokka"),
+    strategies=None,
+    stage="first_smash",
+    rules=None,
+    golem=None,
+    stats=None,
+    dice=(),
+    level=2,
+):
     # a fresh Fight on round 1 whose next dice rolls are `dice`
-    sc = {"name": "test", "stage": stage, "party": list(party),
-          "strategies": strategies or {}, "rules": rules or {}, "golem": golem or {}, "stats": stats or {}}
-    party_data = PARTY if level == 2 else json.loads((shared.PARTY / "parties" / f"party_l{level}.json").read_text())
+    sc = {
+        "name": "test",
+        "stage": stage,
+        "party": list(party),
+        "strategies": strategies or {},
+        "rules": rules or {},
+        "golem": golem or {},
+        "stats": stats or {},
+    }
+    party_data = (
+        PARTY
+        if level == 2
+        else json.loads((shared.PARTY / "parties" / f"party_l{level}.json").read_text())
+    )
     f = Fight(party_data, sc, 0)
     f.rng = ScriptedRng(*dice)
     f.round = 1

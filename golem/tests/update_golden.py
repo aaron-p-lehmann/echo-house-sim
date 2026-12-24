@@ -1,5 +1,6 @@
 """Write tests/golden.json: a hash of every scenario's results over 60 seeds.
 Run after an intended rule change:  python3 -m tests.update_golden"""
+
 import hashlib
 import json
 

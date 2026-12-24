@@ -14,6 +14,7 @@ it keeps the golem corporeal, climbers aren't dislodged.
 Every open question in Open Questions (Mordent) is a setting in DEFAULTS. Override them in a stage
 or scenario: "mutation_settings": {"mist_mutation": {"belladonna": true, ...}}.
 """
+
 from . import Mutation
 from ..dice import roll, attack, damage
 from ..settings import ZONES, SEAL_ZONE
@@ -22,55 +23,55 @@ from ..settings import ZONES, SEAL_ZONE
 class MistMutation(Mutation):
     DEFAULTS = {
         # ghostly
-        "ghostly": True,                # resists physical damage to seals, crystal and stagger
-        "belladonna": False,            # True: corporeal all fight, whoever has it (a quick switch)
-        "belladonna_where": "anywhere", # where a belladonna carrier (strategy "belladonna") must be:
-                                        # "climber" (on the golem), "open_or_climber" (not under the
-                                        # ceiling), or "anywhere"
+        "ghostly": True,  # resists physical damage to seals, crystal and stagger
+        "belladonna": False,  # True: corporeal all fight, whoever has it (a quick switch)
+        "belladonna_where": "anywhere",  # where a belladonna carrier (strategy "belladonna") must be:
+        # "climber" (on the golem), "open_or_climber" (not under the
+        # ceiling), or "anywhere"
         # the wind (lair action)
         "wind": True,
-        "wind_rounds": "even",          # "even", "odd" or "every" (the Quake keeps the other rounds)
-        "wind_dc": None,                # Str save to keep your place (None = the golem's DC)
-        "wind_moves_ground": True,      # a ground character who fails is blown out of position:
-                                        # out of cover, or between in and out of sword reach
-        "wind_hits_climbers": True,     # a climber who fails is blown off (falls)
-        "wind_damage": None,            # dice for anyone who fails, e.g. "1d6" (None = no damage)
-        "wind_blows_drifters": None,    # dice (Joseph): anyone drifting through the storm (flying, Feather Fall,
-                                        # Slow Fall) is blown across the cavern: this damage, prone, out of reach;
-                                        # flyers can't hold the chains and save against the wind at disadvantage
-        "solid_gusts": None,            # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
-                                        # at each round's start every flyer in the air makes a Str save at disadvantage
-                                        # or is slammed (this damage) and knocked prone (test, 2026-12-06)
+        "wind_rounds": "even",  # "even", "odd" or "every" (the Quake keeps the other rounds)
+        "wind_dc": None,  # Str save to keep your place (None = the golem's DC)
+        "wind_moves_ground": True,  # a ground character who fails is blown out of position:
+        # out of cover, or between in and out of sword reach
+        "wind_hits_climbers": True,  # a climber who fails is blown off (falls)
+        "wind_damage": None,  # dice for anyone who fails, e.g. "1d6" (None = no damage)
+        "wind_blows_drifters": None,  # dice (Joseph): anyone drifting through the storm (flying, Feather Fall,
+        # Slow Fall) is blown across the cavern: this damage, prone, out of reach;
+        # flyers can't hold the chains and save against the wind at disadvantage
+        "solid_gusts": None,  # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
+        # at each round's start every flyer in the air makes a Str save at disadvantage
+        # or is slammed (this damage) and knocked prone (test, 2026-12-06)
         # the ghost-mist itself (Joseph 2026-12-06, tests)
-        "cold": None,                   # dice: at each round's start the mist chills every conscious character
-        "cold_save": True,              # Con save (golem's DC) for half
-        "from_crystal": False,          # the storm blows out from the crystal on the sword's tip (Joseph): the cold and
-                                        # the wind miss climbers until they're at the crystal itself ("cold": only the cold)
-        "obscure_seals": False,         # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
-                                        # a climber finds a seal with a Perception check (bonus action; on a failure
-                                        # the action finds it); the wind swirls the mist and hides them again
-        "obscure_crystal": True,        # the crystal hides in the mist too
-        "damp_healing": None,           # fraction healing is cut to, e.g. 0.5 ("reverse turning")
-        "damp_save": None,              # e.g. "wis": the healer saves (golem's DC) to heal in full
+        "cold": None,  # dice: at each round's start the mist chills every conscious character
+        "cold_save": True,  # Con save (golem's DC) for half
+        "from_crystal": False,  # the storm blows out from the crystal on the sword's tip (Joseph): the cold and
+        # the wind miss climbers until they're at the crystal itself ("cold": only the cold)
+        "obscure_seals": False,  # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
+        # a climber finds a seal with a Perception check (bonus action; on a failure
+        # the action finds it); the wind swirls the mist and hides them again
+        "obscure_crystal": True,  # the crystal hides in the mist too
+        "damp_healing": None,  # fraction healing is cut to, e.g. 0.5 ("reverse turning")
+        "damp_save": None,  # e.g. "wis": the healer saves (golem's DC) to heal in full
         # the chains
-        "chains": True,                 # appear the first time the wind blows, and stay
-        "climber_chains": False,        # chains hang from the golem too (Joseph, test): climbers have advantage on
-                                        # the wind's save and on holding on through the toss
-        "hold_chain_cost": "bonus",     # what holding one takes each turn: "bonus", "action" or "free"
-        "holders_auto_save": True,      # holding a chain means the wind can't move you
-        "loose_chain_attacks": 1,       # loose chains swinging into ground characters each wind
+        "chains": True,  # appear the first time the wind blows, and stay
+        "climber_chains": False,  # chains hang from the golem too (Joseph, test): climbers have advantage on
+        # the wind's save and on holding on through the toss
+        "hold_chain_cost": "bonus",  # what holding one takes each turn: "bonus", "action" or "free"
+        "holders_auto_save": True,  # holding a chain means the wind can't move you
+        "loose_chain_attacks": 1,  # loose chains swinging into ground characters each wind
         "chain_attack": {"hit": 5, "dice": "1d8", "bonus": 0},
         # the incorporeal toss (legendary)
         "toss": True,
         "toss_cost": 2,
         "tosses_per_round": 1,
-        "toss_when": "climbers",        # "climbers": only with a climber on it; "always"
-        "stagger_blocks_toss": True,    # a staggered golem can't turn incorporeal (Joseph)
-        "toss_hold_dc": 16,             # Acrobatics to hold on at a seal
-        "toss_others_catch": False,     # climbers not at a seal get the usual catch save as they fall
-        "stone_chance": 0.5,            # chance the toss passes through stone
-        "stone_dice": "6d6",            # being dragged through it
-        "stone_choice": "smart",        # "hold", "let_go", or "smart" (let go if the drag could drop you)
+        "toss_when": "climbers",  # "climbers": only with a climber on it; "always"
+        "stagger_blocks_toss": True,  # a staggered golem can't turn incorporeal (Joseph)
+        "toss_hold_dc": 16,  # Acrobatics to hold on at a seal
+        "toss_others_catch": False,  # climbers not at a seal get the usual catch save as they fall
+        "stone_chance": 0.5,  # chance the toss passes through stone
+        "stone_dice": "6d6",  # being dragged through it
+        "stone_choice": "smart",  # "hold", "let_go", or "smart" (let go if the drag could drop you)
     }
 
     def __init__(self, fight, settings=None):
@@ -95,7 +96,7 @@ class MistMutation(Mutation):
     def target_damage(self, pc, target, physical, magic):
         if self.corporeal() or physical <= 0:
             return physical, magic
-        return physical // 2, magic                     # resistance to physical damage
+        return physical // 2, magic  # resistance to physical damage
 
     # ---------- the wind and chains ----------
     def round_start(self):
@@ -103,7 +104,12 @@ class MistMutation(Mutation):
         f = self.fight
         if self.s["solid_gusts"] and self.corporeal():
             for p in [p for p in f.pcs if p.airborne]:
-                if f.save(p, ["str"], self.s["wind_dc"] or f.st["dc"], "Str save vs a solid gust", -1) < 0:
+                if (
+                    f.save(
+                        p, ["str"], self.s["wind_dc"] or f.st["dc"], "Str save vs a solid gust", -1
+                    )
+                    < 0
+                ):
                     f.hurt(p, roll(f.rng, self.s["solid_gusts"]), "a solid gust")
                     if p.up:
                         p.prone = True
@@ -112,7 +118,10 @@ class MistMutation(Mutation):
         if self.s["cold"]:
             for p in [p for p in f.pcs if p.up and not self.sheltered(p)]:
                 amount = roll(f.rng, self.s["cold"])
-                if self.s["cold_save"] and f.save(p, ["con"], f.st["dc"], "Con save vs the ghost-mist") >= 0:
+                if (
+                    self.s["cold_save"]
+                    and f.save(p, ["con"], f.st["dc"], "Con save vs the ghost-mist") >= 0
+                ):
                     amount //= 2
                 if "cold" in p.d.get("resist", []):
                     amount //= 2
@@ -123,8 +132,12 @@ class MistMutation(Mutation):
         return self.s["from_crystal"] and p.zone is not None and ZONES[p.zone] != "Blade"
 
     def obscures(self, pc, target):
-        return self.s["obscure_seals"] and target != "body" and pc.zone is None \
+        return (
+            self.s["obscure_seals"]
+            and target != "body"
+            and pc.zone is None
             and (target != "crystal" or self.s["obscure_crystal"])
+        )
 
     def before_smash(self, pc, target):
         # a climber feels for the seal in the mist: Perception as a bonus action, else the action
@@ -135,7 +148,10 @@ class MistMutation(Mutation):
         if not f.bonus_used:
             f.bonus_used = True
             bonus = pc.d.get("perception", pc.d["saves"]["wis"])
-            if f.check(pc, bonus, f.st["dc"], f"Perception to find the {target} seal in the mist") >= 0:
+            if (
+                f.check(pc, bonus, f.st["dc"], f"Perception to find the {target} seal in the mist")
+                >= 0
+            ):
                 return False
         f.log(f"  {pc.name} feels around in the mist for the {target} seal (action)")
         return True
@@ -144,7 +160,13 @@ class MistMutation(Mutation):
         f = self.fight
         if not self.s["damp_healing"]:
             return amount
-        if self.s["damp_save"] and f.save(healer, [self.s["damp_save"]], f.st["dc"], "save vs the golem's reverse turning") >= 0:
+        if (
+            self.s["damp_save"]
+            and f.save(
+                healer, [self.s["damp_save"]], f.st["dc"], "save vs the golem's reverse turning"
+            )
+            >= 0
+        ):
             return amount
         return max(1, int(amount * self.s["damp_healing"]))
 
@@ -155,9 +177,11 @@ class MistMutation(Mutation):
             return False
         if self.s["obscure_seals"]:
             for p in f.pcs:
-                p.found = set()                         # the wind swirls the mist over the seals again
-        f.log("Lair: the wind howls through the cavern" + ("" if self.chains_out or not self.s["chains"]
-                                                            else "; chains form out of the mist"))
+                p.found = set()  # the wind swirls the mist over the seals again
+        f.log(
+            "Lair: the wind howls through the cavern"
+            + ("" if self.chains_out or not self.s["chains"] else "; chains form out of the mist")
+        )
         self.chains_out = self.chains_out or self.s["chains"]
         dc = self.s["wind_dc"] or f.st["dc"]
         for p in f.pcs:
@@ -192,7 +216,10 @@ class MistMutation(Mutation):
                 target = f.rng.choice(loose)
                 w = self.s["chain_attack"]
                 hit, crit, nat = attack(f.rng, w["hit"], f.ac(target))
-                f.log(f"  a loose chain swings at {target.name}: {nat}+{w['hit']} -> {'hit' if hit else 'miss'}")
+                f.log(
+                    f"  a loose chain swings at {target.name}: {nat}+{w['hit']} ->"
+                    f" {'hit' if hit else 'miss'}"
+                )
                 if hit:
                     f.hurt(target, damage(f.rng, w["dice"], w["bonus"], crit), "a loose chain")
         return True
@@ -201,8 +228,9 @@ class MistMutation(Mutation):
         # ground characters grab a chain once they're out (their strategy "hold_chain", default yes)
         f = self.fight
         pc.holding_chain = False
-        if not (self.chains_out and pc.zone is None and pc.s.get("hold_chain", True)) \
-                or (self.s["wind_blows_drifters"] and pc.airborne):     # nothing to brace against in the air
+        if not (self.chains_out and pc.zone is None and pc.s.get("hold_chain", True)) or (
+            self.s["wind_blows_drifters"] and pc.airborne
+        ):  # nothing to brace against in the air
             return
         cost = self.s["hold_chain_cost"]
         if cost == "bonus" and not f.bonus_used:
@@ -215,25 +243,33 @@ class MistMutation(Mutation):
 
     # ---------- the incorporeal toss ----------
     def at_a_seal(self, c):
-        return any(ZONES[c.zone] == SEAL_ZONE[s] for s, hp in self.fight.seals.items() if hp > 0) \
+        return (
+            any(ZONES[c.zone] == SEAL_ZONE[s] for s, hp in self.fight.seals.items() if hp > 0)
             or ZONES[c.zone] == "Blade"
+        )
 
     def legendary(self):
         f = self.fight
         climbers = f.climbers()
-        if not (self.s["toss"] and f.pool >= self.s["toss_cost"] and self.tosses < self.s["tosses_per_round"]):
+        if not (
+            self.s["toss"]
+            and f.pool >= self.s["toss_cost"]
+            and self.tosses < self.s["tosses_per_round"]
+        ):
             return False
         if self.s["toss_when"] == "climbers" and not climbers:
             return False
         if self.s["stagger_blocks_toss"] and f.sweep_block:
-            return False                                # reeling from a stagger
+            return False  # reeling from a stagger
         if self.corporeal() and self.s["toss_when"] == "climbers":
-            return False                                # pointless: climbers aren't dislodged
+            return False  # pointless: climbers aren't dislodged
         f.pool -= self.s["toss_cost"]
         self.tosses += 1
         stone = f.rng.random() < self.s["stone_chance"]
-        f.log("  LEGENDARY: the golem turns to mist and is tossed across the cavern"
-              + (", through the stone wall" if stone else ""))
+        f.log(
+            "  LEGENDARY: the golem turns to mist and is tossed across the cavern"
+            + (", through the stone wall" if stone else "")
+        )
         if self.corporeal():
             return True
         for c in climbers:
@@ -243,7 +279,15 @@ class MistMutation(Mutation):
                 else:
                     self.drop(c)
                 continue
-            if f.skill(c, self.s["toss_hold_dc"], "Acrobatics to hold on to the seal", int(bool(self.s["climber_chains"]))) < 0:
+            if (
+                f.skill(
+                    c,
+                    self.s["toss_hold_dc"],
+                    "Acrobatics to hold on to the seal",
+                    int(bool(self.s["climber_chains"])),
+                )
+                < 0
+            ):
                 self.drop(c)
                 continue
             if stone:

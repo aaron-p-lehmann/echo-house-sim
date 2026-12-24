@@ -1,17 +1,26 @@
 """python3 -m pytest test_lineup.py"""
+
 import pytest
 import lineup
 
 pytestmark = [pytest.mark.lineup]
 
+
 class TestSmoke:
     def test_runs_and_repeats(self):
-        a = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3); b = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3)
-        assert a == b; assert "Gallery" in a
+        a = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3)
+        b = lineup.report("gallery, short rest, gremlins, ghouls", n=20, seed=3)
+        assert a == b
+        assert "Gallery" in a
+
     def test_every_fight_runs(self):
         for name in lineup.FIGHTS:
-            if name != "golem": lineup.runs(name, n=2, seed=1)
+            if name != "golem":
+                lineup.runs(name, n=2, seed=1)
+
     def test_log(self):
         assert "Round 1" in lineup.one_log("scullery, long rest, iago", seed=2)
+
     def test_bad_name(self):
-        with pytest.raises(SystemExit): lineup.parse("gallery, nap")
+        with pytest.raises(SystemExit):
+            lineup.parse("gallery, nap")

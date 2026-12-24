@@ -1,10 +1,10 @@
 """Load a built party for any sim: load_party(2) -> {"Thun": {...}, ...} from parties/party_l2.json.
 Rebuild those files with build_parties.py after editing characters/."""
+
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-
 
 
 def parties():
@@ -22,9 +22,16 @@ def members(party):
     """The members of the party called party in parties.json, in marching order. Raises ValueError, naming what's wrong,
     for a party that isn't there or a member with no character file."""
     every = parties()
-    if party not in every: raise ValueError(f"no party called {party!r} in parties.json; the parties are: {', '.join(every)}")
+    if party not in every:
+        raise ValueError(
+            f"no party called {party!r} in parties.json; the parties are: {', '.join(every)}"
+        )
     missing = [n for n in every[party] if not character_file(n).exists()]
-    if missing: raise ValueError(f"{party!r} in parties.json has no character file for: " + ", ".join(f"{n} ({character_file(n).name})" for n in missing))
+    if missing:
+        raise ValueError(
+            f"{party!r} in parties.json has no character file for: "
+            + ", ".join(f"{n} ({character_file(n).name})" for n in missing)
+        )
     return list(every[party])
 
 

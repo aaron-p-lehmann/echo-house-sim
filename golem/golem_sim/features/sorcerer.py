@@ -12,6 +12,7 @@ plan's) "metamagic"; each one is spent at the moment it helps:
 Font of Magic: out of slots, a bonus action turns SP into a slot (2 SP a 1st, 3 a 2nd, 5 a 3rd), keeping
 what the chosen Metamagic needs only when there's no slot left at all.
 """
+
 from . import Feature
 
 SLOT_COST = {1: 2, 2: 3, 3: 5}
@@ -31,7 +32,7 @@ def meta(f, pc, option, cost=1):
 def spell_dice(f, pc, n, size):
     # damage dice of a leveled spell, with Empowered Spell rerolling the low ones
     dice = [f.rng.randint(1, size) for _ in range(n)]
-    low = sorted(range(n), key=lambda i: dice[i])[:max(1, (pc.d.get("spell_mod", 0)))]
+    low = sorted(range(n), key=lambda i: dice[i])[: max(1, (pc.d.get("spell_mod", 0)))]
     low = [i for i in low if dice[i] <= size // 2]
     if low and meta(f, pc, "empowered"):
         for i in low:
@@ -44,23 +45,32 @@ class Sorcerer(Feature):
         f, pc = self.f, self.pc
         if f.bonus_used or not pc.up:
             return False
-        if pc.slots == 0 and f.can_cast(pc):                 # Font of Magic: make a slot
+        if pc.slots == 0 and f.can_cast(pc):  # Font of Magic: make a slot
             for lvl in sorted(SLOT_COST, reverse=True):
-                if pc.sp >= SLOT_COST[lvl] and str(lvl) in {str(k) for k in pc.d.get("slot_levels", {})}:
+                if pc.sp >= SLOT_COST[lvl] and str(lvl) in {
+                    str(k) for k in pc.d.get("slot_levels", {})
+                }:
                     pc.sp -= SLOT_COST[lvl]
                     pc.slot_levels[lvl] = pc.slot_levels.get(lvl, 0) + 1
                     pc.slots += 1
                     f.bonus_used = True
-                    self.log(f"  {pc.name} turns {SLOT_COST[lvl]} sorcery points into a level-{lvl} slot ({pc.sp} left)")
+                    self.log(
+                        f"  {pc.name} turns {SLOT_COST[lvl]} sorcery points into a level-{lvl} slot"
+                        f" ({pc.sp} left)"
+                    )
                     return False
-        if pc.sp >= 2 and (pc.d.get("metamagic") or {}).get("quickened") and pc.d.get("features", {}).get("metamagic"):
+        if (
+            pc.sp >= 2
+            and (pc.d.get("metamagic") or {}).get("quickened")
+            and pc.d.get("features", {}).get("metamagic")
+        ):
             before = pc.casts
-            pc.quickening = True                             # cast_buff / cast_debuff spend Quickened if they cast
+            pc.quickening = True  # cast_buff / cast_debuff spend Quickened if they cast
             try:
                 f.cast_buff(pc) or f.cast_debuff(pc)
             finally:
                 pc.quickening = False
             if pc.casts > before:
                 f.bonus_used = True
-                pc.bonus_spell = f.turn_id                   # no other leveled spell this turn
+                pc.bonus_spell = f.turn_id  # no other leveled spell this turn
         return False

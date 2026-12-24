@@ -1,4 +1,5 @@
 """Class features from level 3 up (RULES.md section 15). Run: ../.venv/bin/pytest"""
+
 import pytest
 
 from golem_sim.settings import ZONES
@@ -12,10 +13,13 @@ Z = ZONES.index
 
 # ---------- Thun (monk, Sun Soul) ----------
 def test_slow_fall_cuts_fall_damage():
-    f = make_fight(level=4, rules={"auto_loadout": False}, dice=[1, 1] + [6] * 3)     # fails the catch, 3d6 = 18 from the shoulders
-    thun = pc(f, "Thun"); thun.zone = Z("Shoulders")
+    f = make_fight(
+        level=4, rules={"auto_loadout": False}, dice=[1, 1] + [6] * 3
+    )  # fails the catch, 3d6 = 18 from the shoulders
+    thun = pc(f, "Thun")
+    thun.zone = Z("Shoulders")
     f.fall(thun, "test")
-    assert thun.hp == thun.max_hp                     # Slow Fall at level 4 takes off 20
+    assert thun.hp == thun.max_hp  # Slow Fall at level 4 takes off 20
     assert thun.reaction_round == f.round
 
 
@@ -56,22 +60,24 @@ def test_evasion(saved, lost):
 
 
 def test_stunning_strike_stuns_on_a_failed_save():
-    f = make_fight(level=5, dice=[1, 1])               # the golem's Con save: natural 1
-    thun = pc(f, "Thun"); ki = thun.ki
+    f = make_fight(level=5, dice=[1, 1])  # the golem's Con save: natural 1
+    thun = pc(f, "Thun")
+    ki = thun.ki
     f.feature(thun, Monk).after_hit(thun.d["melee"], "body")
-    assert f.golem_stunned is None and thun.ki == ki       # seals still up: no stun (Joseph)
+    assert f.golem_stunned is None and thun.ki == ki  # seals still up: no stun (Joseph)
     f.seals = {s: 0 for s in f.seals}
     f.feature(thun, Monk).after_hit(thun.d["melee"], "crystal")
-    assert f.golem_stunned is None                         # the crystal can't be stunned
+    assert f.golem_stunned is None  # the crystal can't be stunned
     f.feature(thun, Monk).after_hit(thun.d["melee"], "body")
     assert f.golem_stunned is thun and thun.ki == ki - 1
 
 
 def test_stunned_golem_does_nothing():
     f = make_fight(level=5, strategies={"Thun": {"role": "climb"}})
-    thun = pc(f, "Thun"); thun.zone = Z("Palm")
+    thun = pc(f, "Thun")
+    thun.zone = Z("Palm")
     f.golem_stunned = thun
-    f.round = 2                                        # a shake-off round
+    f.round = 2  # a shake-off round
     hp = [p.hp for p in f.pcs]
     f.golem_turn()
     assert ZONES[thun.zone] == "Palm" and [p.hp for p in f.pcs] == hp and f.pool == 0
@@ -79,14 +85,16 @@ def test_stunned_golem_does_nothing():
 
 def test_stillness_of_mind():
     f = make_fight(level=7)
-    thun = pc(f, "Thun"); thun.frightened = True
+    thun = pc(f, "Thun")
+    thun.frightened = True
     f.pc_turn(thun)
     assert not thun.frightened
 
 
 def test_sun_bolt_bonus_spends_ki():
     f = make_fight(level=3, strategies={"Thun": {"area": "ceiling"}})
-    thun = pc(f, "Thun"); ki = thun.ki
+    thun = pc(f, "Thun")
+    ki = thun.ki
     shots = []
     f.weapon_attack = lambda p, w, t, adv=0: shots.append(w["name"]) or False
     f.hit_target(thun, "palm")
@@ -96,7 +104,8 @@ def test_sun_bolt_bonus_spends_ki():
 # ---------- Blaze (paladin) ----------
 def test_extra_attack():
     f = make_fight(level=5)
-    blaze = pc(f, "Blaze"); blaze.near = True
+    blaze = pc(f, "Blaze")
+    blaze.near = True
     swings = []
     f.weapon_attack = lambda p, w, t, adv=0: swings.append(w["name"]) or False
     f.hit_target(blaze, "knee")
@@ -104,17 +113,20 @@ def test_extra_attack():
 
 
 def test_aura_of_protection_needs_shares_area():
-    f = make_fight(level=6, strategies={"Blaze": {"area": "sword", "shares_area": ["Thun"]}, "Thun": {"area": "sword"}})
+    f = make_fight(
+        level=6,
+        strategies={"Blaze": {"area": "sword", "shares_area": ["Thun"]}, "Thun": {"area": "sword"}},
+    )
     blaze, thun, nokka = pc(f, "Blaze"), pc(f, "Thun"), pc(f, "Nokka")
     cha = blaze.d["spell_mod"]
     assert f.aura_bonus(thun) == cha and f.aura_bonus(blaze) == cha
-    assert f.aura_bonus(nokka) == 0                    # in the open, but not standing with Blaze
-    thun.covered, thun.near = True, False              # ducks under the ceiling: no longer together
+    assert f.aura_bonus(nokka) == 0  # in the open, but not standing with Blaze
+    thun.covered, thun.near = True, False  # ducks under the ceiling: no longer together
     assert f.aura_bonus(thun) == 0
     thun.covered, thun.near = False, True
     thun.zone = Z("Torso")
     assert f.aura_bonus(thun) == 0
-    blaze.zone = Z("Torso")                            # climbing: the same zone counts
+    blaze.zone = Z("Torso")  # climbing: the same zone counts
     assert f.aura_bonus(thun) == cha
     blaze.hp = 0
     assert f.aura_bonus(thun) == 0
@@ -130,7 +142,9 @@ def test_aura_of_courage():
 
 def test_smite_scales_with_slot():
     f = make_fight(level=9)
-    assert f.feature(pc(f, "Blaze"), Paladin).smite_dice() == 2           # lowest slot first: 1st level = 2d8
+    assert (
+        f.feature(pc(f, "Blaze"), Paladin).smite_dice() == 2
+    )  # lowest slot first: 1st level = 2d8
 
 
 # ---------- G'Norma (bard) ----------
@@ -152,7 +166,7 @@ def test_countercharm_gives_advantage_on_fear_saves():
 
 # ---------- Nokka (artificer) ----------
 def test_flash_of_genius_turns_a_near_miss():
-    f = make_fight(level=7, dice=[10, 10])            # 10 + Thun's bonus vs a DC just above it
+    f = make_fight(level=7, dice=[10, 10])  # 10 + Thun's bonus vs a DC just above it
     thun, nokka = pc(f, "Thun"), pc(f, "Nokka")
     flash = f.feature(nokka, Artificer)
     uses = flash.flash_uses
@@ -162,10 +176,17 @@ def test_flash_of_genius_turns_a_near_miss():
 
 # ---------- where characters stand ----------
 def test_shares_area_sword_and_open_mix_but_not_the_ceiling():
-    f = make_fight(strategies={"Blaze": {"area": "sword", "shares_area": ["Nokka"]}, "Nokka": {"area": "open"}})
+    f = make_fight(
+        strategies={"Blaze": {"area": "sword", "shares_area": ["Nokka"]}, "Nokka": {"area": "open"}}
+    )
     assert f.together(pc(f, "Blaze"), pc(f, "Nokka"))
     with pytest.raises(ValueError):
-        make_fight(strategies={"Blaze": {"area": "sword", "shares_area": ["Nokka"]}, "Nokka": {"area": "ceiling"}})
+        make_fight(
+            strategies={
+                "Blaze": {"area": "sword", "shares_area": ["Nokka"]},
+                "Nokka": {"area": "ceiling"},
+            }
+        )
 
 
 def test_shares_area_names_other_characters():
@@ -173,7 +194,10 @@ def test_shares_area_names_other_characters():
         make_fight(strategies={"Blaze": {"shares_area": ["Blaze"]}})
 
 
-GROUP = {n: {"area": "open", "shares_area": ["Blaze", "G'Norma", "Nokka"]} for n in ("Blaze", "G'Norma", "Nokka")}
+GROUP = {
+    n: {"area": "open", "shares_area": ["Blaze", "G'Norma", "Nokka"]}
+    for n in ("Blaze", "G'Norma", "Nokka")
+}
 for n in GROUP:
     GROUP[n]["shares_area"] = [x for x in GROUP[n]["shares_area"] if x != n]
 
@@ -181,7 +205,9 @@ for n in GROUP:
 @pytest.mark.parametrize("group, sweeps", [(True, True), (False, False)])
 def test_three_together_in_the_open_draw_the_sweep(group, sweeps):
     strategies = {"Thun": {"role": "climb"}, **(GROUP if group else {})}
-    f = make_fight(strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]})
+    f = make_fight(
+        strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]}
+    )
     pc(f, "Thun").zone = Z("Shoulders")
     f.pool = f.st["legendary_pool"]
     f.legendary()
@@ -191,8 +217,13 @@ def test_three_together_in_the_open_draw_the_sweep(group, sweeps):
 
 
 def test_group_under_the_ceiling_is_safe():
-    strategies = {"Thun": {"role": "climb"}, **{n: {**s, "area": "ceiling"} for n, s in GROUP.items()}}
-    f = make_fight(strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]})
+    strategies = {
+        "Thun": {"role": "climb"},
+        **{n: {**s, "area": "ceiling"} for n, s in GROUP.items()},
+    }
+    f = make_fight(
+        strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]}
+    )
     pc(f, "Thun").zone = Z("Shoulders")
     f.pool = f.st["legendary_pool"]
     f.legendary()
@@ -201,7 +232,9 @@ def test_group_under_the_ceiling_is_safe():
 
 def test_unconscious_characters_dont_draw_the_sweep():
     strategies = {"Thun": {"role": "climb"}, **GROUP}
-    f = make_fight(strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]})
+    f = make_fight(
+        strategies=strategies, golem={"no_sweep_while_climbing": True}, rules={"seals": ["palm"]}
+    )
     pc(f, "Thun").zone = Z("Shoulders")
     pc(f, "Nokka").hp = 0
     f.pool = f.st["legendary_pool"]
@@ -209,10 +242,17 @@ def test_unconscious_characters_dont_draw_the_sweep():
     assert f.result["sweeps"] == 0
 
 
-@pytest.mark.parametrize("blaze, other, inside", [
-    ("Torso", "Shoulders", True), ("Torso", "Legs", True), ("Torso", "Head", False),
-    ("Palm", "Blade", True), ("Head", "Palm", False), ("Legs", None, True),
-])
+@pytest.mark.parametrize(
+    "blaze, other, inside",
+    [
+        ("Torso", "Shoulders", True),
+        ("Torso", "Legs", True),
+        ("Torso", "Head", False),
+        ("Palm", "Blade", True),
+        ("Head", "Palm", False),
+        ("Legs", None, True),
+    ],
+)
 def test_aura_reaches_the_next_climbing_zone(blaze, other, inside):
     f = make_fight(level=6, strategies={"Thun": {"area": "sword"}})
     b, t = pc(f, "Blaze"), pc(f, "Thun")
@@ -228,8 +268,12 @@ def test_area_golem_means_climbing():
 
 # ---------- Iver (sorcerer) ----------
 def _iver_fight(meta):
-    f = make_fight(party=("Thun", "Blaze", "Iver"), level=6, rules={"auto_loadout": False},
-                   strategies={"Thun": {"role": "climb"}, "Blaze": {"stake_backup": True}})
+    f = make_fight(
+        party=("Thun", "Blaze", "Iver"),
+        level=6,
+        rules={"auto_loadout": False},
+        strategies={"Thun": {"role": "climb"}, "Blaze": {"stake_backup": True}},
+    )
     iver = pc(f, "Iver")
     iver.d["spells"], iver.d["metamagic"] = ["haste"], meta
     return f, iver
@@ -246,9 +290,10 @@ def test_twinned_haste_on_climber_and_stake_backup():
 def test_quickened_buff_leaves_the_action_for_a_cantrip():
     f, iver = _iver_fight({"quickened": True})
     from golem_sim.features import Sorcerer
+
     Sorcerer(f, iver).turn_start()
     assert "haste" in pc(f, "Thun").fx and f.bonus_used
-    assert not f.has_spell(iver, "haste")              # no second leveled spell this turn
+    assert not f.has_spell(iver, "haste")  # no second leveled spell this turn
 
 
 def test_font_of_magic_makes_a_slot():
@@ -256,5 +301,6 @@ def test_font_of_magic_makes_a_slot():
     iver.slot_levels = {k: 0 for k in iver.slot_levels}
     iver.slots = 0
     from golem_sim.features import Sorcerer
+
     Sorcerer(f, iver).turn_start()
     assert iver.slots == 1 and iver.slot_levels[3] == 1 and iver.sp == 1
