@@ -1,6 +1,7 @@
-"""The repo's JSON layout: two-space indents, and an array of numbers (a coordinate, a range) on one
-line when it fits in 100 characters (Joseph, PR #14). ./lint.sh json checks every JSON file with it,
-and the scripts that write JSON files use dumps() so what they write passes.
+"""The repo's JSON layout: two-space indents, and a coordinate (an array of 2 or 3 numbers: a
+square, a corner, an offset) on one line, since it's one value; any other array has an item per
+line (Joseph, PRs #14 and #17). ./lint.sh json checks every JSON file with it, and the scripts
+that write JSON files use dumps() so what they write passes.
 
     python3 lib/jsonfmt.py FILE...           rewrite the files in this layout
     python3 lib/jsonfmt.py --check FILE...   list the files not in this layout (fails if any)
@@ -12,9 +13,9 @@ import sys
 WIDTH = 100
 
 
-def _is_number_list(value):
-    """True for a non-empty list of numbers (null and true/false count as numbers here)."""
-    return bool(value) and all(
+def _is_coordinate(value):
+    """True for a list of 2 or 3 numbers (null and true/false count as numbers here)."""
+    return len(value) in (2, 3) and all(
         item is None or isinstance(item, (int, float)) for item in value
     )
 
@@ -29,7 +30,7 @@ def _layout(value, indent, used):
             items.append(head + _layout(item, indent + 2, len(head)))
         return "{\n" + ",\n".join(items) + "\n" + " " * indent + "}"
     if isinstance(value, list) and value:
-        if _is_number_list(value):
+        if _is_coordinate(value):
             one_line = "[" + ", ".join(json.dumps(item) for item in value) + "]"
             if used + len(one_line) + 1 <= WIDTH:   # +1 for a comma after it
                 return one_line

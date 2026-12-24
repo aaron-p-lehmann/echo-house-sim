@@ -3,7 +3,7 @@
 # (golem/requirements-dev.txt).
 #   ./lint.sh            all three
 #   ./lint.sh json       every JSON file in the repo is in lib/jsonfmt.py's layout (two-space indents,
-#                        arrays of numbers on one line)
+#                        a coordinate on one line)
 #   ./lint.sh flake8     flake8 on every Python file (settings in .flake8)
 #   ./lint.sh pylint     pylint on every Python file (settings in .pylintrc)
 # Each prints what it found; the script fails if any of them found something.
