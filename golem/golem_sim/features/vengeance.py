@@ -1,24 +1,28 @@
 """Oath of Vengeance: Vow of Enmity, Hunter's Mark."""
-from . import Feature, is_spell
+
+from .feature import Feature, is_spell
 from ..dice import damage
 
 
 class Vengeance(Feature):
+    """The Oath of Vengeance's Vow of Enmity and Hunter's Mark."""
     vow = False
 
     def turn_start(self):
-        f, pc = self.f, self.pc
-        if self.on("vow_of_enmity", "vow_of_enmity") and not self.vow and not f.bonus_used:
-            self.vow = f.bonus_used = True                 # bonus action, 1 minute: longer than any fight here
+        fight, pc = self.fight, self.pc
+        if self.on("vow_of_enmity", "vow_of_enmity") and not self.vow and not fight.bonus_used:
+            # bonus action, 1 minute: longer than any fight here
+            self.vow = fight.bonus_used = True
             self.log(f"  {pc.name} swears a Vow of Enmity against the golem (advantage on attacks)")
         else:
-            f.hunters_mark(pc)                             # the oath spell, a bonus action (spellcasting.py)
+            # the oath spell, a bonus action (spellcasting.py)
+            fight.hunters_mark(pc)
         return False
 
     def attack_mod(self, weapon, target):
-        return 0, (1 if self.vow and self.f.golem_part(target) else 0)
+        return 0, (1 if self.vow and self.fight.golem_part(target) else 0)
 
     def on_hit(self, weapon, target, crit):
         if self.pc.conc == "hunters_mark" and not is_spell(weapon):
-            return damage(self.f.rng, "1d6", 0, crit), 0
+            return damage(self.fight.rng, "1d6", 0, crit), 0
         return 0, 0

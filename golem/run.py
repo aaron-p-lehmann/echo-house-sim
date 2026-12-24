@@ -1,17 +1,21 @@
 """Run many fights of one or more scenarios, saved in resumable batches.
 
-    python3 run.py scenarios/first_smash_thun_duck9.json --fights 2000
-    python3 run.py scenarios/*.json --fights 1000
+    python3 -m golem.run golem/scenarios/first_smash_thun_duck9.json --fights 2000
+    python3 -m golem.run golem/scenarios/*.json --fights 1000
 
 Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
-<version> is a hash of the scenario, its stage, its party file and the engine code, so changing any of
-them starts a fresh folder and never overwrites old results. Rerunning the same command
+<version> is a hash of the scenario, its stage, its party file and the engine code, so changing any
+of them starts a fresh folder and never overwrites old results. Rerunning the same command
 skips batches that already exist.
 """
-import argparse, hashlib, json, zlib
+
+import argparse
+import hashlib
+import json
+import zlib
 from pathlib import Path
-import shared
-from golem_sim.fight import campaign, load_stage
+from golem import shared
+from golem.golem_sim.fight import campaign, load_stage
 
 BATCH = 100
 ROOT = Path(__file__).parent
@@ -19,12 +23,14 @@ ROOT = Path(__file__).parent
 
 def version(scenario_text, stage, party_file):
     # scenario + stage + party + engine source -> short hash naming the results folder
-    h = hashlib.sha256(scenario_text.encode())
-    h.update(json.dumps(stage, sort_keys=True).encode())
-    h.update((shared.PARTY / party_file).read_bytes())
-    for f in sorted(str(p.relative_to(ROOT)) for p in (ROOT / "golem_sim").rglob("*.py")):
-        h.update((ROOT / f).read_bytes())
-    return h.hexdigest()[:10]
+    hasher = hashlib.sha256(scenario_text.encode())
+    hasher.update(json.dumps(stage, sort_keys=True).encode())
+    hasher.update((shared.PARTY / party_file).read_bytes())
+    for relative in sorted(
+        str(path.relative_to(ROOT)) for path in (ROOT / "golem_sim").rglob("*.py")
+    ):
+        hasher.update((ROOT / relative).read_bytes())
+    return hasher.hexdigest()[:10]
 
 
 def batch_seed(name, batch):
@@ -33,7 +39,9 @@ def batch_seed(name, batch):
 
 
 def run(path, fights):
-    text = Path(path).read_text()
+    """Runs `fights` fights of the scenario file at path, in batches saved under results/, skipping
+    any batch already saved."""
+    text = Path(path).read_text(encoding="utf-8")
     scenario = json.loads(text)
     stage = load_stage(scenario.get("stage"))
     party_file = scenario.get("party_file", stage.get("party_file", "parties/party_l2.json"))
@@ -42,21 +50,27 @@ def run(path, fights):
     out.mkdir(parents=True, exist_ok=True)
     (out / "scenario.json").write_text(text)
     done = 0
-    for b in range((fights + BATCH - 1) // BATCH):
-        f = out / f"batch_{b:04d}.jsonl"
-        if f.exists():
+    for batch in range((fights + BATCH - 1) // BATCH):
+        batch_file = out / f"batch_{batch:04d}.jsonl"
+        if batch_file.exists():
             continue
-        seed = batch_seed(scenario["name"], b)
-        lines = []
-        for i in range(BATCH):
-            r, _ = campaign(party, scenario, seed * 1000 + i)
-            r["seed"] = seed * 1000 + i
-            lines.append(json.dumps(r))
-        tmp = f.with_suffix(".tmp")
-        tmp.write_text("\n".join(lines) + "\n")
-        tmp.rename(f)                      # a batch file exists only once it's complete
+        run_batch(party, scenario, batch, batch_file)
         done += 1
     print(f"{scenario['name']}: {done} new batches, results in {out.relative_to(ROOT)}")
+
+
+def run_batch(party, scenario, batch, batch_file):
+    """Runs one batch of fights of the scenario, each with its own seed, and saves it as
+    batch_file (one fight per line)."""
+    seed = batch_seed(scenario["name"], batch)
+    lines = []
+    for index in range(BATCH):
+        result, _ = campaign(party, scenario, seed * 1000 + index)
+        result["seed"] = seed * 1000 + index
+        lines.append(json.dumps(result))
+    tmp = batch_file.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.rename(batch_file)  # a batch file exists only once it's complete
 
 
 if __name__ == "__main__":

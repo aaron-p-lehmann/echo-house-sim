@@ -1,10 +1,11 @@
 """Helpers for building small fights with chosen dice."""
+
 import json
 import random
 from pathlib import Path
 
-import shared
-from golem_sim.fight import Fight
+from golem import shared
+from golem.golem_sim.fight import Fight
 
 ROOT = Path(__file__).parent.parent
 PARTY = json.loads((shared.PARTY / "parties" / "party_l2.json").read_text())
@@ -21,17 +22,38 @@ class ScriptedRng(random.Random):
         return self.queue.pop(0) if self.queue else super().randint(a, b)
 
 
-def make_fight(party=("Thun", "Blaze", "G'Norma", "Nokka"), strategies=None, stage="first_smash",
-               rules=None, golem=None, stats=None, dice=(), level=2):
-    # a fresh Fight on round 1 whose next dice rolls are `dice`
-    sc = {"name": "test", "stage": stage, "party": list(party),
-          "strategies": strategies or {}, "rules": rules or {}, "golem": golem or {}, "stats": stats or {}}
-    party_data = PARTY if level == 2 else json.loads((shared.PARTY / "parties" / f"party_l{level}.json").read_text())
-    f = Fight(party_data, sc, 0)
-    f.rng = ScriptedRng(*dice)
-    f.round = 1
-    return f
+# Accepted until Joseph's refactor (PR #14): a test helper with a keyword per setting
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def make_fight(
+    party=("Thun", "Blaze", "G'Norma", "Nokka"),
+    strategies=None,
+    stage="first_smash",
+    rules=None,
+    golem=None,
+    stats=None,
+    dice=(),
+    level=2,
+):
+    """A fresh Fight on round 1 whose next dice rolls are `dice`."""
+    sc = {
+        "name": "test",
+        "stage": stage,
+        "party": list(party),
+        "strategies": strategies or {},
+        "rules": rules or {},
+        "golem": golem or {},
+        "stats": stats or {},
+    }
+    party_data = (
+        PARTY
+        if level == 2
+        else json.loads((shared.PARTY / "parties" / f"party_l{level}.json").read_text())
+    )
+    fight = Fight(party_data, sc, 0)
+    fight.rng = ScriptedRng(*dice)
+    fight.round = 1
+    return fight
 
 
-def pc(f, name):
-    return next(p for p in f.pcs if p.name == name)
+def pc(fight, name):
+    return next(character for character in fight.pcs if character.name == name)

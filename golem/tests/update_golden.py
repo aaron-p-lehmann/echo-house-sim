@@ -1,28 +1,31 @@
 """Write tests/golden.json: a hash of every scenario's results over 60 seeds.
 Run after an intended rule change:  python3 -m tests.update_golden"""
+
 import hashlib
 import json
 
-from golem_sim.fight import campaign
-from tests.helpers import PARTY, ROOT
+from golem.golem_sim.fight import campaign
+from golem.tests.helpers import PARTY, ROOT
+from lib import jsonfmt
 
 GOLDEN = ROOT / "tests" / "golden.json"
 
 
 def fingerprints():
-    # every scenario file (and the blood test stage for first_smash ones) -> hash of 60 fights
+    """A short hash of 60 fights for every scenario file, and for each first_smash one on the blood
+    test stage too."""
     out = {}
-    for f in sorted((ROOT / "scenarios").glob("*.json")):
-        base = json.loads(f.read_text())
+    for path in sorted((ROOT / "scenarios").glob("*.json")):
+        base = json.loads(path.read_text())
         for stage in [None] + (["first_smash_blood"] if base.get("stage") == "first_smash" else []):
             sc = {**base, **({"stage": stage} if stage else {})}
-            h = hashlib.sha256()
-            for i in range(60):
-                h.update(json.dumps(campaign(PARTY, sc, i)[0], sort_keys=True).encode())
-            out[f.name + (":" + stage if stage else "")] = h.hexdigest()[:16]
+            hasher = hashlib.sha256()
+            for seed in range(60):
+                hasher.update(json.dumps(campaign(PARTY, sc, seed)[0], sort_keys=True).encode())
+            out[path.name + (":" + stage if stage else "")] = hasher.hexdigest()[:16]
     return out
 
 
 if __name__ == "__main__":
-    GOLDEN.write_text(json.dumps(fingerprints(), indent=1) + "\n")
+    GOLDEN.write_text(jsonfmt.dumps(fingerprints()))
     print("wrote", GOLDEN)

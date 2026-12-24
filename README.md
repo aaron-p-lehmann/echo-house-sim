@@ -3,7 +3,9 @@ D&D encounter simulator.
 
 Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests need pytest.
 
-- `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. Tests: `python3 -m pytest lib/test_statblock.py`
+Every code folder is a Python package (it has an `__init__.py`), and everything runs from this top folder. A script in a folder runs as a module, named by its folder and file: `python3 -m banshee.banshee --log --seed 7` runs `banshee/banshee.py`. Code imports the same way, `from lib import engine` or `from party.load import PARTY`, with no changes to Python's import path. `lineup.py` and `house_fights.py` stay plain scripts at the top: `python3 lineup.py ...`.
+
+- `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. `python3 -m lib.statblock brass_peryton` prints one. Tests: `python3 -m pytest lib/test_statblock.py`
 - `party/`: the characters, shared by every sim: sheets, build plans, and the built party at each level (its own README).
 - `golem/`: the golem fights (its own README). Tests: `python3 -m pytest golem` (or `./run_tests.sh golem`)
 - `peryton/`: the brass peryton (its own README and engine): a Foyer fight and a tower fight, `peryton foyer` and `peryton tower` in `lineup.py`. There's no peryton fight in the Gallery (Joseph, Dec 23). Tests: `./run_tests.sh peryton`
@@ -17,9 +19,9 @@ Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests nee
 
 Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
 
-All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder. Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
+All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder (`pytest.ini` puts this folder on the import path for the tests, `pythonpath = .`). Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
 
-The linters: `./lint.sh` checks that every JSON file is indented two spaces and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one). They aren't part of the tests, and GitHub doesn't run them yet, since the existing code doesn't pass them.
+The linters: `./lint.sh` checks that every JSON file is in `lib/jsonfmt.py`'s layout (two-space indents, a coordinate such as `[4, 6]` on one line, since it's one value) and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one; settings in `.flake8` and `.pylintrc`). They aren't tests, but GitHub runs them in the same `tests` check, after the tests. The coding style itself is in `STYLE.md`.
 
 ## Tests
 

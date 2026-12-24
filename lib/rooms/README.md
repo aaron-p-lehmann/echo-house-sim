@@ -1,7 +1,7 @@
 # Rooms of Echo House (present day)
 
 One JSON file per room, named by its id, built from Joseph's map (`map/echo_house_present_layout.scad`) by
-`python3 lib/rooms/build_rooms.py` (needs openscad). Don't edit these by hand: change the map and rerun it. Nothing reads them yet.
+`python3 -m lib.rooms.build_rooms` from the top folder (needs openscad). Don't edit these by hand: change the map and rerun it. Nothing reads them yet.
 
 - `id`: the Room Directory's number. Rooms sharing a number get a suffix (`6-se`, `14-west`). The tower shaft's
   middle levels are `5b-2` and `5b-3`. Unnumbered spaces on the map (hallway, closets, stairways) use the map's name.

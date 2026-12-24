@@ -1,35 +1,60 @@
-"""Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren. Plain Python 3, stdlib only.
-Runs on ../lib/engine.py through ../lib/haunts.py. His numbers: ../lib/monsters/iago_drastrom.json (partly a guess).
-python3 iago.py --log --seed 7          one fight, blow by blow
-python3 iago.py --fights 2000           counts over many fights
-python3 iago.py '{"gasping": true}'     he's still half-suffocated: he starts at half HP"""
-import json, os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, grid, haunts
+"""Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren.
+Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. His numbers:
+../lib/monsters/iago_drastrom.json (partly a guess).
+python3 -m iago.iago --log --seed 7          one fight, blow by blow
+python3 -m iago.iago --fights 2000           counts over many fights
+python3 -m iago.iago '{"gasping": true}'     he's still half-suffocated: he starts at half HP"""
 
-SCENE = dict(party=["Thun", "Blaze", "G'Norma", "Nokka", "Iver"], level=2, gasping=False,
-             party_at=[[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]], iago_at=[3, 5])   # on the grounds, a few steps from the grave
+from lib import command_line
+from lib import engine
+from lib import grid
+from lib import haunts
+
+SCENE = {
+    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
+    "level": 2,
+    "gasping": False,
+    # on the grounds, a few steps from the grave
+    "party_at": [[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]],
+    "iago_at": [3, 5],
+}
+
 
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
-    i = engine.monster("iago_drastrom", brain=haunts.blackguard); i.res["slots"] = i.d["slots"]
-    if cfg["gasping"]: i.hp = i.max // 2
-    for u, at in zip(pcs, cfg["party_at"]): u.pos = tuple(at)
-    i.pos = tuple(cfg["iago_at"])
-    return pcs + [i], grid.Grid(haunts.box(8, 8, "the grounds"))
+    iago = engine.monster("iago_drastrom", brain=haunts.blackguard)
+    iago.res["slots"] = iago.data["slots"]
+    if cfg["gasping"]: iago.hp = iago.max // 2  # noqa: E701  # pylint: disable=multiple-statements
+    for unit, at in zip(pcs, cfg["party_at"]):
+        unit.pos = tuple(at)
+    iago.pos = tuple(cfg["iago_at"])
+    return pcs + [iago], grid.Grid(haunts.box(8, 8, "the grounds"))
+
 
 def setup(over=None):
-    cfg = {**SCENE, **(over or {})}; return cfg, dict(cfg.get("tactics", {}))
+    cfg = {**SCENE, **(over or {})}
+    return cfg, dict(cfg.get("tactics", {}))
 
-def batch(over=None, n=2000, seed=1):
-    cfg, t = setup(over); return engine.batch(lambda: units(cfg), t, n, seed, fight=haunts.HauntFight)
+
+def batch(over=None, runs=2000, seed=1):
+    cfg, tactics = setup(over)
+    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=haunts.HauntFight)
+
 
 def one_fight(over=None, seed=1):
-    cfg, t = setup(over); f = haunts.HauntFight(*units(cfg), t, seed=seed, log=True).run()
-    return dict(result=f.result, rounds=f.round, log=["On the grounds, by the open grave"] + f.lines)
+    cfg, tactics = setup(over)
+    fight = haunts.HauntFight(*units(cfg), tactics, seed=seed, log=True).run()
+    return {
+        "result": fight.result,
+        "rounds": fight.round,
+        "log": ["On the grounds, by the open grave"] + fight.lines,
+    }
+
+
+def main():
+    """The command line (see the top of this file)."""
+    command_line.run(one_fight, batch)
+
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a: print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
-    else: print(json.dumps(batch(over, opt("--fights", 2000), opt("--seed", 1)), indent=1))
+    main()

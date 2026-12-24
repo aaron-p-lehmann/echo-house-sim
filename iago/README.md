@@ -2,7 +2,7 @@
 
 Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren (an 8 x 8 patch of the grounds*). Plain Python 3, stdlib only. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
-- `python3 iago.py --log --seed 7`, `python3 iago.py '{"gasping": true}' --fights 2000`
+- `python3 -m iago.iago --log --seed 7`, `python3 -m iago.iago '{"gasping": true}' --fights 2000`
 - Tests: the checks every fight gets, in ../test_fights.py (`./run_tests.sh iago` from the top folder runs them)
 
 ## Model (assumptions marked *)

@@ -2,7 +2,7 @@
 
 Mother Scullery (the fallen brownie, NPCs & Entities) vs the level-2 party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out), in the Kitchen (Room 10, her home hearth) and the First-Floor Hall (Room 9) outside it*. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
-- `python3 scullery.py --log --seed 7`, `python3 scullery.py --fights 2000`, `python3 scullery.py '{"flee_at": null}'`
+- `python3 -m scullery.scullery --log --seed 7`, `python3 -m scullery.scullery --fights 2000`, `python3 -m scullery.scullery '{"flee_at": null}'`
 - Tests: the checks every fight gets, in ../test_fights.py (`./run_tests.sh scullery` from the top folder runs them)
 
 ## Model (assumptions marked *)

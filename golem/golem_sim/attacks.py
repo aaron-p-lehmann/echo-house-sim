@@ -1,18 +1,25 @@
-"""Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight (fight.py)."""
-from .dice import roll, test, attack, damage
-from .settings import *  # noqa: F401,F403
-from .settings import route
+"""Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight
+(fight.py)."""
+
+from .dice import roll, attack, damage
+from .settings import BB_TRIGGERS, HIDDEN_FROM_COVER, HIGH, SEAL_ZONE, ZONES
+from .moves import run_moves, tactic_moves
+from .spellbook import ROLE_TACTICS
 
 
 class AttackMixin:
+    """Fight's attacks on the golem: damage to the seals, crystal and body, weapon attacks, and the
+    ground characters' targets and turns."""
+    body_dmg = 0  # Fight.__init__ (fight.py) sets the real value
+
     def booming(self, part):
         # part of the golem moves willingly -> Booming Blade thunder on anyone's mark there
-        for p in self.pcs:
-            if p.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
-                p.bb_mark = None
+        for pc in self.pcs:
+            if pc.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
+                pc.bb_mark = None
                 dmg = roll(self.rng, "1d8")
-                self.log(f"  Booming Blade thunder on the {part} ({p.name}): {dmg}")
-                self.damage_target(p, part, 0, magic=dmg)   # thunder: not physical
+                self.log(f"  Booming Blade thunder on the {part} ({pc.name}): {dmg}")
+                self.damage_target(pc, part, 0, magic=dmg)  # thunder: not physical
 
     def palm_up(self):
         # the off hand is free (one-handed sword) until a palm seal breaks
@@ -22,33 +29,41 @@ class AttackMixin:
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
     def damage_target(self, pc, target, dmg, smashed=False, magic=0):
-        # dmg = physical damage, magic = non-physical (spells, smite, thunder) to a seal, the crystal or the body
+        """Deal dmg physical damage and magic non-physical damage (spells, smite, thunder) from pc
+        to a seal, the crystal or the body, after the stake and mutation rules; this may stagger the
+        golem or break a seal."""
         golem_part = target == "crystal" or target in self.seals
         totem = False
         if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):
             if not (pc.has_stake and self.rules["stake_ground_dice"]):
-                return                                     # only the stake hurts seals and the crystal
-            totem, dmg, magic = True, roll(self.rng, self.rules["stake_ground_dice"]), 0   # the stake as a totem
-        for m in self.mutations:
-            dmg, magic = m.target_damage(pc, target, dmg, magic)
+                # only the stake hurts seals and the crystal
+                return
+            # the stake as a totem
+            totem, dmg, magic = True, roll(self.rng, self.rules["stake_ground_dice"]), 0
+        for mutation in self.mutations:
+            dmg, magic = mutation.target_damage(pc, target, dmg, magic)
         dmg += magic
-        pc.window_out += dmg                               # anything it hits, for the sword's fallback target
+        # anything it hits, for the sword's fallback target
+        pc.window_out += dmg
         if target != "body" and not golem_part:
-            return                                         # a mutation's own target (e.g. the wicker cage)
-        if pc.zone is None and target in HIGH and self.rules["ground_high_damage"] != 1 and not totem \
-                and not (self.seal_steps and target != "crystal"):       # a covering step is a step
+            # a mutation's own target (e.g. the wicker cage)
+            return
+        if (
+            pc.zone is None
+            and target in HIGH
+            and self.rules["ground_high_damage"] != 1
+            and not totem
+            and not (self.seal_steps and target != "crystal")
+        ):  # a covering step is a step
             dmg = int(dmg * self.rules["ground_high_damage"])
         if target == "body":
-            pc.window_body += dmg
-            pc.total_body += dmg
-            self.body_dmg += dmg
-            self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
-            if self.body_dmg >= self.rules["stagger_threshold"] and not self.sweep_block:
-                self.sweep_block = self.skip_shake = True
-                self.result["staggers"] += 1
-                self.log("  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off")
+            self.damage_body(pc, dmg)
             return
-        if self.sweep_block and self.rules["stagger_vulnerable"] and not (self.seal_steps and target != "crystal"):
+        if (
+            self.sweep_block
+            and self.rules["stagger_vulnerable"]
+            and not (self.seal_steps and target != "crystal")
+        ):
             # reeling: seals and crystal take double (not covering steps)
             dmg *= 2
         pc.window_dmg += dmg
@@ -59,58 +74,112 @@ class AttackMixin:
             if self.crystal <= 0:
                 self.log("  THE CRYSTAL SHATTERS")
             return
+        self.damage_seal(pc, target, dmg, smashed)
+
+    def damage_body(self, pc, dmg):
+        """Deal dmg (already counted by damage_target) to the golem's body: enough this round
+        staggers it (no Sweep, no shake-off next turn)."""
+        pc.window_body += dmg
+        pc.total_body += dmg
+        self.body_dmg += dmg
+        self.log(f"  {dmg} to the body ({self.body_dmg} this round)")
+        if self.body_dmg >= self.rules["stagger_threshold"] and not self.sweep_block:
+            self.sweep_block = self.skip_shake = True
+            self.result["staggers"] += 1
+            self.log(
+                "  THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next"
+                " shake-off"
+            )
+
+    def damage_seal(self, pc, target, dmg, smashed):
+        """Deal dmg from pc to the target seal; if it breaks, the crystal may flare, Faerie Fire on
+        it ends, and climbers in its zone make the post-break shake-off save (smashed: pc's own
+        save is at -2)."""
         self.seals[target] -= dmg
         self.log(f"  {dmg} to the {target} seal ({max(0, self.seals[target])} left)")
         if self.seals[target] <= 0:
             self.result["seal_broken"][target] = self.round
             self.log(f"  THE {target.upper()} SEAL BREAKS")
             floor = self.rules["crystal_after_seals"]
-            if floor and not any(v > 0 for v in self.seals.values()) and self.crystal < floor:
+            if floor and not any(hp > 0 for hp in self.seals.values()) and self.crystal < floor:
                 self.crystal = floor
                 self.log(f"  the crystal flares: {floor} HP")
-            if self.faerie_fire and self.ff_target == target:  # the lit target is gone: the caster can recast
-                self.drop_conc(next(p for p in self.pcs if p.name == self.faerie_fire))
-            for c in (self.climbers() if self.rules["post_break_shake"] else []):   # post-break shake-off (Q12)
-                if ZONES[c.zone] == SEAL_ZONE[target]:
-                    penalty = 2 if smashed and c is pc else 0
-                    if self.check(c, max(c.d["saves"]["str"], c.d["saves"]["dex"]) - penalty, self.st["dc"],
-                                  "post-break shake-off save") < 0:
-                        self.fall(c, "shaken off after the seal broke")
+            # the lit target is gone: the caster can recast
+            if self.faerie_fire and self.ff_target == target:
+                self.drop_conc(
+                    next(caster for caster in self.pcs if caster.name == self.faerie_fire)
+                )
+            # post-break shake-off (Q12)
+            for climber in (self.climbers() if self.rules["post_break_shake"] else []):
+                if ZONES[climber.zone] == SEAL_ZONE[target]:
+                    penalty = 2 if smashed and climber is pc else 0
+                    if (
+                        self.check(
+                            climber,
+                            max(climber.data["saves"]["str"], climber.data["saves"]["dex"])
+                            - penalty,
+                            self.st["dc"],
+                            "post-break shake-off save",
+                        )
+                        < 0
+                    ):
+                        self.fall(climber, "shaken off after the seal broke")
 
     def weapon_attack(self, pc, weapon, target, adv=0):
-        # one attack roll with weapon (dict) at target -> True if it hit
-        ac = self.st.get(f"{target}_ac", self.st["seal_ac"])   # body_ac, crystal_ac, a mutation's (cage_ac), else seal_ac
-        ac -= self.golem_slowed(target)                    # Slow: -2 AC
+        """Make one attack roll with weapon (a dict) at target and deal its damage on a hit -> True
+        if it hit."""
+        # body_ac, crystal_ac, a mutation's (cage_ac), else seal_ac
+        ac = self.st.get(f"{target}_ac", self.st["seal_ac"])
+        ac -= self.golem_slowed(target)  # Slow: -2 AC
+        sub_hit, adv = self.attack_modifiers(pc, weapon, target, adv)
+        to_hit = weapon["hit"] + sub_hit + self.bless_die(pc)
+        hit, crit, nat = attack(self.rng, to_hit, ac, max(-1, min(1, adv)))
+        self.log(
+            f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{to_hit} vs AC {ac} ->"
+            f" {'CRIT' if crit else 'hit' if hit else 'miss'}"
+        )
+        if not hit:
+            return False
+        dmg, magic = self.hit_damage(pc, weapon, target, crit)
+        self.damage_target(pc, target, dmg, magic=magic)
+        for ft in pc.feats:  # e.g. Stunning Strike
+            ft.after_hit(weapon, target)
+        return True
+
+    def attack_modifiers(self, pc, weapon, target, adv):
+        """pc's attack with weapon at target -> (extra to hit, advantage: above 0 advantage, below
+        0 disadvantage), starting from adv: Faerie Fire, a stunned golem, mutations that obscure,
+        features, and conditions."""
         if self.faerie_fire and (self.ff_target is None or self.ff_target == target):
             adv += 1
         if self.golem_stunned and (target == "body" or target == "crystal" or target in self.seals):
-            adv += 1                                       # attacks against a stunned creature
-        if any(m.obscures(pc, target) for m in self.mutations):
-            adv = -1                                       # heavily obscured: can't see it (Faerie Fire doesn't help)
+            adv += 1  # attacks against a stunned creature
+        if any(mutation.obscures(pc, target) for mutation in self.mutations):
+            # heavily obscured: can't see it (Faerie Fire doesn't help)
+            adv = -1
         sub_hit = 0
-        for ft in pc.feats:                                # e.g. Sacred Weapon, Vow of Enmity
-            h, a = ft.attack_mod(weapon, target)
-            sub_hit, adv = sub_hit + h, adv + a
+        for ft in pc.feats:  # e.g. Sacred Weapon, Vow of Enmity
+            hit_bonus, adv_bonus = ft.attack_mod(weapon, target)
+            sub_hit, adv = sub_hit + hit_bonus, adv + adv_bonus
         if pc.restrained or pc.frightened or self.hook("attack_disadvantage", pc):
             adv = min(adv, 0) - 1
-        to_hit = weapon["hit"] + sub_hit + self.bless_die(pc)
-        hit, crit, nat = attack(self.rng, to_hit, ac, max(-1, min(1, adv)))
-        self.log(f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{to_hit} vs AC {ac} -> {'CRIT' if crit else 'hit' if hit else 'miss'}")
-        if not hit:
-            return False
+        return sub_hit, adv
+
+    def hit_damage(self, pc, weapon, target, crit):
+        """Roll the damage of pc's hit with weapon on target -> (physical, magic): a spell attack's
+        is all magic; features (e.g. Hunter's Mark, Arcane Jolt, Divine Smite) and Divine Favor add
+        to it."""
         dmg = damage(self.rng, *self.split(weapon["dmg"]), crit)
         magic = 0
-        if weapon.get("magic"):                            # a spell attack: none of it is physical
+        if weapon.get("magic"):  # a spell attack: none of it is physical
             dmg, magic = 0, dmg
-        for ft in pc.feats:                                # e.g. Hunter's Mark, Arcane Jolt, Divine Smite
-            p, m = ft.on_hit(weapon, target, crit)
-            dmg, magic = dmg + p, magic + m
+        # e.g. Hunter's Mark, Arcane Jolt, Divine Smite
+        for ft in pc.feats:
+            extra_physical, extra_magic = ft.on_hit(weapon, target, crit)
+            dmg, magic = dmg + extra_physical, magic + extra_magic
         if pc.conc == "divine_favor" and not (weapon.get("magic") or weapon.get("cantrip")):
             magic += damage(self.rng, "1d4", 0, crit)
-        self.damage_target(pc, target, dmg, magic=magic)
-        for ft in pc.feats:                                # e.g. Stunning Strike
-            ft.after_hit(weapon, target)
-        return True
+        return dmg, magic
 
     @staticmethod
     def split(dmg):
@@ -121,97 +190,158 @@ class AttackMixin:
         return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
 
     def hit_target(self, pc, target, climber=False):
-        if self.rules["stake"] and (target == "crystal" or target in self.seals) and not (
-                pc.has_stake and (climber or self.rules["stake_ground_dice"])):
-            target = "body"                                # without the stake, only the body is worth hitting
+        """Character pc attacks target: a climber's two-handed smash, or their melee or ranged
+        weapon (with Extra Attack or Booming Blade), then any bonus-action strike."""
+        if (
+            self.rules["stake"]
+            and (target == "crystal" or target in self.seals)
+            and not (pc.has_stake and (climber or self.rules["stake_ground_dice"]))
+        ):
+            # without the stake, only the body is worth hitting
+            target = "body"
         if self.target_hp(target) <= 0:
             return
         if climber and self.hook("before_smash", pc, target):
-            return                                         # e.g. feeling around in the blood for the seal
-        bb_smash = pc.s["booming_blade"] == "smash"       # Joseph's option: Booming Blade rides on the smash
-        bb = pc.s["booming_blade"] is True or (pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS)
-        if climber and pc.s["climber_attack"] == "smash" and not bb and self.rules["climber_smash"]:
-            dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
-            self.log(f"  {pc.name} smashes the {target} two-handed" + (" with Booming Blade" if bb_smash else ""))
-            if bb_smash:
-                pc.bb_mark = target
-            self.damage_target(pc, target, dmg, smashed=True)
+            # e.g. feeling around in the blood for the seal
             return
-        melee = climber or (pc.near and target in ("knee", "body")) or target in self.melee_targets
-        if melee:
-            weapon = pc.d["melee"]
-        elif pc.ammo > 0:
-            weapon = pc.d["ranged"]
-            pc.ammo -= 1
-        else:
-            weapon = pc.d.get("fallback_ranged", pc.d["ranged"])
-        if (weapon.get("cantrip") or (weapon.get("magic") and "ki_dc" not in pc.d)) and not self.can_cast(pc):
+        # Joseph's option: Booming Blade rides on the smash
+        bb_smash = pc.strategy["booming_blade"] == "smash"
+        bb = pc.strategy["booming_blade"] is True or (
+            pc.strategy["booming_blade"] == "smart" and target in BB_TRIGGERS
+        )
+        if (
+            climber
+            and pc.strategy["climber_attack"] == "smash"
+            and not bb
+            and self.rules["climber_smash"]
+        ):
+            self.two_handed_smash(pc, target, bb_smash)
+            return
+        melee, weapon = self.choose_weapon(pc, target, climber)
+        if (
+            weapon.get("cantrip") or (weapon.get("magic") and "ki_dc" not in pc.data)
+        ) and not self.can_cast(pc):
             self.log(f"  {pc.name} can't cast under the blood")
             return
         if weapon.get("cantrip"):
             self.spoke(pc)
         adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
-        if pc.covered and target in HIGH:   # a partial view from under the ceiling
+        if pc.covered and target in HIGH:  # a partial view from under the ceiling
             adv = -1
-        attacks = 1 if bb else max([ft.attacks(weapon) or 1 for ft in pc.feats])   # e.g. Extra Attack
-        shot = self.rules["stake_fire"] and pc.has_stake and pc.zone is None and self.rules["stake_ground_dice"] and (
-            target == "crystal" or target in self.seals)
+        # e.g. Extra Attack
+        attacks = 1 if bb else max(ft.attacks(weapon) or 1 for ft in pc.feats)
+        shot = (
+            self.rules["stake_fire"]
+            and pc.has_stake
+            and pc.zone is None
+            and self.rules["stake_ground_dice"]
+            and (target == "crystal" or target in self.seals)
+        )
         if shot:
-            attacks = 1                                    # firing the stake: one attack roll, nothing after (Joseph)
-        hit = False
-        for i in range(attacks):
-            if self.target_hp(target) <= 0:
-                break
-            if i and weapon is pc.d.get("ranged") and pc.ammo <= 0:
-                weapon = pc.d.get("fallback_ranged", weapon)
-            elif i and weapon is pc.d.get("ranged"):
-                pc.ammo -= 1
-            if self.weapon_attack(pc, weapon, target, adv):
-                hit = True
+            # firing the stake: one attack roll, nothing after (Joseph)
+            attacks = 1
+        hit, weapon = self.make_attacks(pc, weapon, target, adv, attacks)
         if melee and bb:
             if hit:
                 pc.bb_mark = target
-            if not pc.d.get("booming_blade_bonus_strike"):   # cast as a spell, so no Martial Arts or Flurry after it
+            # cast as a spell, so no Martial Arts or Flurry after it
+            if not pc.data.get("booming_blade_bonus_strike"):
                 self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
                 return
-        if not self.bonus_used and not shot:           # a bonus action after attacking (Sun Bolts, Martial Arts)
+        # a bonus action after attacking (Sun Bolts, Martial Arts)
+        if not self.bonus_used and not shot:
             self.first(pc, "after_attack", weapon, target, melee)
 
+    def two_handed_smash(self, pc, target, bb_smash):
+        # a climber smashes target two-handed (with Booming Blade riding on it if bb_smash)
+        dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.data["str_mod"])
+        self.log(
+            f"  {pc.name} smashes the {target} two-handed"
+            + (" with Booming Blade" if bb_smash else "")
+        )
+        if bb_smash:
+            pc.bb_mark = target
+        self.damage_target(pc, target, dmg, smashed=True)
+
+    def choose_weapon(self, pc, target, climber):
+        """pc's weapon against target -> (melee?, weapon): melee for a climber, near the knee or
+        body, or a mutation's melee target; else ranged while there's ammunition (using one), else
+        the fallback ranged weapon."""
+        melee = climber or (pc.near and target in ("knee", "body")) or target in self.melee_targets
+        if melee:
+            weapon = pc.data["melee"]
+        elif pc.ammo > 0:
+            weapon = pc.data["ranged"]
+            pc.ammo -= 1
+        else:
+            weapon = pc.data.get("fallback_ranged", pc.data["ranged"])
+        return melee, weapon
+
+    def make_attacks(self, pc, weapon, target, adv, attacks):
+        """pc makes up to attacks attack rolls with weapon at target (stopping once it's broken; a
+        ranged weapon uses ammunition, then the fallback) -> (any hit?, the weapon used last)."""
+        hit = False
+        for index in range(attacks):
+            if self.target_hp(target) <= 0:
+                break
+            if index and weapon is pc.data.get("ranged") and pc.ammo <= 0:
+                weapon = pc.data.get("fallback_ranged", weapon)
+            elif index and weapon is pc.data.get("ranged"):
+                pc.ammo -= 1
+            if self.weapon_attack(pc, weapon, target, adv):
+                hit = True
+        return hit, weapon
+
     def pick_target(self, pc):
+        """Pick what ground character pc attacks: a mutation's target, the body, or an open seal
+        (the knee when near, else the seal with the fewest hit points left)."""
         totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
-        override = [t for t in (m.ground_target(pc) for m in self.mutations) if t]
+        override = [
+            target
+            for target in (mutation.ground_target(pc) for mutation in self.mutations)
+            if target
+        ]
         if override:
-            return override[0]                             # e.g. break a friend out of the wicker cage
-        if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
+            # e.g. break a friend out of the wicker cage
+            return override[0]
+        if pc.strategy["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"
-        open_seals = [s for s in self.seals if self.seals[s] > 0]
+        open_seals = [seal for seal in self.seals if self.seals[seal] > 0]
         if open_seals and self.seal_steps and not self.ground_steps:
-            return "body"                                  # coverings are climbers' work
+            return "body"  # coverings are climbers' work
+        return self.pick_open_seal(pc, open_seals)
+
+    def pick_open_seal(self, pc, open_seals):
+        """Pick what ground character pc attacks among open_seals (the unbroken seals): the knee
+        when near, else the seal with the fewest hit points left; the body or crystal when they
+        can't reach any."""
         if pc.covered and not self.rules["cover_shoots_high"]:
             return "knee" if "knee" in open_seals else "body"
         if not open_seals:
             return "body" if self.rules["ground_high_damage"] == 0 else "crystal"
         if pc.covered:
-            open_seals = [s for s in open_seals if s not in HIDDEN_FROM_COVER]
+            open_seals = [seal for seal in open_seals if seal not in HIDDEN_FROM_COVER]
             if not open_seals:
                 return "body"
         if pc.near and "knee" in open_seals:
             return "knee"
-        if self.rules["ground_high_damage"] == 0:              # high targets are climbers' work
+        if self.rules["ground_high_damage"] == 0:  # high targets are climbers' work
             return "knee" if "knee" in open_seals else "body"
-        return min(open_seals, key=lambda s: self.seals[s])
+        return min(open_seals, key=lambda seal: self.seals[seal])
 
     def ground_turn(self, pc):
         # a ground character's whole turn by their role's moves (tests and older callers)
-        from .moves import run_moves, tactic_moves
-        from .spellbook import ROLE_TACTICS
-        run_moves(self, pc, tactic_moves(ROLE_TACTICS["attack"]) if pc.s["role"] == "climb" else None)
+        run_moves(
+            self,
+            pc,
+            tactic_moves(ROLE_TACTICS["attack"]) if pc.strategy["role"] == "climb" else None,
+        )
 
-    def avg_dmg(self, w):
-        dice, bonus = self.split(w["dmg"])
-        n, size = map(int, dice.split("d"))
-        return n * (size + 1) / 2 + bonus
+    def avg_dmg(self, weapon):
+        dice, bonus = self.split(weapon["dmg"])
+        count, size = map(int, dice.split("d"))
+        return count * (size + 1) / 2 + bonus
 
     def threat(self, pc):
         # pc -> average damage of their best attack (used only to break ties in K)
-        return max(self.avg_dmg(pc.d["melee"]), self.avg_dmg(pc.d["ranged"]))
+        return max(self.avg_dmg(pc.data["melee"]), self.avg_dmg(pc.data["ranged"]))

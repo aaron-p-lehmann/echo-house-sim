@@ -1,11 +1,35 @@
 {
- "id": "8",
- "name": "Ballroom",
- "floor": 1,
- "squares": [4, 6],
- "area": 21.0,
- "hearth_stack": 2,
- "ceiling_ft": 10,
- "exits": [{"to": "hallway", "at": [5, 10.5]}, {"to": "3", "at": [7, 10]}, {"to": "9", "at": [8, 10.5]}, {"to": "ballroom-closet", "at": [9, 15.5]}],
- "corners": [[5, 10], [8, 10], [8, 13], [9, 13], [9, 16], [5, 16]]
+  "id": "8",
+  "name": "Ballroom",
+  "floor": 1,
+  "squares": [4, 6],
+  "area": 21.0,
+  "hearth_stack": 2,
+  "ceiling_ft": 10,
+  "exits": [
+    {
+      "to": "hallway",
+      "at": [5, 10.5]
+    },
+    {
+      "to": "3",
+      "at": [7, 10]
+    },
+    {
+      "to": "9",
+      "at": [8, 10.5]
+    },
+    {
+      "to": "ballroom-closet",
+      "at": [9, 15.5]
+    }
+  ],
+  "corners": [
+    [5, 10],
+    [8, 10],
+    [8, 13],
+    [9, 13],
+    [9, 16],
+    [5, 16]
+  ]
 }

@@ -1,221 +1,524 @@
-"""Run Echo House fights in any order, back to back or with rests between, and carry the party's state through.
-    python3 lineup.py "gallery, gremlins, short rest, ghouls" [--runs 2000] [--level 2] [--log --seed 7]
-Names between commas, in the order they happen. Two fights with nothing between them run back to back.
+"""Run Echo House fights in any order, back to back or with rests between, and carry the party's
+state through.
+    python3 lineup.py "gallery, gremlins, short rest, ghouls" [--runs 2000] [--level 2] [--log
+    --seed 7]
+Names between commas, in the order they happen. Two fights with nothing between them run back to
+back.
 Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee stairs,
-         breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash; level 2, last only),
-         peryton foyer (it flees at half HP, a win), peryton tower (the tower shaft, Room 5a, the peryton at full HP)
+         breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash;
+         level 2, last only), peryton foyer (it flees at half HP, a win), peryton tower (the tower
+         shaft, Room 5a, the peryton at full HP)
 Rests (Estate Metaphysics, Rest and safe places):
-  short rest   about an hour: each character spends Hit Dice while they're hurt; Thun's ki comes back
-  long rest    8 hours in the house: slots, ki, Lay on Hands, Bardic Inspiration, sorcery points, Hit Dice and drained
-               maximum HP come back, but no hit points
+  short rest   about an hour: each character spends Hit Dice while they're hurt; Thun's ki comes
+               back
+  long rest    8 hours in the house: slots, ki, Lay on Hands, Bardic Inspiration, sorcery points,
+               Hit Dice and drained maximum HP come back, but no hit points
   parlor       24 hours in the Parlor (a Safe Place): a long rest and full hit points
-Between fights (my choice, marked * in the report): the dead stay dead; anyone at 0 HP is stable, and Blaze gives
-them 1 point of Lay on Hands while he has points, so they can fight; anyone still at 0 sits out the next fight.
-Potions (one each to start) don't come back. A run stops at the first fight the party loses.
-A fight's own settings can follow its name in braces, e.g. "ghouls {"effect": "frightened"}"."""
-import importlib.util, json, os, random, re, sys, types
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "lib")); sys.path.insert(0, os.path.join(HERE, "party"))
-import engine
-from load import hit_dice
+Between fights (my choice, marked * in the report): the dead stay dead; anyone at 0 HP is stable,
+and Blaze gives them 1 point of Lay on Hands while he has points, so they can fight; anyone still at
+0 sits out the next fight. Potions (one each to start) don't come back. A run stops at the first
+fight the party loses. A fight's own settings can follow its name in braces, e.g. "ghouls {"effect":
+"frightened"}"."""
 
-from load import PARTY   # party/load.py: Joseph's party, in marching order
+import importlib
+import json
+import os
+import random
+import re
+import sys
+import types
+from pathlib import Path
+
+from lib import engine
+from party.load import hit_dice
+from party.load import PARTY  # party/load.py: Joseph's party, in marching order
+from party.build_parties import party as golem_party
+from golem.golem_sim.fight import campaign
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
 RESTS = ("short rest", "long rest", "parlor")
 
-def _mod(folder, name):
-    sys.path.insert(0, os.path.join(HERE, folder))
-    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, folder, name + ".py"))
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 
-BANSHEE_STAIRS = {"belladonna": False, "pattern": True, "catch": True, "flier": "Nokka", "hover": True,
-                  "visage_start": True, "hp": 80, "scream_min_dice": 3, "descend": True, "last_flight": 2}
+def load_module(folder, name):
+    """The module folder/name.py, imported as the package module folder.name."""
+    return importlib.import_module(f"{folder}.{name}")
+
+
 # name -> (folder, module, settings, the Fight class's name in the module, what to call it)
 FIGHTS = {
-    "gallery":          ("gallery", "gallery", {}, "GalleryFight", "Gallery: the warden and 3 death's heads, G'Norma at the harp, party surprised"),
-    "gremlins":         ("gremlins", "gremlins", {"returns": 0}, "CellarFight", "Wine Cellar: 3 gremlins"),
-    "gremlins stronger": ("gremlins", "gremlins", {"returns": 1}, "CellarFight", "Wine Cellar: 3 gremlins, back stronger once"),
-    "ghouls":           ("ghouls", "ghouls", {}, "GhoulFight", "Family Room: 4 ghouls, two at a time"),
-    "scullery":         ("scullery", "scullery", {}, "KitchenFight", "Kitchen: Mother Scullery"),
-    "spirits":          ("spirits", "spirits", {}, "_Fight", "Children's Bedroom: 2 hidden carrionettes and 2 hidden scarecrows (75% HP), one pair at each end, party surprised"),
-    "iago":             ("iago", "iago", {}, None, "The grounds: Iago"),
-    "banshee stairs":   ("banshee", "banshee", BANSHEE_STAIRS, "Hooked", "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone drops)"),
-    "breakfast":        ("mara", "mara", {}, "-", "Master's Library: Mara's echo and her guards"),
-    "tower":            ("mara", "armor", {}, "TowerFight", "Tower Chamber: Mara's body"),
-    "golem":            (None, None, {}, None, "Amethyst Cavity: the golem's first smash"),
-    # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery
-    "peryton foyer":    ("peryton", "peryton", {"tower": False}, "peryton", "Foyer: the brass peryton (it flees at half HP)"),
-    "peryton tower":    ("peryton", "peryton", {"start": "tower"}, "peryton", "Tower shaft: the brass peryton at full HP"),
+    "gallery": (
+        "gallery",
+        "gallery",
+        {},
+        "GalleryFight",
+        "Gallery: the warden and 3 death's heads, G'Norma at the harp, party surprised",
+    ),
+    "gremlins": ("gremlins", "gremlins", {"returns": 0}, "CellarFight", "Wine Cellar: 3 gremlins"),
+    "gremlins stronger": (
+        "gremlins",
+        "gremlins",
+        {"returns": 1},
+        "CellarFight",
+        "Wine Cellar: 3 gremlins, back stronger once",
+    ),
+    "ghouls": ("ghouls", "ghouls", {}, "GhoulFight", "Family Room: 4 ghouls, two at a time"),
+    "scullery": ("scullery", "scullery", {}, "KitchenFight", "Kitchen: Mother Scullery"),
+    "spirits": (
+        "spirits",
+        "spirits",
+        {},
+        "BedroomFight",
+        (
+            "Children's Bedroom: 2 hidden carrionettes and 2 hidden scarecrows (75% HP), one pair"
+            " at each end, party surprised"
+        ),
+    ),
+    "iago": ("iago", "iago", {}, None, "The grounds: Iago"),
+    "banshee stairs": (
+        "banshee",
+        "banshee",
+        {},  # the tuned stairs fight (Dec 22) is banshee.SCENE's defaults
+        "Hooked",
+        (
+            "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone"
+            " drops)"
+        ),
+    ),
+    "breakfast": ("mara", "mara", {}, "-", "Master's Library: Mara's echo and her guards"),
+    "tower": ("mara", "armor", {}, "TowerFight", "Tower Chamber: Mara's body"),
+    "golem": (None, None, {}, None, "Amethyst Cavity: the golem's first smash"),
+    # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower
+    # fight, none in the Gallery
+    "peryton foyer": (
+        "peryton",
+        "peryton",
+        {"tower": False},
+        "peryton",
+        "Foyer: the brass peryton (it flees at half HP)",
+    ),
+    "peryton tower": (
+        "peryton",
+        "peryton",
+        {"start": "tower"},
+        "peryton",
+        "Tower shaft: the brass peryton at full HP",
+    ),
 }
-OWN_ENGINE = {n for n, f in FIGHTS.items() if f[3] == "peryton" or n == "golem"}   # not on lib/engine.py
+# not on lib/engine.py
+OWN_ENGINE = {name for name, entry in FIGHTS.items() if entry[3] == "peryton" or name == "golem"}
+
 
 def parse(text):
+    """The steps in a lineup's text: each fight or rest by name, in order, with any settings given
+    in braces. An unknown name stops with a list of the names."""
     steps = []
     for part in re.split(r",(?![^{]*})", text):
         part = part.strip()
-        if not part: continue
-        m = re.match(r"([^{]+?)\s*(\{.*\})?$", part)
-        name, over = m.group(1).strip().lower(), json.loads(m.group(2)) if m.group(2) else {}
-        if name in RESTS: steps.append(("rest", name, {}))
-        elif name in FIGHTS: steps.append(("fight", name, over))
-        else: raise SystemExit(f"Unknown fight or rest: {name!r}. Fights: {', '.join(FIGHTS)}. Rests: {', '.join(RESTS)}.")
+        if not part: continue  # noqa: E701  # pylint: disable=multiple-statements
+        match = re.match(r"([^{]+?)\s*(\{.*\})?$", part)
+        name, over = (
+            match.group(1).strip().lower(),
+            json.loads(match.group(2)) if match.group(2) else {},
+        )
+        if name in RESTS:
+            steps.append(("rest", name, {}))
+        elif name in FIGHTS:
+            steps.append(("fight", name, over))
+        else:
+            raise SystemExit(
+                f"Unknown fight or rest: {name!r}. Fights: {', '.join(FIGHTS)}. Rests:"
+                f" {', '.join(RESTS)}."
+            )
     return steps
+
 
 class Party:
     """The party between fights."""
-    def __init__(s, level):
-        s.level = level; s.dice = hit_dice()
-        s.pcs = {u.name: dict(hp=u.hp, top=u.max, max=u.max, res=dict(u.res), start=dict(u.res), dead=False, hd=level)
-                 for u in engine.party(level, PARTY)}
-    def ready(s): return [n for n in PARTY if not s.pcs[n]["dead"] and s.pcs[n]["hp"] > 0]
-    def patch(s, units):
-        for u in units:
-            if u.pc and u.name in s.pcs:
-                p = s.pcs[u.name]; u.hp, u.max = p["hp"], p["max"]; u.res.update(p["res"]); u.start = dict(u.res)
-    def take(s, units):
-        for u in units:
-            if u.name in s.pcs and (u.pc or u.d.get("swapped")):
-                p = s.pcs[u.name]; p["dead"] = p["dead"] or u.dead
-                p["hp"] = max(0, u.hp); p["max"] = u.max; p["res"] = {k: u.res[k] for k in p["res"]}
-    def patch_up(s):   # *between fights: Lay on Hands brings the fallen to 1
-        blaze = s.pcs["Blaze"]
-        for n in PARTY:
-            p = s.pcs[n]
-            if not p["dead"] and p["hp"] == 0 and blaze["res"]["loh"] and not blaze["dead"] and blaze["hp"] > 0:
-                blaze["res"]["loh"] -= 1; p["hp"] = 1
-    def rest(s, kind, rng):
-        for n in PARTY:
-            p = s.pcs[n]
-            if p["dead"]: continue
+
+    def __init__(self, level):
+        self.level = level
+        self.dice = hit_dice()
+        self.pcs = {
+            unit.name: {
+                "hp": unit.hp,
+                "top": unit.max,
+                "max": unit.max,
+                "res": dict(unit.res),
+                "start": dict(unit.res),
+                "dead": False,
+                "hd": level,
+            }
+            for unit in engine.party(level, PARTY)
+        }
+
+    def ready(self):
+        return [name for name in PARTY if not self.pcs[name]["dead"] and self.pcs[name]["hp"] > 0]
+
+    def patch(self, units):
+        for unit in units:
+            if unit.pc and unit.name in self.pcs:
+                pc = self.pcs[unit.name]
+                unit.hp, unit.max = pc["hp"], pc["max"]
+                unit.res.update(pc["res"])
+                unit.start = dict(unit.res)
+
+    def take(self, units):
+        for unit in units:
+            if unit.name in self.pcs and (unit.pc or unit.data.get("swapped")):
+                pc = self.pcs[unit.name]
+                pc["dead"] = pc["dead"] or unit.dead
+                pc["hp"] = max(0, unit.hp)
+                pc["max"] = unit.max
+                pc["res"] = {key: unit.res[key] for key in pc["res"]}
+
+    def patch_up(self):
+        """*Between fights: Lay on Hands brings the fallen to 1 while Blaze is up with points."""
+        blaze = self.pcs["Blaze"]
+        for name in PARTY:
+            pc = self.pcs[name]
+            if (
+                not pc["dead"]
+                and pc["hp"] == 0
+                and blaze["res"]["loh"]
+                and not blaze["dead"]
+                and blaze["hp"] > 0
+            ):
+                blaze["res"]["loh"] -= 1
+                pc["hp"] = 1
+
+    def rest(self, kind, rng):
+        """A short rest, long rest or parlor rest for everyone alive (see the top of this file)."""
+        for name in PARTY:
+            pc = self.pcs[name]
+            if pc["dead"]: continue  # noqa: E701  # pylint: disable=multiple-statements
             if kind == "short rest":
-                die, con = s.dice[n]
-                while p["hd"] and p["hp"] < p["max"] - die // 2:
-                    p["hd"] -= 1; p["hp"] = min(p["max"], p["hp"] + max(1, rng.randint(1, die) + con))
-                p["res"]["ki"] = p["start"]["ki"]
+                die, con = self.dice[name]
+                while pc["hd"] and pc["hp"] < pc["max"] - die // 2:
+                    pc["hd"] -= 1
+                    pc["hp"] = min(pc["max"], pc["hp"] + max(1, rng.randint(1, die) + con))
+                pc["res"]["ki"] = pc["start"]["ki"]
             else:
-                potions = p["res"]["potion"]; p["res"] = dict(p["start"]); p["res"]["potion"] = potions
-                p["hd"] = s.level; p["max"] = p["top"]
-                if kind == "parlor": p["hp"] = p["max"]
+                potions = pc["res"]["potion"]
+                pc["res"] = dict(pc["start"])
+                pc["res"]["potion"] = potions
+                pc["hd"] = self.level
+                pc["max"] = pc["top"]
+                if kind == "parlor":
+                    pc["hp"] = pc["max"]
+
 
 def make_fight(name, over, party, rng, log=False):
-    """One fight set up with what the party has, not yet run (not the golem, which runs on its own engine)."""
+    """One fight set up with what the party has, not yet run (not the golem, which runs on its own
+    engine)."""
     folder, modname, base, cls, _ = FIGHTS[name]
+    module = load_module(folder, modname)
+    if cls == "peryton":
+        return PerytonFight(module, {**base, **over}, party, rng, log)
+    tactics, units, grid, reserves = set_up_fight(name, module, base, over, party)
+    if name == "ghouls":
+        party.patch(units)
+        return module.GhoulFight(units, grid, tactics, rng=rng, reserves=reserves, log=log)
+    fight_class = fight_class_for(module, cls)
+    party.patch(units)
+    return fight_class(units, grid, tactics, rng=rng, log=log)
+
+
+def set_up_fight(name, module, base, over, party):
+    """The fight module's tactics and units for the characters ready to fight: (tactics, units,
+    grid, reserves); reserves is None but for the ghouls."""
     who = party.ready()
-    m = _mod(folder, modname)
-    if cls == "peryton": return PerytonFight(m, {**base, **over}, party, rng, log)
-    if getattr(m, "FIGHT", None):   # a fight on the settings: the party is given when it's run, not in its settings
-        cfg, t = m.setup({**base, **over}); made = m.units(cfg, engine.party(party.level, who))
+    # a fight on the settings: the party is given when it's run, not in its settings
+    if getattr(module, "FIGHT", None):
+        cfg, tactics = module.setup({**base, **over})
+        made = module.units(cfg, engine.party(party.level, who))
     else:
-        cfg, t = m.setup({**base, "party": who, "level": party.level, **({"file": [n for n in m.SCENE.get("file", PARTY) if n in who]} if "file" in getattr(m, "SCENE", {}) else {}), **over})
-        made = m.units(cfg)
-    if name == "ghouls": us, g, res = made; mk = lambda: m.GhoulFight(us, g, t, rng=rng, reserves=res, log=log)
+        cfg, tactics = module.setup({
+            **base,
+            "party": who,
+            "level": party.level,
+            **(
+                {"file": [pc_name for pc_name in module.SCENE.get("file", PARTY) if pc_name in who]}
+                if "file" in getattr(module, "SCENE", {})
+                else {}
+            ),
+            **over,
+        })
+        made = module.units(cfg)
+    if name == "ghouls":
+        units, grid, reserves = made
     else:
-        us, g = made
-        F = engine.Fight if cls == "-" else getattr(m, cls) if cls else _mod("lib", "haunts").HauntFight
-        mk = lambda: F(us, g, t, rng=rng, log=log)
-    party.patch(us)
-    return mk()
+        units, grid = made
+        reserves = None
+    return tactics, units, grid, reserves
 
-def run_fight(name, over, party, rng, log=False, seed=None):
+
+def fight_class_for(module, cls):
+    """The class a fight runs on: the engine's plain Fight ("-"), the fight module's own class (its
+    name), or haunts' HauntFight (none given)."""
+    if cls == "-":
+        return engine.Fight
+    return getattr(module, cls) if cls else load_module("lib", "haunts").HauntFight
+
+
+def run_fight(name, over, party, rng, log=False):
     """One fight with what the party has; returns (result, the fight or None, extra counts)."""
-    if not party.ready(): return "loss", None, {}
-    if name == "golem": return run_golem(party, rng)
-    f = make_fight(name, over, party, rng, log).run()
-    party.take(f.units)
-    extra = {"swaps": getattr(f, "swaps", 0)}
-    return f.result, f, extra
+    if not party.ready():
+        return "loss", None, {}
+    if name == "golem":
+        return run_golem(party, rng)
+    fight = make_fight(name, over, party, rng, log).run()
+    party.take(fight.units)
+    extra = {"swaps": getattr(fight, "swaps", 0)}
+    return fight.result, fight, extra
 
+
+# Accepted until Joseph's refactor (PR #14): a record of one peryton fight's result
+# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class PerytonFight:
-    """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(), result, round, lines,
-    and units for Party.take. Its characters start with what the party has, so a lineup's HP and slots carry over
-    (for a fresh party that means Nokka has her slots; peryton.py on its own spends them on Detect Magic first)."""
-    def __init__(s, m, tactics, party, rng, log=False):
-        s.m, s.rng, s.party = m, rng, party
-        s.f = m.Fight({"tactics": {**tactics, "party": party.ready()}}, log=log)
-        for c in s.f.pcs:
-            p = party.pcs[c.name]; c.hp, c.max = p["hp"], p["max"]
-            c.res.update({k: p["res"][k] for k in c.res}); c.start = dict(c.res)
-    def run(s):
-        token = s.m.RNG.set(s.rng)
-        try: s.f.run()
-        finally: s.m.RNG.reset(token)
-        s.result = {"escaped": "fled"}.get(s.f.result, s.f.result); s.round, s.lines = s.f.round, s.f.lines
-        s.units = [types.SimpleNamespace(name=c.name, pc=True, hp=c.hp, max=c.max, dead=c.dead, d={},
-                                         res={**s.party.pcs[c.name]["res"], **c.res}) for c in s.f.pcs]
-        return s
+    """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(),
+    result, round, lines, and units for Party.take. Its characters start with what the party has, so
+    a lineup's HP and slots carry over (for a fresh party that means Nokka has her slots; peryton.py
+    on its own spends them on Detect Magic first).
+    """
+
+    def __init__(self, module, tactics, party, rng, log=False):
+        self.module, self.rng, self.party = module, rng, party
+        self.result, self.round, self.lines, self.units = None, 0, [], []  # set by run()
+        self.fight = module.Fight({"tactics": {**tactics, "party": party.ready()}}, log=log)
+        for character in self.fight.pcs:
+            pc = party.pcs[character.name]
+            character.hp, character.max = pc["hp"], pc["max"]
+            character.res.update({key: pc["res"][key] for key in character.res})
+            character.start = dict(character.res)
+
+    def run(self):
+        """Runs the peryton fight on the lineup's dice and gathers its result, rounds, log and the
+        characters' state for Party.take; returns itself."""
+        token = self.module.RNG.set(self.rng)
+        try:
+            self.fight.run()
+        finally:
+            self.module.RNG.reset(token)
+        self.result = {"escaped": "fled"}.get(self.fight.result, self.fight.result)
+        self.round, self.lines = self.fight.round, self.fight.lines
+        self.units = [
+            types.SimpleNamespace(
+                name=character.name,
+                pc=True,
+                hp=character.hp,
+                max=character.max,
+                dead=character.dead,
+                data={},
+                res={**self.party.pcs[character.name]["res"], **character.res},
+            )
+            for character in self.fight.pcs
+        ]
+        return self
+
 
 def run_golem(party, rng):
-    """The golem's first smash on its own engine (golem/), started with what the party has (level 2 only)."""
-    if party.level != 2: raise SystemExit("The golem sim only has the level-2 party.")
-    sys.path.insert(0, os.path.join(HERE, "golem"))
-    from build_parties import party as golem_party
-    from golem_sim.fight import campaign
-    scen = json.load(open(os.path.join(HERE, "golem", "scenarios", "first_smash_thun_duck9.json")))
+    """The golem's first smash on its own engine (golem/), started with what the party has (level 2
+    only)."""
+    if party.level != 2:
+        raise SystemExit("The golem sim only has the level-2 party.")
+    scen = json.loads(
+        Path(HERE, "golem", "scenarios", "first_smash_thun_duck9.json").read_text(encoding="utf-8")
+    )
     who = party.ready()
-    start = {n: {"hp": party.pcs[n]["hp"], "slots": {"1": party.pcs[n]["res"]["slots"]}, "lay_on_hands": party.pcs[n]["res"]["loh"],
-                 "potions": party.pcs[n]["res"]["potion"], "sorcery_points": party.pcs[n]["res"]["sp"],
-                 "bardic_inspiration": party.pcs[n]["res"]["bi"], "ki": party.pcs[n]["res"]["ki"]} for n in who}
-    r = campaign(golem_party(2, {}), {**scen, "party": [x for x in scen["party"] if x in start], "start": start}, rng.randint(0, 10 ** 9))[0]
-    for n in r.get("dead", []): party.pcs[n]["dead"] = True
-    out = {"wipe": "loss"}.get(r["outcome"], r["outcome"])   # win, retreat, timeout
+    start = {
+        name: {
+            "hp": party.pcs[name]["hp"],
+            "slots": {"1": party.pcs[name]["res"]["slots"]},
+            "lay_on_hands": party.pcs[name]["res"]["loh"],
+            "potions": party.pcs[name]["res"]["potion"],
+            "sorcery_points": party.pcs[name]["res"]["sp"],
+            "bardic_inspiration": party.pcs[name]["res"]["bi"],
+            "ki": party.pcs[name]["res"]["ki"],
+        }
+        for name in who
+    }
+    result = campaign(
+        golem_party(2, {}),
+        {**scen, "party": [member for member in scen["party"] if member in start], "start": start},
+        rng.randint(0, 10**9),
+    )[0]
+    for name in result.get("dead", []):
+        party.pcs[name]["dead"] = True
+    out = {"wipe": "loss"}.get(result["outcome"], result["outcome"])  # win, retreat, timeout
     return out, None, {}
 
-def runs(text, n=2000, level=2, seed=1):
-    steps = parse(text); rng = random.Random(seed)
-    fights = [(i, s) for i, s in enumerate(steps) if s[0] == "fight"]
-    tally = {i: dict(reached=0, win=0, fled=0, loss=0, retreat=0, timeout=0, other=0, deaths=0, rounds=0, wins_r=0, hp=0, slots=0, loh=0, potions=0, swaps=0, sat_out=0) for i, _ in fights}
+
+def runs(text, count=2000, level=2, seed=1):
+    """Runs the lineup in text count times on fresh parties: the steps, each fight's counts across
+    the runs, and how many runs got through it all."""
+    steps = parse(text)
+    rng = random.Random(seed)
+    fights = [(index, step) for index, step in enumerate(steps) if step[0] == "fight"]
+    tally = {index: new_totals() for index, _ in fights}
     finished = 0
-    for _ in range(n):
-        party = Party(level); lost = False
-        for i, (kind, name, over) in enumerate(steps):
-            if kind == "rest": party.rest(name, rng); continue
-            T = tally[i]; T["reached"] += 1
-            before = {k: dict(hp=p["hp"], res=dict(p["res"]), dead=p["dead"]) for k, p in party.pcs.items()}
-            T["sat_out"] += sum(1 for k, p in party.pcs.items() if not p["dead"] and p["hp"] == 0)
-            result, f, extra = run_fight(name, over, party, rng)
-            key = result if result in ("win", "fled", "loss", "retreat", "timeout") else "other"; T[key] += 1
-            if f and result in ("win", "fled"): T["rounds"] += f.round; T["wins_r"] += 1
-            T["swaps"] += extra.get("swaps", 0)
-            for k, p in party.pcs.items():
-                b = before[k]
-                T["deaths"] += p["dead"] and not b["dead"]
-                T["hp"] += max(0, b["hp"] - p["hp"])
-                for r, key2 in (("slots", "slots"), ("loh", "loh"), ("potion", "potions")): T[key2] += b["res"][r] - p["res"][r]
-            if result not in ("win", "fled"): lost = True; break
-            party.patch_up()
-        finished += not lost
+    for _ in range(count):
+        finished += run_once(steps, tally, Party(level), rng)
     return steps, tally, finished
 
-def report(text, n=2000, level=2, seed=1):
-    steps, tally, finished = runs(text, n, level, seed)
-    lines = [f"{n} runs of: {text} (level {level})"]
-    for i, (kind, name, over) in enumerate(steps):
-        if kind == "rest": lines.append(f"  -- {name}"); continue
-        T = tally[i]; r = T["reached"] or 1
-        lines.append(f"  {FIGHTS[name][4]}{' ' + json.dumps(over) if over else ''}: reached {100 * T['reached'] / n:.0f}% of runs; "
-                     f"of those, won {100 * T['win'] / r:.0f}%" + (f", fled {100 * T['fled'] / r:.0f}%" if T["fled"] else "")
-                     + f", lost {100 * (T['loss'] + T['other']) / r:.0f}%" + (f", retreated {100 * T['retreat'] / r:.0f}%" if T["retreat"] else "")
-                     + (f", still going after 20 rounds {100 * T['timeout'] / r:.0f}%" if T["timeout"] else "") + f"; {T['deaths'] / r:.2f} deaths, " +
-                     (f"{T['rounds'] / T['wins_r']:.1f} rounds to win, " if T["wins_r"] else "") + f"HP lost {T['hp'] / r:.0f}, slots {T['slots'] / r:.1f}, "
-                     f"Lay on Hands {T['loh'] / r:.1f}, potions {T['potions'] / r:.2f}"
-                     + (f", sat out {T['sat_out'] / r:.2f}" if T["sat_out"] else "") + (f", soul swaps {T['swaps'] / r:.2f}" if T["swaps"] else ""))
-    lines.append(f"  the party got through it all in {100 * finished / n:.0f}% of runs")
+
+def new_totals():
+    """One fight's counts across the runs, all at 0."""
+    return {
+        "reached": 0,
+        "win": 0,
+        "fled": 0,
+        "loss": 0,
+        "retreat": 0,
+        "timeout": 0,
+        "other": 0,
+        "deaths": 0,
+        "rounds": 0,
+        "wins_r": 0,
+        "hp": 0,
+        "slots": 0,
+        "loh": 0,
+        "potions": 0,
+        "swaps": 0,
+        "sat_out": 0,
+    }
+
+
+def run_once(steps, tally, party, rng):
+    """One run of the lineup's steps with a fresh party, counted in tally; True if the party got
+    through it all (every fight won or fled from)."""
+    for index, (kind, name, over) in enumerate(steps):
+        if kind == "rest":
+            party.rest(name, rng)
+            continue
+        result = fight_and_count(tally[index], name, over, party, rng)
+        if result not in ("win", "fled"):
+            return False
+        party.patch_up()
+    return True
+
+
+def fight_and_count(totals, name, over, party, rng):
+    """Runs one fight of a lineup and adds it to its totals: reached, the result, rounds to win,
+    who sat it out, soul swaps and what it cost the party. Returns the result."""
+    totals["reached"] += 1
+    before = {
+        pc_name: {"hp": pc["hp"], "res": dict(pc["res"]), "dead": pc["dead"]}
+        for pc_name, pc in party.pcs.items()
+    }
+    totals["sat_out"] += sum(
+        1 for pc_name, pc in party.pcs.items() if not pc["dead"] and pc["hp"] == 0
+    )
+    result, fight, extra = run_fight(name, over, party, rng)
+    key = result if result in ("win", "fled", "loss", "retreat", "timeout") else "other"
+    totals[key] += 1
+    if fight and result in ("win", "fled"):
+        totals["rounds"] += fight.round
+        totals["wins_r"] += 1
+    totals["swaps"] += extra.get("swaps", 0)
+    count_costs(totals, before, party)
+    return result
+
+
+def count_costs(totals, before, party):
+    """Adds what a fight cost the party (deaths, HP, slots, Lay on Hands, potions) to its totals;
+    before is each character's state going in."""
+    for pc_name, pc in party.pcs.items():
+        earlier = before[pc_name]
+        totals["deaths"] += pc["dead"] and not earlier["dead"]
+        totals["hp"] += max(0, earlier["hp"] - pc["hp"])
+        for resource, key2 in (("slots", "slots"), ("loh", "loh"), ("potion", "potions")):
+            totals[key2] += earlier["res"][resource] - pc["res"][resource]
+
+
+def report(text, count=2000, level=2, seed=1):
+    """The counts from runs() written out, one line per fight or rest."""
+    steps, tally, finished = runs(text, count, level, seed)
+    lines = [f"{count} runs of: {text} (level {level})"]
+    for index, (kind, name, over) in enumerate(steps):
+        if kind == "rest":
+            lines.append(f"  -- {name}")
+            continue
+        totals = tally[index]
+        reached = totals["reached"] or 1
+        lines.append(
+            f"  {FIGHTS[name][4]}{' ' + json.dumps(over) if over else ''}: reached"
+            f" {100 * totals['reached'] / count:.0f}% of runs;"
+            f" of those, won {100 * totals['win'] / reached:.0f}%"
+            + (f", fled {100 * totals['fled'] / reached:.0f}%" if totals["fled"] else "")
+            + f", lost {100 * (totals['loss'] + totals['other']) / reached:.0f}%"
+            + (f", retreated {100 * totals['retreat'] / reached:.0f}%" if totals["retreat"] else "")
+            + (
+                f", still going after 20 rounds {100 * totals['timeout'] / reached:.0f}%"
+                if totals["timeout"]
+                else ""
+            )
+            + f"; {totals['deaths'] / reached:.2f} deaths, "
+            + (
+                f"{totals['rounds'] / totals['wins_r']:.1f} rounds to win, "
+                if totals["wins_r"]
+                else ""
+            )
+            + f"HP lost {totals['hp'] / reached:.0f}, slots {totals['slots'] / reached:.1f}, "
+            f"Lay on Hands {totals['loh'] / reached:.1f}, potions {totals['potions'] / reached:.2f}"
+            + (f", sat out {totals['sat_out'] / reached:.2f}" if totals["sat_out"] else "")
+            + (f", soul swaps {totals['swaps'] / reached:.2f}" if totals["swaps"] else "")
+        )
+    lines.append(f"  the party got through it all in {100 * finished / count:.0f}% of runs")
     return "\n".join(lines)
 
+
 def one_log(text, level=2, seed=1):
-    party = Party(level); rng = random.Random(seed); out = []
+    """One run of the lineup in text, blow by blow, with the party's HP before each fight and after
+    each rest; it stops at the first fight that isn't won or fled from."""
+    party = Party(level)
+    rng = random.Random(seed)
+    out = []
     for kind, name, over in parse(text):
-        if kind == "rest": party.rest(name, rng); out.append(f"=== {name}: " + ", ".join(f"{k} {p['hp']}/{p['max']}" for k, p in party.pcs.items() if not p["dead"])); continue
-        out.append(f"=== {FIGHTS[name][4]}: " + ", ".join(f"{k} {p['hp']}/{p['max']}" for k, p in party.pcs.items() if not p["dead"]))
-        result, f, _ = run_fight(name, over, party, rng, log=True)
-        if f: out += f.lines
-        else: out.append(f"== {result}")
-        if result not in ("win", "fled"): break
+        if kind == "rest":
+            party.rest(name, rng)
+            out.append(
+                f"=== {name}: "
+                + ", ".join(
+                    f"{pc_name} {pc['hp']}/{pc['max']}"
+                    for pc_name, pc in party.pcs.items()
+                    if not pc["dead"]
+                )
+            )
+            continue
+        out.append(
+            f"=== {FIGHTS[name][4]}: "
+            + ", ".join(
+                f"{pc_name} {pc['hp']}/{pc['max']}"
+                for pc_name, pc in party.pcs.items()
+                if not pc["dead"]
+            )
+        )
+        result, fight, _ = run_fight(name, over, party, rng, log=True)
+        if fight:
+            out += fight.lines
+        else:
+            out.append(f"== {result}")
+        if result not in ("win", "fled"): break  # noqa: E701  # pylint: disable=multiple-statements
         party.patch_up()
     return "\n".join(out)
 
+
+def main():
+    """The command line (see the top of this file)."""
+    args = sys.argv[1:]
+    if not args or args[0].startswith("-"):
+        print(__doc__)
+        raise SystemExit
+    text = args.pop(0)
+
+    def opt(flag, default):
+        return int(args[args.index(flag) + 1]) if flag in args else default
+    if "--log" in args:
+        print(one_log(text, opt("--level", 2), opt("--seed", 1)))
+    else:
+        print(report(text, opt("--runs", 2000), opt("--level", 2), opt("--seed", 1)))
+
+
 if __name__ == "__main__":
-    a = sys.argv[1:]
-    if not a or a[0].startswith("-"): print(__doc__); raise SystemExit
-    text = a.pop(0); opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
-    if "--log" in a: print(one_log(text, opt("--level", 2), opt("--seed", 1)))
-    else: print(report(text, opt("--runs", 2000), opt("--level", 2), opt("--seed", 1)))
+    main()

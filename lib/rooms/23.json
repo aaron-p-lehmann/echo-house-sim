@@ -1,11 +1,28 @@
 {
- "id": "23",
- "name": "Children's Bedroom",
- "floor": 3,
- "squares": [4, 7],
- "area": 27.0,
- "hearth_stack": 6,
- "ceiling_ft": 10,
- "exits": [{"to": "20", "at": [9, 7.5]}, {"to": "24", "at": [9, 12.5]}],
- "corners": [[13, 13], [12, 13], [12, 14], [9, 14], [9, 7], [13, 7], [13, 12]]
+  "id": "23",
+  "name": "Children's Bedroom",
+  "floor": 3,
+  "squares": [4, 7],
+  "area": 27.0,
+  "hearth_stack": 6,
+  "ceiling_ft": 10,
+  "exits": [
+    {
+      "to": "20",
+      "at": [9, 7.5]
+    },
+    {
+      "to": "24",
+      "at": [9, 12.5]
+    }
+  ],
+  "corners": [
+    [13, 13],
+    [12, 13],
+    [12, 14],
+    [9, 14],
+    [9, 7],
+    [13, 7],
+    [13, 12]
+  ]
 }

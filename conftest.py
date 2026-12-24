@@ -1,12 +1,14 @@
 """pytest setup for the whole repo (python3 -m pytest, or ./run_tests.sh).
 
-- lib/ and party/ go on the path, as each sim puts them there itself.
-- The test labels are the markers listed in pytest.ini. --strict-markers there makes a misspelt one on a test an
-  error, and this file makes a misspelt one after -m an error too (pytest would just run nothing)."""
-import os, re, sys
-HERE = os.path.dirname(os.path.abspath(__file__))
-for d in ("party", "lib"):
-    if os.path.join(HERE, d) not in sys.path: sys.path.insert(0, os.path.join(HERE, d))
+- The repo root is on the import path (pytest.ini's pythonpath), so tests import the packages:
+  from lib import engine.
+- The test labels are the markers listed in pytest.ini. --strict-markers there makes a misspelt one
+  on a test an error, and this file makes a misspelt one after -m an error too (pytest would just
+  run nothing).
+"""
+
+import re
+
 import pytest
 
 
@@ -15,4 +17,7 @@ def pytest_configure(config):
     words = set(re.findall(r"[\w-]+", config.option.markexpr or "")) - {"and", "or", "not"}
     unknown = words - known
     if unknown:
-        raise pytest.UsageError(f"Unknown test label(s) in -m: {', '.join(sorted(unknown))}. Run ./run_tests.sh --labels for the list.")
+        raise pytest.UsageError(
+            f"Unknown test label(s) in -m: {', '.join(sorted(unknown))}. Run ./run_tests.sh"
+            " --labels for the list."
+        )

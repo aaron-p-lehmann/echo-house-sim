@@ -1,11 +1,23 @@
 {
- "id": "second-floor-stair",
- "name": "Second floor stair",
- "floor": 2,
- "squares": [2, 1],
- "area": 2.0,
- "ceiling_ft": 10,
- "stairs": ["20"],
- "exits": [{"to": "13", "at": [8, 9.3]}],
- "corners": [[6, 9], [8, 9], [8, 10], [6, 10]]
+  "id": "second-floor-stair",
+  "name": "Second floor stair",
+  "floor": 2,
+  "squares": [2, 1],
+  "area": 2.0,
+  "ceiling_ft": 10,
+  "stairs": [
+    "20"
+  ],
+  "exits": [
+    {
+      "to": "13",
+      "at": [8, 9.3]
+    }
+  ],
+  "corners": [
+    [6, 9],
+    [8, 9],
+    [8, 10],
+    [6, 10]
+  ]
 }

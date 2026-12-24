@@ -1,11 +1,25 @@
 {
- "id": "back-stairway",
- "name": "Back stairway",
- "floor": 1,
- "squares": [2, 2],
- "area": 3.0,
- "ceiling_ft": 10,
- "stairs": ["27"],
- "exits": [{"to": "10", "at": [11.2, 13]}],
- "corners": [[11, 13], [12, 13], [12, 15], [10, 15], [10, 14], [11, 14]]
+  "id": "back-stairway",
+  "name": "Back stairway",
+  "floor": 1,
+  "squares": [2, 2],
+  "area": 3.0,
+  "ceiling_ft": 10,
+  "stairs": [
+    "27"
+  ],
+  "exits": [
+    {
+      "to": "10",
+      "at": [11.2, 13]
+    }
+  ],
+  "corners": [
+    [11, 13],
+    [12, 13],
+    [12, 15],
+    [10, 15],
+    [10, 14],
+    [11, 14]
+  ]
 }

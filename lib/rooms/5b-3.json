@@ -1,12 +1,21 @@
 {
- "id": "5b-3",
- "name": "Tower Heights (third-floor level)",
- "floor": 3,
- "squares": [4, 4],
- "area": 16.0,
- "ceiling_ft": 10,
- "open_to": ["5a", "5b-2", "26"],
- "exits": [],
- "corners": [[-1, 2], [3, 2], [3, 6], [-1, 6]],
- "map_name": "tower heights 2"
+  "id": "5b-3",
+  "name": "Tower Heights (third-floor level)",
+  "floor": 3,
+  "squares": [4, 4],
+  "area": 16.0,
+  "ceiling_ft": 10,
+  "open_to": [
+    "5a",
+    "5b-2",
+    "26"
+  ],
+  "exits": [],
+  "corners": [
+    [-1, 2],
+    [3, 2],
+    [3, 6],
+    [-1, 6]
+  ],
+  "map_name": "tower heights 2"
 }
