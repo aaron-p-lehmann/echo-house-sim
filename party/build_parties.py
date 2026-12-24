@@ -212,14 +212,14 @@ def main():
     order = ["Thun", "Blaze", "Fauna", "G'Norma", "Nokka"]
     chars.sort(key=lambda c: order.index(c["name"]) if c["name"] in order else 99)
     for level in range(2, 11):
-        party = {
+        built = {
             "_note": (
                 f"Level {level}, built by build_parties.py from characters/. Don't edit by hand."
             )
         }
         for c in chars:
-            party[c["name"]] = build(c, level)
-        (out / f"party_l{level}.json").write_text(jsonfmt.dumps(party))
+            built[c["name"]] = build(c, level)
+        (out / f"party_l{level}.json").write_text(jsonfmt.dumps(built))
     print(f"wrote parties/party_l2.json ... party_l10.json ({len(chars)} characters)")
 
 

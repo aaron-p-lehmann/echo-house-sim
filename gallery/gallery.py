@@ -130,6 +130,11 @@ def units(cfg):
 
 
 class GalleryFight(haunts.HauntFight):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.harp_checked = False  # the harp's Performance check, once, in round 1
+        self.staggers = 0  # how many times the warden was staggered
+
     # False Object: a head or the warden still sitting still has advantage on initiative
     def run(self):
         sur = self.t.get("surprise")
@@ -196,7 +201,7 @@ class GalleryFight(haunts.HauntFight):
         # a smite rides only on the hit that just landed
         for x in self.units:
             x.d.pop("body_hit_by", None)
-        if self.round == 1 and not getattr(self, "harp_checked", False):
+        if self.round == 1 and not self.harp_checked:
             self.harp_checked = True
             self.harp_start()
         # a surprised character can't move, act or react
@@ -282,7 +287,7 @@ class GalleryFight(haunts.HauntFight):
         if self.t.get("stagger") and done >= d["stagger"] and not d.get("staggered"):
             d["staggered"] = True
             d["body"] = (self.round, 0)
-            self.staggers = getattr(self, "staggers", 0) + 1
+            self.staggers += 1
             self.log("   the warden reels: staggered until the end of its next turn")
 
     # False Object: the party takes them for busts and a statue until they move

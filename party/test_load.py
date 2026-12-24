@@ -47,8 +47,8 @@ def test_every_party_is_a_list_of_names():
         ), party
 
 
-@pytest.fixture
-def folder(tmp_path, monkeypatch):
+@pytest.fixture(name="folder")
+def folder_fixture(tmp_path, monkeypatch):
     """A fresh party folder with one character (Thun), in place of party/."""
     (tmp_path / "characters").mkdir()
     (tmp_path / "characters" / "thun.json").write_text(json.dumps({"name": "Thun"}))

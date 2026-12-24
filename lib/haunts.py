@@ -40,6 +40,8 @@ class HauntFight(engine.Fight):
         super().__init__(units, grid, tactics, seed, log, rng)
         self.cast_by = None
         self.order = None
+        self.acting = None  # whose turn it is
+        self.casters = set()  # who has cast a spell this fight
 
     # ---------- spells, fear ----------
     def log(self, *a):
@@ -72,7 +74,7 @@ class HauntFight(engine.Fight):
         # who has cast a spell this fight
         if u.pc and self.cast_by:
             self.on_cast(u)
-            self.casters = getattr(self, "casters", set()) | {u.name}
+            self.casters = self.casters | {u.name}
         self.cast_by = None
         if "frightened" in u.fx and u.up and self.save(u, "wis", u.d.get("fear_dc", 13)):
             u.fx.discard("frightened")
@@ -92,7 +94,7 @@ class HauntFight(engine.Fight):
         parts = d.get("parts_left")
         # its life is in its parts, one at a time; extra damage on a part is wasted
         if parts and t.up:
-            a = getattr(self, "acting", None)
+            a = self.acting
             # part of the same hit
             if src.endswith("'s smite") and a is not None and d.pop("just_broke", None) == a.name:
                 self.log(f"   {src}: wasted, the {d['last_broken']} already broke")

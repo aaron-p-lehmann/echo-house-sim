@@ -211,6 +211,8 @@ class Fight:
     def __init__(self, cfg, log=False):
         self.p = {**PERYTON, **cfg.get("peryton", {})}
         self.t = {**TACTICS, **cfg.get("tactics", {})}
+        # how the foyer part went, when it flees up the tower
+        self.foyer_rounds, self.foyer_res, self.foyer_result = None, None, None
         pd = {k: {**PARTY[k], **cfg.get("party", {}).get(k, {})} for k in self.t["party"]}
         self.pcs = [PC(n, d, self.t["potions_each"]) for n, d in pd.items()]
         self.hp = self.p["hp"]

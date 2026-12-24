@@ -202,8 +202,8 @@ def each(names):
     return [p for p in FIGHTS if p.values[0] in names]
 
 
-@pytest.fixture
-def ready(fight):
+@pytest.fixture(name="ready")
+def ready_fixture(fight):
     """The fight as lineup.py sets it up on a fresh party, not yet run."""
     return start(fight)
 

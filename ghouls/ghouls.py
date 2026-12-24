@@ -126,6 +126,7 @@ def setup(over=None):
 class _Batch:
     def __init__(self, cfg):
         self.cfg = cfg
+        self.res = ()  # the reserves units() made last
 
     def __call__(self):
         us, g, res = units(self.cfg)

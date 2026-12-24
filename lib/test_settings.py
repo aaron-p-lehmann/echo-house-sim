@@ -168,8 +168,8 @@ class TestObject:
         )
 
 
-@pytest.fixture
-def write(tmp_path):
+@pytest.fixture(name="write")
+def write_fixture(tmp_path):
     """write(name, data): a file in a fresh folder, JSON unless data is already text; gives its
     path."""
 

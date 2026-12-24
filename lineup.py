@@ -281,6 +281,7 @@ class PerytonFight:
 
     def __init__(self, m, tactics, party, rng, log=False):
         self.m, self.rng, self.party = m, rng, party
+        self.result, self.round, self.lines, self.units = None, 0, [], []  # set by run()
         self.f = m.Fight({"tactics": {**tactics, "party": party.ready()}}, log=log)
         for c in self.f.pcs:
             p = party.pcs[c.name]

@@ -123,6 +123,11 @@ def stairs_room(n):
 class BansheeFight(haunts.EdgeFight):
     boss_name = "Mara's Banshee"
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.someone_dropped = False  # for belladonna_when "after drop"
+        self.going = set()  # who is going over the edge this turn
+
     def turn(self, u):
         when = self.t.get("belladonna_when") or "never"
         if u.name == "G'Norma" and when != "never" and self.able(u):
@@ -130,7 +135,7 @@ class BansheeFight(haunts.EdgeFight):
             ready = {
                 "first turn": True,
                 "after wail": bool(b and b.d.get("wailed")),
-                "after drop": getattr(self, "someone_dropped", False),
+                "after drop": self.someone_dropped,
             }[when]
             if ready and b and b.d.get("incorporeal") and self.dist(u, b) <= 2:
                 self.drop(b, u)
@@ -222,7 +227,7 @@ class BansheeFight(haunts.EdgeFight):
                         and u.up
                         and not u.reacted
                         and not u.d.get("fallen")
-                        and u.name not in getattr(self, "going", ())
+                        and u.name not in self.going
                         and u.pos == (x.pos[0] + dx, 0)
                     ),
                     None,
