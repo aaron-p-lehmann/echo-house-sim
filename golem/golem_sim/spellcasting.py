@@ -186,7 +186,7 @@ class SpellMixin:
         return True
 
     def mass_healing_word(self, pc, targets):
-        # bonus action, 60 ft: up to six
+        """Mass Healing Word: a bonus action, 60 ft, up to six of targets (lowest HP first)."""
         self.cast(pc, "mass_healing_word")
         self.bonus_used = True
         for ally in sorted(targets, key=lambda ally: ally.hp)[:6]:
@@ -199,7 +199,7 @@ class SpellMixin:
         return False
 
     def mass_cure_wounds(self, pc, targets):
-        # the action, a 30-ft sphere: up to six
+        """Mass Cure Wounds: the action, a 30-ft sphere, up to six of targets (lowest HP first)."""
         self.cast(pc, "mass_cure_wounds")
         for ally in sorted(targets, key=lambda ally: ally.hp)[:6]:
             self.heal(

@@ -309,7 +309,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
         return self.grabbed(pc)
 
     def own_burn(self, pop):
-        # its own fire gets through: the poppet's shield doesn't cover the poppet itself
+        """Its own fire gets through: the poppet's shield doesn't cover the poppet itself."""
         if not (self.settings["own_fire"] and pop.burning and pop.alive):
             return
         fight, double = self.fight, pop.double

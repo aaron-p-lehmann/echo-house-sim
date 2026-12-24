@@ -222,6 +222,8 @@ def run_moves(fight, pc, moves=None):
 
 
 def check_moves(pc):
+    """Raise ValueError if pc's strategy names a move, healing source, tactic or role the sim
+    doesn't have."""
     names = pc.strategy.get("moves") or []
     bad = (
         [move for move in names if move not in MOVES]

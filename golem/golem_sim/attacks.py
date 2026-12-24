@@ -262,7 +262,7 @@ class AttackMixin:
             self.first(pc, "after_attack", weapon, target, melee)
 
     def two_handed_smash(self, pc, target, bb_smash):
-        # a climber smashes target two-handed (with Booming Blade riding on it if bb_smash)
+        """A climber smashes target two-handed (with Booming Blade riding on it if bb_smash)."""
         dmg = max(
             0, golem.golem_sim.dice.roll(self.rng, self.rules["smash_dice"]) + pc.data["str_mod"]
         )

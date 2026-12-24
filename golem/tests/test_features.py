@@ -269,6 +269,7 @@ def test_group_under_the_ceiling_is_safe():
 
 
 def test_unconscious_characters_dont_draw_the_sweep():
+    """A character at 0 HP standing with the group doesn't count toward drawing the Sweep."""
     strategies = {"Thun": {"role": "climb"}, **GROUP}
     fight = golem.tests.helpers.make_fight(
         strategies=strategies,

@@ -40,6 +40,8 @@ def test_route(start, goal, path):
     [zone for zone in golem.golem_sim.settings.ZONES if golem.golem_sim.settings.CATCH[zone]],
 )
 def test_catch_lands_on_the_highest_option(zone):
+    """A falling character who makes the catch lands on the first (highest) zone they can catch,
+    unhurt."""
     fight = golem.tests.helpers.make_fight(dice=[20, 20])  # Dex save to catch: natural 20
     thun = golem.tests.helpers.pc(fight, "Thun")
     thun.zone = ZONE_INDEX(zone)
@@ -73,7 +75,8 @@ def test_nokka_flutters_down():
 # ---------- the palm ----------
 @pytest.mark.parametrize("save, lost, prone", [(1, 12, True), (20, 6, False)])
 def test_palm_throw(save, lost, prone):
-    # 2d6 = 12, then the Dex save
+    """The palm throws a climber off for 2d6 (12 here); a made Dex save halves it and keeps them
+    standing."""
     fight = golem.tests.helpers.make_fight(
         strategies={"Thun": {"role": "climb"}}, dice=[6, 6, save, save]
     )
@@ -267,6 +270,8 @@ def test_mist_no_toss_while_staggered():
 
 # ---------- the stake ----------
 def test_only_the_stake_hurts_seals():
+    """With the stake rule on, only the stake bearer, on the golem, damages a seal; anyone else aims
+    at the body."""
     fight = golem.tests.helpers.make_fight(
         rules={"stake": True}, strategies={"Thun": {"role": "climb"}}
     )
@@ -531,6 +536,7 @@ def test_flyers_hover_over_the_blood():
 
 @pytest.mark.parametrize("still_there", [True, False])
 def test_new_blood_keeps_a_found_seal_only_while_the_climber_is_there(still_there):
+    """The blood's lair action hides a found seal again unless its finder is still on it."""
     fight = golem.tests.helpers.make_fight(
         stage="first_smash_blood", strategies={"Thun": {"role": "climb"}}
     )

@@ -24,6 +24,8 @@ def test_level_2_keeps_the_sheets():
 
 
 def test_loadout_fills_the_limit_from_the_tactics_in_order():
+    """A caster's spells fill their limit from their tactics, in order, leaving out spells that
+    don't work on the golem."""
     fight = golem.tests.helpers.make_fight(
         level=5, strategies={"G'Norma": {"tactics": ["heal", "debuff"]}}
     )
