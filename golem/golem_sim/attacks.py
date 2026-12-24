@@ -202,7 +202,7 @@ class AttackMixin:
         if pc.covered and target in HIGH:  # a partial view from under the ceiling
             adv = -1
         # e.g. Extra Attack
-        attacks = 1 if bb else max([ft.attacks(weapon) or 1 for ft in pc.feats])
+        attacks = 1 if bb else max(ft.attacks(weapon) or 1 for ft in pc.feats)
         shot = (
             self.rules["stake_fire"]
             and pc.has_stake

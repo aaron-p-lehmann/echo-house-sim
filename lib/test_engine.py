@@ -366,23 +366,23 @@ class TestOpportunityAttacks:
 
     def test_moving_while_still_in_reach_draws_none(self):
         self.walk((2, 3))
-        assert self.swings == []
+        assert not self.swings
 
     def test_only_one_reaction_a_round(self):
         self.foe.reacted = True
         self.walk((1, 2))
-        assert self.swings == []
+        assert not self.swings
 
     def test_a_creature_that_saves_its_reaction_lets_them_go(self):
         self.foe.d["saves_reaction"] = True
         self.walk((1, 2))
-        assert self.swings == []
+        assert not self.swings
 
     def test_no_attack_without_a_clear_line(self):
         f = fight(self.thun, self.foe, furniture=[("table", (2.6, 0), (2.9, 5))])
         f.attack = self.f.attack
         f.walk(self.thun, [self.thun.pos, (1, 2)])
-        assert self.swings == []
+        assert not self.swings
 
     def test_sentinel_stops_them_where_they_are(self):
         self.foe.d["sentinel"] = True

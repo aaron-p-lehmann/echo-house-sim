@@ -273,8 +273,7 @@ class Fight:
                     and self.able(e)
                     and not e.reacted
                     and not e.d.get("saves_reaction")
-                    and self.grid.dist(before, e.pos) <= r
-                    and self.grid.dist(c, e.pos) > r
+                    and self.grid.dist(before, e.pos) <= r < self.grid.dist(c, e.pos)
                     and self.grid.sees(before, e.pos)
                 ):
                     e.reacted = True
@@ -592,7 +591,10 @@ def fighter(f, me):
         return
     # "always": the ring's haste never ends; "concentration": it works like the spell
     if f.t.get("haste") and me.turns == 1:
-        f.concentrate(me, "hasted", me) if f.t["haste"] == "concentration" else me.fx.add("hasted")
+        if f.t["haste"] == "concentration":
+            f.concentrate(me, "hasted", me)
+        else:
+            me.fx.add("hasted")
         f.log("   her ring: Haste")
     if me.res["second_wind"] and me.hp <= me.max // 2:
         me.res["second_wind"] -= 1
@@ -982,7 +984,8 @@ def batch(make_units, tactics=None, n=2000, seed=1, fight=None):
     out = {"fights": n}
 
     def tally(k, v=1):
-        return out.__setitem__(k, out.get(k, 0) + v)
+        out[k] = out.get(k, 0) + v
+
     rounds = []
     for _ in range(n):
         units, grid = make_units()

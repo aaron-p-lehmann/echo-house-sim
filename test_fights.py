@@ -80,7 +80,7 @@ STANDARDS = {
 
 def module(name):
     folder, modname = lineup.FIGHTS[name][:2]
-    return lineup._mod(folder, modname)
+    return lineup.load_module(folder, modname)
 
 
 def settings(name):
@@ -303,7 +303,7 @@ class TestEngineChecks:
 
     def test_api_matches_batch_and_one_fight(self, fight):
         folder, modname = lineup.FIGHTS[fight][:2]
-        api = lineup._mod(folder, "api")
+        api = lineup.load_module(folder, "api")
         if api.batch.__module__ != modname:
             pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
         over = settings(fight)

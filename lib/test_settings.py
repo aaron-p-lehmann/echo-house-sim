@@ -159,7 +159,7 @@ class TestObject:
 
     def test_unknown_name_as_an_attribute(self):
         with pytest.raises(AttributeError):
-            Settings(GOOD, SCHEMA).speed
+            _ = Settings(GOOD, SCHEMA).speed
 
     def test_equal_when_the_values_are(self):
         assert (
@@ -421,7 +421,7 @@ class TestData:
         )
 
     def test_each_merged_onto_what_it_inherits(self, folder):
-        values, schema, names = settings.build(
+        values, schema, _ = settings.build(
             {
                 "inherits": "monsters/scarecrow",
                 "name": "Teddy",
@@ -443,7 +443,7 @@ class TestData:
         assert schema == "monsters/scarecrow"
 
     def test_checked_against_the_nearest_schema(self, folder):
-        s, names = settings.checked({"inherits": "monsters/scarecrow", "ac": 13}, folder=folder)
+        s, _ = settings.checked({"inherits": "monsters/scarecrow", "ac": 13}, folder=folder)
         assert s.ac == 13 and s.glare is True
         with pytest.raises(SettingError) as e:
             settings.checked({"inherits": "monsters/scarecrow", "glare": "yes"}, folder=folder)

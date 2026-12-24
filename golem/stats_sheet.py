@@ -183,7 +183,7 @@ def main():
     for name, lvl, scs in FIGHTS:
         lines += [f"## {NAMES[name]}, level {lvl}", ""] + block(name, lvl)
         for sc in scs:
-            label, win, ret, wipe, to, dead, rounds, _ = res[i]
+            _, win, ret, wipe, to, dead, rounds, _ = res[i]
             i += 1
             who = "nobody climbs" if "no_" in sc else "Thun climbs"
             lines.append(

@@ -31,8 +31,8 @@ ROOT = Path(__file__).parent
 
 
 def one(job):
-    P, scenario, seed = job
-    r = campaign(P, scenario, seed)[0]
+    party_data, scenario, seed = job
+    r = campaign(party_data, scenario, seed)[0]
     return r["outcome"], len(r["dead"]), r["rounds"], r["left"]
 
 
@@ -69,15 +69,12 @@ def main():
         if a.plan
         else {}
     )
-    P = party(a.level, plan)
-    full = campaign(
-        P, {**scenario, "start": {}, "rules": {**scenario.get("rules", {}), "max_rounds": 0}}, 0
-    )[0]["start"]
-    start = campaign(P, {**scenario, "rules": {**scenario.get("rules", {}), "max_rounds": 0}}, 0)[
-        0
-    ]["start"]
+    party_data = party(a.level, plan)
+    no_rounds = {**scenario.get("rules", {}), "max_rounds": 0}
+    full = campaign(party_data, {**scenario, "start": {}, "rules": no_rounds}, 0)[0]["start"]
+    start = campaign(party_data, {**scenario, "rules": no_rounds}, 0)[0]["start"]
     with Pool() as pool:
-        rs = pool.map(one, [(P, scenario, i) for i in range(a.fights)])
+        rs = pool.map(one, [(party_data, scenario, i) for i in range(a.fights)])
     n = len(rs)
     c = collections.Counter(r[0] for r in rs)
     deaths = [r[1] for r in rs]
@@ -129,13 +126,11 @@ def main():
             }
         }
         for name, s0 in start.items():
-            # leave out what they never have
-            def has(k):
-                return s0[k] or full[name][k]
             left = {
                 k: median_low(r[3][name][k] for r in rs)
                 for k in s0
-                if k not in ("slots", "buffs") and has(k)
+                # leave out what they never have
+                if k not in ("slots", "buffs") and (s0[k] or full[name][k])
             }
             ups = collections.Counter(b for r in rs for b in r[3][name]["buffs"])
             buffs = {

@@ -67,7 +67,7 @@ def main():
     rng = random.Random(1)
     heal_rng = random.Random(2)
     dice = hit_dice()
-    P = party(2, {})
+    party_data = party(2, {})
     tally = {
         "banshee loss": 0,
         "banshee timeout": 0,
@@ -92,7 +92,7 @@ def main():
             tally["golem wipe"] += 1
             continue
         scen = {**GOLEM, "party": [x for x in GOLEM["party"] if x in start], "start": start}
-        r = campaign(P, scen, i)[0]
+        r = campaign(party_data, scen, i)[0]
         tally["golem " + r["outcome"]] = tally.get("golem " + r["outcome"], 0) + 1
         deaths_g += len(r["dead"])
         hp_in.append(sum(s["hp"] for s in start.values()))

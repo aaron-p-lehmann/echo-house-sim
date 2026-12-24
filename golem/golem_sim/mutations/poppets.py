@@ -355,7 +355,7 @@ class Poppets(Mutation):
             return False
         ac = f.st.get(f"{target}_ac", f.st["seal_ac"])
         adv = -1 if self.s["hinder_disadvantage"] else 0
-        hit, crit, nat = attack(f.rng, pc.d["melee"]["hit"], ac, adv)
+        hit, _, nat = attack(f.rng, pc.d["melee"]["hit"], ac, adv)
         f.log(
             f"  {pc.name} tries to get the stake past {pop.name}: {nat}+{pc.d['melee']['hit']} vs"
             f" AC {ac} -> {'hit' if hit else 'miss'}"
@@ -375,7 +375,7 @@ class Poppets(Mutation):
                 f" {ZONES[dest] if dest is not None else 'the ground'}"
             )
             return
-        total, margin = test(f.rng, self.s["climb_bonus"], f.st["climb_dc"])
+        _, margin = test(f.rng, self.s["climb_bonus"], f.st["climb_dc"])
         if margin >= 0:
             pop.zone = dest
             f.log(

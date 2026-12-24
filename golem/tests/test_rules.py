@@ -419,7 +419,7 @@ def test_paralysis_option_spares_elves():
 
 
 def test_frightened_means_disadvantage_on_climb_checks():
-    f, pops = poppet_fight()
+    f, _ = poppet_fight()
     thun = pc(f, "Thun")
     thun.frightened = True
     f.rng.queue = [20, 1]  # disadvantage keeps the 1
@@ -432,7 +432,8 @@ def test_poppet_chases_a_climbing_double(climb, expect_zone):
     thun = pc(f, "Thun")
     thun.zone = Z("Torso")
     f.rng.queue = [20, 20]  # its climb check
-    pops.climb_toward(pops.poppets["Thun"], thun) if climb else None
+    if climb:
+        pops.climb_toward(pops.poppets["Thun"], thun)
     pop = pops.poppets["Thun"]
     assert (ZONES[pop.zone] if pop.zone is not None else None) == expect_zone
 

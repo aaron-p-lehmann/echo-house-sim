@@ -56,7 +56,7 @@ def fight(over=None, seed=1, n=5):
     nobody has acted yet)."""
     cfg, t = spirits.setup(over)
     us, g = spirits.units(cfg, party(cfg, n))
-    f = spirits._Fight(us, g, t, seed=seed, log=True)
+    f = spirits.BedroomFight(us, g, t, seed=seed, log=True)
     f.order = list(us)
     f.round = 1
     return f, {u.name: u for u in us}
@@ -70,7 +70,7 @@ def logs(over=None, seeds=range(1, 31)):
 
 class TestScene:  # Joseph, Dec 22
     def test_two_carrionettes_at_full_hp_and_two_scarecrows_at_ac_13_and_75_percent(self):
-        f, by = fight()
+        _, by = fight()
         for t in ("front", "back"):
             assert (toy(by, t).hp, toy(by, t).ac, toy(by, t).d["speed_sq"]) == (42, 15, 5)
         for t in ("front", "back"):
@@ -98,7 +98,7 @@ class TestScene:  # Joseph, Dec 22
     def test_hidden_ones_roll_initiative_with_advantage(self, monkeypatch):
         cfg, t = spirits.setup()
         us, g = spirits.units(cfg, party(cfg))
-        f = spirits._Fight(us, g, t, seed=1)
+        f = spirits.BedroomFight(us, g, t, seed=1)
         seen = d20s(f, 10)
         want = [0 if u.pc else 1 for u in us]
         monkeypatch.setattr(haunts.HauntFight, "run_sorted", lambda s: s)
@@ -333,7 +333,7 @@ class TestScarecrowSettings:
 
     def test_glare_paralyzes_or_only_frightens(self):
         for paralyzes in (True, False):
-            f, by, s, _ = self.scarecrow(glare_paralyzes=paralyzes)
+            f, _, s, _ = self.scarecrow(glare_paralyzes=paralyzes)
             spirits.scarecrow(f, s)
             scared = [x for x in f.units if x.d.get("scared_until") == s.name]
             assert len(scared) == 1 and ("paralyzed" in scared[0].fx) == paralyzes
@@ -383,7 +383,7 @@ def test_a_scarecrow_claws_its_end_of_the_party_over_a_closer_one(monkeypatch):
 # a name and a description in the fiction (Joseph, Dec 23)
 def test_the_fights_changes_reach_its_monsters():
     cfg, _ = spirits.setup()
-    f, by = fight()
+    _, by = fight()
     for g in cfg["groups"]:
         for m in g["monsters"]:
             u = by[m["monster"]["name"]]

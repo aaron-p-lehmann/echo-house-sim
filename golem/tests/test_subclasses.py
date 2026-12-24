@@ -111,6 +111,6 @@ def test_arcane_jolt():
     nokka = pc(f, "Nokka")
     smith = f.feature(nokka, BattleSmith)
     jolts = smith.jolts
-    phys, magic = smith.on_hit(nokka.d["ranged"], "body", False)
+    _, magic = smith.on_hit(nokka.d["ranged"], "body", False)
     assert magic > 0 and smith.jolts == jolts - 1
     assert smith.on_hit(nokka.d["ranged"], "body", False) == (0, 0)  # once a turn

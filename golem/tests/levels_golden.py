@@ -70,7 +70,7 @@ def fingerprints():
     base = json.loads((ROOT / "scenarios" / "barovia_thun_climbs.json").read_text())
     out = {}
     for name, (lv, subs, stage, extra) in CASES.items():
-        P = party(lv, **subs)
+        party_data = party(lv, **subs)
         # pylint mixes up the case tuples
         # pylint: disable=no-member
         sc = {
@@ -86,7 +86,7 @@ def fingerprints():
         # pylint: enable=no-member
         h = hashlib.sha256()
         for i in range(40):
-            h.update(json.dumps(campaign(P, sc, i)[0], sort_keys=True).encode())
+            h.update(json.dumps(campaign(party_data, sc, i)[0], sort_keys=True).encode())
         out[name] = h.hexdigest()[:16]
     return out
 

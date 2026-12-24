@@ -40,7 +40,7 @@ class TestSmoke:
 
 class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on the stairs
     def test_everyone_is_on_the_stairs_when_it_starts(self):
-        f, by, b = fight()
+        f, by, _ = fight()
         steps = sorted(u.pos[0] for u in f.units if u.pc and u.name != STAIRS["flier"])
         assert steps == [1, 2, 3, 4]  # single file on the steps, nobody still up top
         assert all(u.pos[1] == 0 for u in f.units if u.pc and u.name != STAIRS["flier"])
@@ -48,10 +48,10 @@ class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on th
 
     # after earlier fights, only those still standing come down
     def test_whoever_comes_down_in_a_lineup(self):
-        cfg, t = banshee.setup(
+        cfg, _ = banshee.setup(
             {**STAIRS, "party": ["Thun", "G'Norma", "Iver"], "file": ["Thun", "G'Norma", "Iver"]}
         )
-        us, g = banshee.units(cfg)
+        us, _ = banshee.units(cfg)
         assert sorted(u.pos for u in us if u.pc) == [(1, 0), (2, 0), (3, 0)]
 
     def test_she_first_acts_in_round_1_with_all_of_them_there(self):
@@ -68,7 +68,7 @@ class TestNumbers:  # NPCs & Entities, Mara's banshee (Joseph, Dec 21 and 22)
         assert not STAIRS.get("wail_recharge", banshee.SCENE["wail_recharge"])
         for log in logs():
             assert sum("she WAILS" in line for line in log) <= 1
-        f, by, b = fight()
+        f, _, b = fight()
         b.turns = 3
         b.d["wailed"] = True
         f.t["wail_at"] = 1
@@ -152,7 +152,7 @@ class TestFallen:  # Joseph, Dec 22
 
     def test_a_fall_from_the_last_flight_does_no_damage(self):
         for x, hurt in ((1, False), (2, False), (3, True)):
-            f, by, _ = fight({"catch": False})
+            f, _, _ = fight({"catch": False})
             u = next(u for u in f.units if u.pc and u.pos == (x, 0))
             hp = u.hp
             f.fall(u, "the quake")
@@ -238,7 +238,7 @@ class TestDropRulings:
         assert b.hp == hp - 10
 
     def test_without_the_flower_she_still_resists(self):
-        f, b, by = self.fight()
+        f, b, _ = self.fight()
         f.hurt(b, 10, "Thun's quarterstaff")
         assert b.hp == 75
 
@@ -261,7 +261,7 @@ class TestDropRulings:
         b.d["wailed"] = True
         f.t = dict(f.t, scream=False)
         fell, came = by["Iver"], by["Thun"]
-        spots = [c for c in [(b.pos[0] - 1, 3), (b.pos[0] + 1, 3)]]
+        spots = [(b.pos[0] - 1, 3), (b.pos[0] + 1, 3)]
         fell.pos, came.pos = spots
         fell.d = dict(fell.d, fallen=True)
         came.d = dict(came.d, in_well=True)

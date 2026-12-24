@@ -210,7 +210,7 @@ class WickerMutation(Mutation):
         f.pool -= self.s["cage_cost"]
         self.cages += 1
         bonus = self.s["cage_hit"] if self.s["cage_hit"] is not None else f.st["broadsword"]["hit"]
-        hit, crit, nat = attack(
+        hit, _, nat = attack(
             f.rng, bonus, f.ac(target), 1 if (target.prone or target.restrained) else 0
         )
         f.log(

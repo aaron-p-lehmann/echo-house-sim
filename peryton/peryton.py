@@ -301,7 +301,7 @@ class Fight:
     def p_attack(self, c, bonus_dice=None):
         adv = 0
         hit_any = False
-        for i, (name, dmg) in enumerate((("gore", self.p["gore"]), ("talons", self.p["talons"]))):
+        for name, dmg in (("gore", self.p["gore"]), ("talons", self.p["talons"])):
             if not c.up: break  # noqa: E701  # pylint: disable=multiple-statements
             r = d20(-1 if self.mocked else adv)
             crit = r == 20
@@ -894,8 +894,8 @@ class Fight:
     def resources(self):
         lost = sum(c.max - c.hp for c in self.pcs) / sum(c.max for c in self.pcs)
         w = {"slots": 1, "ki": 1, "loh": 0.2, "bi": 1, "free_smite": 1, "potion": 1, "sp": 0.5}
-        tot = sum(c.start[k] * w[k] for c in self.pcs for k in w)
-        spent = sum((c.start[k] - c.res[k]) * w[k] for c in self.pcs for k in w)
+        tot = sum(c.start[k] * weight for c in self.pcs for k, weight in w.items())
+        spent = sum((c.start[k] - c.res[k]) * weight for c in self.pcs for k, weight in w.items())
         return lost, spent / tot if tot else 0
 
 

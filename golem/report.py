@@ -68,8 +68,8 @@ def fmt(v, d=1):
 
 def chart(rows):
     # rows -> SVG bar chart of win and death rates per scenario
-    bar, gap, left, width = 12, 10, 190, 300
-    h = len(rows) * (2 * bar + gap) + 40
+    bar_height, gap, left, width = 12, 10, 190, 300
+    h = len(rows) * (2 * bar_height + gap) + 40
     out = [
         (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{left + width + 60}" height="{h}"'
@@ -85,19 +85,18 @@ def chart(rows):
         ),
     ]
     for i, r in enumerate(rows):
-        y = 30 + i * (2 * bar + gap)
-        out.append(
-            f'<text x="{left - 6}" y="{y + bar + 4}" text-anchor="end">{r["scenario"]}</text>'
-        )
+        y = 30 + i * (2 * bar_height + gap)
+        label_y = y + bar_height + 4
+        out.append(f'<text x="{left - 6}" y="{label_y}" text-anchor="end">{r["scenario"]}</text>')
         for j, (key, color) in enumerate([("win", "#3b7dd8"), ("any_death", "#d1495b")]):
             w = r[key] * width
+            bar_y = y + j * bar_height
             out.append(
-                f'<rect x="{left}" y="{y + j * bar}" width="{w:.0f}" height="{bar - 1}"'
+                f'<rect x="{left}" y="{bar_y}" width="{w:.0f}" height="{bar_height - 1}"'
                 f' fill="{color}"/>'
             )
-            out.append(
-                f'<text x="{left + w + 4:.0f}" y="{y + j * bar + bar - 2}">{pct(r[key])}</text>'
-            )
+            text_y = bar_y + bar_height - 2
+            out.append(f'<text x="{left + w + 4:.0f}" y="{text_y}">{pct(r[key])}</text>')
     return "\n".join(out + ["</svg>"])
 
 

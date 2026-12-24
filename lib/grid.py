@@ -9,10 +9,15 @@ from collections import deque
 STEPS = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 
 
+def _nearest_cell(cells, at):
+    """The cell whose centre is the fewest squares across plus up from the point at."""
+    return min(cells, key=lambda c: abs(c[0] + 0.5 - at[0]) + abs(c[1] + 0.5 - at[1]))
+
+
 def _inside(p, poly):  # ray casting
     x, y, c = p[0], p[1], False
-    for i in range(len(poly)):
-        (ax, ay), (bx, by) = poly[i], poly[i - 1]
+    for i, (ax, ay) in enumerate(poly):
+        bx, by = poly[i - 1]
         if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
             c = not c
     return c
@@ -50,13 +55,7 @@ class Grid:
         }
         self.furniture = {f["name"]: f for f in room.get("furniture", [])}
         # the square inside each door
-        self.exits = {
-            e["to"]: min(
-                self.cells,
-                key=lambda c: abs(c[0] + 0.5 - e["at"][0]) + abs(c[1] + 0.5 - e["at"][1]),
-            )
-            for e in room.get("exits", [])
-        }
+        self.exits = {e["to"]: _nearest_cell(self.cells, e["at"]) for e in room.get("exits", [])}
 
     @staticmethod
     def dist(a, b):

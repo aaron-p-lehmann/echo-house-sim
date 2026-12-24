@@ -161,7 +161,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         out = {
             "hp": p.hp,
             **(
-                {"slots": {k: v for k, v in sorted(p.slot_levels.items())}} if p.slot_levels else {}
+                {"slots": dict(sorted(p.slot_levels.items()))} if p.slot_levels else {}
             ),
         }
         out.update({key: getattr(p, attr) for key, attr in RESOURCES.items()})
@@ -323,7 +323,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
 
     def hook(self, name, *args):
         # call a mutation hook on every mutation -> True if any returned True
-        return any([getattr(m, name)(*args) for m in self.mutations])
+        # every mutation's hook runs
+        answers = [getattr(m, name)(*args) for m in self.mutations]
+        return any(answers)
 
     def run(self):
         order = [(roll(self.rng, "1d20") + p.d["init"], self.rng.random(), p) for p in self.pcs]

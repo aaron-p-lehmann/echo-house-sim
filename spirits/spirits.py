@@ -112,9 +112,6 @@ class SpiritFight(haunts.HauntFight):
                     x.d = dict(x.d, scared_until=None)
                     x.fx.discard("paralyzed")
 
-    def check(self):
-        super().check()
-
 
 def fall_back(f, me):
     """With the movement it has left, it gets back behind the scarecrows: a free square no character
@@ -369,7 +366,7 @@ def units(cfg, pcs):
     return pcs + foes, g
 
 
-class _Fight(SpiritFight):
+class BedroomFight(SpiritFight):
     def run(self):  # False Object: a carrionette still sitting still has advantage on initiative
         roll = self.d20
         self.d20 = lambda adv=0: roll(adv)
@@ -428,14 +425,16 @@ def batch(party, level, over=None, n=2000, seed=1):
     (Joseph, Dec 23: the party and its level are given when the fight is run, not kept in its
     settings)."""
     cfg, t = setup(over)
-    return engine.batch(lambda: units(cfg, engine.party(level, party)), t, n, seed, fight=_Fight)
+    return engine.batch(
+        lambda: units(cfg, engine.party(level, party)), t, n, seed, fight=BedroomFight
+    )
 
 
 def one_fight(pcs, over=None, seed=1):
     """One fight with its log. pcs: the party's units, in marching order (engine.party(level,
     names), or test characters)."""
     cfg, t = setup(over)
-    f = _Fight(*units(cfg, pcs), t, seed=seed, log=True).run()
+    f = BedroomFight(*units(cfg, pcs), t, seed=seed, log=True).run()
     return {"result": f.result, "rounds": f.round, "log": ["In the Children's Bedroom"] + f.lines}
 
 

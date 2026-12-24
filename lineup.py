@@ -40,7 +40,7 @@ from load import PARTY  # party/load.py: Joseph's party, in marching order
 RESTS = ("short rest", "long rest", "parlor")
 
 
-def _mod(folder, name):
+def load_module(folder, name):
     sys.path.insert(0, os.path.join(HERE, folder))
     spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, folder, name + ".py"))
     m = importlib.util.module_from_spec(spec)
@@ -83,7 +83,7 @@ FIGHTS = {
         "spirits",
         "spirits",
         {},
-        "_Fight",
+        "BedroomFight",
         (
             "Children's Bedroom: 2 hidden carrionettes and 2 hidden scarecrows (75% HP), one pair"
             " at each end, party surprised"
@@ -221,7 +221,7 @@ def make_fight(name, over, party, rng, log=False):
     engine)."""
     folder, modname, base, cls, _ = FIGHTS[name]
     who = party.ready()
-    m = _mod(folder, modname)
+    m = load_module(folder, modname)
     if cls == "peryton":
         return PerytonFight(m, {**base, **over}, party, rng, log)
     # a fight on the settings: the party is given when it's run, not in its settings
@@ -248,14 +248,14 @@ def make_fight(name, over, party, rng, log=False):
             return m.GhoulFight(us, g, t, rng=rng, reserves=res, log=log)
     else:
         us, g = made
-        F = (
+        fight_class = (
             engine.Fight
             if cls == "-"
-            else getattr(m, cls) if cls else _mod("lib", "haunts").HauntFight
+            else getattr(m, cls) if cls else load_module("lib", "haunts").HauntFight
         )
 
         def mk():
-            return F(us, g, t, rng=rng, log=log)
+            return fight_class(us, g, t, rng=rng, log=log)
     party.patch(us)
     return mk()
 
@@ -380,26 +380,28 @@ def runs(text, n=2000, level=2, seed=1):
             if kind == "rest":
                 party.rest(name, rng)
                 continue
-            T = tally[i]
-            T["reached"] += 1
+            totals = tally[i]
+            totals["reached"] += 1
             before = {
                 k: {"hp": p["hp"], "res": dict(p["res"]), "dead": p["dead"]}
                 for k, p in party.pcs.items()
             }
-            T["sat_out"] += sum(1 for k, p in party.pcs.items() if not p["dead"] and p["hp"] == 0)
+            totals["sat_out"] += sum(
+                1 for k, p in party.pcs.items() if not p["dead"] and p["hp"] == 0
+            )
             result, f, extra = run_fight(name, over, party, rng)
             key = result if result in ("win", "fled", "loss", "retreat", "timeout") else "other"
-            T[key] += 1
+            totals[key] += 1
             if f and result in ("win", "fled"):
-                T["rounds"] += f.round
-                T["wins_r"] += 1
-            T["swaps"] += extra.get("swaps", 0)
+                totals["rounds"] += f.round
+                totals["wins_r"] += 1
+            totals["swaps"] += extra.get("swaps", 0)
             for k, p in party.pcs.items():
                 b = before[k]
-                T["deaths"] += p["dead"] and not b["dead"]
-                T["hp"] += max(0, b["hp"] - p["hp"])
+                totals["deaths"] += p["dead"] and not b["dead"]
+                totals["hp"] += max(0, b["hp"] - p["hp"])
                 for r, key2 in (("slots", "slots"), ("loh", "loh"), ("potion", "potions")):
-                    T[key2] += b["res"][r] - p["res"][r]
+                    totals[key2] += b["res"][r] - p["res"][r]
             if result not in ("win", "fled"):
                 lost = True
                 break
@@ -415,25 +417,30 @@ def report(text, n=2000, level=2, seed=1):
         if kind == "rest":
             lines.append(f"  -- {name}")
             continue
-        T = tally[i]
-        r = T["reached"] or 1
+        totals = tally[i]
+        r = totals["reached"] or 1
         lines.append(
             f"  {FIGHTS[name][4]}{' ' + json.dumps(over) if over else ''}: reached"
-            f" {100 * T['reached'] / n:.0f}% of runs; of those, won {100 * T['win'] / r:.0f}%"
-            + (f", fled {100 * T['fled'] / r:.0f}%" if T["fled"] else "")
-            + f", lost {100 * (T['loss'] + T['other']) / r:.0f}%"
-            + (f", retreated {100 * T['retreat'] / r:.0f}%" if T["retreat"] else "")
+            f" {100 * totals['reached'] / n:.0f}% of runs;"
+            f" of those, won {100 * totals['win'] / r:.0f}%"
+            + (f", fled {100 * totals['fled'] / r:.0f}%" if totals["fled"] else "")
+            + f", lost {100 * (totals['loss'] + totals['other']) / r:.0f}%"
+            + (f", retreated {100 * totals['retreat'] / r:.0f}%" if totals["retreat"] else "")
             + (
-                f", still going after 20 rounds {100 * T['timeout'] / r:.0f}%"
-                if T["timeout"]
+                f", still going after 20 rounds {100 * totals['timeout'] / r:.0f}%"
+                if totals["timeout"]
                 else ""
             )
-            + f"; {T['deaths'] / r:.2f} deaths, "
-            + (f"{T['rounds'] / T['wins_r']:.1f} rounds to win, " if T["wins_r"] else "")
-            + f"HP lost {T['hp'] / r:.0f}, slots {T['slots'] / r:.1f}, "
-            f"Lay on Hands {T['loh'] / r:.1f}, potions {T['potions'] / r:.2f}"
-            + (f", sat out {T['sat_out'] / r:.2f}" if T["sat_out"] else "")
-            + (f", soul swaps {T['swaps'] / r:.2f}" if T["swaps"] else "")
+            + f"; {totals['deaths'] / r:.2f} deaths, "
+            + (
+                f"{totals['rounds'] / totals['wins_r']:.1f} rounds to win, "
+                if totals["wins_r"]
+                else ""
+            )
+            + f"HP lost {totals['hp'] / r:.0f}, slots {totals['slots'] / r:.1f}, "
+            f"Lay on Hands {totals['loh'] / r:.1f}, potions {totals['potions'] / r:.2f}"
+            + (f", sat out {totals['sat_out'] / r:.2f}" if totals["sat_out"] else "")
+            + (f", soul swaps {totals['swaps'] / r:.2f}" if totals["swaps"] else "")
         )
     lines.append(f"  the party got through it all in {100 * finished / n:.0f}% of runs")
     return "\n".join(lines)

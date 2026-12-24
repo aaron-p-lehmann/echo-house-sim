@@ -145,10 +145,10 @@ def ddb(monster):
     ]
     # a monster with settings has an empty one when it has none
     if m.get("legendary", {}).get("actions"):
-        L = m["legendary"]
+        legendary = m["legendary"]
         sections.append([
             "Legendary Actions (tick the box)",
-            [L["intro"]] + [f"{a['name']}. {a['text']}" for a in L["actions"]],
+            [legendary["intro"]] + [f"{a['name']}. {a['text']}" for a in legendary["actions"]],
         ])
     return {
         "name": m["name"],

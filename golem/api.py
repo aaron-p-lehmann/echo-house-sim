@@ -77,15 +77,15 @@ def simulate(req):
     scenario = merge(_load("scenarios", req["scenario"]), req.get("overrides", {}))
     level = req.get("level") or default_level(scenario)
     plan = {k: v for k, v in _load("plans", req.get("plan")).items() if not k.startswith("_")}
-    P = party(level, {**plan, **scenario.get("_plan", {})}, **req.get("subclasses", {}))
+    party_data = party(level, {**plan, **scenario.get("_plan", {})}, **req.get("subclasses", {}))
     for n, item in req.get("items", {}).items():
-        P[n] = plus_one(P[n], item)
+        party_data[n] = plus_one(party_data[n], item)
     seed = req.get("seed", 0)
     if req.get("log"):
-        r, lines = campaign(P, scenario, seed, verbose=True)
+        r, lines = campaign(party_data, scenario, seed, verbose=True)
         return {"level": level, "result": r, "log": lines}
     fights = req.get("fights", 1000)
-    rs = [campaign(P, scenario, seed + i)[0] for i in range(fights)]
+    rs = [campaign(party_data, scenario, seed + i)[0] for i in range(fights)]
     c = collections.Counter(r["outcome"] for r in rs)
 
     def pct(x):
