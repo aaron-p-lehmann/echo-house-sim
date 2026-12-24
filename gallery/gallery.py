@@ -91,18 +91,20 @@ def units(cfg):
     foes = []
     if cfg["warden"]:
         warden = engine.monster("first_warden", brain=haunts.warden, name="the warden")
-        warden.d["parts_left"] = [dict(part) for part in warden.d["parts"]]
+        warden.data["parts_left"] = [dict(part) for part in warden.data["parts"]]
         # palm, forehead, crystal
-        for part, hp in zip(warden.d["parts_left"], cfg["warden_parts_hp"] or []):
+        for part, hp in zip(warden.data["parts_left"], cfg["warden_parts_hp"] or []):
             part["hp"] = hp
-        warden.hp = warden.max = sum(part["hp"] for part in warden.d["parts_left"])
-        warden.ac = warden.d["parts_left"][0]["ac"]
-        warden.d["two_handed"] = warden.d["actions"][1]["damage"]
-        warden.d["immune_words"] = ("Vicious Mockery",)  # immune to psychic
+        warden.hp = warden.max = sum(part["hp"] for part in warden.data["parts_left"])
+        warden.ac = warden.data["parts_left"][0]["ac"]
+        warden.data["two_handed"] = warden.data["actions"][1]["damage"]
+        warden.data["immune_words"] = ("Vicious Mockery",)  # immune to psychic
         # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
         if cfg["warden_ray"]:
-            ray = next(action for action in warden.d["actions"] if action["name"] == "Crystal Ray")
-            warden.d["ray"] = {
+            ray = next(
+                action for action in warden.data["actions"] if action["name"] == "Crystal Ray"
+            )
+            warden.data["ray"] = {
                 "name": ray["name"],
                 "hit": ray["to_hit"],
                 "dmg": ray["damage"],
@@ -112,20 +114,20 @@ def units(cfg):
             }
         # AC 11 until the first hit shows them it's no use
         if cfg["body_first"]:
-            warden.ac = warden.d["ac"]
-            warden.d["aiming_body"] = True
-        warden.d["hidden"] = cfg["hidden"]
+            warden.ac = warden.data["ac"]
+            warden.data["aiming_body"] = True
+        warden.data["hidden"] = cfg["hidden"]
         warden.pos = tuple(cfg["warden_at"])
         foes.append(warden)
     for index in range(cfg["heads"]):
         head = engine.monster(
             "gnashing_deaths_head", brain=haunts.head, name=f"Death's head {index + 1}"
         )
-        action = head.d["actions"][0]
-        head.d["weapon"] = dict(head.d["weapon"], dmg=f"{action['damage']}+{action['extra']}")
+        action = head.data["actions"][0]
+        head.data["weapon"] = dict(head.data["weapon"], dmg=f"{action['damage']}+{action['extra']}")
         # Tiny, in a tiny room: fly through and stop in a foe's square
-        head.d["shares_squares"] = cfg["heads_share_squares"]
-        head.d["hidden"] = cfg["hidden"]
+        head.data["shares_squares"] = cfg["heads_share_squares"]
+        head.data["hidden"] = cfg["hidden"]
         head.pos = tuple(cfg["heads_at"][index])
         foes.append(head)
     for unit, at in zip(pcs, cfg["party_at"]):
@@ -143,10 +145,10 @@ class GalleryFight(haunts.HauntFight):
 
     # False Object: a head or the warden still sitting still has advantage on initiative
     def run(self):
-        sur = self.t.get("surprise")
+        sur = self.tactics.get("surprise")
 
         def adv(unit):
-            return 1 if unit.d.get("hidden") else (-1 if sur == "2024" and unit.pc else 0)
+            return 1 if unit.data.get("hidden") else (-1 if sur == "2024" and unit.pc else 0)
         order = {
             id(unit): -(self.d20(adv(unit)) + unit.init + unit.init / 100) for unit in self.units
         }
@@ -160,19 +162,21 @@ class GalleryFight(haunts.HauntFight):
         the strings cut her: 1d2 slashing on each of those turns. Playing isn't casting a spell.
         Dropping to 0 HP ends it*."""
         gnorma = next((unit for unit in self.units if unit.name == "G'Norma"), None)
-        if not gnorma or not self.t.get("harp"):
+        if not gnorma or not self.tactics.get("harp"):
             return
-        adv = 1 if "wis" in gnorma.d.get("save_adv", []) else 0
-        if self.save(gnorma, "wis", self.t["harp_save_dc"], adv):
+        adv = 1 if "wis" in gnorma.data.get("save_adv", []) else 0
+        if self.save(gnorma, "wis", self.tactics["harp_save_dc"], adv):
             self.log("   the harp tugs at G'Norma; she shakes it off")
             return
-        gnorma.d["harping"] = 10
-        gnorma.d["cut"] = self.d20(1) + self.t["perform_bonus"] < self.t["harp_perform_dc"]
+        gnorma.data["harping"] = 10
+        gnorma.data["cut"] = (
+            self.d20(1) + self.tactics["perform_bonus"] < self.tactics["harp_perform_dc"]
+        )
         self.log(
             "   G'Norma fails and starts to play the harp: "
             + (
                 "she fumbles the song and the strings bite"
-                if gnorma.d["cut"]
+                if gnorma.data["cut"]
                 else "she has the song"
             )
         )
@@ -181,26 +185,27 @@ class GalleryFight(haunts.HauntFight):
         """True if unit's turn went to the harp: G'Norma playing, or a friend beside her pulling her
         away."""
         gnorma = next(
-            (unit for unit in self.units if unit.name == "G'Norma" and unit.d.get("harping")), None
+            (unit for unit in self.units if unit.name == "G'Norma" and unit.data.get("harping")),
+            None,
         )
         if not gnorma: return False  # noqa: E701  # pylint: disable=multiple-statements
         if unit is gnorma:
             if not unit.up:
-                unit.d["harping"] = 0
+                unit.data["harping"] = 0
                 return False  # knocked out, she's no longer playing
             unit.reacted = True
-            unit.d["harping"] -= 1
+            unit.data["harping"] -= 1
             self.log("   G'Norma plays the harp")
-            if unit.d["cut"]:
+            if unit.data["cut"]:
                 self.hurt(unit, self.roll("1d2"), "the harp strings")
-            if unit.d["harping"] == 0:
+            if unit.data["harping"] == 0:
                 self.log("   the minute is up: G'Norma lets go of the harp")
             return True
         # True: always; "if_cut": only if the strings are cutting her
-        pull = self.t.get("pull_harper")
+        pull = self.tactics.get("pull_harper")
         if not (
             pull
-            and (pull is True or gnorma.d["cut"])
+            and (pull is True or gnorma.data["cut"])
             and unit.up
             and gnorma.up
             and self.within(unit, gnorma, 1)
@@ -211,11 +216,11 @@ class GalleryFight(haunts.HauntFight):
             for friend in self.friends_of(unit)
             if friend is not gnorma and self.within(friend, gnorma, 1)
         ]
-        if unit is not max(helpers, key=lambda friend: friend.d["abilities"]["str"]):
+        if unit is not max(helpers, key=lambda friend: friend.data["abilities"]["str"]):
             return False
-        mod = (unit.d["abilities"]["str"] - 10) // 2
-        if self.d20() + mod >= self.t["pull_dc"]:
-            gnorma.d["harping"] = 0
+        mod = (unit.data["abilities"]["str"] - 10) // 2
+        if self.d20() + mod >= self.tactics["pull_dc"]:
+            gnorma.data["harping"] = 0
             self.log(f"   {unit.name} pulls G'Norma away from the harp")
         else:
             self.log(f"   {unit.name} tries to pull G'Norma away from the harp and fails")
@@ -224,35 +229,35 @@ class GalleryFight(haunts.HauntFight):
     def turn(self, actor):
         # a smite rides only on the hit that just landed
         for unit in self.units:
-            unit.d.pop("body_hit_by", None)
+            unit.data.pop("body_hit_by", None)
         if self.round == 1 and not self.harp_checked:
             self.harp_checked = True
             self.harp_start()
         # a surprised character can't move, act or react
-        if self.t.get("surprise") == "2014" and self.round == 1 and actor.pc:
+        if self.tactics.get("surprise") == "2014" and self.round == 1 and actor.pc:
             actor.reacted = True
             self.log(f"   {actor.name} is surprised")
             return None
         if actor.pc and self.harp_turn(actor):
             return None
-        if self.round == 2 and actor.pc and self.t.get("surprise") == "2014":
+        if self.round == 2 and actor.pc and self.tactics.get("surprise") == "2014":
             actor.reacted = False
         # Joseph, Dec 22: nobody sees hit points over their heads
-        if actor.pc and self.t.get("party_targets") == "threat":
-            base = self.t
-            self.t = dict(base, focus=self.threat(actor))
+        if actor.pc and self.tactics.get("party_targets") == "threat":
+            base = self.tactics
+            self.tactics = dict(base, focus=self.threat(actor))
             try:
                 return super().turn(actor)
             finally:
-                self.t = base
+                self.tactics = base
         # it loses this turn's attack; the double damage ends with it
-        if actor.name == "the warden" and actor.up and actor.d.pop("staggered", False):
-            actor.d["hidden"] = False
-            actor.d["hurt_by"] = {}
+        if actor.name == "the warden" and actor.up and actor.data.pop("staggered", False):
+            actor.data["hidden"] = False
+            actor.data["hurt_by"] = {}
             self.log("   the warden is staggered and doesn't attack")
             return None
-        if not actor.pc and actor.d.get("hidden") and actor.up:  # False Object ends when it acts
-            actor.d["hidden"] = False
+        if not actor.pc and actor.data.get("hidden") and actor.up:  # False Object ends when it acts
+            actor.data["hidden"] = False
             self.log(f"   {actor.name} was no {'statue' if actor.name == 'the warden' else 'bust'}")
         return super().turn(actor)
 
@@ -265,22 +270,22 @@ class GalleryFight(haunts.HauntFight):
             (foe for foe in foes if foe.name == "the warden" and self.within(unit, foe, 1)), None
         )
         if warden: return warden.name  # noqa: E701  # pylint: disable=multiple-statements
-        last = next((foe for foe in foes if foe.name == unit.d.get("attacked_by")), None)
+        last = next((foe for foe in foes if foe.name == unit.data.get("attacked_by")), None)
         if last: return last.name  # noqa: E701  # pylint: disable=multiple-statements
         return min(foes, key=lambda foe: (self.dist(unit, foe), foe.name)).name
 
     def attack(self, attacker, target, weapon, adv=0, extra=None):
         if target.pc and not attacker.pc:
-            target.d["attacked_by"] = attacker.name  # what's trying to kill t
+            target.data["attacked_by"] = attacker.name  # what's trying to kill t
         return super().attack(attacker, target, weapon, adv, extra)
 
     def hurt(self, target, amount, src, magic=False):
         if (
             target.name == "the warden"
             and target.up
-            and not any(word in src for word in target.d.get("immune_words", ()))
+            and not any(word in src for word in target.data.get("immune_words", ()))
         ):
-            data = target.d
+            data = target.data
             acting = getattr(self, "acting", None)
             # part of the hit on the body
             smite = (
@@ -303,20 +308,20 @@ class GalleryFight(haunts.HauntFight):
                 self.log("   (staggered: double damage)")
         super().hurt(target, amount, src, magic)
         # she drops: the song stops (finishing it isn't simulated)
-        if target.pc and not target.up and target.d.get("harping"):
-            target.d["harping"] = 0
+        if target.pc and not target.up and target.data.get("harping"):
+            target.data["harping"] = 0
             self.log(f"   {target.name} drops and the harp falls silent")
         return None
 
     def body(self, target, amount, src):
         """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem,
         Staggering)."""
-        data = target.d
+        data = target.data
         rnd, done = data.get("body", (self.round, 0))
         done = (done if rnd == self.round else 0) + amount
         data["body"] = (self.round, done)
         self.log(f"   {src} deals {amount} to the warden's body ({done} this round)")
-        if self.t.get("stagger") and done >= data["stagger"] and not data.get("staggered"):
+        if self.tactics.get("stagger") and done >= data["stagger"] and not data.get("staggered"):
             data["staggered"] = True
             data["body"] = (self.round, 0)
             self.staggers += 1
@@ -325,7 +330,7 @@ class GalleryFight(haunts.HauntFight):
     # False Object: the party takes them for busts and a statue until they move
     def foes_of(self, who):
         foes = super().foes_of(who)
-        return [foe for foe in foes if not foe.d.get("hidden")] if who.pc else foes
+        return [foe for foe in foes if not foe.data.get("hidden")] if who.pc else foes
 
 
 def setup(over=None):

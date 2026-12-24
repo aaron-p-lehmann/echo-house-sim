@@ -12,7 +12,7 @@ class Valor(Feature):
     def turn_aside(self, ally, margin):
         # an ally holding this bard's die spends it on AC when it could turn the hit
         if ally.inspired and ally.inspired_valor and 0 <= margin < int(ally.inspired.split("d")[1]):
-            bonus = roll(self.f.rng, ally.inspired)
+            bonus = roll(self.fight.rng, ally.inspired)
             ally.inspired = None
             self.log(f"  {ally.name} spends Combat Inspiration: +{bonus} AC")
             return margin - bonus

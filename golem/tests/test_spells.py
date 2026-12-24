@@ -13,21 +13,25 @@ ZONE_INDEX = ZONES.index
 
 def test_level_2_keeps_the_sheets():
     fight = make_fight()
-    assert pc(fight, "G'Norma").d["spells"] == ["cure_wounds", "bane", "bardic_inspiration"]
+    assert pc(fight, "G'Norma").data["spells"] == ["cure_wounds", "bane", "bardic_inspiration"]
 
 
 def test_loadout_fills_the_limit_from_the_tactics_in_order():
     fight = make_fight(level=5, strategies={"G'Norma": {"tactics": ["heal", "debuff"]}})
     gnorma = pc(fight, "G'Norma")
-    spells = [spell for spell in gnorma.d["spells"] if spell != "bardic_inspiration"]
-    assert len(spells) <= limit(gnorma.d) and "healing_word" in spells and "faerie_fire" in spells
+    spells = [spell for spell in gnorma.data["spells"] if spell != "bardic_inspiration"]
+    assert (
+        len(spells) <= limit(gnorma.data)
+        and "healing_word" in spells
+        and "faerie_fire" in spells
+    )
     assert "charm_person" not in spells  # the golem can't be charmed: dropped
 
 
 def test_only_castable_spells():
     fight = make_fight(level=5)
-    assert "haste" not in pc(fight, "Nokka").d["spells"]  # 3rd-level slots come at artificer 9
-    assert "haste" in loadout(make_fight(level=9).pcs[3].d, ["support"])
+    assert "haste" not in pc(fight, "Nokka").data["spells"]  # 3rd-level slots come at artificer 9
+    assert "haste" in loadout(make_fight(level=9).pcs[3].data, ["support"])
 
 
 def test_spider_climb_means_no_climb_checks():
@@ -52,7 +56,8 @@ def test_aid_before_the_fight():
     assert any("aid" in character.fx for character in fight.pcs)
     helped = [character for character in fight.pcs if "aid" in character.fx]
     assert (
-        all(character.max_hp == character.d["hp"] + 5 for character in helped) and len(helped) == 3
+        all(character.max_hp == character.data["hp"] + 5 for character in helped)
+        and len(helped) == 3
     )
 
 
@@ -70,7 +75,7 @@ def test_feather_fall_stops_fall_damage():
     fight = make_fight(level=5, strategies={"Thun": {"role": "climb"}}, dice=[1, 1])
     thun = pc(fight, "Thun")
     thun.zone = ZONE_INDEX("Shoulders")
-    assert "feather_fall" in pc(fight, "G'Norma").d["spells"]
+    assert "feather_fall" in pc(fight, "G'Norma").data["spells"]
     fight.fall(thun, "test")
     assert thun.hp == thun.max_hp and not thun.prone
 
@@ -93,7 +98,7 @@ def test_mass_cure_wounds_waits_for_a_clump():
     thun.hp, nokka.hp = 3, 3  # wounded, but not standing together
     assert mass_heal(fight, gnorma, [thun, nokka]) is None
     blaze.hp = 3  # Blaze and Nokka stand together
-    if "mass_cure_wounds" in gnorma.d["spells"]:
+    if "mass_cure_wounds" in gnorma.data["spells"]:
         assert (
             mass_heal(fight, gnorma, [thun, nokka, blaze]) is True and nokka.hp > 3 and blaze.hp > 3
         )

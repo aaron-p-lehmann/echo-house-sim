@@ -34,14 +34,14 @@ class CharacterMixin:
         """Roll the best of the listed saves (e.g. ["str", "dex"]) against dc -> the margin.
         Restrained means disadvantage on Dex saves, and paralyzed fails Str and Dex saves."""
         bonus = (
-            max(pc.d["saves"][kind] for kind in kinds) + self.aura_bonus(pc) + self.bless_die(pc)
+            max(pc.data["saves"][kind] for kind in kinds) + self.aura_bonus(pc) + self.bless_die(pc)
         )
         if pc.paralyzed and set(kinds) <= {"str", "dex"}:
             self.log(f"  {pc.name}: {what} fails automatically (paralyzed)")
             return -99
         adv += -1 if pc.restrained and kinds == ["dex"] else 0
         adv += 1 if "haste" in pc.fx and kinds == ["dex"] else 0
-        if len(kinds) == 1 and kinds[0] in pc.d.get("save_adv", []):
+        if len(kinds) == 1 and kinds[0] in pc.data.get("save_adv", []):
             adv += 1  # e.g. Gnomish Cunning on Wis saves
         return self.check(
             pc,
@@ -76,7 +76,9 @@ class CharacterMixin:
         if pc.frightened:
             # frightened: disadvantage on ability checks
             adv = min(adv, 0) - 1
-        return self.check(pc, max(pc.d["athletics"], pc.d["acrobatics"]), dc, what, max(-1, adv))
+        return self.check(
+            pc, max(pc.data["athletics"], pc.data["acrobatics"]), dc, what, max(-1, adv)
+        )
 
     def hurt(self, pc, amount, source):
         """Deal amount damage from source to pc, temp HP first. A hit while down is a failed death
@@ -131,7 +133,7 @@ class CharacterMixin:
         absorbed = [mutation.absorb_fire(pc, amount) for mutation in self.mutations]
         if any(absorbed):
             return
-        if "fire" in pc.d.get("resist", []) or "fire_resistance" in pc.fx:
+        if "fire" in pc.data.get("resist", []) or "fire_resistance" in pc.fx:
             amount //= 2
         self.hurt(pc, amount, source)
 
@@ -180,7 +182,7 @@ class CharacterMixin:
 
     def spare_slot(self, pc):
         # may pc spend a slot on something other than healing? (rules.keep_heal_slot)
-        heals = any(spell in pc.d.get("spells", []) for spell in HEAL_SPELLS)
+        heals = any(spell in pc.data.get("spells", []) for spell in HEAL_SPELLS)
         return not (self.rules["keep_heal_slot"] and heals and pc.slots <= 1)
 
     def death_save(self, pc):
@@ -208,7 +210,9 @@ class CharacterMixin:
 
     def low(self, pc):
         return pc.up and pc.hp <= (
-            pc.s["cover_at"] if pc.s["cover_at"] is not None else pc.s["heal_at"]
+            pc.strategy["cover_at"]
+            if pc.strategy["cover_at"] is not None
+            else pc.strategy["heal_at"]
         )
 
     def drink(self, pc, who=None):

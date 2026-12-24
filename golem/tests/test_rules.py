@@ -190,7 +190,7 @@ def test_mist_ghostly_resists_physical(settings, physical_taken):
     """While ghostly, the mist golem takes half physical damage, but not with belladonna or with
     ghostly off; magic damage is never halved."""
     fight = make_fight(stage="first_smash_mist")
-    fight.mutations[0].s.update(settings)
+    fight.mutations[0].settings.update(settings)
     thun = pc(fight, "Thun")
     thun.zone = ZONE_INDEX("Palm")
     fight.damage_target(thun, "palm", 10)
@@ -208,7 +208,7 @@ def test_mist_wind_blows_out_of_cover_unless_holding_a_chain():
         dice=[1, 1] * 8,
     )  # every Str save fails
     mist = fight.mutations[0]
-    mist.s["loose_chain_attacks"] = 0
+    mist.settings["loose_chain_attacks"] = 0
     blaze = pc(fight, "Blaze")
     blaze.holding_chain = True
     fight.round = 2
@@ -230,7 +230,7 @@ def test_mist_toss(zone, check, stays):
         dice=[check, check] + [1] * 10,
     )
     mist = fight.mutations[0]
-    mist.s["stone_chance"] = 0
+    mist.settings["stone_chance"] = 0
     thun = pc(fight, "Thun")
     thun.zone = ZONE_INDEX(zone)
     assert mist.legendary()
@@ -266,7 +266,7 @@ def test_dropped_stake_is_picked_up():
     fight.hurt(thun, 100 - 80, "test")  # 20 damage: Thun drops (not massive)
     assert not thun.has_stake and fight.stake_on_ground == 1
     fight.ground_turn(blaze)
-    assert blaze.has_stake and blaze.s["role"] == "climb" and fight.stake_on_ground == 0
+    assert blaze.has_stake and blaze.strategy["role"] == "climb" and fight.stake_on_ground == 0
 
 
 @pytest.mark.parametrize(
@@ -284,7 +284,7 @@ def test_belladonna_where(where, holder_zone, covered, solid):
     solid: on the golem, in the open, or anywhere."""
     fight = make_fight(stage="first_smash_mist", strategies={"G'Norma": {"belladonna": True}})
     mist = fight.mutations[0]
-    mist.s["belladonna_where"] = where
+    mist.settings["belladonna_where"] = where
     gnorma = pc(fight, "G'Norma")
     gnorma.zone = None if holder_zone is None else ZONE_INDEX(holder_zone)
     gnorma.covered = covered
@@ -409,7 +409,7 @@ def test_wicker_cage_and_breaking_it_open():
 def poppet_fight(**settings):
     fight = make_fight(stage="first_smash_wicker_poppets", strategies={"Thun": {"role": "climb"}})
     pops = fight.mutations[1]
-    pops.s.update(settings)
+    pops.settings.update(settings)
     pops.lair_action()
     return fight, pops
 
@@ -541,7 +541,7 @@ def test_find_seal_check(roll, found_now):
         dice=[roll, roll],
     )
     blood = fight.mutations[0]
-    blood.s["find_seal_cost"] = "check"
+    blood.settings["find_seal_cost"] = "check"
     blood.obscured = True
     thun = pc(fight, "Thun")
     thun.zone = ZONE_INDEX("Palm")
@@ -558,7 +558,7 @@ def test_faerie_fire_reveals_its_seal_when_on():
     blood.obscured, fight.faerie_fire, fight.ff_target = True, "Nokka", "palm"
     thun = pc(fight, "Thun")
     assert blood.hidden(thun, "palm")
-    blood.s["faerie_fire_reveals"] = True
+    blood.settings["faerie_fire_reveals"] = True
     assert not blood.hidden(thun, "palm") and blood.hidden(thun, "forehead")
 
 
@@ -580,7 +580,7 @@ def test_stage_strategies_are_defaults_the_scenario_overrides():
     try:
         fight = make_fight(stage="_test_stage", strategies={"Nokka": {"cover_at": 9}})
         nokka = pc(fight, "Nokka")
-        assert nokka.s["role"] == "debuff" and nokka.s["cover_at"] == 9
+        assert nokka.strategy["role"] == "debuff" and nokka.strategy["cover_at"] == 9
     finally:
         (settings.Path(settings.__file__).parent.parent / "golems" / "_test_stage.json").unlink()
 
@@ -650,8 +650,8 @@ def test_heal_low_uses_healing_word_as_a_bonus_action_when_out_of_potions():
     fight = make_fight(level=5, strategies={"G'Norma": {"heal_with": ["potion", "healing_word"]}})
     gnorma = pc(fight, "G'Norma")
     gnorma.potions = 0
-    if "healing_word" not in gnorma.d.get("spells", []):
-        gnorma.d = {**gnorma.d, "spells": gnorma.d.get("spells", []) + ["healing_word"]}
+    if "healing_word" not in gnorma.data.get("spells", []):
+        gnorma.data = {**gnorma.data, "spells": gnorma.data.get("spells", []) + ["healing_word"]}
     blaze = pc(fight, "Blaze")
     blaze.hp = 0
     fight.bonus_used = False
@@ -726,7 +726,7 @@ def test_booming_blade_bonus_strike_ruling(ruling, bonus):
     )
     thun = pc(fight, "Thun")
     thun.near = True
-    thun.d = {**thun.d, "booming_blade_bonus_strike": ruling}
+    thun.data = {**thun.data, "booming_blade_bonus_strike": ruling}
     calls = []
     fight.weapon_attack = lambda *a: True
     fight.first = lambda p, hook, *a: calls.append(hook)

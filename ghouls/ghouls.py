@@ -51,29 +51,35 @@ class GhoulFight(haunts.HauntFight):
         if "poisoned" in attacker.fx:
             adv -= 1  # poisoned: disadvantage on attack rolls
         hit = super().attack(attacker, target, weapon, adv, extra)
-        fx = self.t["effect"]
+        fx = self.tactics["effect"]
         if (
             hit
-            and attacker.d.get("ghoul")
+            and attacker.data.get("ghoul")
             and target.up
             and fx not in target.fx
-            and not self.save(target, "con" if fx == "poisoned" else "wis", self.t["poison_dc"])
+            and not self.save(
+                target, "con" if fx == "poisoned" else "wis", self.tactics["poison_dc"]
+            )
         ):
             # frightened: haunts gives the save each turn
             target.fx.add(fx)
-            target.d = dict(target.d, fear_dc=self.t["poison_dc"])
+            target.data = dict(target.data, fear_dc=self.tactics["poison_dc"])
             self.log(f"   {target.name} is {fx}")
         return hit
 
     def turn(self, actor):
         super().turn(actor)
-        if "poisoned" in actor.fx and actor.up and self.save(actor, "con", self.t["poison_dc"]):
+        if (
+            "poisoned" in actor.fx
+            and actor.up
+            and self.save(actor, "con", self.tactics["poison_dc"])
+        ):
             actor.fx.discard("poisoned")
             self.log(f"  {actor.name} shakes off the poison")
 
     def spawn(self, after):
         ghoul = self.reserves.pop(0)
-        free = [cell for cell in self.t["entry"] if cell not in self.taken(ghoul)]
+        free = [cell for cell in self.tactics["entry"] if cell not in self.taken(ghoul)]
         cells = free or sorted(self.grid.cells - self.taken(ghoul), key=lambda cell: -cell[0])
         ghoul.pos = tuple(cells[0])
         self.log(f"   {ghoul.name} comes in")
@@ -86,15 +92,15 @@ class GhoulFight(haunts.HauntFight):
         down = [
             unit
             for unit in self.units
-            if unit.d.get("ghoul") and not unit.up and unit not in self.replaced
+            if unit.data.get("ghoul") and not unit.up and unit not in self.replaced
         ]
-        if self.t["waves"] == "trickle":
+        if self.tactics["waves"] == "trickle":
             for ghoul in down:
                 if self.reserves:
                     self.replaced.add(ghoul)
                     self.spawn(ghoul)
-        elif not any(unit.up for unit in self.units if unit.d.get("ghoul")):
-            for ghoul in down[: self.t["at_once"]]:
+        elif not any(unit.up for unit in self.units if unit.data.get("ghoul")):
+            for ghoul in down[: self.tactics["at_once"]]:
                 if self.reserves:
                     self.replaced.add(ghoul)
                     self.spawn(ghoul)
@@ -109,7 +115,7 @@ def units(cfg):
     gs = []
     for index in range(cfg["count"]):
         ghoul = engine.monster("ghoul_poison", brain=engine.brute, name=f"Ghoul {index + 1}")
-        ghoul.d["ghoul"] = True
+        ghoul.data["ghoul"] = True
         gs.append(ghoul)
     for unit, at in zip(pcs, cfg["party_at"]):
         unit.pos = tuple(at)

@@ -47,20 +47,20 @@ class Feature:
     # pylint: disable=unused-argument
 
     def __init__(self, fight, pc):
-        self.f, self.pc = fight, pc
+        self.fight, self.pc = fight, pc
 
     def on(self, feature, switch=None):
         # pc has the feature and (if named) its strategy switch is on
-        return self.pc.has(feature) and (switch is None or self.pc.s[switch])
+        return self.pc.has(feature) and (switch is None or self.pc.strategy[switch])
 
     def log(self, msg):
-        self.f.log(msg)
+        self.fight.log(msg)
 
     def reaction_free(self):
-        return self.pc.up and self.pc.reaction_round != self.f.round
+        return self.pc.up and self.pc.reaction_round != self.fight.round
 
     def use_reaction(self):
-        self.pc.reaction_round = self.f.round
+        self.pc.reaction_round = self.fight.round
 
     # own hooks
     def clear_condition(self):
@@ -166,5 +166,5 @@ FEATURES = {
 
 def features_for(fight, pc):
     # pc -> their plugins: subclass, class, then common
-    names = [pc.d.get("subclass"), pc.d.get("class")]
+    names = [pc.data.get("subclass"), pc.data.get("class")]
     return [FEATURES[name](fight, pc) for name in names if name in FEATURES] + [Common(fight, pc)]

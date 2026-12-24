@@ -69,13 +69,13 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.countercharm_by = None
         self.turn_id = 0  # counts characters' turns (once-a-turn features)
         self.slowed = None  # the caster whose Slow is on the golem
-        self.g = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
+        self.golem = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.stake_on_ground = 0
         if self.rules["stake"]:  # hand out the stakes
             first = (
-                [pc for pc in self.pcs if pc.s["stake"]]
-                + [pc for pc in self.pcs if pc.s["role"] == "climb"]
+                [pc for pc in self.pcs if pc.strategy["stake"]]
+                + [pc for pc in self.pcs if pc.strategy["role"] == "climb"]
             )
             for pc in list(dict.fromkeys(first))[: self.rules["stakes"]]:
                 pc.has_stake = True
@@ -86,7 +86,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         seals = self.rules["seals"]
         # by party level: {"6": [...], "7": [...]}, the highest at or below it
         if isinstance(seals, dict):
-            lvl = max(pc.d.get("level", 0) for pc in self.pcs)
+            lvl = max(pc.data.get("level", 0) for pc in self.pcs)
             seals = seals[
                 max((key for key in seals if int(key) <= lvl), key=int, default=min(seals, key=int))
             ]
@@ -124,14 +124,15 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.rules["auto_loadout"]:
             for pc in self.pcs:
                 if (
-                    pc.d.get("level", 2) > 2
-                    and pc.d.get("spell_mod") is not None
-                    and not pc.d.get("fixed_spells")
+                    pc.data.get("level", 2) > 2
+                    and pc.data.get("spell_mod") is not None
+                    and not pc.data.get("fixed_spells")
                 ):
-                    pc.d = {
-                        **pc.d,
+                    pc.data = {
+                        **pc.data,
                         "spells": loadout(
-                            pc.d, pc.s["tactics"] or ROLE_TACTICS.get(pc.s["role"], [])
+                            pc.data,
+                            pc.strategy["tactics"] or ROLE_TACTICS.get(pc.strategy["role"], []),
                         ),
                     }
         for pc in self.pcs:
@@ -190,14 +191,14 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         """Check every character's shares_area: each name another character in the fight, at most
         four, and in the same starting area; raises ValueError if not."""
         for pc in self.pcs:
-            for name in pc.s["shares_area"]:
+            for name in pc.strategy["shares_area"]:
                 other = next((member for member in self.pcs if member.name == name), None)
-                if other is None or other is pc or len(pc.s["shares_area"]) > 4:
+                if other is None or other is pc or len(pc.strategy["shares_area"]) > 4:
                     raise ValueError(
-                        f"{pc.name}'s shares_area {pc.s['shares_area']}: up to four other"
+                        f"{pc.name}'s shares_area {pc.strategy['shares_area']}: up to four other"
                         " characters in the fight"
                     )
-                area, other_area = pc.s["area"], other.s["area"]
+                area, other_area = pc.strategy["area"], other.strategy["area"]
                 if (
                     "golem" not in (area, other_area)
                     and area != other_area
@@ -227,7 +228,10 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             and not one.airborne
             and not other.airborne
             and (sa == sb or "ceiling" not in (sa, sb))
-            and (other.name in one.s["shares_area"] or one.name in other.s["shares_area"])
+            and (
+                other.name in one.strategy["shares_area"]
+                or one.name in other.strategy["shares_area"]
+            )
         )
 
     def groups(self):
@@ -298,7 +302,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                 return
             if heal_low(self, pc):
                 return
-            bonus = max(pc.d["athletics"], pc.d["str_mod"])
+            bonus = max(pc.data["athletics"], pc.data["str_mod"])
             if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
                 pc.restrained = False
                 self.log(f"  {pc.name} breaks free")
@@ -313,7 +317,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                         pc.zone = ZONES.index("Shoulders")
             return
         # a groundling left on the golem (out of the cage)
-        if pc.zone is not None and pc.s["role"] != "climb":
+        if pc.zone is not None and pc.strategy["role"] != "climb":
             self.climber_turn(pc, descend=True)
             return
         # e.g. Sacred Weapon, building the cannon: the action
@@ -323,11 +327,11 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if (
             self.rules["melee_climb_to_crystal"]
             and not self.rules["stake"]
-            and pc.s["role"] != "climb"
+            and pc.strategy["role"] != "climb"
             and not any(hp > 0 for hp in self.seals.values())
-            and self.avg_dmg(pc.d["melee"]) > self.avg_dmg(pc.d["ranged"])
+            and self.avg_dmg(pc.data["melee"]) > self.avg_dmg(pc.data["ranged"])
         ):
-            pc.s["role"], pc.near, pc.covered = "climb", True, False
+            pc.strategy["role"], pc.near, pc.covered = "climb", True, False
             self.log(f"  {pc.name} heads up the golem for the crystal")
         run_moves(self, pc)  # the role's moves (moves.py)
         self.features_turn_end(pc)
@@ -347,7 +351,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
     def run(self):
         """Roll initiative and run rounds (the lair, the golem, mutation creatures and the party)
         until the fight ends -> the summary dict."""
-        order = [(roll(self.rng, "1d20") + pc.d["init"], self.rng.random(), pc) for pc in self.pcs]
+        order = [
+            (roll(self.rng, "1d20") + pc.data["init"], self.rng.random(), pc) for pc in self.pcs
+        ]
         order.append((roll(self.rng, "1d20") + self.st["initiative"], self.rng.random(), "golem"))
         order.append((20, -1, "lair"))  # initiative 20, loses ties
         for mutation in self.mutations:

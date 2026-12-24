@@ -39,12 +39,12 @@ class TestAttacks:
         self.thun = hero(at=(1, 1))
         self.foe = foe(at=(2, 1), ac=15)
         # +6
-        self.f = fight(self.thun, self.foe)
-        self.staff = engine.weapon(self.thun.d["melee"], True)
+        self.fight = fight(self.thun, self.foe)
+        self.staff = engine.weapon(self.thun.data["melee"], True)
 
     def swing(self, roll, **kw):
-        seen = d20s(self.f, roll)
-        hit = self.f.attack(self.thun, self.foe, self.staff, **kw)
+        seen = d20s(self.fight, roll)
+        hit = self.fight.attack(self.thun, self.foe, self.staff, **kw)
         return hit, seen[0]
 
     def test_meeting_the_ac_hits(self):
@@ -53,7 +53,7 @@ class TestAttacks:
 
     def test_a_natural_20_always_hits_and_crits(self):
         self.foe.ac = 40
-        rolls = damage(self.f, 3)
+        rolls = damage(self.fight, 3)
         assert self.swing(20)[0]
         assert rolls[0] == ("1d6+4", True)
 
@@ -62,7 +62,7 @@ class TestAttacks:
         assert not self.swing(1)[0]
 
     def test_hit_damage_comes_off_hp(self):
-        damage(self.f, 7)
+        damage(self.fight, 7)
         self.swing(15)
         assert self.foe.hp == 23
 
@@ -73,10 +73,10 @@ class TestAttacks:
     def test_prone_target_gives_disadvantage_from_further_away(self):
         self.foe.fx.add("prone")
         self.foe.pos = (5, 1)
-        dart = engine.weapon(self.thun.d["ranged"], False)
-        d20s(self.f, 10)
-        seen = d20s(self.f, 10)
-        self.f.attack(self.thun, self.foe, dart)
+        dart = engine.weapon(self.thun.data["ranged"], False)
+        d20s(self.fight, 10)
+        seen = d20s(self.fight, 10)
+        self.fight.attack(self.thun, self.foe, dart)
         assert seen[0] == -1
 
     def test_attacking_while_prone_has_disadvantage(self):
@@ -102,15 +102,15 @@ class TestAttacks:
         """A ranged attack has disadvantage while an enemy stands beside the attacker, and not once
         that enemy is down."""
         far = foe("Far", at=(6, 1))
-        self.f.units.append(far)
-        dart = engine.weapon(self.thun.d["ranged"], False)
-        seen = d20s(self.f, 10)
-        self.f.attack(self.thun, far, dart)
+        self.fight.units.append(far)
+        dart = engine.weapon(self.thun.data["ranged"], False)
+        seen = d20s(self.fight, 10)
+        self.fight.attack(self.thun, far, dart)
         assert seen[0] == -1
         # nobody beside him now
         self.foe.hp = 0
-        seen = d20s(self.f, 10)
-        self.f.attack(self.thun, far, dart)
+        seen = d20s(self.fight, 10)
+        self.fight.attack(self.thun, far, dart)
         assert seen[0] == 0
 
     def test_haste_adds_2_to_ac(self):
@@ -122,12 +122,12 @@ class TestAttacks:
     def test_bane_takes_a_d4_off_the_roll(self):
         # 10 + 6 - 2 = 14
         self.thun.fx.add("bane")
-        damage(self.f, 2)
+        damage(self.fight, 2)
         assert not self.swing(10)[0]
 
     def test_bardic_inspiration_turns_a_close_miss_into_a_hit_and_is_used_up(self):
         self.thun.fx.add("inspired")
-        damage(self.f, 4)
+        damage(self.fight, 4)
         assert self.swing(7)[0]  # 13 + 4
         assert "inspired" not in self.thun.fx
 
@@ -139,24 +139,24 @@ class TestAttacks:
 
     def test_nobody_attacks_or_is_attacked_while_down(self):
         self.foe.hp = 0
-        d20s(self.f, 20)
-        assert not self.f.attack(self.thun, self.foe, self.staff)
+        d20s(self.fight, 20)
+        assert not self.fight.attack(self.thun, self.foe, self.staff)
         self.foe.hp = 30
         self.thun.hp = 0
-        assert not self.f.attack(self.thun, self.foe, self.staff)
+        assert not self.fight.attack(self.thun, self.foe, self.staff)
 
 
 class TestDeathSaves:
     """Death saves for a downed character, and what damage does to them while they're down."""
     def setup_method(self):
         self.blaze = hero("Blaze")
-        self.f = fight(self.blaze, foe())
+        self.fight = fight(self.blaze, foe())
         self.blaze.hp = 0
 
     def roll(self, *rolls):
-        d20s(self.f, *rolls)
+        d20s(self.fight, *rolls)
         for _ in rolls:
-            self.f.turn(self.blaze)
+            self.fight.turn(self.blaze)
 
     def test_10_or_more_is_a_success_under_10_a_failure(self):
         self.roll(10, 9)
@@ -183,7 +183,7 @@ class TestDeathSaves:
 
     def test_damage_while_down_is_a_failed_save_and_wakes_a_stable_character(self):
         self.blaze.fx.add("stable")
-        self.f.hurt(self.blaze, 5, "a claw")
+        self.fight.hurt(self.blaze, 5, "a claw")
         assert self.blaze.ds == [0, 1]
         assert "stable" not in self.blaze.fx
         assert self.blaze.hp == 0
@@ -191,17 +191,17 @@ class TestDeathSaves:
     def test_damage_at_or_over_their_maximum_past_0_kills_outright(self):
         blaze = self.blaze
         blaze.hp = 10
-        self.f.hurt(blaze, 10 + blaze.max - 1, "a big hit")
+        self.fight.hurt(blaze, 10 + blaze.max - 1, "a big hit")
         assert not blaze.dead
         blaze.hp, blaze.ds = 10, [0, 0]
-        self.f.hurt(blaze, 10 + blaze.max, "a bigger hit")
+        self.fight.hurt(blaze, 10 + blaze.max, "a bigger hit")
         assert blaze.dead
 
     def test_monsters_make_no_death_saves(self):
-        monster = self.f.units[1]
+        monster = self.fight.units[1]
         monster.hp = 0
-        d20s(self.f, 20)
-        self.f.turn(monster)
+        d20s(self.fight, 20)
+        self.fight.turn(monster)
         assert (monster.hp, monster.ds) == (0, [0, 0])
 
 
@@ -210,31 +210,31 @@ class TestHealing:
     def setup_method(self):
         self.thun, self.gn = hero("Thun", (1, 1)), hero("G'Norma", (2, 1))
         self.foe = foe(at=(8, 8))
-        self.f = fight(self.thun, self.gn, self.foe)
+        self.fight = fight(self.thun, self.gn, self.foe)
 
     def test_healing_stops_at_the_maximum(self):
         self.thun.hp = 15
-        self.f.heal(self.thun, 50, "a potion")
+        self.fight.heal(self.thun, 50, "a potion")
         assert self.thun.hp == self.thun.max
 
     def test_healing_a_downed_character_clears_their_death_saves(self):
         self.thun.hp, self.thun.ds = 0, [2, 2]
         self.thun.fx.add("stable")
-        self.f.heal(self.thun, 3, "Cure Wounds")
+        self.fight.heal(self.thun, 3, "Cure Wounds")
         assert (self.thun.hp, self.thun.ds) == (3, [0, 0])
         assert "stable" not in self.thun.fx
 
     def test_the_dead_cant_be_healed(self):
         self.thun.hp = 0
         self.thun.dead = True
-        self.f.heal(self.thun, 5, "Cure Wounds")
+        self.fight.heal(self.thun, 5, "Cure Wounds")
         assert self.thun.hp == 0
 
     def test_a_healer_with_a_slot_heals_a_downed_friend_by_touch(self):
         self.thun.hp = 0
         slots = self.gn.res["slots"]
-        damage(self.f, 6)
-        self.f.turn(self.gn)
+        damage(self.fight, 6)
+        self.fight.turn(self.gn)
         assert self.thun.hp == 6
         assert self.gn.res["slots"] == slots - 1
         assert self.gn.res["potion"] == 1
@@ -244,41 +244,41 @@ class TestHealing:
         self.gn.res["slots"] = 0
         self.thun.hp = 0
         nokka = hero("Nokka", (1, 2))
-        self.f.units.append(nokka)
+        self.fight.units.append(nokka)
         # G'Norma has no slot left, but Nokka still has Cure Wounds
-        d20s(self.f, 15)
-        self.f.turn(self.gn)
+        d20s(self.fight, 15)
+        self.fight.turn(self.gn)
         assert self.gn.res["potion"] == 1
         assert self.thun.hp == 0
 
     def test_with_no_healer_left_a_potion_goes_to_the_fallen(self):
         self.gn.res["slots"] = 0
         self.thun.hp = 0
-        damage(self.f, 7)
-        self.f.turn(self.gn)
+        damage(self.fight, 7)
+        self.fight.turn(self.gn)
         assert (self.gn.res["potion"], self.thun.hp) == (0, 7)
 
     def test_a_hurt_character_with_no_healer_drinks_their_potion(self):
         self.gn.res["slots"] = 0
         self.thun.hp = 5
-        damage(self.f, 7)  # 5 is under 40% of 20
-        self.f.turn(self.thun)
+        damage(self.fight, 7)  # 5 is under 40% of 20
+        self.fight.turn(self.thun)
         assert (self.thun.res["potion"], self.thun.hp) == (0, 12)
 
     # enough to get them up, keeping the rest of the pool
     def test_lay_on_hands_gives_a_downed_friend_5(self):
         blaze = hero("Blaze", (1, 2))
-        self.f.units.append(blaze)
+        self.fight.units.append(blaze)
         self.thun.hp = 0
-        self.f.turn(blaze)
+        self.fight.turn(blaze)
         assert (self.thun.hp, blaze.res["loh"]) == (5, 5)
 
     def test_lay_on_hands_gives_a_standing_friend_what_they_are_missing_from_the_pool(self):
         # 14 missing, a pool of 10
         blaze = hero("Blaze", (1, 2))
-        self.f.units.append(blaze)
+        self.fight.units.append(blaze)
         self.thun.hp = 6
-        self.f.turn(blaze)
+        self.fight.turn(blaze)
         assert (self.thun.hp, blaze.res["loh"]) == (16, 0)
 
 
@@ -287,35 +287,35 @@ class TestConcentration:
     def setup_method(self):
         self.gn = hero("G'Norma")
         self.foe = foe(at=(3, 3))
-        self.f = fight(self.gn, self.foe)
-        self.f.concentrate(self.gn, "laughing", self.foe)
+        self.fight = fight(self.gn, self.foe)
+        self.fight.concentrate(self.gn, "laughing", self.foe)
         self.foe.laughed_dc = 13
 
     def test_damage_calls_for_a_con_save_of_10_or_half_the_damage(self):
         seen = []
-        self.f.save = lambda t, ab, dc, adv=0: seen.append((t.name, ab, dc)) or True
+        self.fight.save = lambda t, ab, dc, adv=0: seen.append((t.name, ab, dc)) or True
         self.gn.hp = self.gn.max = 60
-        self.f.hurt(self.gn, 6, "a claw")
-        self.f.hurt(self.gn, 30, "a claw")
+        self.fight.hurt(self.gn, 6, "a claw")
+        self.fight.hurt(self.gn, 30, "a claw")
         assert seen == [("G'Norma", "con", 10), ("G'Norma", "con", 15)]
 
     def test_a_failed_save_ends_the_spell_on_its_target(self):
-        self.f.save = lambda *a, **k: False
-        self.f.hurt(self.gn, 3, "a claw")
+        self.fight.save = lambda *a, **k: False
+        self.fight.hurt(self.gn, 3, "a claw")
         assert self.gn.conc is None
         assert "laughing" not in self.foe.fx
 
     def test_dropping_to_0_ends_it(self):
-        self.f.hurt(self.gn, 100, "a claw")
+        self.fight.hurt(self.gn, 100, "a claw")
         assert self.gn.conc is None
 
     def test_a_new_spell_ends_the_old_one(self):
-        self.f.concentrate(self.gn, "bane", self.foe)
+        self.fight.concentrate(self.gn, "bane", self.foe)
         assert "laughing" not in self.foe.fx
         assert "bane" in self.foe.fx
 
     def test_losing_haste_leaves_its_target_unable_to_act_for_a_turn(self):
-        battle = self.f
+        battle = self.fight
         battle.concentrate(self.gn, "hasted", self.foe)
         battle.drop_conc(self.gn)
         assert "lethargic" in self.foe.fx
@@ -330,26 +330,26 @@ class TestLaughter:
     def setup_method(self):
         self.gn = hero("G'Norma")
         self.foe = foe(at=(3, 3))
-        self.f = fight(self.gn, self.foe)
-        self.f.concentrate(self.gn, "laughing", self.foe)
+        self.fight = fight(self.gn, self.foe)
+        self.fight.concentrate(self.gn, "laughing", self.foe)
         self.foe.laughed_dc = 13
 
     def test_a_laughing_creature_loses_its_turn_and_saves_at_the_end(self):
         pos = self.foe.pos
-        d20s(self.f, 12)
-        self.f.turn(self.foe)
+        d20s(self.fight, 12)
+        self.fight.turn(self.foe)
         assert self.foe.pos == pos
         assert "laughing" in self.foe.fx
-        d20s(self.f, 13)
-        self.f.turn(self.foe)
+        d20s(self.fight, 13)
+        self.fight.turn(self.foe)
         assert "laughing" not in self.foe.fx
         assert self.gn.conc is None
 
     def test_damage_gives_it_a_save_with_advantage(self):
-        seen = d20s(self.f, 15)
-        self.f.save = lambda t, ab, dc, adv=0: seen.append(("save", adv)) or True
+        seen = d20s(self.fight, 15)
+        self.fight.save = lambda t, ab, dc, adv=0: seen.append(("save", adv)) or True
         self.gn.saves["con"] = 99
-        self.f.hurt(self.foe, 2, "a dart")
+        self.fight.hurt(self.foe, 2, "a dart")
         assert ("save", 1) in seen
         assert "laughing" not in self.foe.fx
 
@@ -359,15 +359,15 @@ class TestOpportunityAttacks:
     def setup_method(self):
         self.thun = hero(at=(2, 2))
         self.foe = foe(at=(3, 2))
-        self.f = fight(self.thun, self.foe)
+        self.fight = fight(self.thun, self.foe)
         self.thun.move = 6
         self.swings = []
-        self.f.attack = (
+        self.fight.attack = (
             lambda a, t, w, adv=0, extra=None: self.swings.append((a.name, t.name)) or False
         )
 
     def walk(self, *squares):
-        self.f.walk(self.thun, [self.thun.pos, *squares])
+        self.fight.walk(self.thun, [self.thun.pos, *squares])
 
     def test_leaving_reach_draws_one(self):
         self.walk((1, 2), (0, 2))
@@ -384,26 +384,26 @@ class TestOpportunityAttacks:
         assert not self.swings
 
     def test_a_creature_that_saves_its_reaction_lets_them_go(self):
-        self.foe.d["saves_reaction"] = True
+        self.foe.data["saves_reaction"] = True
         self.walk((1, 2))
         assert not self.swings
 
     def test_no_attack_without_a_clear_line(self):
         battle = fight(self.thun, self.foe, furniture=[("table", (2.6, 0), (2.9, 5))])
-        battle.attack = self.f.attack
+        battle.attack = self.fight.attack
         battle.walk(self.thun, [self.thun.pos, (1, 2)])
         assert not self.swings
 
     def test_sentinel_stops_them_where_they_are(self):
-        self.foe.d["sentinel"] = True
-        self.f.attack = lambda *a, **k: True
+        self.foe.data["sentinel"] = True
+        self.fight.attack = lambda *a, **k: True
         self.walk((1, 2), (0, 2))
         assert self.thun.pos == (2, 2)
 
     def test_booming_blade_hurts_the_marked_one_when_it_moves(self):
-        self.f.attack = types.MethodType(engine.Fight.attack, self.f)
+        self.fight.attack = types.MethodType(engine.Fight.attack, self.fight)
         self.thun.fx.add("bb_mark")
-        damage(self.f, 5)
+        damage(self.fight, 5)
         self.thun.saves["con"] = 99
         self.foe.reacted = True
         self.walk((1, 2))
@@ -450,7 +450,7 @@ class TestReactions:
         battle = fight(thun, guard, mara)
         d20s(battle, 15)
         damage(battle, 6)  # the hit is 6; the cut 6 too
-        battle.attack(thun, mara, engine.weapon(thun.d["melee"], True))
+        battle.attack(thun, mara, engine.weapon(thun.data["melee"], True))
         assert mara.hp == 30
         assert guard.reacted
 
@@ -462,7 +462,7 @@ class TestReactions:
         battle = fight(thun, mara)
         d20s(battle, 15)
         damage(battle, 3)
-        battle.attack(thun, mara, engine.weapon(thun.d["melee"], True))
+        battle.attack(thun, mara, engine.weapon(thun.data["melee"], True))
         assert mara.res["sup"] == 1
         assert mara.reacted
         assert thun.hp < thun.max
@@ -499,15 +499,15 @@ class TestBrute:
 class TestLoading:
     """How a monster is loaded: its speed, its saves and its weapon."""
     def test_a_monster_moves_at_its_fastest_speed(self):
-        assert engine.monster("brass_peryton").d["speed_sq"] == 12  # flies 60 ft
-        assert engine.monster("mara_guard").d["speed_sq"] == 6
+        assert engine.monster("brass_peryton").data["speed_sq"] == 12  # flies 60 ft
+        assert engine.monster("mara_guard").data["speed_sq"] == 6
 
     def test_its_listed_saves_replace_its_ability_modifiers(self):
         guard = engine.monster("mara_guard")
         assert (guard.saves["str"], guard.saves["con"]) == (5, 2)
 
     def test_its_first_attack_with_a_bonus_is_its_weapon(self):
-        claws = engine.monster("ghoul_poison").d["weapon"]
+        claws = engine.monster("ghoul_poison").data["weapon"]
         assert (claws["name"], claws["hit"], claws["dmg"], claws["melee"]) == (
             "Claws",
             4,

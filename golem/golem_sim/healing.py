@@ -20,7 +20,9 @@ HEAL_SPELLS = (
 def wounded(pc):
     # at or below the HP that sends them under the ceiling (cover_at), else heal_at HP (Joseph: 9);
     # downed counts
-    line = pc.s["cover_at"] if pc.s["cover_at"] is not None else pc.s["heal_at"]
+    line = (
+        pc.strategy["cover_at"] if pc.strategy["cover_at"] is not None else pc.strategy["heal_at"]
+    )
     return not pc.dead and pc.hp <= line
 
 
@@ -76,12 +78,12 @@ def by_cure_wounds(fight, pc, who):
 
 
 def by_lay_on_hands(fight, pc, who):
-    if "lay_on_hands" not in pc.d.get("spells", []) or not pc.loh or not reach(fight, pc, who):
+    if "lay_on_hands" not in pc.data.get("spells", []) or not pc.loh or not reach(fight, pc, who):
         return None
     amt = min(pc.loh, who.max_hp - who.hp)
     pc.loh -= amt
     fight.heal(pc, who, amt, "Lay on Hands")
-    if pc.d.get("lay_on_hands_action"):
+    if pc.data.get("lay_on_hands_action"):
         return True  # 2014: the action
     fight.bonus_used = True
     return False
@@ -97,7 +99,7 @@ HEALS = {
 
 def single_heal_left(fight, pc, who):
     # could pc heal who without an area spell?
-    spells = pc.d.get("spells", [])
+    spells = pc.data.get("spells", [])
     return (
         ((pc.potions or (not who.up and who.potions)) and reach(fight, pc, who))
         or (
@@ -157,7 +159,7 @@ def heal_low(fight, pc):
                         (
                             result
                             for result in (
-                                HEALS[source](fight, pc, who) for source in pc.s["heal_with"]
+                                HEALS[source](fight, pc, who) for source in pc.strategy["heal_with"]
                             )
                             if result is not None
                         ),
@@ -176,7 +178,7 @@ def heal_low(fight, pc):
 # ---------- who can still be saved (the retreat rule, rescues) ----------
 def can_heal(pc):
     # does pc carry a way to heal: a potion, a healing spell and a slot for it, Lay on Hands?
-    spells = pc.d.get("spells", [])
+    spells = pc.data.get("spells", [])
     return pc.up and (
         pc.potions > 0
         or ("lay_on_hands" in spells and pc.loh > 0)
@@ -193,9 +195,9 @@ def heals_left(fight):
     # Hands
     count = sum(pc.potions for pc in fight.pcs if not pc.dead)
     for pc in fight.pcs:
-        if pc.up and pc.slots and any(spell in pc.d.get("spells", []) for spell in HEAL_SPELLS):
+        if pc.up and pc.slots and any(spell in pc.data.get("spells", []) for spell in HEAL_SPELLS):
             count += pc.slots
-        if pc.up and "lay_on_hands" in pc.d.get("spells", []) and pc.loh > 0:
+        if pc.up and "lay_on_hands" in pc.data.get("spells", []) and pc.loh > 0:
             count += 1
     return count
 

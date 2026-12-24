@@ -9,7 +9,7 @@ class Bard(Feature):
     def ground_action(self):
         # Countercharm: the action, while an ally is frightened; lasts until the start of her next
         # turn
-        fight, pc = self.f, self.pc
+        fight, pc = self.fight, self.pc
         if self.on("countercharm", "countercharm") and any(
             ally.frightened and ally.up and ally is not pc for ally in fight.pcs
         ):
@@ -19,4 +19,4 @@ class Bard(Feature):
         return False
 
     def fear_adv(self, ally):
-        return self.f.countercharm_by is self.pc and self.pc.up
+        return self.fight.countercharm_by is self.pc and self.pc.up

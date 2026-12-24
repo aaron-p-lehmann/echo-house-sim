@@ -62,10 +62,10 @@ class TowerFight(haunts.EdgeFight):
             if (
                 unit.name == "Iago Drastrom"
                 and unit.up
-                and not unit.d.get("dampener_ready")
+                and not unit.data.get("dampener_ready")
                 and self.rng.randint(1, 6) == 1
             ):
-                unit.d["dampener_ready"] = True
+                unit.data["dampener_ready"] = True
         missing = (mara.max - mara.hp) // (mara.max // 5)
         if self.last_lair == "scream" or not missing:
             self.last_lair = "shift"
@@ -92,9 +92,9 @@ def units(cfg):
     shaft."""
     pcs = engine.party(cfg["level"], cfg["party"])
     mara = engine.monster("lady_mara_silva", brain=haunts.warlord)
-    mara.d["leader"] = True
-    xb = next(action for action in mara.d["actions"] if action["name"] == "Light Crossbow")
-    mara.d["crossbow"] = {
+    mara.data["leader"] = True
+    xb = next(action for action in mara.data["actions"] if action["name"] == "Light Crossbow")
+    mara.data["crossbow"] = {
         "name": "light crossbow",
         "hit": xb["to_hit"],
         "dmg": xb["damage"],
@@ -103,7 +103,7 @@ def units(cfg):
         "reach": 5,
     }
     if cfg["held"]:
-        mara.d["held_to"] = {tuple(cell) for cell in cfg["pentagram"]}
+        mara.data["held_to"] = {tuple(cell) for cell in cfg["pentagram"]}
     for unit in pcs:
         if unit.name in cfg["no_potion"]:
             unit.res["potion"] = 0
@@ -111,8 +111,8 @@ def units(cfg):
     us = pcs + [mara]
     if cfg["iago"]:
         iago = engine.monster("iago_drastrom", side="party", brain=haunts.ally)
-        iago.res["slots"] = iago.d["slots"]
-        iago.d["dampener_ready"] = True
+        iago.res["slots"] = iago.data["slots"]
+        iago.data["dampener_ready"] = True
         iago.pos = tuple(cfg["iago_at"])
         us.append(iago)
     for unit, at in zip(pcs, cfg["party_at"]):

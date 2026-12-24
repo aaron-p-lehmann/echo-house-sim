@@ -50,7 +50,7 @@ class TestMara:
 
     def test_sword_and_haste(self):
         cfg, _ = mara.setup()
-        assert mara.units(cfg)[0][5].d["weapon"]["dmg"] == "1d10+5"
+        assert mara.units(cfg)[0][5].data["weapon"]["dmg"] == "1d10+5"
         assert len(mara.units(cfg)[0]) == 9
         assert mara.batch({"haste": "always"}, 300)["loss"] > mara.batch({}, 300)["loss"]
 

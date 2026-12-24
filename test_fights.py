@@ -284,7 +284,7 @@ class TestEngineChecks:
                 ),
                 None,
             )
-            want, why = ruling if ruling else (unit.d["hp"], "its stat block's HP")
+            want, why = ruling if ruling else (unit.data["hp"], "its stat block's HP")
             assert unit.max == want, f"{unit.name}: {why}"
 
     def test_party_starts_fresh(self, ready):
@@ -311,9 +311,9 @@ class TestEngineChecks:
         for seed in range(1, 9):
             battle = start(fight, seed).run()
             if battle.result == "timeout":
-                assert battle.round == battle.t["max_rounds"] + 1
+                assert battle.round == battle.tactics["max_rounds"] + 1
             else:
-                assert battle.round <= battle.t["max_rounds"]
+                assert battle.round <= battle.tactics["max_rounds"]
 
     def test_api_matches_batch_and_one_fight(self, fight):
         folder, modname = lineup.FIGHTS[fight][:2]

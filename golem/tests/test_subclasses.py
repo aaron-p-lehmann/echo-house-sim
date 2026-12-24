@@ -43,7 +43,7 @@ def test_vow_of_enmity_then_hunters_mark():
     battle.bonus_used = False
     oath.turn_start()
     assert blaze.conc == "hunters_mark"
-    assert oath.attack_mod(blaze.d["melee"], "body") == (0, 1)
+    assert oath.attack_mod(blaze.data["melee"], "body") == (0, 1)
 
 
 def test_sacred_weapon_takes_the_action():
@@ -51,8 +51,8 @@ def test_sacred_weapon_takes_the_action():
     blaze = pc(battle, "Blaze")
     oath = battle.feature(blaze, Devotion)
     assert oath.turn_start() and oath.sacred
-    assert oath.attack_mod(blaze.d["melee"], "body")[0] == blaze.d["spell_mod"]
-    assert oath.attack_mod(blaze.d["fallback_ranged"], "body")[0] == 0  # Fire Bolt is a spell
+    assert oath.attack_mod(blaze.data["melee"], "body")[0] == blaze.data["spell_mod"]
+    assert oath.attack_mod(blaze.data["fallback_ranged"], "body")[0] == 0  # Fire Bolt is a spell
 
 
 def test_cutting_words_turns_a_near_hit():
@@ -121,6 +121,6 @@ def test_arcane_jolt():
     nokka = pc(battle, "Nokka")
     smith = battle.feature(nokka, BattleSmith)
     jolts = smith.jolts
-    _, magic = smith.on_hit(nokka.d["ranged"], "body", False)
+    _, magic = smith.on_hit(nokka.data["ranged"], "body", False)
     assert magic > 0 and smith.jolts == jolts - 1
-    assert smith.on_hit(nokka.d["ranged"], "body", False) == (0, 0)  # once a turn
+    assert smith.on_hit(nokka.data["ranged"], "body", False) == (0, 0)  # once a turn

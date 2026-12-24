@@ -9,8 +9,8 @@ class Lore(Feature):
     def turn_aside(self, ally, margin):
         # reaction: spend Bardic Inspiration, roll it off the golem's attack roll when it could turn
         # a hit
-        fight, pc = self.f, self.pc
-        die = pc.d["inspiration_die"]
+        fight, pc = self.fight, self.pc
+        die = pc.data["inspiration_die"]
         if (
             0 <= margin < int(die.split("d")[1])
             and self.on("cutting_words", "cutting_words")

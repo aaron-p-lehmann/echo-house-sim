@@ -12,9 +12,11 @@ class Devotion(Feature):
         pc = self.pc
         if self.on("sacred_weapon", "sacred_weapon") and not self.sacred and pc.zone is None:
             self.sacred = True
-            self.log(f"  {pc.name} channels Sacred Weapon (+{pc.d['spell_mod']} to weapon attacks)")
+            self.log(
+                f"  {pc.name} channels Sacred Weapon (+{pc.data['spell_mod']} to weapon attacks)"
+            )
             return True
         return False
 
     def attack_mod(self, weapon, target):
-        return (self.pc.d["spell_mod"] if self.sacred and not is_spell(weapon) else 0), 0
+        return (self.pc.data["spell_mod"] if self.sacred and not is_spell(weapon) else 0), 0

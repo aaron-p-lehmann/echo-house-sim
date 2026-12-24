@@ -17,7 +17,7 @@ class ClimbingMixin:
         self.log(f"  {pc.name} falls from {zone} ({why})")
         if pc.palm_held:  # out of the closed hand
             pc.palm_held = pc.restrained = False
-        if pc.d["fly"]:
+        if pc.data["fly"]:
             if self.hook("blown", pc, "flying down"):
                 return
             # Nokka flutters down: no damage (Q16)
@@ -54,7 +54,7 @@ class ClimbingMixin:
             self.log(f"  {pc.name}: {what} (no check)")
             return 0
         # the wicker's footing doesn't bother a flyer (Joseph)
-        bonus = 0 if pc.d["fly"] else self.climb_dc_bonus
+        bonus = 0 if pc.data["fly"] else self.climb_dc_bonus
         bonus += sum(mutation.climb_dc_extra(pc) for mutation in self.mutations)
         # the Heart golem's energy body: holding on is a Con save (Joseph)
         if self.rules["climb_save"]:
@@ -76,11 +76,11 @@ class ClimbingMixin:
         seals = [entry for entry in seals if not self.hook("climber_skips", pc, entry[1])]
         if not seals:
             return ZONES.index("Blade"), "crystal"
-        if isinstance(pc.s["seal_order"], list):  # e.g. ["shoulder", "palm", "knee"]
-            for name in pc.s["seal_order"]:
+        if isinstance(pc.strategy["seal_order"], list):  # e.g. ["shoulder", "palm", "knee"]
+            for name in pc.strategy["seal_order"]:
                 if self.seals.get(name, 0) > 0:
                     return ZONES.index(SEAL_ZONE[name]), name
-        if pc.s["seal_order"] == "highest_first":
+        if pc.strategy["seal_order"] == "highest_first":
             return max(seals, key=lambda entry: HEIGHT[ZONES[entry[0]]])
         here = 0 if pc.zone is None else HEIGHT[ZONES[pc.zone]]
         # nearest first (fewest zones to climb), going down before up (N)
@@ -94,7 +94,7 @@ class ClimbingMixin:
         or more falls), then drink a potion or attack the target. With descend, climb down to the
         ground (to save a downed friend) and heal if the action is still free."""
         climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
-        fly = pc.d["fly"]
+        fly = pc.data["fly"]
         move = fly or climb  # fly speed, or climbing speed
         if pc.prone:
             pc.prone = False
@@ -136,7 +136,7 @@ class ClimbingMixin:
                     return None
             elif (
                 margin <= -5
-                and not (pc.d["fly"] and not self.rules["flyer_miss_falls"])
+                and not (pc.data["fly"] and not self.rules["flyer_miss_falls"])
                 and not self.first(pc, "no_climb_fall")
             ):
                 if pc.zone is None:
@@ -153,7 +153,7 @@ class ClimbingMixin:
             self.hit_target(pc, target, climber=True)
             # hop: step back off the palm after smashing it, if there's movement left
             if (
-                pc.s["palm"] == "hop"
+                pc.strategy["palm"] == "hop"
                 and pc.zone is not None
                 and ZONES[pc.zone] == "Palm"
                 and self.palm_up()

@@ -13,23 +13,23 @@ class Artillerist(Feature):
         pc = self.pc
         if (
             self.on("eldritch_cannon")
-            and pc.s["cannon"]
+            and pc.strategy["cannon"]
             and self.cannon is None
             and pc.zone is None
         ):
-            self.cannon = pc.s["cannon"]  # the action, free once a day
+            self.cannon = pc.strategy["cannon"]  # the action, free once a day
             self.log(f"  {pc.name} builds an Eldritch Cannon ({self.cannon})")
             return True
         return False
 
     def turn_end(self):
-        fight, pc = self.f, self.pc
+        fight, pc = self.fight, self.pc
         if not self.cannon or fight.bonus_used:
             return
         fight.bonus_used = True  # the bonus action fires it
         # temp HP to him and whoever stands with him
         if self.cannon == "protector":
-            amt = roll(fight.rng, "1d8") + pc.d["spell_mod"]
+            amt = roll(fight.rng, "1d8") + pc.data["spell_mod"]
             for ally in [
                 friend
                 for friend in fight.pcs
@@ -42,5 +42,10 @@ class Artillerist(Feature):
         if fight.target_hp(target) <= 0:
             return
         dice = "3d8" if self.on("explosive_cannon") else "2d8"  # Explosive Cannon: +1d8
-        weapon = {"name": "Force Ballista", "hit": pc.d["spell_dc"] - 8, "dmg": dice, "magic": True}
+        weapon = {
+            "name": "Force Ballista",
+            "hit": pc.data["spell_dc"] - 8,
+            "dmg": dice,
+            "magic": True,
+        }
         fight.weapon_attack(pc, weapon, target)

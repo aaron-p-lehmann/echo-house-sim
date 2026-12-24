@@ -22,9 +22,9 @@ SLOT_COST = {1: 2, 2: 3, 3: 5}
 
 def meta(fight, pc, option, cost=1):
     # spend cost SP on a chosen Metamagic option -> True if done
-    if pc.d.get("class") != "sorcerer" or not pc.d.get("features", {}).get("metamagic"):
+    if pc.data.get("class") != "sorcerer" or not pc.data.get("features", {}).get("metamagic"):
         return False
-    if not (pc.d.get("metamagic") or {}).get(option) or pc.sp < cost:
+    if not (pc.data.get("metamagic") or {}).get(option) or pc.sp < cost:
         return False
     pc.sp -= cost
     fight.log(f"  {pc.name} uses {option.title()} Spell ({cost} SP, {pc.sp} left)")
@@ -34,7 +34,9 @@ def meta(fight, pc, option, cost=1):
 def spell_dice(fight, pc, count, size):
     # damage dice of a leveled spell, with Empowered Spell rerolling the low ones
     dice = [fight.rng.randint(1, size) for _ in range(count)]
-    low = sorted(range(count), key=lambda index: dice[index])[: max(1, (pc.d.get("spell_mod", 0)))]
+    low = (
+        sorted(range(count), key=lambda index: dice[index])[: max(1, (pc.data.get("spell_mod", 0)))]
+    )
     low = [index for index in low if dice[index] <= size // 2]
     if low and meta(fight, pc, "empowered"):
         for index in low:
@@ -45,13 +47,13 @@ def spell_dice(fight, pc, count, size):
 class Sorcerer(Feature):
     """The sorcerer's Font of Magic and Metamagic, spending sorcery points when they help."""
     def turn_start(self):
-        fight, pc = self.f, self.pc
+        fight, pc = self.fight, self.pc
         if fight.bonus_used or not pc.up:
             return False
         if pc.slots == 0 and fight.can_cast(pc):  # Font of Magic: make a slot
             for lvl in sorted(SLOT_COST, reverse=True):
                 if pc.sp >= SLOT_COST[lvl] and str(lvl) in {
-                    str(level) for level in pc.d.get("slot_levels", {})
+                    str(level) for level in pc.data.get("slot_levels", {})
                 }:
                     pc.sp -= SLOT_COST[lvl]
                     pc.slot_levels[lvl] = pc.slot_levels.get(lvl, 0) + 1
@@ -64,8 +66,8 @@ class Sorcerer(Feature):
                     return False
         if (
             pc.sp >= 2
-            and (pc.d.get("metamagic") or {}).get("quickened")
-            and pc.d.get("features", {}).get("metamagic")
+            and (pc.data.get("metamagic") or {}).get("quickened")
+            and pc.data.get("features", {}).get("metamagic")
         ):
             before = pc.casts
             # cast_buff / cast_debuff spend Quickened if they cast

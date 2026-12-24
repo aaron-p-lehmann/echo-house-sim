@@ -9,7 +9,7 @@ class Vengeance(Feature):
     vow = False
 
     def turn_start(self):
-        fight, pc = self.f, self.pc
+        fight, pc = self.fight, self.pc
         if self.on("vow_of_enmity", "vow_of_enmity") and not self.vow and not fight.bonus_used:
             # bonus action, 1 minute: longer than any fight here
             self.vow = fight.bonus_used = True
@@ -20,9 +20,9 @@ class Vengeance(Feature):
         return False
 
     def attack_mod(self, weapon, target):
-        return 0, (1 if self.vow and self.f.golem_part(target) else 0)
+        return 0, (1 if self.vow and self.fight.golem_part(target) else 0)
 
     def on_hit(self, weapon, target, crit):
         if self.pc.conc == "hunters_mark" and not is_spell(weapon):
-            return damage(self.f.rng, "1d6", 0, crit), 0
+            return damage(self.fight.rng, "1d6", 0, crit), 0
         return 0, 0

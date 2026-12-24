@@ -180,7 +180,7 @@ class Party:
 
     def take(self, units):
         for unit in units:
-            if unit.name in self.pcs and (unit.pc or unit.d.get("swapped")):
+            if unit.name in self.pcs and (unit.pc or unit.data.get("swapped")):
                 pc = self.pcs[unit.name]
                 pc["dead"] = pc["dead"] or unit.dead
                 pc["hp"] = max(0, unit.hp)
@@ -287,10 +287,10 @@ class PerytonFight:
     """
 
     def __init__(self, module, tactics, party, rng, log=False):
-        self.m, self.rng, self.party = module, rng, party
+        self.module, self.rng, self.party = module, rng, party
         self.result, self.round, self.lines, self.units = None, 0, [], []  # set by run()
-        self.f = module.Fight({"tactics": {**tactics, "party": party.ready()}}, log=log)
-        for character in self.f.pcs:
+        self.fight = module.Fight({"tactics": {**tactics, "party": party.ready()}}, log=log)
+        for character in self.fight.pcs:
             pc = party.pcs[character.name]
             character.hp, character.max = pc["hp"], pc["max"]
             character.res.update({key: pc["res"][key] for key in character.res})
@@ -299,13 +299,13 @@ class PerytonFight:
     def run(self):
         """Runs the peryton fight on the lineup's dice and gathers its result, rounds, log and the
         characters' state for Party.take; returns itself."""
-        token = self.m.RNG.set(self.rng)
+        token = self.module.RNG.set(self.rng)
         try:
-            self.f.run()
+            self.fight.run()
         finally:
-            self.m.RNG.reset(token)
-        self.result = {"escaped": "fled"}.get(self.f.result, self.f.result)
-        self.round, self.lines = self.f.round, self.f.lines
+            self.module.RNG.reset(token)
+        self.result = {"escaped": "fled"}.get(self.fight.result, self.fight.result)
+        self.round, self.lines = self.fight.round, self.fight.lines
         self.units = [
             types.SimpleNamespace(
                 name=character.name,
@@ -313,10 +313,10 @@ class PerytonFight:
                 hp=character.hp,
                 max=character.max,
                 dead=character.dead,
-                d={},
+                data={},
                 res={**self.party.pcs[character.name]["res"], **character.res},
             )
-            for character in self.f.pcs
+            for character in self.fight.pcs
         ]
         return self
 

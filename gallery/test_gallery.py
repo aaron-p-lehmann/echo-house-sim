@@ -35,7 +35,7 @@ class TestScene:  # Joseph, Dec 22 and 23
     def test_warden_seals_and_crystal_are_12_12_17(self):
         warden = fight()[1]["the warden"]
         assert (
-            [(part["name"], part["hp"], part["ac"]) for part in warden.d["parts_left"]]
+            [(part["name"], part["hp"], part["ac"]) for part in warden.data["parts_left"]]
             == [("palm", 12, 13), ("forehead", 12, 13), ("crystal", 17, 12)]
         )
         assert warden.hp == 41
@@ -43,14 +43,14 @@ class TestScene:  # Joseph, Dec 22 and 23
     def test_warden_sword_and_ray(self):
         warden = fight()[1]["the warden"]
         assert (
-            (warden.d["weapon"]["hit"], warden.d["weapon"]["dmg"], warden.d["two_handed"])
+            (warden.data["weapon"]["hit"], warden.data["weapon"]["dmg"], warden.data["two_handed"])
             == (3, "1d8+3", "1d10+3")
         )
-        assert (warden.d["ray"]["hit"], warden.d["ray"]["dmg"]) == (2, "1d6")
+        assert (warden.data["ray"]["hit"], warden.data["ray"]["dmg"]) == (2, "1d6")
 
     def test_everyone_on_their_side_passes_for_a_statue_or_bust(self):
         battle, by = fight()
-        assert all(unit.d.get("hidden") for unit in battle.units if not unit.pc)
+        assert all(unit.data.get("hidden") for unit in battle.units if not unit.pc)
         assert battle.foes_of(by["Thun"]) == []  # the party targets none of them until they move
 
     def test_hidden_ones_roll_initiative_with_advantage(self):
@@ -87,12 +87,12 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
         warden = by["the warden"]
         battle.acting = by["Thun"]
         battle.hurt(warden, 6, "Thun's quarterstaff")
-        assert [part["hp"] for part in warden.d["parts_left"]] == [12, 12, 17]
-        assert warden.d["body"] == (2, 6)
+        assert [part["hp"] for part in warden.data["parts_left"]] == [12, 12, 17]
+        assert warden.data["body"] == (2, 6)
         assert warden.ac == 13  # the seals' AC from now on
         battle.hurt(warden, 5, "Thun's quarterstaff")
-        assert warden.d["parts_left"][0]["hp"] == 7
-        assert warden.d["body"] == (2, 6)
+        assert warden.data["parts_left"][0]["hp"] == 7
+        assert warden.data["body"] == (2, 6)
 
     def test_smite_on_the_first_hit_goes_into_the_body(self):
         """A smite on the first hit uses up a slot or free smite and goes into the warden's body,
@@ -100,12 +100,12 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
         battle, by = fight()
         warden = by["the warden"]
         blaze = by["Blaze"]
-        warden.d["hidden"] = False
+        warden.data["hidden"] = False
         d20s(battle, 15)  # hits AC 11
         slots = blaze.res["slots"] + blaze.res["free_smite"]
         battle.turn(blaze)
         assert blaze.res["slots"] + blaze.res["free_smite"] == slots - 1
-        assert [part["hp"] for part in warden.d["parts_left"]] == [12, 12, 17]
+        assert [part["hp"] for part in warden.data["parts_left"]] == [12, 12, 17]
         assert any(
             "Blaze's smite deals" in line and "warden's body" in line for line in battle.lines
         )
@@ -114,57 +114,57 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
 class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
     """The warden's stagger: 10 damage to its body in one round staggers it."""
     def setup_method(self):
-        self.f, self.by = fight()
-        self.w = self.by["the warden"]
-        self.w.d["hidden"] = False
-        self.f.acting = self.by["Blaze"]
+        self.fight, self.by = fight()
+        self.warden = self.by["the warden"]
+        self.warden.data["hidden"] = False
+        self.fight.acting = self.by["Blaze"]
 
     def test_10_to_the_body_in_a_round_staggers_it(self):
-        self.f.hurt(self.w, 5, "Blaze's longsword")
-        assert not self.w.d.get("staggered")
-        self.f.hurt(self.w, 5, "Blaze's smite")
-        assert self.w.d["staggered"]
+        self.fight.hurt(self.warden, 5, "Blaze's longsword")
+        assert not self.warden.data.get("staggered")
+        self.fight.hurt(self.warden, 5, "Blaze's smite")
+        assert self.warden.data["staggered"]
 
     def test_9_doesnt(self):
-        self.f.hurt(self.w, 4, "Blaze's longsword")
-        self.f.hurt(self.w, 5, "Blaze's smite")
-        assert not self.w.d.get("staggered")
+        self.fight.hurt(self.warden, 4, "Blaze's longsword")
+        self.fight.hurt(self.warden, 5, "Blaze's smite")
+        assert not self.warden.data.get("staggered")
 
     def test_only_damage_from_the_same_round_counts(self):
-        self.f.body(self.w, 6, "x")
-        self.f.round = 3
-        self.f.body(self.w, 6, "x")
-        assert not self.w.d.get("staggered")
-        assert self.w.d["body"] == (3, 6)
+        self.fight.body(self.warden, 6, "x")
+        self.fight.round = 3
+        self.fight.body(self.warden, 6, "x")
+        assert not self.warden.data.get("staggered")
+        assert self.warden.data["body"] == (3, 6)
 
     def test_staggered_seals_and_crystal_take_double(self):
-        self.w.d.pop("aiming_body")
-        self.w.d["staggered"] = True
-        self.f.hurt(self.w, 3, "Thun's quarterstaff")
-        assert self.w.d["parts_left"][0]["hp"] == 6
+        self.warden.data.pop("aiming_body")
+        self.warden.data["staggered"] = True
+        self.fight.hurt(self.warden, 3, "Thun's quarterstaff")
+        assert self.warden.data["parts_left"][0]["hp"] == 6
 
     def test_staggered_it_loses_its_next_attack_and_then_it_ends(self):
         """A staggered warden skips its next attack, and then the stagger and its double damage
         end."""
-        warden = self.w
-        warden.d.pop("aiming_body")
-        warden.d["staggered"] = True
-        d20s(self.f, 20)
-        hp = {unit.name: unit.hp for unit in self.f.units if unit.pc}
-        self.f.turn(warden)
-        assert "   the warden is staggered and doesn't attack" in self.f.lines
-        assert hp == {unit.name: unit.hp for unit in self.f.units if unit.pc}
-        assert not warden.d.get("staggered")
+        warden = self.warden
+        warden.data.pop("aiming_body")
+        warden.data["staggered"] = True
+        d20s(self.fight, 20)
+        hp = {unit.name: unit.hp for unit in self.fight.units if unit.pc}
+        self.fight.turn(warden)
+        assert "   the warden is staggered and doesn't attack" in self.fight.lines
+        assert hp == {unit.name: unit.hp for unit in self.fight.units if unit.pc}
+        assert not warden.data.get("staggered")
         # no more double damage
-        self.f.hurt(warden, 3, "Thun's quarterstaff")
-        assert warden.d["parts_left"][0]["hp"] == 9
+        self.fight.hurt(warden, 3, "Thun's quarterstaff")
+        assert warden.data["parts_left"][0]["hp"] == 9
 
     def test_off_with_stagger_false(self):
         battle, by = fight({"stagger": False})
         warden = by["the warden"]
         battle.acting = by["Blaze"]
         battle.body(warden, 20, "x")
-        assert not warden.d.get("staggered")
+        assert not warden.data.get("staggered")
 
     def test_crystal_only_after_both_seals(self):
         """The crystal can be hit only after both seals are broken, and breaking it drops the
@@ -172,12 +172,12 @@ class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)
         battle, by = fight()
         warden = by["the warden"]
         battle.acting = by["Blaze"]
-        warden.d.pop("aiming_body")
+        warden.data.pop("aiming_body")
         battle.hurt(warden, 12, "x")
-        assert warden.d["parts_left"][0]["name"] == "forehead"
+        assert warden.data["parts_left"][0]["name"] == "forehead"
         battle.acting = by["Thun"]
         battle.hurt(warden, 12, "x")
-        assert warden.d["parts_left"][0]["name"] == "crystal"
+        assert warden.data["parts_left"][0]["name"] == "crystal"
         assert warden.ac == 12
         battle.acting = by["Nokka"]
         battle.hurt(warden, 17, "x")
@@ -189,15 +189,15 @@ class TestPartyTargets:
     """Whom the party attacks: the warden if beside it, otherwise whatever last attacked them."""
     def test_beside_the_warden_they_go_for_it(self):
         battle, by = fight()
-        by["the warden"].d["hidden"] = False
+        by["the warden"].data["hidden"] = False
         assert battle.threat(by["Blaze"]) == "the warden"
 
     def test_otherwise_whatever_last_attacked_them(self):
         battle, by = fight()
         for unit in battle.units:
-            unit.d["hidden"] = False
+            unit.data["hidden"] = False
         iver = by["Iver"]
-        iver.d["attacked_by"] = "Death's head 1"
+        iver.data["attacked_by"] = "Death's head 1"
         assert battle.threat(iver) == "Death's head 1"
 
 
@@ -206,14 +206,14 @@ class TestHeads:  # Joseph, Dec 22
     def setup_method(self):
         """Everyone in view, bites set to miss, the other heads and characters moved aside, and
         Death's head 1 in Thun's square with Iver beside it."""
-        self.f, self.by = fight()
-        for unit in self.f.units:
-            unit.d["hidden"] = False
+        self.fight, self.by = fight()
+        for unit in self.fight.units:
+            unit.data["hidden"] = False
         # every bite misses: we only want whom it picks
-        head = self.h = self.by["Death's head 1"]
-        d20s(self.f, 1)
+        head = self.head = self.by["Death's head 1"]
+        d20s(self.fight, 1)
         self.by["Death's head 2"].pos = self.by["Death's head 3"].pos = (4, 11)
-        for unit in self.f.units:
+        for unit in self.fight.units:
             if unit.pc:
                 unit.pos = (4, 10)  # out of the way
         self.thun, self.iver = self.by["Thun"], self.by["Iver"]
@@ -221,103 +221,103 @@ class TestHeads:  # Joseph, Dec 22
         self.iver.pos = (4, 5)
 
     def test_heads_can_stop_in_a_characters_square(self):
-        assert self.thun.pos not in self.f.taken(self.h)
+        assert self.thun.pos not in self.fight.taken(self.head)
 
     def test_bites_whoever_shares_its_square_before_a_caster_beside_it(self):
-        self.f.casters = {"Iver"}
-        haunts.head(self.f, self.h)
-        assert self.h.target is self.thun
+        self.fight.casters = {"Iver"}
+        haunts.head(self.fight, self.head)
+        assert self.head.target is self.thun
 
     def test_casters_first_among_equals(self):
-        self.f.casters = {"Iver"}
-        self.h.pos = (3, 4)  # both beside it now, neither in its square
+        self.fight.casters = {"Iver"}
+        self.head.pos = (3, 4)  # both beside it now, neither in its square
         self.thun.pos = (4, 4)
         self.iver.pos = (4, 5)
-        haunts.head(self.f, self.h)
-        assert self.h.target is self.iver
+        haunts.head(self.fight, self.head)
+        assert self.head.target is self.iver
 
     def test_caster_in_its_own_square_first(self):
-        self.f.casters = {"Iver"}
-        self.iver.pos = self.h.pos
+        self.fight.casters = {"Iver"}
+        self.iver.pos = self.head.pos
         self.thun.pos = (4, 5)
-        haunts.head(self.f, self.h)
-        assert self.h.target is self.iver
+        haunts.head(self.fight, self.head)
+        assert self.head.target is self.iver
 
 
 class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
     """G'Norma and the cursed harp: the save to resist it, the song, the cuts, and being pulled
     off."""
     def setup_method(self):
-        self.f, self.by = fight()
-        self.g = self.by["G'Norma"]
+        self.fight, self.by = fight()
+        self.gnorma = self.by["G'Norma"]
 
     def harp(self, saved, perform):
         calls = []
-        self.f.save = lambda t, ab, dc, adv=0: calls.append((t.name, ab, dc, adv)) or saved
-        seen = d20s(self.f, perform)
-        self.f.harp_start()
+        self.fight.save = lambda t, ab, dc, adv=0: calls.append((t.name, ab, dc, adv)) or saved
+        seen = d20s(self.fight, perform)
+        self.fight.harp_start()
         return calls, seen
 
     def test_wis_save_dc_14_with_advantage(self):  # the pull is magical: Gnome Cunning
         calls, _ = self.harp(True, 20)
         assert calls == [("G'Norma", "wis", 14, 1)]
-        assert not self.g.d.get("harping")
+        assert not self.gnorma.data.get("harping")
 
     def test_stuck_for_10_rounds_with_a_dc_16_performance_check_at_advantage(self):
         _, seen = self.harp(False, 9)  # 9 + 7 = 16: she has the song
-        assert self.g.d["harping"] == 10
-        assert not self.g.d["cut"]
+        assert self.gnorma.data["harping"] == 10
+        assert not self.gnorma.data["cut"]
         assert seen == [1]
         _, _ = self.harp(False, 8)  # 8 + 7 = 15: the strings bite
-        assert self.g.d["cut"]
+        assert self.gnorma.data["cut"]
 
     def test_cut_1d2_a_round_until_the_minute_is_up(self):
         self.harp(False, 1)
-        hp = self.g.hp
+        hp = self.gnorma.hp
         for _ in range(10):
-            assert self.f.harp_turn(self.g)
-        assert 10 <= hp - self.g.hp <= 20
-        assert self.g.d["harping"] == 0
-        assert not self.f.harp_turn(self.g)  # free again
+            assert self.fight.harp_turn(self.gnorma)
+        assert 10 <= hp - self.gnorma.hp <= 20
+        assert self.gnorma.data["harping"] == 0
+        assert not self.fight.harp_turn(self.gnorma)  # free again
 
     def test_no_cut_if_she_has_the_song(self):
         self.harp(False, 20)
-        hp = self.g.hp
-        self.f.turn(self.g)
-        assert self.g.hp == hp
+        hp = self.gnorma.hp
+        self.fight.turn(self.gnorma)
+        assert self.gnorma.hp == hp
 
     def test_playing_isnt_casting_a_spell(self):
         self.harp(False, 20)
-        self.f.turn(self.g)
-        assert "G'Norma" not in getattr(self.f, "casters", set())
+        self.fight.turn(self.gnorma)
+        assert "G'Norma" not in getattr(self.fight, "casters", set())
 
     def test_pulled_off_only_if_the_strings_cut_her(self):
         """The strongest character beside G'Norma tries to pull her off the harp only once the
         strings are cutting her, with a DC 12 Str check."""
         blaze = self.by["Blaze"]  # beside her, and the strongest there
         self.harp(False, 20)
-        assert not self.f.harp_turn(blaze)  # she has the song: he fights instead
+        assert not self.fight.harp_turn(blaze)  # she has the song: he fights instead
         self.harp(False, 1)
-        d20s(self.f, 8)  # 8 + 3 = 11: not enough
-        assert self.f.harp_turn(blaze)
-        assert self.g.d["harping"]
-        d20s(self.f, 9)  # 9 + 3 = 12: DC 12 Str
-        assert self.f.harp_turn(blaze)
-        assert self.g.d["harping"] == 0
+        d20s(self.fight, 8)  # 8 + 3 = 11: not enough
+        assert self.fight.harp_turn(blaze)
+        assert self.gnorma.data["harping"]
+        d20s(self.fight, 9)  # 9 + 3 = 12: DC 12 Str
+        assert self.fight.harp_turn(blaze)
+        assert self.gnorma.data["harping"] == 0
 
     # Joseph, Dec 23 (someone finishing the song isn't simulated)
     def test_the_song_stops_when_she_drops(self):
         self.harp(False, 20)
-        self.f.acting = self.by["Death's head 1"]
-        self.f.hurt(self.g, self.g.hp, "Death's head 1's bite")
-        assert not self.g.up
-        assert self.g.d["harping"] == 0
-        assert not self.f.harp_turn(self.by["Blaze"])
+        self.fight.acting = self.by["Death's head 1"]
+        self.fight.hurt(self.gnorma, self.gnorma.hp, "Death's head 1's bite")
+        assert not self.gnorma.up
+        assert self.gnorma.data["harping"] == 0
+        assert not self.fight.harp_turn(self.by["Blaze"])
 
     def test_only_the_strongest_beside_her_tries(self):
         self.harp(False, 1)
         thun = self.by["Thun"]  # also beside her, but Str 10
-        assert not self.f.harp_turn(thun)
+        assert not self.fight.harp_turn(thun)
 
 
 # Joseph, Dec 23 (the standard itself is checked in ../test_fights.py, STANDARDS)

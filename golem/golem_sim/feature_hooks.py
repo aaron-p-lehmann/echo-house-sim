@@ -30,9 +30,9 @@ class FeatureMixin:
     def checkless(self, pc, landing=False):
         # no climb check for this move? A flyer crosses zones freely but lands on the seal with a
         # check, since the golem dodges about (Joseph)
-        flies = pc.d["fly"] and self.rules["flyers_fly_to_seals"] and not landing
+        flies = pc.data["fly"] and self.rules["flyers_fly_to_seals"] and not landing
         return (
-            pc.s["checkless_climb"]
+            pc.strategy["checkless_climb"]
             or "spider_climb" in pc.fx
             or self.first(pc, "checkless")
             or flies

@@ -12,11 +12,13 @@ max-line-length = 100
 defining-attr-methods = __init__, __new__, setUp, asyncSetUp, __post_init__, setup_method
 
 [BASIC]
-# Joseph, issue #11: no single-letter names (only _ for a value that's thrown away)
+# Joseph, issue #11: no single-letter names, attributes included (only _ for a value that's thrown
+# away)
 good-names = _
 argument-rgx = ^[a-z_][a-z0-9_]+$
 variable-rgx = ^[a-z_][a-z0-9_]+$
 inlinevar-rgx = ^[a-z_][a-z0-9_]+$
+attr-rgx = ^[a-z_][a-z0-9_]+$
 const-rgx = ^(([A-Z_][A-Z0-9_]+)|(__.*__))$
 # Joseph, issue #11: no docstring needed on a short helper (under 10 lines), whose name says what it
 # does; longer functions and classes need one

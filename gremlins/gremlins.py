@@ -57,13 +57,14 @@ class CellarFight(haunts.HauntFight):
     def on_cast(self, caster):
         """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted
         yet today rolls a d6."""
-        if not self.t.get("allergy"): return  # noqa: E701  # pylint: disable=multiple-statements
+        if not self.tactics.get("allergy"):
+            return
         for gremlin in [
             unit
             for unit in self.units
-            if unit.d.get("allergy_left") and unit.up and self.dist(unit, caster) <= 6
+            if unit.data.get("allergy_left") and unit.up and self.dist(unit, caster) <= 6
         ]:
-            gremlin.d["allergy_left"] = False
+            gremlin.data["allergy_left"] = False
             roll = self.rng.randint(1, 6)
             if roll <= 2:
                 self.log(f"   {gremlin.name} sparks: a burst of raw magic")
@@ -84,10 +85,10 @@ class CellarFight(haunts.HauntFight):
                     "gremishka_swarm", brain=haunts.gremlin, name=f"Swarm from {gremlin.name}"
                 )
                 # a swarm: weapons do half (handled in hurt below)
-                sw.d["resist_physical"] = True
-                sw.d["speed_sq"] = 5
+                sw.data["resist_physical"] = True
+                sw.data["speed_sq"] = 5
                 # 1d6+2 piercing (plus the force) at half HP or less
-                sw.d["half_damage"] = sw.d["actions"][0]["half_damage"]
+                sw.data["half_damage"] = sw.data["actions"][0]["half_damage"]
                 # Limited Spell Immunity: it passes saves against spells
                 for ab in ("wis", "dex", "cha"):
                     sw.saves[ab] = 30
@@ -96,7 +97,7 @@ class CellarFight(haunts.HauntFight):
 
     def attack(self, attacker, target, weapon, adv=0, extra=None):
         if (
-            target.d.get("resist_physical")
+            target.data.get("resist_physical")
             and target.up
             and any(spell in weapon["name"] for spell in SPELL_ATTACKS)
         ):
@@ -127,7 +128,7 @@ class CellarFight(haunts.HauntFight):
         return super().attack(attacker, target, weapon, adv, extra)
 
     def hurt(self, target, amount, src, magic=False):
-        if target.d.get("resist_physical") and target.up:
+        if target.data.get("resist_physical") and target.up:
             # weapons do half
             if not any(word in src for word in haunts.SPELL_WORDS + ("smite", "burst")):
                 amount //= 2
@@ -143,8 +144,8 @@ def units(cfg):
         for unit in pcs:
             unit.res["slots"] = unit.res["sp"] = 0
             # throw the dagger or spear
-            if unit.d["ranged"].get("cantrip"):
-                unit.d = dict(unit.d, ranged=dict(unit.d["melee"], range=20))
+            if unit.data["ranged"].get("cantrip"):
+                unit.data = dict(unit.data, ranged=dict(unit.data["melee"], range=20))
     up = cfg["stronger"]
     returns = cfg["returns"]
     gs = []
@@ -152,14 +153,14 @@ def units(cfg):
         gremlin = engine.monster("gremishka", brain=haunts.gremlin, name=f"Gremlin {index + 1}")
         gremlin.hp = gremlin.max = gremlin.max + up["hp"] * returns
         # Bite: 1d4+2 piercing plus 1d6 force
-        weapon = gremlin.d["weapon"]
-        force = gremlin.d["actions"][0]["extra"]
-        gremlin.d["weapon"] = dict(
+        weapon = gremlin.data["weapon"]
+        force = gremlin.data["actions"][0]["extra"]
+        gremlin.data["weapon"] = dict(
             weapon,
             hit=weapon["hit"] + up["to_hit"] * returns,
             dmg=f"{weapon['dmg']}+{force}" + (f"+{up['damage'] * returns}" if returns else ""),
         )
-        gremlin.d["allergy_left"] = True
+        gremlin.data["allergy_left"] = True
         gs.append(gremlin)
     for unit, at in zip(pcs, cfg["party_at"]):
         unit.pos = tuple(at)

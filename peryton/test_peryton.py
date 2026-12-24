@@ -27,7 +27,7 @@ class TestRules:
         battle.logon = True
         for _ in range(3000):
             battle.breath_ready = False
-            battle.hp = battle.p["hp"]
+            battle.hp = battle.peryton["hp"]
             battle.lines = []
             for pc in battle.pcs:
                 pc.hp = pc.max
@@ -68,7 +68,7 @@ class TestRules:
             pc.floor = 2
             pc.checked = False
         thun = next(pc for pc in battle.pcs if pc.name == "Thun")
-        thun.d = {**thun.d, "ath": -99}
+        thun.data = {**thun.data, "ath": -99}
         battle.tower_pc(thun)
         assert thun.floor == 1
         iver = next(pc for pc in battle.pcs if pc.name == "Iver")
@@ -79,20 +79,20 @@ class TestRules:
         pc = battle.pcs[0]
         pc.ac = -99
         pc.hp = pc.max = 999
-        battle.p_attack(pc, battle.p["dive"])
+        battle.p_attack(pc, battle.peryton["dive"])
         assert 1 <= 999 - pc.hp <= 8
 
 
 class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells come back)
     """Healing magic comes before potions."""
     def setup_method(self):
-        self.f = Fight({})
-        self.by = {pc.name: pc for pc in self.f.pcs}
+        self.fight = Fight({})
+        self.by = {pc.name: pc for pc in self.fight.pcs}
 
     def test_no_potion_while_a_healer_has_magic(self):
         thun = self.by["Thun"]
         thun.hp = 3
-        self.f.pc_turn(thun)
+        self.fight.pc_turn(thun)
         assert thun.res["potion"] == 1
 
     def test_potion_once_the_magic_is_gone(self):
@@ -101,7 +101,7 @@ class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells c
         self.by["Blaze"].res["loh"] = 0
         self.by["G'Norma"].res["slots"] = 0
         self.by["Nokka"].res["slots"] = 0
-        self.f.pc_turn(thun)
+        self.fight.pc_turn(thun)
         assert thun.res["potion"] == 0
 
     def test_healer_cures_a_badly_hurt_ally(self):
@@ -109,17 +109,17 @@ class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells c
         thun.hp = 3
         gnorma = self.by["G'Norma"]
         slots = gnorma.res["slots"]
-        self.f.pc_turn(gnorma)
+        self.fight.pc_turn(gnorma)
         assert gnorma.res["slots"] == slots - 1
         assert thun.hp > 3
 
     def test_lay_on_hands_takes_blazes_action(self):
         thun = self.by["Thun"]
         thun.hp = 3
-        hp = self.f.hp
-        self.f.pc_turn(self.by["Blaze"])
+        hp = self.fight.hp
+        self.fight.pc_turn(self.by["Blaze"])
         assert thun.hp > 3
-        assert self.f.hp == hp
+        assert self.fight.hp == hp
 
 
 class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumage
@@ -144,7 +144,7 @@ class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumag
             battle.plumage_left = 0
             battle.peryton_turn()
             back += battle.plumage_left > 0
-            battle.hp = battle.p["hp"]
+            battle.hp = battle.peryton["hp"]
             battle.result = None
             battle.phase = "air"
             for pc in battle.pcs:
@@ -169,10 +169,10 @@ class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drop
     def test_laughter_in_the_foyer_does_no_fall_damage(self):
         battle = Fight({"tactics": {"gnorma_table": True}})
         gnorma = next(pc for pc in battle.pcs if pc.name == "G'Norma")
-        gnorma.d = {**gnorma.d, "bane_dc": 99}
+        gnorma.data = {**gnorma.data, "bane_dc": 99}
         battle.pc_turn(gnorma)
         assert battle.laugh
-        assert battle.hp == battle.p["hp"]
+        assert battle.hp == battle.peryton["hp"]
 
 
 class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
@@ -234,8 +234,8 @@ class TestGuestRoom:
         battle = self.room()
         battle.phase = "room"
         gnorma = next(pc for pc in battle.pcs if pc.name == "G'Norma")
-        battle.t["gnorma_table"] = True
-        gnorma.d = {**gnorma.d, "bane_dc": 99}
+        battle.tactics["gnorma_table"] = True
+        gnorma.data = {**gnorma.data, "bane_dc": 99}
         hp = battle.hp
         battle.pc_turn(gnorma)
         assert battle.laugh
@@ -255,7 +255,7 @@ class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in
         random.seed(1)
         battle.loop = lambda order: None
         battle.run()
-        assert (battle.phase, battle.hp) == ("tower", battle.p["hp"])
+        assert (battle.phase, battle.hp) == ("tower", battle.peryton["hp"])
         assert battle.lines == ["== The tower"]
         assert all(pc.floor == 1 and not pc.away for pc in battle.pcs)
 

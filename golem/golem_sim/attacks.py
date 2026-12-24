@@ -103,7 +103,8 @@ class AttackMixin:
                     if (
                         self.check(
                             climber,
-                            max(climber.d["saves"]["str"], climber.d["saves"]["dex"]) - penalty,
+                            max(climber.data["saves"]["str"], climber.data["saves"]["dex"])
+                            - penalty,
                             self.st["dc"],
                             "post-break shake-off save",
                         )
@@ -177,12 +178,17 @@ class AttackMixin:
             # e.g. feeling around in the blood for the seal
             return
         # Joseph's option: Booming Blade rides on the smash
-        bb_smash = pc.s["booming_blade"] == "smash"
-        bb = pc.s["booming_blade"] is True or (
-            pc.s["booming_blade"] == "smart" and target in BB_TRIGGERS
+        bb_smash = pc.strategy["booming_blade"] == "smash"
+        bb = pc.strategy["booming_blade"] is True or (
+            pc.strategy["booming_blade"] == "smart" and target in BB_TRIGGERS
         )
-        if climber and pc.s["climber_attack"] == "smash" and not bb and self.rules["climber_smash"]:
-            dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.d["str_mod"])
+        if (
+            climber
+            and pc.strategy["climber_attack"] == "smash"
+            and not bb
+            and self.rules["climber_smash"]
+        ):
+            dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.data["str_mod"])
             self.log(
                 f"  {pc.name} smashes the {target} two-handed"
                 + (" with Booming Blade" if bb_smash else "")
@@ -193,14 +199,14 @@ class AttackMixin:
             return
         melee = climber or (pc.near and target in ("knee", "body")) or target in self.melee_targets
         if melee:
-            weapon = pc.d["melee"]
+            weapon = pc.data["melee"]
         elif pc.ammo > 0:
-            weapon = pc.d["ranged"]
+            weapon = pc.data["ranged"]
             pc.ammo -= 1
         else:
-            weapon = pc.d.get("fallback_ranged", pc.d["ranged"])
+            weapon = pc.data.get("fallback_ranged", pc.data["ranged"])
         if (
-            weapon.get("cantrip") or (weapon.get("magic") and "ki_dc" not in pc.d)
+            weapon.get("cantrip") or (weapon.get("magic") and "ki_dc" not in pc.data)
         ) and not self.can_cast(pc):
             self.log(f"  {pc.name} can't cast under the blood")
             return
@@ -225,9 +231,9 @@ class AttackMixin:
         for index in range(attacks):
             if self.target_hp(target) <= 0:
                 break
-            if index and weapon is pc.d.get("ranged") and pc.ammo <= 0:
-                weapon = pc.d.get("fallback_ranged", weapon)
-            elif index and weapon is pc.d.get("ranged"):
+            if index and weapon is pc.data.get("ranged") and pc.ammo <= 0:
+                weapon = pc.data.get("fallback_ranged", weapon)
+            elif index and weapon is pc.data.get("ranged"):
                 pc.ammo -= 1
             if self.weapon_attack(pc, weapon, target, adv):
                 hit = True
@@ -235,7 +241,7 @@ class AttackMixin:
             if hit:
                 pc.bb_mark = target
             # cast as a spell, so no Martial Arts or Flurry after it
-            if not pc.d.get("booming_blade_bonus_strike"):
+            if not pc.data.get("booming_blade_bonus_strike"):
                 self.log(f"  ({pc.name} used Booming Blade: no bonus-action strike)")
                 return
         # a bonus action after attacking (Sun Bolts, Martial Arts)
@@ -254,7 +260,7 @@ class AttackMixin:
         if override:
             # e.g. break a friend out of the wicker cage
             return override[0]
-        if pc.s["role"] == "body" or (self.rules["stake"] and not totem):
+        if pc.strategy["role"] == "body" or (self.rules["stake"] and not totem):
             return "body"
         open_seals = [seal for seal in self.seals if self.seals[seal] > 0]
         if open_seals and self.seal_steps and not self.ground_steps:
@@ -279,7 +285,9 @@ class AttackMixin:
         from .spellbook import ROLE_TACTICS
 
         run_moves(
-            self, pc, tactic_moves(ROLE_TACTICS["attack"]) if pc.s["role"] == "climb" else None
+            self,
+            pc,
+            tactic_moves(ROLE_TACTICS["attack"]) if pc.strategy["role"] == "climb" else None,
         )
 
     def avg_dmg(self, weapon):
@@ -289,4 +297,4 @@ class AttackMixin:
 
     def threat(self, pc):
         # pc -> average damage of their best attack (used only to break ties in K)
-        return max(self.avg_dmg(pc.d["melee"]), self.avg_dmg(pc.d["ranged"]))
+        return max(self.avg_dmg(pc.data["melee"]), self.avg_dmg(pc.data["ranged"]))

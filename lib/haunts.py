@@ -49,7 +49,7 @@ class HauntFight(engine.Fight):
         text = " ".join(str(part) for part in a)
         if self.cast_by is None and (
             any(word in text for word in SPELL_WORDS)
-            or ("Thun's quarterstaff" in text and self.t.get("booming_blade"))
+            or ("Thun's quarterstaff" in text and self.tactics.get("booming_blade"))
         ):
             self.cast_by = True  # Thun's quarterstaff swings are Booming Blade at the table
         super().log(*a)
@@ -68,7 +68,7 @@ class HauntFight(engine.Fight):
     def turn(self, actor):
         # a broken part only soaks the rest of the hit that broke it
         for unit in self.units:
-            unit.d.pop("just_broke", None)
+            unit.data.pop("just_broke", None)
         # whose turn it is, so a part's damage can be credited (the warden's "hurting it most")
         self.cast_by = None
         self.acting = actor
@@ -78,14 +78,14 @@ class HauntFight(engine.Fight):
             self.on_cast(actor)
             self.casters = self.casters | {actor.name}
         self.cast_by = None
-        fear_dc = actor.d.get("fear_dc", 13)
+        fear_dc = actor.data.get("fear_dc", 13)
         if "frightened" in actor.fx and actor.up and self.save(actor, "wis", fear_dc):
             actor.fx.discard("frightened")
             self.log(f"  {actor.name} shakes off the fear")
 
     # ---------- damage ----------
     def hurt(self, target, amount, src, magic=False):
-        data = target.d
+        data = target.data
         if any(word in src for word in data.get("immune_words", ())):
             self.log(f"   {src}: {target.name} is unaffected")
             return
@@ -152,7 +152,7 @@ class HauntFight(engine.Fight):
         until there's a result or the round limit runs out; returns the fight."""
         while self.result is None:
             self.round += 1
-            if self.round > self.t["max_rounds"]:
+            if self.round > self.tactics["max_rounds"]:
                 self.result = "timeout"
                 break
             self.log(f"-- Round {self.round}")
@@ -190,17 +190,20 @@ class EdgeFight(HauntFight):
         boss = self.boss()
         # the pool refills at the start of the boss's turn
         if actor is boss:
-            boss.d["la_left"] = self.t.get("legendary", 0)
+            boss.data["la_left"] = self.tactics.get("legendary", 0)
         super().turn(actor)
         if boss and actor is not boss and boss.up and not self.result:
             self.legendary(boss)
 
     def over_edge(self, unit, why):
-        if self.t.get("catch_dc") is None and not self.t.get("landing"):
+        if self.tactics.get("catch_dc") is None and not self.tactics.get("landing"):
             unit.fx.add("prone")
             self.log(f"   {unit.name} is knocked prone ({why})")
             return
-        if self.t.get("catch_dc") is not None and self.save(unit, "dex", self.t["catch_dc"]):
+        if (
+            self.tactics.get("catch_dc") is not None
+            and self.save(unit, "dex", self.tactics["catch_dc"])
+        ):
             unit.fx.add("prone")
             self.log(f"   {unit.name} goes over the edge ({why}) but catches a hand in the wall")
             return
@@ -209,7 +212,7 @@ class EdgeFight(HauntFight):
     def fall(self, faller, why):
         """x goes over the edge and lands prone on the first free landing square, taking the fall's
         damage unless Iver casts Feather Fall."""
-        landing = [tuple(square) for square in self.t["landing"]]
+        landing = [tuple(square) for square in self.tactics["landing"]]
         free = [
             square
             for square in landing
@@ -218,7 +221,7 @@ class EdgeFight(HauntFight):
         self.log(f"   {faller.name} goes over the edge ({why}) and falls")
         faller.pos = free[0] if free else landing[0]
         faller.fx.add("prone")
-        faller.d = dict(faller.d, fallen=True)
+        faller.data = dict(faller.data, fallen=True)
         iver = next(
             (
                 unit
@@ -227,7 +230,7 @@ class EdgeFight(HauntFight):
             ),
             None,
         )
-        if self.t.get("feather_fall") and iver and (iver.res["slots"] or iver.res["sp"] >= 2):
+        if self.tactics.get("feather_fall") and iver and (iver.res["slots"] or iver.res["sp"] >= 2):
             iver.reacted = True
             if iver.res["slots"]:
                 iver.res["slots"] -= 1
@@ -235,20 +238,20 @@ class EdgeFight(HauntFight):
                 iver.res["sp"] -= 2
             self.log(f"   Iver: Feather Fall, {faller.name} floats down unhurt")
             return
-        self.hurt(faller, self.roll(self.t.get("fall_dice", "2d6")), "the fall")
+        self.hurt(faller, self.roll(self.tactics.get("fall_dice", "2d6")), "the fall")
 
     def legendary(self, boss):
         """The boss's legendary actions: Quake when three or more foes still stand (a bad miss sends
         one over the edge), else a kick at a foe beside the boss that can send them over."""
-        if not boss.d.get("la_left"): return  # noqa: E701  # pylint: disable=multiple-statements
-        foes = [foe for foe in self.foes_of(boss) if foe.up and not foe.d.get("fallen")]
+        if not boss.data.get("la_left"): return  # noqa: E701  # pylint: disable=multiple-statements
+        foes = [foe for foe in self.foes_of(boss) if foe.up and not foe.data.get("fallen")]
         standing = [foe for foe in foes if "prone" not in foe.fx]
-        if boss.d["la_left"] >= 2 and len(standing) >= 3:
-            boss.d["la_left"] -= 2
+        if boss.data["la_left"] >= 2 and len(standing) >= 3:
+            boss.data["la_left"] -= 2
             self.log("  (legendary) Quake")
             for foe in foes:
                 total = self.d20() + foe.saves.get("dex", 0)
-                dc = self.t.get("quake_dc", 13)
+                dc = self.tactics.get("quake_dc", 13)
                 if total >= dc: continue  # noqa: E701  # pylint: disable=multiple-statements
                 if dc - total >= 5:
                     self.over_edge(foe, "the quake")
@@ -258,17 +261,17 @@ class EdgeFight(HauntFight):
             return
         near = [foe for foe in foes if self.dist(boss, foe) <= 1]
         if near:
-            boss.d["la_left"] -= 1
+            boss.data["la_left"] -= 1
             foe = near[0]
             self.log(f"  (legendary) Kick at {foe.name}")
-            if not self.save(foe, "str", self.t.get("kick_dc", 13)):
+            if not self.save(foe, "str", self.tactics.get("kick_dc", 13)):
                 self.over_edge(foe, "a kick")
 
     def hurt(self, target, amount, src, magic=False):
         if (
             target.name == self.boss_name
             and target.up
-            and self.t.get("fortitude")
+            and self.tactics.get("fortitude")
             and amount >= target.hp
         ):
             radiant = any(word in src for word in ("smite", "Starry Wisp"))
@@ -301,7 +304,8 @@ def head(fight, me):
     casters = getattr(fight, "casters", set())
     near = [foe for foe in fight.foes_of(me) if fight.within(me, foe, 1)]
     if not near: return biter(fight, me)  # noqa: E701  # pylint: disable=multiple-statements
-    if fight.t.get("caster_first"):  # any caster in reach beats a non-caster in its own square
+    # any caster in reach beats a non-caster in its own square
+    if fight.tactics.get("caster_first"):
         def rank(foe):
             return (
                 foe.name not in casters, fight.dist(me, foe), foe is not me.target, foe.ac, foe.hp
@@ -314,7 +318,7 @@ def head(fight, me):
                 fight.dist(me, foe), foe.name not in casters, foe is not me.target, foe.ac, foe.hp
             )
     me.target = min(near, key=rank)
-    fight.attack(me, me.target, me.d["weapon"])
+    fight.attack(me, me.target, me.data["weapon"])
     return None
 
 
@@ -325,17 +329,19 @@ def warden(fight, me):
     otherwise the Crystal Ray at them, if it has one. With nobody hurting it, it slams a random
     standing character in reach, or walks to the nearest."""
     foes = fight.foes_of(me)
-    hurt, me.d["hurt_by"] = me.d.get("hurt_by", {}), {}
+    hurt, me.data["hurt_by"] = me.data.get("hurt_by", {}), {}
     if not foes: return None  # noqa: E701  # pylint: disable=multiple-statements
-    palm_gone = not any(part["name"] == "palm" for part in me.d["parts_left"])
-    slam = dict(me.d["weapon"], dmg=me.d["two_handed"] if palm_gone else me.d["weapon"]["dmg"])
+    palm_gone = not any(part["name"] == "palm" for part in me.data["parts_left"])
+    slam = dict(
+        me.data["weapon"], dmg=me.data["two_handed"] if palm_gone else me.data["weapon"]["dmg"]
+    )
     worst = max(
         (foe for foe in foes if hurt.get(foe.name)), key=lambda foe: hurt[foe.name], default=None
     )
     if worst:
         if fight.within(me, worst, 1):
             return fight.attack(me, worst, slam)
-        ray = me.d.get("ray")
+        ray = me.data.get("ray")
         if ray and fight.sees(me, worst):
             return fight.attack(me, worst, ray)
     close = [foe for foe in foes if fight.within(me, foe, 1)]
@@ -352,16 +358,16 @@ def banshee(fight, me):
     Corrupting Touch on the nearest character. Solid (belladonna out), she walks at 30 ft, or not at
     all if the tactic `banshee_immobile` is on (Joseph's "forcing her to the ground, where she is
     immobile")."""
-    tactics = fight.t
+    tactics = fight.tactics
     pcs = [foe for foe in fight.foes_of(me) if foe.pc]
     hearing = [
         listener for listener in pcs if "deaf" not in listener.fx and fight.dist(me, listener) <= 6
     ]
-    if me.d.get("wailed") and tactics.get("wail_recharge") and fight.rng.randint(1, 6) >= 5:
-        me.d["wailed"] = False
+    if me.data.get("wailed") and tactics.get("wail_recharge") and fight.rng.randint(1, 6) >= 5:
+        me.data["wailed"] = False
         fight.log("   her Wail recharges")
-    if not me.d.get("wailed") and len(hearing) >= tactics.get("wail_at", 2):
-        me.d["wailed"] = True
+    if not me.data.get("wailed") and len(hearing) >= tactics.get("wail_at", 2):
+        me.data["wailed"] = True
         fight.log("   she WAILS")
         dropped = []
         for victim in hearing:  # everyone saves at once; the falls come after
@@ -384,8 +390,8 @@ def banshee(fight, me):
         return
     if tactics.get("scream") and agonized_scream(fight, me, hearing):
         return
-    if tactics.get("visage") and not me.d.get("visaged"):
-        me.d["visaged"] = True
+    if tactics.get("visage") and not me.data.get("visaged"):
+        me.data["visaged"] = True
         fight.log("   Horrifying Visage")
         for victim in pcs:
             if fight.sees(me, victim) and not fight.save(victim, "wis", 13):
@@ -401,20 +407,20 @@ def agonized_scream(fight, me, hearing):
     (up to 5d10), half on a save. She uses it once she has lost at least 40 HP. Returns True if she
     screamed this turn."""
     if (
-        not me.d.get("scream_ready", True)
-        and not fight.t.get("scream_once")
+        not me.data.get("scream_ready", True)
+        and not fight.tactics.get("scream_once")
         and fight.rng.randint(1, 6) == 6
     ):
-        me.d["scream_ready"] = True
+        me.data["scream_ready"] = True
         fight.log("   her Agonized Scream recharges")
     dice = min(5, (me.max - me.hp) // 20)
     if (
-        not me.d.get("scream_ready", True)
-        or dice < fight.t.get("scream_min_dice", 2)
+        not me.data.get("scream_ready", True)
+        or dice < fight.tactics.get("scream_min_dice", 2)
         or not hearing
     ):
         return False
-    me.d["scream_ready"] = False
+    me.data["scream_ready"] = False
     fight.log(f"   AGONIZED SCREAM ({dice}d10)")
     dropped = []
     for victim in [listener for listener in hearing if listener.up]:
@@ -429,7 +435,7 @@ def agonized_scream(fight, me, hearing):
         fight.hurt(victim, damage, "Agonized Scream", magic=True)
         if not victim.up:
             dropped.append(victim)
-    if fight.t.get("on_stairs"):  # everyone takes it at once; the falls come after
+    if fight.tactics.get("on_stairs"):  # everyone takes it at once; the falls come after
         for victim in dropped:
             if hasattr(fight, "fall"):
                 fight.fall(victim, "Agonized Scream")
@@ -439,8 +445,8 @@ def agonized_scream(fight, me, hearing):
 def gremlin(fight, me):
     """A gremlin or a swarm: bites the nearest character (lowest AC first if several are in reach).
     A swarm at half HP or less bites for less (its half_damage)."""
-    if me.d.get("half_damage") and me.hp <= me.max // 2:
-        me.d["weapon"] = dict(me.d["weapon"], dmg=me.d["half_damage"])
+    if me.data.get("half_damage") and me.hp <= me.max // 2:
+        me.data["weapon"] = dict(me.data["weapon"], dmg=me.data["half_damage"])
     engine.brute(fight, me)
 
 
@@ -448,7 +454,7 @@ def warlord(fight, me):
     """Mara's physical form: the engine's Battle Master (engine.fighter). If she's held in the
     pentagram (d["held_to"], a set of squares), she can't step out of it: she swings at whoever is
     in reach, else shoots her light crossbow."""
-    held = me.d.get("held_to")
+    held = me.data.get("held_to")
     if not held:
         return engine.fighter(fight, me)
     foes = fight.foes_of(me)
@@ -459,7 +465,7 @@ def warlord(fight, me):
     seen = [foe for foe in foes if fight.sees(me, foe)]
     if seen:
         target = min(seen, key=lambda x: (x.ac, x.hp))
-        xb = me.d["crossbow"]
+        xb = me.data["crossbow"]
         fight.attack(me, target, xb)
         fight.attack(me, target, xb)  # Extra Attack
     return None
@@ -470,7 +476,7 @@ def blackguard(fight, me):
     me.target = engine.pick_target(fight, me)
     if not me.target or not fight.approach(me, me.target, 1):
         return
-    if fight.attack(me, me.target, me.d["weapon"]) and me.res["slots"] and me.target.up:
+    if fight.attack(me, me.target, me.data["weapon"]) and me.res["slots"] and me.target.up:
         me.res["slots"] -= 1
         fight.hurt(me.target, fight.roll("2d8"), "Iago's smite", magic=True)
 
@@ -503,8 +509,8 @@ def dampener(fight, target):
         ),
         None,
     )
-    if not iago or not iago.d.get("dampener_ready") or fight.dist(iago, target) > 6:
+    if not iago or not iago.data.get("dampener_ready") or fight.dist(iago, target) > 6:
         return None
-    iago.d["dampener_ready"] = False
+    iago.data["dampener_ready"] = False
     fight.log(f"   Iago's dark aura soaks up the scream around {target.name}")
     return (0.5, 0)

@@ -10,12 +10,12 @@ class BattleSmith(Feature):
     def __init__(self, fight, pc):
         super().__init__(fight, pc)
         self.defender_hp = (
-            2 + pc.d.get("spell_mod", 0) + 5 * pc.d.get("level", 2)
+            2 + pc.data.get("spell_mod", 0) + 5 * pc.data.get("level", 2)
             if pc.has("steel_defender")
             else 0
         )
         self.defender_round = 0  # the round its reaction was last used
-        self.jolts = pc.d.get("spell_mod", 0) if pc.has("arcane_jolt") else 0
+        self.jolts = pc.data.get("spell_mod", 0) if pc.has("arcane_jolt") else 0
         self.jolt_turn = None  # Arcane Jolt: once a turn
 
     def defender_ready(self):
@@ -24,15 +24,15 @@ class BattleSmith(Feature):
     def turn_end(self):
         # bonus action: Force-Empowered Rend at the legs: the knee seal if there is one, else the
         # body
-        fight, pc = self.f, self.pc
+        fight, pc = self.fight, self.pc
         if fight.bonus_used or not self.defender_ready():
             return
         fight.bonus_used = True
         target = "knee" if fight.seals.get("knee", 0) > 0 and not fight.rules["stake"] else "body"
         weapon = {
             "name": "Steel Defender's Rend",
-            "hit": pc.d["spell_dc"] - 8,
-            "dmg": f"1d8+{pc.d['proficiency_bonus']}",
+            "hit": pc.data["spell_dc"] - 8,
+            "dmg": f"1d8+{pc.data['proficiency_bonus']}",
             "magic": True,
             "defender": True,
         }
@@ -40,7 +40,7 @@ class BattleSmith(Feature):
 
     def on_hit(self, weapon, target, crit):
         # Arcane Jolt: +2d6 force on a hit with a magic weapon or the defender, once a turn
-        fight, pc = self.f, self.pc
+        fight, pc = self.fight, self.pc
         if (
             self.on("arcane_jolt", "arcane_jolt")
             and self.jolts
@@ -57,7 +57,7 @@ class BattleSmith(Feature):
     def before_golem_attack(self, ally):
         # Deflect Attack: disadvantage on one attack a round at someone in the sword's reach (where
         # it stands)
-        fight = self.f
+        fight = self.fight
         if (
             ally.zone is None
             and ally.near

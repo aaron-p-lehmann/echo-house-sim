@@ -17,7 +17,7 @@ class Mutation:
 
     def __init__(self, fight, settings=None):
         self.fight = fight
-        self.s = {**self.DEFAULTS, **(settings or {})}
+        self.settings = {**self.DEFAULTS, **(settings or {})}
 
     def round_start(self):
         pass  # top of each round

@@ -41,7 +41,7 @@ class SpiritFight(haunts.HauntFight):
     """
 
     def attack(self, attacker, target, weapon, adv=0, extra=None):
-        if attacker.d.get("scared_until") is not None:
+        if attacker.data.get("scared_until") is not None:
             adv -= 1
         if "cursed" in attacker.fx:
             weapon = dict(weapon, hit=weapon["hit"] - self.roll("1d4"))
@@ -65,15 +65,18 @@ class SpiritFight(haunts.HauntFight):
                 )
         if hit and target.up and target.pc:
             if (
-                attacker.d.get("needle")
+                attacker.data.get("needle")
                 and "cursed" not in target.fx
-                and not self.save(target, "cha", attacker.d["needle_dc"])
+                and not self.save(target, "cha", attacker.data["needle_dc"])
             ):
                 target.fx.add("cursed")
                 self.log(f"   {target.name} is cursed by the needle")
                 # speed -10 ft
-                target.d = dict(target.d, speed_sq=max(1, target.d.get("speed_sq", 6) - 2))
-            if attacker.d.get("scarecrow") and not self.save(target, "wis", attacker.d["claw_dc"]):
+                target.data = dict(target.data, speed_sq=max(1, target.data.get("speed_sq", 6) - 2))
+            if (
+                attacker.data.get("scarecrow")
+                and not self.save(target, "wis", attacker.data["claw_dc"])
+            ):
                 self.scare(target, attacker, "the scarecrow's claws")
         return hit
 
@@ -86,23 +89,25 @@ class SpiritFight(haunts.HauntFight):
 
     def scare(self, target, src, why, paralyze=False):
         """src frightens target, and paralyzes them too if paralyze is set."""
-        target.d = dict(target.d, scared_until=src.name, scared_on=self.round)
+        target.data = dict(target.data, scared_until=src.name, scared_on=self.round)
         self.log(f"   {target.name} is frightened ({why})")
         if paralyze:
             target.fx.add("paralyzed")
             self.log(f"   {target.name} is paralyzed")
         # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
-        if self.t["team_up"] and src.d.get("scarecrow"):
+        if self.tactics["team_up"] and src.data.get("scarecrow"):
             mate = next(
                 (
                     unit
                     for unit in self.units
-                    if unit.d.get("needle") and src.d["team"] and unit.d["team"] == src.d["team"]
+                    if unit.data.get("needle")
+                    and src.data["team"]
+                    and unit.data["team"] == src.data["team"]
                 ),
                 None,
             )
             if mate and mate.up:
-                mate.d = dict(mate.d, mark=target.name)
+                mate.data = dict(mate.data, mark=target.name)
 
     def turn(self, actor):
         if "paralyzed" in actor.fx:
@@ -110,14 +115,14 @@ class SpiritFight(haunts.HauntFight):
             actor.turns += 1
             return
         super().turn(actor)
-        if actor.d.get("scarecrow"):  # its fear (and paralysis) ends at the end of its next turn
+        if actor.data.get("scarecrow"):  # its fear (and paralysis) ends at the end of its next turn
             # (fixed Dec 22: a fright it set this turn used to end right here)
             for unit in self.units:
                 if (
-                    unit.d.get("scared_until") == actor.name
-                    and unit.d.get("scared_on", self.round) < self.round
+                    unit.data.get("scared_until") == actor.name
+                    and unit.data.get("scared_on", self.round) < self.round
                 ):
-                    unit.d = dict(unit.d, scared_until=None)
+                    unit.data = dict(unit.data, scared_until=None)
                     unit.fx.discard("paralyzed")
 
 
@@ -127,7 +132,9 @@ def fall_back(fight, me):
     Leaving a character's reach draws an opportunity attack."""
     pcs = [pc for pc in fight.foes_of(me) if pc.up and fight.able(pc)]
     crows = [
-        crow for crow in fight.units if crow.d.get("scarecrow") and crow.up and crow.side == me.side
+        crow
+        for crow in fight.units
+        if crow.data.get("scarecrow") and crow.up and crow.side == me.side
     ]
     if not pcs: return  # noqa: E701  # pylint: disable=multiple-statements
     prev = fight.grid.paths(me.pos, fight.walls(me))
@@ -152,7 +159,7 @@ def fall_back(fight, me):
         ),
     )
     if best == me.pos: return  # noqa: E701  # pylint: disable=multiple-statements
-    if me.d["nimble_escape"]:  # a bonus-action Disengage: no opportunity attacks on the way out
+    if me.data["nimble_escape"]:  # a bonus-action Disengage: no opportunity attacks on the way out
         held = [(pc, pc.reacted) for pc in pcs]
         for pc, _ in held:
             pc.reacted = True
@@ -169,12 +176,12 @@ def goes_for(fight, me):
     order among those still standing. "": none.
     """
     pcs = sorted(
-        (unit for unit in fight.units if unit.pc and unit.up and "order" in unit.d),
-        key=lambda unit: unit.d["order"],
+        (unit for unit in fight.units if unit.pc and unit.up and "order" in unit.data),
+        key=lambda unit: unit.data["order"],
     )
-    if not pcs or not me.d["goes_for"]:
+    if not pcs or not me.data["goes_for"]:
         return None
-    return pcs[0] if me.d["goes_for"] == "first" else pcs[-1]
+    return pcs[0] if me.data["goes_for"] == "first" else pcs[-1]
 
 
 def reach_this_turn(fight, me, target):
@@ -198,7 +205,7 @@ def carrionette(fight, me):
     needles them if it can reach them this turn, then falls back behind the scarecrows. If it can't
     reach anyone this turn, it stays back.
     """
-    if me.d["soul_swap"]:  # the printed Soul Swap, off by default
+    if me.data["soul_swap"]:  # the printed Soul Swap, off by default
         cursed = [
             foe
             for foe in fight.foes_of(me)
@@ -216,9 +223,9 @@ def carrionette(fight, me):
                 target.fx.discard("cursed")
                 target.brain = possessed
                 # the body's own weapon, no magic of its own beyond the weapon's
-                melee = target.d["melee"]
-                target.d = dict(
-                    target.d,
+                melee = target.data["melee"]
+                target.data = dict(
+                    target.data,
                     swapped=True,
                     weapon={
                         "name": melee["name"],
@@ -239,7 +246,10 @@ def carrionette(fight, me):
     mates = [
         mate
         for mate in fight.units
-        if mate is not me and mate.d.get("needle") and mate.up and not getattr(mate, "gone", False)
+        if mate is not me
+        and mate.data.get("needle")
+        and mate.up
+        and not getattr(mate, "gone", False)
     ]
     claimed = {getattr(mate, "claim", None) for mate in mates}
     mine = [pc for pc in calm if pc is goes_for(fight, me)]
@@ -248,23 +258,23 @@ def carrionette(fight, me):
         or [pc for pc in calm if pc.name not in claimed]
         or calm
     )
-    mark = [pc for pc in pcs if pc.name == me.d.get("mark") and "cursed" not in pc.fx]
+    mark = [pc for pc in pcs if pc.name == me.data.get("mark") and "cursed" not in pc.fx]
     order = mark + mine + sorted(free, key=lambda pc: fight.dist(me, pc))
     target = next((pc for pc in order if reach_this_turn(fight, me, pc)), None)
-    if target and me.d["hidden"]:
-        me.d = dict(me.d, hidden=False)
+    if target and me.data["hidden"]:
+        me.data = dict(me.data, hidden=False)
         fight.log(f"   {me.name} was no toy")
     if target:
         me.claim = target.name
         me.target = target
         if fight.approach(me, target, 1):
-            fight.attack(me, target, me.d["weapon"])
+            fight.attack(me, target, me.data["weapon"])
     if me.up: fall_back(fight, me)  # noqa: E701  # pylint: disable=multiple-statements
 
 
 def possessed(fight, me):
     """The carrionette in a character's body: the body's own weapon, no class features or spells."""
-    weapon = me.d["weapon"]
+    weapon = me.data["weapon"]
     foes = fight.foes_of(me)
     if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
     target = min(foes, key=lambda foe: (fight.dist(me, foe), foe.hp))
@@ -283,12 +293,12 @@ def glare_at(fight, me):
         if foe.pc
         and fight.sees(me, foe)
         and fight.dist(me, foe) <= 6
-        and foe.d.get("scared_until") is None
+        and foe.data.get("scared_until") is None
     ]
     if not seen: return False  # noqa: E701  # pylint: disable=multiple-statements
     target = min(seen, key=lambda foe: fight.dist(me, foe))
     if not fight.save(target, "wis", 11):
-        fight.scare(target, me, "Terrifying Glare", paralyze=me.d["glare_paralyzes"])
+        fight.scare(target, me, "Terrifying Glare", paralyze=me.data["glare_paralyzes"])
     else:
         fight.log(f"   {target.name} meets the scarecrow's glare")
     return True
@@ -300,28 +310,28 @@ def scarecrow(fight, me):
     claws at its target: claw_target says who ("last target, then lowest AC in reach" is how every
     monster picks; or the nearest it hasn't frightened yet).
     """
-    glare = me.d["glare"]
+    glare = me.data["glare"]
     first = (
         glare in ("first turn and out of reach", "first turn only")
         and fight.round == 1
         and all(unit.turns == 0 for unit in fight.units if unit.pc)
     )
     # False Appearance ends
-    if me.d["hidden"]:
-        me.d = dict(me.d, hidden=False)
+    if me.data["hidden"]:
+        me.data = dict(me.data, hidden=False)
         fight.log(f"   {me.name} was no scarecrow")
     if (glare == "every turn" or first) and glare_at(fight, me):
         return
     # its end of the pincer first (Joseph, Dec 23)
     me.target = goes_for(fight, me) or engine.pick_target(fight, me)
-    if me.d["claw_target"] == "nearest not yet frightened" and not goes_for(fight, me):
-        calm = [foe for foe in fight.foes_of(me) if foe.up and foe.d.get("scared_until") is None]
+    if me.data["claw_target"] == "nearest not yet frightened" and not goes_for(fight, me):
+        calm = [foe for foe in fight.foes_of(me) if foe.up and foe.data.get("scared_until") is None]
         if calm:
             me.target = min(calm, key=lambda foe: fight.dist(me, foe))
     if not me.target: return  # noqa: E701  # pylint: disable=multiple-statements
     if fight.approach(me, me.target, 1):
-        fight.attack(me, me.target, me.d["weapon"])
-        fight.attack(me, me.target, me.d["weapon"])
+        fight.attack(me, me.target, me.data["weapon"])
+        fight.attack(me, me.target, me.data["weapon"])
         return
     if glare in ("first turn and out of reach", "out of reach only", "every turn"):
         glare_at(fight, me)
@@ -341,14 +351,14 @@ def units(cfg, pcs):
             monster = st.as_dict()
             if "monsters/carrionette" in kinds:  # a carrionette, or a monster built on one
                 unit = engine.monster(monster, brain=carrionette)
-                action = unit.d["actions"][0]
-                unit.d["weapon"] = dict(
-                    unit.d["weapon"], dmg=f"{action['damage']}+{action['extra']}"
+                action = unit.data["actions"][0]
+                unit.data["weapon"] = dict(
+                    unit.data["weapon"], dmg=f"{action['damage']}+{action['extra']}"
                 )
-                unit.d.update(needle=True, resist_words=("Vicious Mockery",))  # resists psychic
+                unit.data.update(needle=True, resist_words=("Vicious Mockery",))  # resists psychic
             elif "monsters/scarecrow" in kinds:
                 unit = engine.monster(monster, brain=scarecrow)
-                unit.d.update(
+                unit.data.update(
                     scarecrow=True,
                     resist_nonmagical=True,
                     vulnerable_words=("Fire Bolt", "Produce Flame"),
@@ -357,10 +367,10 @@ def units(cfg, pcs):
                 raise ValueError(
                     f"the bedroom fight has no brain for {monster['name']!r} ({kinds[0]})"
                 )
-            unit.d.update(team=group["name"], goes_for=entry["goes_for"])
+            unit.data.update(team=group["name"], goes_for=entry["goes_for"])
             placed.append((unit, entry["position"]))
             if entry["wakes"] > 1:
-                unit.d.update(wakes=entry["wakes"])
+                unit.data.update(wakes=entry["wakes"])
                 late.append(unit)
             else:
                 foes.append(unit)
@@ -371,7 +381,7 @@ def units(cfg, pcs):
     # marching order
     for index, (unit, at) in enumerate(zip(pcs, squares)):
         unit.pos = at
-        unit.d = dict(unit.d, order=index + 1)
+        unit.data = dict(unit.data, order=index + 1)
     taken = list(squares)
     # a square in the room, or offset from the start of the row of the first or last character
     for unit, pos in placed:
@@ -389,7 +399,7 @@ def units(cfg, pcs):
     if cfg["start_cursed"]:
         for unit in pcs:
             unit.fx.add("cursed")
-            unit.d = dict(unit.d, speed_sq=max(1, unit.d.get("speed_sq", 6) - 2))
+            unit.data = dict(unit.data, speed_sq=max(1, unit.data.get("speed_sq", 6) - 2))
     return pcs + foes, room
 
 
@@ -399,11 +409,11 @@ class BedroomFight(SpiritFight):
     def run(self):  # False Object: a carrionette still sitting still has advantage on initiative
         roll = self.d20
         self.d20 = lambda adv=0: roll(adv)
-        sur = self.t["surprise"]
+        sur = self.tactics["surprise"]
 
         # 2024 rules: surprised means disadvantage on initiative
         def adv(unit):
-            return 1 if unit.d.get("hidden") else (-1 if sur == "2024" and unit.pc else 0)
+            return 1 if unit.data.get("hidden") else (-1 if sur == "2024" and unit.pc else 0)
         order = {id(unit): -(roll(adv(unit)) + unit.init + unit.init / 100) for unit in self.units}
         self.d20 = roll
         self.units.sort(key=lambda unit: order[id(unit)])
@@ -411,21 +421,21 @@ class BedroomFight(SpiritFight):
 
     # 2014 rules: a surprised character can't move, act or react on its first turn
     def turn(self, actor):
-        if self.t["surprise"] == "2014" and self.round == 1 and actor.pc:
+        if self.tactics["surprise"] == "2014" and self.round == 1 and actor.pc:
             actor.reacted = True
             self.log(f"   {actor.name} is surprised")
             return None
-        if self.round == 2 and actor.pc and self.t["surprise"] == "2014":
+        if self.round == 2 and actor.pc and self.tactics["surprise"] == "2014":
             actor.reacted = False
         return super().turn(actor)
 
     def foes_of(self, who):  # False Object: the party takes a carrionette for a toy until it moves
         foes = super().foes_of(who)
-        return [foe for foe in foes if not foe.d.get("hidden")] if who.pc else foes
+        return [foe for foe in foes if not foe.data.get("hidden")] if who.pc else foes
 
     def lair(self):
         for unit in list(getattr(self.grid, "late", [])):
-            if self.round >= unit.d["wakes"]:
+            if self.round >= unit.data["wakes"]:
                 self.grid.late.remove(unit)
                 self.log(f"   {unit.name} wakes up")
                 self.join(unit, self.order[-1])
@@ -433,7 +443,7 @@ class BedroomFight(SpiritFight):
 
     def hurt(self, target, amount, src, magic=False):
         # the scarecrow burns
-        if target.up and any(word in src for word in target.d.get("vulnerable_words", ())):
+        if target.up and any(word in src for word in target.data.get("vulnerable_words", ())):
             amount *= 2
         super().hurt(target, amount, src, magic)
 

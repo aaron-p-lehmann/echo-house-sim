@@ -80,12 +80,12 @@ def scullery(fight, me):
     (Grease first, then Soot) if it would catch two or more, else her Multiattack: the skillet at
     someone beside her (lowest AC) plus Scorching Cinders (at the same target, or the nearest
     character she can see if nobody is beside her)."""
-    data = me.d
-    hearth = tuple(fight.t["hearth"])
+    data = me.data
+    hearth = tuple(fight.tactics["hearth"])
     for kind in ("grease", "soot"):
         if not data.get(kind + "_ready", True) and fight.rng.randint(1, 6) >= 5:
             data[kind + "_ready"] = True
-    if fight.t.get("flee_at") and me.hp <= me.max * fight.t["flee_at"]:
+    if fight.tactics.get("flee_at") and me.hp <= me.max * fight.tactics["flee_at"]:
         me.gone = True
         fight.log("   she steps into the hearth and rides the smoke away")
         return
@@ -140,9 +140,9 @@ def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     mother = engine.monster("mother_scullery", brain=scullery)
     cinders = next(
-        action for action in mother.d["actions"] if action["name"] == "Scorching Cinders"
+        action for action in mother.data["actions"] if action["name"] == "Scorching Cinders"
     )
-    mother.d["cinders"] = {
+    mother.data["cinders"] = {
         "name": "Scorching Cinders",
         "hit": cinders["to_hit"],
         "dmg": cinders["damage"],

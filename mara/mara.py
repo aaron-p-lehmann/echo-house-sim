@@ -64,14 +64,14 @@ def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     # her guards give up when she falls
     mara = engine.monster("lady_mara_silva", brain=engine.fighter)
-    mara.d["leader"] = True
+    mara.data["leader"] = True
     guards = [
         engine.monster("mara_guard", brain=engine.bodyguard, name=f"Guard {index + 1}")
         for index in range(cfg["guards"])
     ]
     # Joseph: one keeps its reaction for Interception on her, one stops attackers (Sentinel)
     for index, guard in enumerate(guards):
-        guard.d.update(
+        guard.data.update(
             ward=mara.name,
             **({
                 "interception": True,

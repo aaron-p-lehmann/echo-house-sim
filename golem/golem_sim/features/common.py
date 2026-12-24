@@ -14,11 +14,11 @@ class Common(Feature):
         pc = self.pc
         if (
             ally is pc
-            and "shield" in pc.d.get("spells_always", [])
-            and pc.s["shield"]
+            and "shield" in pc.data.get("spells_always", [])
+            and pc.strategy["shield"]
             and pc.slots
-            and self.f.can_cast(pc)
-            and self.f.spare_slot(pc)
+            and self.fight.can_cast(pc)
+            and self.fight.spare_slot(pc)
             and self.reaction_free()
             and 0 <= margin < 5
         ):

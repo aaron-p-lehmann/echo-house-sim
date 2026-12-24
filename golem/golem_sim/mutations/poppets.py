@@ -39,10 +39,10 @@ class Poppet:
 class PoppetGroup:
     # the poppets' shared turn in the initiative order
     def __init__(self, mutation, init):
-        self.m, self.name, self.init = mutation, "poppets", init
+        self.mutation, self.name, self.init = mutation, "poppets", init
 
     def turn(self):
-        self.m.take_turn()
+        self.mutation.take_turn()
 
 
 class Poppets(Mutation):
@@ -129,7 +129,7 @@ class Poppets(Mutation):
         self.out = False
         self.lit_by_dm = False
         self.learned = False  # the party has seen what killing a poppet does (lesson)
-        self.group = PoppetGroup(self, roll(fight.rng, "1d20") + self.s["initiative"])
+        self.group = PoppetGroup(self, roll(fight.rng, "1d20") + self.settings["initiative"])
 
     def actors(self):
         return [self.group]
@@ -152,10 +152,10 @@ class Poppets(Mutation):
         fight = self.fight
         if (
             self.out
-            and self.s["respawn"]
-            and fight.round > self.s["spawn_round"]
+            and self.settings["respawn"]
+            and fight.round > self.settings["spawn_round"]
             and fight.round % 2 == 1
-            and (fight.round - self.s["spawn_round"]) % self.s["respawn_every"] == 0
+            and (fight.round - self.settings["spawn_round"]) % self.settings["respawn_every"] == 0
         ):
             gone = [
                 pc
@@ -165,19 +165,19 @@ class Poppets(Mutation):
                 and not (pc.name in self.poppets and self.poppets[pc.name].alive)
             ]
             for pc in gone:
-                self.poppets[pc.name] = Poppet(pc, self.s)
+                self.poppets[pc.name] = Poppet(pc, self.settings)
             if gone:
                 fight.log(
                     "Lair: new wicker poppets step off the golem"
                     f" ({', '.join(pc.name for pc in gone)})"
                 )
             return bool(gone)
-        if self.out or fight.round != self.s["spawn_round"]:
+        if self.out or fight.round != self.settings["spawn_round"]:
             return False
         self.out = True
         for pc in fight.pcs:
             if not pc.dead:
-                pop = Poppet(pc, self.s)
+                pop = Poppet(pc, self.settings)
                 self.poppets[pc.name] = pop
                 key = f"poppet:{pc.name}"
                 fight.st[key + "_ac"] = pop.ac
@@ -204,20 +204,20 @@ class Poppets(Mutation):
             double = pop.double
             pop.at_feet = False
             if double.up and double.zone is not None:  # double is climbing
-                if self.s["climb"]:
-                    to = self.fight.goal(double)[0] if self.s["guard_seal"] else double.zone
-                    for _ in range(self.s["climb_zones"]):
+                if self.settings["climb"]:
+                    to = self.fight.goal(double)[0] if self.settings["guard_seal"] else double.zone
+                    for _ in range(self.settings["climb_zones"]):
                         if pop.zone == to:
                             break
                         self.climb_toward(pop, double, to)
-                elif pop.zone is None and self.s["waits_at_feet"]:
+                elif pop.zone is None and self.settings["waits_at_feet"]:
                     pop.at_feet = True  # waits at the golem's feet
             elif pop.zone is not None and (double.zone is None or not double.up):
                 pop.zone = None  # climbs down after them
             if pop.hindering and (pop.zone != double.zone or not double.up or double.zone is None):
                 pop.hindering = False  # they got away from it
             if (
-                self.s["hinder_smash"]
+                self.settings["hinder_smash"]
                 and not pop.hindering
                 and double.up
                 and double.zone is not None
@@ -226,7 +226,7 @@ class Poppets(Mutation):
                 self.hinder(pop, double)
                 continue
             target = double if self.reachable(pop, double) else None
-            if target is None and self.s["unreachable_double"] == "other":
+            if target is None and self.settings["unreachable_double"] == "other":
                 others = [
                     other
                     for other in fight.pcs
@@ -238,7 +238,7 @@ class Poppets(Mutation):
                 pop.grabbing = False  # they climbed away (or dropped)
             if (
                 target is double
-                and self.s["ground_grab"]
+                and self.settings["ground_grab"]
                 and double.zone is None
                 and not pop.grabbing
             ):
@@ -252,11 +252,11 @@ class Poppets(Mutation):
         it hangs on, its claws have advantage and their attacks disadvantage (they fight on rather
         than spend turns breaking free)."""
         fight = self.fight
-        mine = roll(fight.rng, "1d20") + self.s["grapple_bonus"]
+        mine = roll(fight.rng, "1d20") + self.settings["grapple_bonus"]
         if (
             fight.check(
                 double,
-                max(double.d["athletics"], double.d["acrobatics"]),
+                max(double.data["athletics"], double.data["acrobatics"]),
                 mine,
                 f"resist {pop.name}'s grab",
             )
@@ -274,12 +274,12 @@ class Poppets(Mutation):
 
     def own_burn(self, pop):
         # its own fire gets through: the poppet's shield doesn't cover the poppet itself
-        if not (self.s["own_fire"] and pop.burning and pop.alive):
+        if not (self.settings["own_fire"] and pop.burning and pop.alive):
             return
         fight, double = self.fight, pop.double
         wicker = self.wicker()
-        dmg = roll(fight.rng, wicker.s["climber_fire"] if wicker else "1d4")
-        if "fire" in double.d.get("resist", []):
+        dmg = roll(fight.rng, wicker.settings["climber_fire"] if wicker else "1d4")
+        if "fire" in double.data.get("resist", []):
             dmg //= 2
         fight.hurt(double, dmg, "its own burning poppet")
 
@@ -289,7 +289,7 @@ class Poppets(Mutation):
         return (
             -1
             if (
-                self.s["cling_swat_disadvantage"]
+                self.settings["cling_swat_disadvantage"]
                 and pop
                 and pop.alive
                 and pc.zone is not None
@@ -301,7 +301,7 @@ class Poppets(Mutation):
     def climber_action(self, pc):
         # the climber turns on their own poppet beside them (strategy "poppet"); held by a hindering
         # poppet (grappled: speed 0), they spend the action breaking free if they need to climb on
-        how = self.s["after_lesson"] if self.learned else pc.s.get("poppet", "ignore")
+        how = self.settings["after_lesson"] if self.learned else pc.strategy.get("poppet", "ignore")
         pop = self.poppets.get(pc.name)
         if not (pop and pop.alive and pc.zone is not None and pop.zone == pc.zone):
             return False
@@ -316,12 +316,12 @@ class Poppets(Mutation):
             fight.log(f"  {pc.name} turns on their own poppet")
             fight.hit_target(pc, f"poppet:{pc.name}")
             return True
-        theirs = max(pc.d["athletics"], pc.d["str_mod"])
+        theirs = max(pc.data["athletics"], pc.data["str_mod"])
         if (
             fight.check(
                 pc,
                 theirs,
-                roll(fight.rng, "1d20") + self.s["grapple_bonus"],
+                roll(fight.rng, "1d20") + self.settings["grapple_bonus"],
                 f"shove {pop.name} off the golem",
             )
             >= 0
@@ -338,13 +338,16 @@ class Poppets(Mutation):
     def hinder(self, pop, double):
         """Grapple its climbing double where they are, to get in the way of their smashes."""
         fight = self.fight
-        rolls = [roll(fight.rng, "1d20") for _ in range(2 if self.s["grapple_adv_climbing"] else 1)]
-        mine = max(rolls) + self.s["grapple_bonus"]
+        rolls = [
+            roll(fight.rng, "1d20")
+            for _ in range(2 if self.settings["grapple_adv_climbing"] else 1)
+        ]
+        mine = max(rolls) + self.settings["grapple_bonus"]
         if (
-            not self.s["hinder_contest"]
+            not self.settings["hinder_contest"]
             or fight.check(
                 double,
-                max(double.d["athletics"], double.d["acrobatics"]),
+                max(double.data["athletics"], double.data["acrobatics"]),
                 mine,
                 f"resist {pop.name}'s grapple",
             )
@@ -359,10 +362,13 @@ class Poppets(Mutation):
         fight = self.fight
         if not pop.hindering or fight.goal(pc)[0] == pc.zone:
             return False
-        mine = roll(fight.rng, "1d20") + self.s["grapple_bonus"]
+        mine = roll(fight.rng, "1d20") + self.settings["grapple_bonus"]
         if (
             fight.check(
-                pc, max(pc.d["athletics"], pc.d["acrobatics"]), mine, f"break free of {pop.name}"
+                pc,
+                max(pc.data["athletics"], pc.data["acrobatics"]),
+                mine,
+                f"break free of {pop.name}",
             )
             >= 0
         ):
@@ -374,15 +380,15 @@ class Poppets(Mutation):
         # a hindering poppet: the smash needs an attack roll -> True if it missed (the action is
         # spent)
         fight, pop = self.fight, self.poppets.get(pc.name)
-        guarding = self.s["guard_seal"] and target != "crystal"
+        guarding = self.settings["guard_seal"] and target != "crystal"
         if not (pop and pop.alive and (pop.hindering or guarding) and pop.zone == pc.zone):
             return False
         ac = fight.st.get(f"{target}_ac", fight.st["seal_ac"])
-        adv = -1 if self.s["hinder_disadvantage"] else 0
-        hit, _, nat = attack(fight.rng, pc.d["melee"]["hit"], ac, adv)
+        adv = -1 if self.settings["hinder_disadvantage"] else 0
+        hit, _, nat = attack(fight.rng, pc.data["melee"]["hit"], ac, adv)
         fight.log(
-            f"  {pc.name} tries to get the stake past {pop.name}: {nat}+{pc.d['melee']['hit']} vs"
-            f" AC {ac} -> {'hit' if hit else 'miss'}"
+            f"  {pc.name} tries to get the stake past {pop.name}:"
+            f" {nat}+{pc.data['melee']['hit']} vs AC {ac} -> {'hit' if hit else 'miss'}"
         )
         return not hit
 
@@ -394,14 +400,14 @@ class Poppets(Mutation):
         if pop.zone == to:
             return
         dest = route(pop.zone, to)[0]
-        if not self.s["climb_checks"]:  # wicker on wicker: it just climbs
+        if not self.settings["climb_checks"]:  # wicker on wicker: it just climbs
             pop.zone = dest
             fight.log(
                 f"  {pop.name} scrambles up the wicker after {double.name} to"
                 f" {ZONES[dest] if dest is not None else 'the ground'}"
             )
             return
-        _, margin = test(fight.rng, self.s["climb_bonus"], fight.st["climb_dc"])
+        _, margin = test(fight.rng, self.settings["climb_bonus"], fight.st["climb_dc"])
         if margin >= 0:
             pop.zone = dest
             fight.log(
@@ -419,7 +425,7 @@ class Poppets(Mutation):
         """Poppet pop attacks target with its claws or bite; on a hit its own double may have to
         save against its claws' touch effect (frightened, by default) -> True if it hit."""
         fight = self.fight
-        weapon = self.s[self.s["attack"]]
+        weapon = self.settings[self.settings["attack"]]
         adv = (
             1
             if (
@@ -433,30 +439,34 @@ class Poppets(Mutation):
         hit, crit, nat = attack(fight.rng, weapon["hit"], fight.ac(target), adv)
         crit = crit or (hit and target.paralyzed)  # within 5 ft of a paralyzed target
         fight.log(
-            f"  {pop.name} attacks {target.name}: {nat}+{weapon['hit']} vs AC {target.d['ac']} ->"
-            f" {'CRIT' if crit else 'hit' if hit else 'miss'}"
+            f"  {pop.name} attacks {target.name}: {nat}+{weapon['hit']}"
+            f" vs AC {target.data['ac']} -> {'CRIT' if crit else 'hit' if hit else 'miss'}"
         )
         if not hit:
             return False
         fight.hurt(target, damage(fight.rng, weapon["dice"], weapon["bonus"], crit), pop.name)
         if target is pop.double:
             self.own_burn(pop)
-        effect = self.s["touch_effect"]
+        effect = self.settings["touch_effect"]
         if (
             effect
-            and self.s["attack"] == "claws"
+            and self.settings["attack"] == "claws"
             and target is pop.double
             and target.up
             and not getattr(target, effect)
-            and not (effect == "paralyzed" and self.s["elves_immune"] and target.d.get("elf"))
+            and not (
+                effect == "paralyzed"
+                and self.settings["elves_immune"]
+                and target.data.get("elf")
+            )
             and not (effect == "frightened" and fight.fear_immune(target))
         ):
-            save = self.s["touch_save"]
+            save = self.settings["touch_save"]
             if (
                 fight.save(
                     target,
                     [save],
-                    self.s["paralysis_dc"],
+                    self.settings["paralysis_dc"],
                     f"{save.title()} save vs its touch ({effect})",
                     self.countercharm(effect, target),
                 )
@@ -470,7 +480,7 @@ class Poppets(Mutation):
 
     def turn_end(self, actor):
         # burning poppets beside their climbing doubles
-        if self.s["cling_burn"]:
+        if self.settings["cling_burn"]:
             for pop in self.poppets.values():
                 double = pop.double
                 if (
@@ -482,13 +492,13 @@ class Poppets(Mutation):
                 ):
                     self.own_burn(pop)
         # an affected double repeats the save at the end of each of their turns
-        effect = self.s["touch_effect"]
+        effect = self.settings["touch_effect"]
         if effect and getattr(actor, effect, False) and actor.up:
-            save = self.s["touch_save"]
+            save = self.settings["touch_save"]
             if (effect == "frightened" and self.fight.fear_immune(actor)) or self.fight.save(
                 actor,
                 [save],
-                self.s["paralysis_dc"],
+                self.settings["paralysis_dc"],
                 f"{save.title()} save to shake it off",
                 self.countercharm(effect, actor),
             ) >= 0:
@@ -504,21 +514,21 @@ class Poppets(Mutation):
         """Poppets near the burning golem catch fire (or all of them, by setting); the DM may light
         one first so the party sees it."""
         fight = self.fight
-        if not self.golem_burning() or self.s["catch_fire"] == "none":
+        if not self.golem_burning() or self.settings["catch_fire"] == "none":
             return
         for pop in self.poppets.values():
             near = pop.zone is not None or pop.at_feet
-            if pop.alive and not pop.burning and (self.s["catch_fire"] == "all" or near):
+            if pop.alive and not pop.burning and (self.settings["catch_fire"] == "all" or near):
                 pop.burning = True
                 fight.log(f"  {pop.name} catches fire: {pop.double.name} is now immune to fire")
-        if self.s["dm_lights_first"] and not self.lit_by_dm:
+        if self.settings["dm_lights_first"] and not self.lit_by_dm:
             self.lit_by_dm = True
             if not any(poppet.burning for poppet in self.poppets.values()):
                 live = [poppet for poppet in self.poppets.values() if poppet.alive]
                 if live:
                     want = (
                         (lambda poppet: poppet.double.zone is not None)
-                        if self.s["dm_lights"] == "climber"
+                        if self.settings["dm_lights"] == "climber"
                         else (lambda poppet: poppet.double.zone is None)
                     )
                     pop = next((poppet for poppet in live if want(poppet)), live[0])
@@ -530,7 +540,7 @@ class Poppets(Mutation):
 
     def absorb_fire(self, pc, amount=0):
         pop = self.poppets.get(pc.name)
-        if self.s["lesson"] and not self.learned and pop and not pop.alive and pop.burning:
+        if self.settings["lesson"] and not self.learned and pop and not pop.alive and pop.burning:
             self.learned = True
             self.fight.log(
                 f"  {pc.name} burns now that their poppet is gone: the party stops trying to kill"
@@ -539,8 +549,8 @@ class Poppets(Mutation):
         if pop and pop.alive and pop.burning:
             dmg = (
                 amount
-                if self.s["proxy_fire"] == "full"
-                else roll(self.fight.rng, self.s["proxy_fire"])
+                if self.settings["proxy_fire"] == "full"
+                else roll(self.fight.rng, self.settings["proxy_fire"])
             )
             pop.hp -= dmg
             self.fight.log(
@@ -553,13 +563,13 @@ class Poppets(Mutation):
 
     # ---------- the party fighting back ----------
     def ground_target(self, pc):
-        if not self.s["fight_poppets"] or pc.zone is not None or self.learned:
+        if not self.settings["fight_poppets"] or pc.zone is not None or self.learned:
             return None
         mine = self.poppets.get(pc.name)
         if mine and mine.alive and mine.zone is None and not mine.at_feet:
             return f"poppet:{pc.name}"
         # theirs is dealt with: help the stake's holder with theirs
-        if self.s["help_shooter"]:
+        if self.settings["help_shooter"]:
             for ally in self.fight.pcs:
                 pop = self.poppets.get(ally.name)
                 if (

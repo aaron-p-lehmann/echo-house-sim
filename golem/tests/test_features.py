@@ -67,12 +67,12 @@ def test_stunning_strike_stuns_on_a_failed_save():
     fight = make_fight(level=5, dice=[1, 1])  # the golem's Con save: natural 1
     thun = pc(fight, "Thun")
     ki = thun.ki
-    fight.feature(thun, Monk).after_hit(thun.d["melee"], "body")
+    fight.feature(thun, Monk).after_hit(thun.data["melee"], "body")
     assert fight.golem_stunned is None and thun.ki == ki  # seals still up: no stun (Joseph)
     fight.seals = {seal: 0 for seal in fight.seals}
-    fight.feature(thun, Monk).after_hit(thun.d["melee"], "crystal")
+    fight.feature(thun, Monk).after_hit(thun.data["melee"], "crystal")
     assert fight.golem_stunned is None  # the crystal can't be stunned
-    fight.feature(thun, Monk).after_hit(thun.d["melee"], "body")
+    fight.feature(thun, Monk).after_hit(thun.data["melee"], "body")
     assert fight.golem_stunned is thun and thun.ki == ki - 1
 
 
@@ -128,7 +128,7 @@ def test_aura_of_protection_needs_shares_area():
         strategies={"Blaze": {"area": "sword", "shares_area": ["Thun"]}, "Thun": {"area": "sword"}},
     )
     blaze, thun, nokka = pc(fight, "Blaze"), pc(fight, "Thun"), pc(fight, "Nokka")
-    cha = blaze.d["spell_mod"]
+    cha = blaze.data["spell_mod"]
     assert fight.aura_bonus(thun) == cha and fight.aura_bonus(blaze) == cha
     assert fight.aura_bonus(nokka) == 0  # in the open, but not standing with Blaze
     thun.covered, thun.near = True, False  # ducks under the ceiling: no longer together
@@ -160,7 +160,7 @@ def test_smite_scales_with_slot():
 @pytest.mark.parametrize("level, die", [(2, "1d6"), (5, "1d8"), (10, "1d10")])
 def test_inspiration_die_grows(level, die):
     fight = make_fight(level=level)
-    assert pc(fight, "G'Norma").d["inspiration_die"] == die
+    assert pc(fight, "G'Norma").data["inspiration_die"] == die
 
 
 def test_countercharm_gives_advantage_on_fear_saves():
@@ -277,7 +277,7 @@ def test_aura_reaches_the_next_climbing_zone(blaze, other, inside):
 
 def test_area_golem_means_climbing():
     fight = make_fight(strategies={"Blaze": {"area": "golem"}})
-    assert pc(fight, "Blaze").s["role"] == "climb"
+    assert pc(fight, "Blaze").strategy["role"] == "climb"
 
 
 # ---------- Iver (sorcerer) ----------
@@ -289,7 +289,7 @@ def _iver_fight(meta):
         strategies={"Thun": {"role": "climb"}, "Blaze": {"stake_backup": True}},
     )
     iver = pc(fight, "Iver")
-    iver.d["spells"], iver.d["metamagic"] = ["haste"], meta
+    iver.data["spells"], iver.data["metamagic"] = ["haste"], meta
     return fight, iver
 
 

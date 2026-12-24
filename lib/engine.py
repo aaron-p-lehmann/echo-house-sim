@@ -57,7 +57,13 @@ class Unit:
     """One combatant: a character, monster or captive, with its hit points, resources, effects and
     position."""
     def __init__(self, name, side, hp, ac, init, saves, data, brain, res, killable=True):
-        self.name, self.side, self.d, self.brain, self.killable = name, side, data, brain, killable
+        self.name, self.side, self.data, self.brain, self.killable = (
+            name,
+            side,
+            data,
+            brain,
+            killable,
+        )
         self.hp = self.max = hp
         self.ac, self.init, self.saves = ac, init, saves
         self.res = {key: res.get(key, 0) for key in RES}
@@ -75,7 +81,7 @@ class Unit:
 
     up = property(lambda s: s.hp > 0 and not s.dead and not s.gone)
     pc = property(lambda s: s.side == "party")
-    melee_class = property(lambda s: s.d.get("class") in MELEE_CLASSES)
+    melee_class = property(lambda s: s.data.get("class") in MELEE_CLASSES)
 
 
 def weapon(sheet_weapon, melee):  # sheet weapon -> engine weapon
@@ -175,7 +181,7 @@ class Fight:
     with each unit played by its brain (see the top of this file)."""
     def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
         """units need a .pos: a square of grid (lib/grid.py)."""
-        self.units, self.grid, self.t = units, grid, {**TACTICS, **(tactics or {})}
+        self.units, self.grid, self.tactics = units, grid, {**TACTICS, **(tactics or {})}
         self.rng = rng or random.Random(seed)
         self.logon, self.lines = log, []
         self.round = 0
@@ -217,7 +223,7 @@ class Fight:
 
     def loose(self):
         prisoner = self.captive
-        return prisoner if prisoner and prisoner.d["freed"] and prisoner.up else None
+        return prisoner if prisoner and prisoner.data["freed"] and prisoner.up else None
 
     def friends_of(self, unit):
         return [other for other in self.units if other.side == unit.side and other.up]
@@ -255,12 +261,12 @@ class Fight:
             for other in self.units
             if other is not me
             and other.up
-            and not (me.d.get("shares_squares") and other.side != me.side)
+            and not (me.data.get("shares_squares") and other.side != me.side)
         }
 
     # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
     def walls(self, me):
-        return set() if me.d.get("shares_squares") else {foe.pos for foe in self.foes_of(me)}
+        return set() if me.data.get("shares_squares") else {foe.pos for foe in self.foes_of(me)}
 
     def approach(self, mover, goal, sq=1):
         """mover walks toward goal (a unit) until it's within sq squares with a clear line, as far
@@ -303,7 +309,7 @@ class Fight:
                     foe_weapon
                     and self.able(foe)
                     and not foe.reacted
-                    and not foe.d.get("saves_reaction")
+                    and not foe.data.get("saves_reaction")
                     and self.grid.dist(before, foe.pos)
                     <= foe_reach
                     < self.grid.dist(square, foe.pos)
@@ -311,7 +317,7 @@ class Fight:
                 ):
                     foe.reacted = True
                     self.log(f"   {foe.name}: opportunity attack on {mover.name}")
-                    if self.attack(foe, mover, foe_weapon) and foe.d.get("sentinel"):
+                    if self.attack(foe, mover, foe_weapon) and foe.data.get("sentinel"):
                         mover.move = 0
                         self.log(f"   {mover.name} is stopped (Sentinel)")
             if mover.move <= 0 or not mover.up:
@@ -375,7 +381,7 @@ class Fight:
             if (
                 weapon["melee"]
                 and self.able(target)
-                and target.d.get("riposte")
+                and target.data.get("riposte")
                 and not target.reacted
                 and target.res["sup"]
                 and self.within(target, attacker, self.reach(target))
@@ -384,7 +390,7 @@ class Fight:
                 die = sup_die(target)
                 target.res["sup"] -= 1
                 self.log(f"   {target.name} ripostes")
-                self.attack(target, attacker, target.d["weapon"], extra=die)
+                self.attack(target, attacker, target.data["weapon"], extra=die)
         else:
             damage = self.roll(weapon["dmg"], crit) + (self.roll(extra, crit) if extra else 0)
             guard = next(
@@ -392,24 +398,24 @@ class Fight:
                     guard
                     for guard in self.foes_of(attacker)
                     if guard is not target
-                    and guard.d.get("interception")
+                    and guard.data.get("interception")
                     and self.able(guard)
                     and not guard.reacted
                     and self.within(guard, target, 1)
-                    and (guard.d.get("ward") in (None, target.name))
+                    and (guard.data.get("ward") in (None, target.name))
                 ),
                 None,
             )
             if guard:  # Interception (reaction): 1d10 + proficiency off the damage
                 guard.reacted = True
-                cut = self.roll(f"1d10+{guard.d.get('prof', 2)}")
+                cut = self.roll(f"1d10+{guard.data.get('prof', 2)}")
                 damage = max(0, damage - cut)
                 self.log(f"   {guard.name} intercepts ({cut})")
             self.hurt(target, damage, f"{attacker.name}'s {weapon['name']}", magic=weapon["magic"])
         for guard in self.foes_of(attacker):  # Sentinel: a, beside the guard, attacked someone else
             if (
                 guard is not target
-                and guard.d.get("sentinel")
+                and guard.data.get("sentinel")
                 and self.able(guard)
                 and not guard.reacted
                 and attacker.up
@@ -524,7 +530,7 @@ class Fight:
             return
         actor.turns += 1
         actor.reacted = False
-        actor.move = actor.d.get("speed_sq", 6)
+        actor.move = actor.data.get("speed_sq", 6)
         if "lethargic" in actor.fx:
             actor.fx.discard("lethargic")
             self.log(f"  {actor.name} can't act (Haste's lethargy)")
@@ -555,13 +561,13 @@ class Fight:
                 else "loss"
             )
         # her guards give up
-        elif any(unit.d.get("leader") and not unit.up for unit in self.units if not unit.pc):
+        elif any(unit.data.get("leader") and not unit.up for unit in self.units if not unit.pc):
             self.result = "win"
         elif not any(unit.up for unit in self.units if unit.side == "foes"):
             self.result = "win"
         elif (
-            self.t["withdraw_at"]
-            and sum(not member.up for member in pcs) >= self.t["withdraw_at"]
+            self.tactics["withdraw_at"]
+            and sum(not member.up for member in pcs) >= self.tactics["withdraw_at"]
         ):
             self.result = "withdrew"
 
@@ -571,7 +577,7 @@ class Fight:
         order = sorted(self.units, key=lambda u: -(self.d20() + u.init + u.init / 100))
         while self.result is None:
             self.round += 1
-            if self.round > self.t["max_rounds"]:
+            if self.round > self.tactics["max_rounds"]:
                 self.result = "timeout"
                 break
             self.log(f"-- Round {self.round}")
@@ -589,9 +595,9 @@ def captive(fight, me):
     """Chamas (Joseph, 2026-12-13): once freed he limps 3 squares a turn to his exit, or dashes 12
     once he's had any healing. Leaving his keepers' reach draws their opportunity attacks. Out of
     the room, he's gone until the echo restarts; then her guards block the doors."""
-    if not me.d["freed"]: return  # noqa: E701  # pylint: disable=multiple-statements
+    if not me.data["freed"]: return  # noqa: E701  # pylint: disable=multiple-statements
     me.move = 12 if "restored" in me.fx else 3
-    door = fight.grid.exits[me.d["exit"]]
+    door = fight.grid.exits[me.data["exit"]]
     if me.pos != door:
         prev = fight.grid.paths(me.pos, fight.walls(me))
         if door not in prev:
@@ -609,15 +615,15 @@ def captive(fight, me):
 
 def melee_weapon(unit):
     if unit.pc:
-        return weapon(unit.d["melee"], True) if unit.d.get("melee") else None
-    return unit.d["weapon"] if unit.d["weapon"]["melee"] else None
+        return weapon(unit.data["melee"], True) if unit.data.get("melee") else None
+    return unit.data["weapon"] if unit.data["weapon"]["melee"] else None
 
 
 def brute(fight, me):
     """A monster with one weapon: walks up to its target and attacks."""
     me.target = pick_target(fight, me)
     if me.target and fight.approach(me, me.target, fight.reach(me)):
-        fight.attack(me, me.target, me.d["weapon"])
+        fight.attack(me, me.target, me.data["weapon"])
 
 
 def pick_target(fight, me):
@@ -636,9 +642,9 @@ def pick_target(fight, me):
 
 def sup_die(me):
     return (
-        me.d.get("superiority_die", "1d8")
-        if me.res["sup"] > me.d.get("small_dice", 0)
-        else me.d.get("small_die", "1d6")
+        me.data.get("superiority_die", "1d8")
+        if me.res["sup"] > me.data.get("small_dice", 0)
+        else me.data.get("small_die", "1d6")
     )
 
 
@@ -647,27 +653,27 @@ def fighter(fight, me):
     level 5, and one more attack if hasted; she walks between swings if she has to. A superiority
     die on each hit: Trip Attack (Str save or prone) if she knows it and the target is standing,
     else plain damage. With riposte she keeps a die back for Riposte (in Fight.attack)."""
-    if fight.t.get("wait_behind_screen") and not any(
+    if fight.tactics.get("wait_behind_screen") and not any(
         fight.sees(me, foe) for foe in fight.foes_of(me)
     ):
         fight.log("   waits behind the screen")
         return
     # "always": the ring's haste never ends; "concentration": it works like the spell
-    if fight.t.get("haste") and me.turns == 1:
-        if fight.t["haste"] == "concentration":
+    if fight.tactics.get("haste") and me.turns == 1:
+        if fight.tactics["haste"] == "concentration":
             fight.concentrate(me, "hasted", me)
         else:
             me.fx.add("hasted")
         fight.log("   her ring: Haste")
     if me.res["second_wind"] and me.hp <= me.max // 2:
         me.res["second_wind"] -= 1
-        fight.heal(me, fight.roll(f"1d10+{me.d.get('fighter_level', 1)}"), "Second Wind")
+        fight.heal(me, fight.roll(f"1d10+{me.data.get('fighter_level', 1)}"), "Second Wind")
     actions = 1
     if me.res["action_surge"]:
         me.res["action_surge"] -= 1
         actions = 2
         fight.log("   Action Surge")
-    swings = actions * (2 if me.d.get("fighter_level", 1) >= 5 else 1) + ("hasted" in me.fx)
+    swings = actions * (2 if me.data.get("fighter_level", 1) >= 5 else 1) + ("hasted" in me.fx)
     cs_used = skip = False
     for done in range(swings):
         if skip:
@@ -677,32 +683,32 @@ def fighter(fight, me):
         me.target = target = fight.loose() or pick_target(fight, me)
         if not target or not fight.approach(me, target, fight.reach(me)):
             return
-        spare = me.res["sup"] > (1 if me.d.get("riposte") else 0)
+        spare = me.res["sup"] > (1 if me.data.get("riposte") else 0)
         die = sup_die(me) if spare else None
-        if fight.attack(me, target, me.d["weapon"], extra=die) and die:
+        if fight.attack(me, target, me.data["weapon"], extra=die) and die:
             me.res["sup"] -= 1
             if (
-                me.d.get("trip")
+                me.data.get("trip")
                 and target.up
                 and "prone" not in target.fx
-                and not fight.save(target, "str", me.d["maneuver_dc"])
+                and not fight.save(target, "str", me.data["maneuver_dc"])
             ):
                 target.fx.add("prone")
                 fight.log(f"   Trip Attack: {target.name} falls prone")
         if (
-            fight.t.get("commanders_strike")
+            fight.tactics.get("commanders_strike")
             and not cs_used
             and swings - done > 1
             and target.up
             and "prone" in target.fx
-            and me.res["sup"] > (1 if me.d.get("riposte") else 0)
+            and me.res["sup"] > (1 if me.data.get("riposte") else 0)
         ):
             guard = next(
                 (
                     helper
                     for helper in sorted(
                         fight.friends_of(me),
-                        key=lambda friend: bool(friend.d.get("saves_reaction")),
+                        key=lambda friend: bool(friend.data.get("saves_reaction")),
                     )
                     if helper is not me
                     and fight.able(helper)
@@ -730,7 +736,7 @@ def bodyguard(fight, me):
     Fight.walk). Second Wind when bloodied, Action Surge on turn 1. If she's out of reach and nobody
     threatens her, it fights whoever is nearest.
     """
-    ward = next((unit for unit in fight.units if unit.name == me.d["ward"] and unit.up), None)
+    ward = next((unit for unit in fight.units if unit.name == me.data["ward"] and unit.up), None)
     if fight.out:  # Chamas got out: Mara has them block the doors, one each
         guards = [unit for unit in fight.units if unit.brain is bodyguard]
         doors = sorted(fight.grid.exits.values())
@@ -739,7 +745,7 @@ def bodyguard(fight, me):
         fight.approach(me, ward, 1)
     if me.res["second_wind"] and me.hp <= me.max // 2:
         me.res["second_wind"] -= 1
-        fight.heal(me, fight.roll(f"1d10+{me.d.get('fighter_level', 1)}"), "Second Wind")
+        fight.heal(me, fight.roll(f"1d10+{me.data.get('fighter_level', 1)}"), "Second Wind")
     actions = 1
     if me.res["action_surge"]:
         me.res["action_surge"] -= 1
@@ -754,13 +760,13 @@ def bodyguard(fight, me):
         )
         if not target or not fight.approach(me, target, fight.reach(me)):
             return
-        fight.attack(me, target, me.d["weapon"])
+        fight.attack(me, target, me.data["weapon"])
 
 
 def pc_brain(fight, me):
     """How each PC fights, from the sheet plus the table tactics (party-tactics in project memory).
     Spells and shots need a clear line; touch spells and melee need them to walk up first."""
-    tactics, sheet, foes = fight.t, me.d, fight.foes_of(me)
+    tactics, sheet, foes = fight.tactics, me.data, fight.foes_of(me)
     if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
     # leave a laughing foe alone: damage gives it a save to stop (unless that's all there is)
     if tactics.get("spare_laughing"):
@@ -771,10 +777,10 @@ def pc_brain(fight, me):
         else None
     )
     rescuers = [
-        friend for friend in fight.friends_of(me) if cap and friend.name in cap.d["rescuers"]
+        friend for friend in fight.friends_of(me) if cap and friend.name in cap.data["rescuers"]
     ]
     # screening: everyone hits whoever is nearest the rescuer
-    screen = tactics.get("screen") and cap and not cap.d["freed"] and rescuers
+    screen = tactics.get("screen") and cap and not cap.data["freed"] and rescuers
 
     # else whoever is nearest him
     def near_cap(foe):
@@ -794,7 +800,7 @@ def pc_brain(fight, me):
         )
     down = fight.downed(me)
     # get Chamas on his feet
-    if not down and cap and cap.d["freed"] and (not cap.up or "restored" not in cap.fx):
+    if not down and cap and cap.data["freed"] and (not cap.up or "restored" not in cap.fx):
         down = [cap]
     lt = next((foe for foe in foes if foe.name == tactics.get("laugh_at")), None)
     # Laughter before healing
@@ -825,7 +831,7 @@ def pc_brain(fight, me):
         friend
         for friend in fight.friends_of(me)
         if friend.res["loh"]
-        or (friend.res["slots"] and "cure_wounds" in friend.d.get("spells", []))
+        or (friend.res["slots"] and "cure_wounds" in friend.data.get("spells", []))
     ]
     # healing: magic before potions (Joseph, 2026-12-13); all of it by touch
     if (
@@ -859,13 +865,13 @@ def pc_brain(fight, me):
         return
     # a rescuer goes to the captive and spends an action on his chains: d20 + Str or Dex (forcing or
     # picking) + proficiency
-    if cap and not cap.d["freed"] and me.name in cap.d["rescuers"]:
+    if cap and not cap.data["freed"] and me.name in cap.data["rescuers"]:
         if fight.approach(me, cap, 1):
             ab = max(
                 statblock.mod(sheet["abilities"]["str"]), statblock.mod(sheet["abilities"]["dex"])
             )
-            if fight.d20() + ab + sheet.get("prof", 2) >= cap.d["dc"]:
-                cap.d["freed"] = True
+            if fight.d20() + ab + sheet.get("prof", 2) >= cap.data["dc"]:
+                cap.data["freed"] = True
                 fight.log(f"  {me.name} frees {cap.name}")
             else:
                 fight.log(f"  {me.name} struggles with {cap.name}'s frame")
@@ -971,7 +977,7 @@ def pc_brain(fight, me):
                 hit
                 and "divine_smite" in sheet.get("spells", [])
                 and foe.up
-                and foe.d.get("just_broke") != me.name
+                and foe.data.get("just_broke") != me.name
                 and (me.res["free_smite"] or me.res["slots"])
             ):
                 me.res["free_smite" if me.res["free_smite"] else "slots"] -= 1
@@ -1116,7 +1122,7 @@ def batch(make_units, tactics=None, runs=2000, seed=1, fight=None):
         if played.result == "win":
             rounds.append(played.round)
         if played.captive:
-            tally("captive_freed", played.captive.d["freed"])
+            tally("captive_freed", played.captive.data["freed"])
             tally("captive_out", played.out)
             tally("captive_died", played.captive.dead)
             tally("captive_out_and_" + played.result, played.out)

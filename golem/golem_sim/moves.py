@@ -19,11 +19,11 @@ from .spellbook import ROLE_TACTICS
 def duck(fight, pc):
     """Free: duck under the ceiling at cover_at HP or below, and come back out once healed above
     it."""
-    if pc.s["cover_at"] is not None and pc.zone is None:
-        hide = pc.hp <= pc.s["cover_at"]
+    if pc.strategy["cover_at"] is not None and pc.zone is None:
+        hide = pc.hp <= pc.strategy["cover_at"]
         if hide != pc.covered:
             pc.covered = hide
-            pc.near = not hide and pc.s["area"] == "sword"
+            pc.near = not hide and pc.strategy["area"] == "sword"
             fight.log(
                 f"  {pc.name} {'takes cover under the ceiling' if hide else 'comes out from cover'}"
             )
@@ -46,13 +46,13 @@ def class_action(fight, pc):
 def take_stake(fight, pc):
     """Action: a stake_backup character picks up a dropped stake and becomes a climber (or stays
     below, stake_pickup) -> True if they did."""
-    if fight.rules["stake"] and fight.stake_on_ground and pc.s["stake_backup"]:
+    if fight.rules["stake"] and fight.stake_on_ground and pc.strategy["stake_backup"]:
         fight.stake_on_ground -= 1
         pc.has_stake = True
-        if pc.s["stake_pickup"] == "ground" and fight.rules["stake_ground_dice"]:
+        if pc.strategy["stake_pickup"] == "ground" and fight.rules["stake_ground_dice"]:
             fight.log(f"  {pc.name} picks up the stake and holds it up against the seals")
             return True
-        pc.s["role"], pc.near, pc.covered = "climb", True, False
+        pc.strategy["role"], pc.near, pc.covered = "climb", True, False
         fight.log(f"  {pc.name} picks up the stake and heads for the golem")
         return True
     return False
@@ -79,7 +79,7 @@ def pull_up(fight, pc):
     if (
         fight.check(
             pc,
-            max(pc.d["athletics"], pc.d["str_mod"]),
+            max(pc.data["athletics"], pc.data["str_mod"]),
             dc,
             f"Strength to pull {who.name} out of the blood",
         )
@@ -92,13 +92,13 @@ def pull_up(fight, pc):
 
 def inspire(fight, pc):
     """Bonus action: Bardic Inspiration, to a climber first. Never takes the action."""
-    if "bardic_inspiration" in pc.d.get("spells", []) and pc.bi_uses and not fight.bonus_used:
+    if "bardic_inspiration" in pc.data.get("spells", []) and pc.bi_uses and not fight.bonus_used:
         needy = [ally for ally in fight.climbers() if not ally.inspired] or [
             ally for ally in fight.pcs if ally.up and ally is not pc and not ally.inspired
         ]
         if needy:
             pc.bi_uses -= 1
-            needy[0].inspired = pc.d.get("inspiration_die", "1d6")
+            needy[0].inspired = pc.data.get("inspiration_die", "1d6")
             needy[0].inspired_valor = False
             for ft in pc.feats:  # e.g. Combat Inspiration
                 ft.on_inspire(needy[0])
@@ -198,13 +198,18 @@ def tactic_moves(tactics):
 def moves_for(pc):
     # pc's move list this turn: their own moves; a climber climbs; a spotter spots; everyone else
     # plays their tactics (their own, else their role's)
-    if pc.s.get("moves"):
-        return pc.s["moves"]
-    if pc.has_stake and pc.s["stake_focus"] and pc.zone is None and pc.s["role"] != "climb":
+    if pc.strategy.get("moves"):
+        return pc.strategy["moves"]
+    if (
+        pc.has_stake
+        and pc.strategy["stake_focus"]
+        and pc.zone is None
+        and pc.strategy["role"] != "climb"
+    ):
         return ["stand", "attack"]  # holding the stake below: just keep firing it
-    if pc.s["role"] in ROLES:
-        return ROLES[pc.s["role"]]
-    return tactic_moves(pc.s.get("tactics") or ROLE_TACTICS[pc.s["role"]])
+    if pc.strategy["role"] in ROLES:
+        return ROLES[pc.strategy["role"]]
+    return tactic_moves(pc.strategy.get("tactics") or ROLE_TACTICS[pc.strategy["role"]])
 
 
 def run_moves(fight, pc, moves=None):
@@ -215,13 +220,14 @@ def run_moves(fight, pc, moves=None):
 
 
 def check_moves(pc):
-    names = pc.s.get("moves") or []
+    names = pc.strategy.get("moves") or []
     bad = (
         [move for move in names if move not in MOVES]
-        + [source for source in pc.s["heal_with"] if source not in HEALS]
-        + [tactic for tactic in (pc.s.get("tactics") or []) if tactic not in TACTIC_MOVES]
+        + [source for source in pc.strategy["heal_with"] if source not in HEALS]
+        + [tactic for tactic in (pc.strategy.get("tactics") or []) if tactic not in TACTIC_MOVES]
     )
-    if bad or (pc.s["role"] not in ROLES and pc.s["role"] not in ROLE_TACTICS):
+    if bad or (pc.strategy["role"] not in ROLES and pc.strategy["role"] not in ROLE_TACTICS):
         raise ValueError(
-            f"{pc.name}: unknown move(s) {bad} or role '{pc.s['role']}'. Moves: {sorted(MOVES)}"
+            f"{pc.name}: unknown move(s) {bad} or role '{pc.strategy['role']}'."
+            f" Moves: {sorted(MOVES)}"
         )

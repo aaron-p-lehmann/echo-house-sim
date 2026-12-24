@@ -44,10 +44,10 @@ class SpellMixin:
 
     # ---------- numbers the buffs change ----------
     def ac(self, pc):
-        return pc.d["ac"] + 2 * ("shield_of_faith" in pc.fx) + 2 * ("haste" in pc.fx)
+        return pc.data["ac"] + 2 * ("shield_of_faith" in pc.fx) + 2 * ("haste" in pc.fx)
 
     def speed(self, pc):
-        feet = pc.d["speed"] + 10 * ("longstrider" in pc.fx)
+        feet = pc.data["speed"] + 10 * ("longstrider" in pc.fx)
         return feet * 2 if "haste" in pc.fx else feet
 
     def bless_die(self, pc):
@@ -75,10 +75,10 @@ class SpellMixin:
         # setting)
         if not self.submerged(pc):
             return True
-        if pc.sp and (pc.d.get("metamagic") or {}).get("subtle") and pc.has("metamagic"):
+        if pc.sp and (pc.data.get("metamagic") or {}).get("subtle") and pc.has("metamagic"):
             return True  # Subtle Spell: no voice needed
         return any(
-            mutation.s.get("submerged_casting") == "drown"
+            mutation.settings.get("submerged_casting") == "drown"
             for mutation in self.mutations
             if hasattr(mutation, "submerges")
         )
@@ -97,11 +97,11 @@ class SpellMixin:
     def spoke(self, pc):
         # pc cast a spell: under the blood that costs their breath
         if self.submerged(pc) and pc.drowning is None and not meta(self, pc, "subtle"):
-            pc.drowning = max(1, pc.d["saves"]["con"])
+            pc.drowning = max(1, pc.data["saves"]["con"])
             self.log(f"  {pc.name} speaks under the blood and starts to drown")
 
     def knows(self, pc, spell):
-        return spell in pc.d.get("spells", []) or spell in pc.d.get("spells_always", [])
+        return spell in pc.data.get("spells", []) or spell in pc.data.get("spells_always", [])
 
     def has_spell(self, pc, spell, level=None):
         # can pc cast spell now: known, a voice, a slot of its level or more (and, unless it heals,
@@ -112,7 +112,7 @@ class SpellMixin:
             # a leveled spell was cast as a bonus action
             return False
         return (
-            spell in pc.d.get("spells", [])
+            spell in pc.data.get("spells", [])
             and self.can_cast(pc)
             and (heal or self.spare_slot(pc))
             and any(count > 0 for slot_level, count in pc.slot_levels.items() if slot_level >= lvl)
@@ -137,7 +137,7 @@ class SpellMixin:
         """Healing Word on who, as a bonus action -> None if pc can't cast it, else False (the bonus
         action)."""
         if (
-            "healing_word" not in pc.d.get("spells", [])
+            "healing_word" not in pc.data.get("spells", [])
             or not pc.slots
             or self.bonus_used
             or not self.can_cast(pc)
@@ -145,25 +145,29 @@ class SpellMixin:
             return None
         self.cast(pc, "healing_word")
         self.bonus_used = True
-        self.heal(pc, who, roll(self.rng, "1d4") + pc.d["spell_mod"], "Healing Word")
+        self.heal(pc, who, roll(self.rng, "1d4") + pc.data["spell_mod"], "Healing Word")
         return False
 
     def cure_wounds(self, pc, who):
         """Cure Wounds on who, upcast to the lowest slot whose average heal covers what's missing
         (else the highest left) -> None if pc can't cast it, else True."""
-        if "cure_wounds" not in pc.d.get("spells", []) or not pc.slots or not self.can_cast(pc):
+        if "cure_wounds" not in pc.data.get("spells", []) or not pc.slots or not self.can_cast(pc):
             return None
         missing = who.max_hp - who.hp
         levels = sorted(level for level, count in pc.slot_levels.items() if count > 0)
         lvl = next(
-            (candidate for candidate in levels if 4.5 * candidate + pc.d["spell_mod"] >= missing),
+            (
+                candidate
+                for candidate in levels
+                if 4.5 * candidate + pc.data["spell_mod"] >= missing
+            ),
             levels[-1],
         )
         self.cast(pc, "cure_wounds", lvl)
         self.heal(
             pc,
             who,
-            roll(self.rng, f"{lvl}d8") + pc.d["spell_mod"],
+            roll(self.rng, f"{lvl}d8") + pc.data["spell_mod"],
             "Cure Wounds" + (f" (level {lvl})" if lvl > 1 else ""),
         )
         return True
@@ -173,14 +177,14 @@ class SpellMixin:
         self.cast(pc, "mass_healing_word")
         self.bonus_used = True
         for ally in sorted(targets, key=lambda ally: ally.hp)[:6]:
-            self.heal(pc, ally, roll(self.rng, "1d4") + pc.d["spell_mod"], "Mass Healing Word")
+            self.heal(pc, ally, roll(self.rng, "1d4") + pc.data["spell_mod"], "Mass Healing Word")
         return False
 
     def mass_cure_wounds(self, pc, targets):
         # the action, a 30-ft sphere: up to six
         self.cast(pc, "mass_cure_wounds")
         for ally in sorted(targets, key=lambda ally: ally.hp)[:6]:
-            self.heal(pc, ally, roll(self.rng, "3d8") + pc.d["spell_mod"], "Mass Cure Wounds")
+            self.heal(pc, ally, roll(self.rng, "3d8") + pc.data["spell_mod"], "Mass Cure Wounds")
         return True
 
     def aura_of_vitality(self, pc, first):
@@ -225,10 +229,10 @@ class SpellMixin:
         save pc concentrates on it, and Faerie Fire may light one target."""
         self.cast(pc, spell)
         total = self.golem_save_roll(pc) + save_bonus - self.bane_d4()
-        ok = total < pc.d["spell_dc"]
+        ok = total < pc.data["spell_dc"]
         self.log(
             f"  {pc.name} casts {name(spell)} on the golem: its save {total} vs DC"
-            f" {pc.d['spell_dc']} -> {'affected' if ok else 'resisted'}"
+            f" {pc.data['spell_dc']} -> {'affected' if ok else 'resisted'}"
         )
         if ok:
             pc.conc = spell
@@ -251,10 +255,10 @@ class SpellMixin:
         concentrates on it -> True (the action)."""
         self.cast(pc, "slow")
         total = self.golem_save_roll(pc) + self.st["wis_save"] - self.bane_d4()
-        ok = total < pc.d["spell_dc"] and not self.legendary_resist("Slow")
+        ok = total < pc.data["spell_dc"] and not self.legendary_resist("Slow")
         self.log(
-            f"  {pc.name} casts Slow on the golem: its Wis save {total} vs DC {pc.d['spell_dc']} ->"
-            f" {'slowed' if ok else 'resisted'}"
+            f"  {pc.name} casts Slow on the golem: its Wis save {total}"
+            f" vs DC {pc.data['spell_dc']} -> {'slowed' if ok else 'resisted'}"
         )
         if ok:
             self.concentrate(pc, "slow")
@@ -281,7 +285,7 @@ class SpellMixin:
         if self.slowed:
             caster = self.slowed
             total = roll(self.rng, "1d20") + self.st["wis_save"] - self.bane_d4()
-            if total >= caster.d["spell_dc"]:
+            if total >= caster.data["spell_dc"]:
                 self.log(f"  the golem shakes off Slow (Wis {total})")
                 self.drop_conc(caster)
 
@@ -331,9 +335,9 @@ class SpellMixin:
         if not self.rules["prebuff"]:
             return
         # climbers, then the frailest
-        order = sorted(self.pcs, key=lambda pc: (pc.s["role"] != "climb", pc.max_hp))
+        order = sorted(self.pcs, key=lambda pc: (pc.strategy["role"] != "climb", pc.max_hp))
         for caster in self.pcs:
-            if caster.d.get("level", 2) <= 2:
+            if caster.data.get("level", 2) <= 2:
                 continue
             if self.has_spell(caster, "aid") and not any("aid" in pc.fx for pc in self.pcs):
                 lvl = self.cast(caster, "aid")
@@ -356,7 +360,7 @@ class SpellMixin:
 
     def buff_target(self, spell):
         climbers = [
-            pc for pc in self.pcs if pc.up and pc.s["role"] == "climb" and spell not in pc.fx
+            pc for pc in self.pcs if pc.up and pc.strategy["role"] == "climb" and spell not in pc.fx
         ]
         if spell in ("haste", "spider_climb", "enhance_ability", "shield_of_faith"):
             return climbers[0] if climbers else None
@@ -368,8 +372,8 @@ class SpellMixin:
         if spell not in ("haste", "spider_climb", "enhance_ability"):
             return None
         ok = [pc for pc in self.pcs if pc.up and pc is not first and spell not in pc.fx]
-        for pc in [pc for pc in ok if pc.s["role"] == "climb"] + [
-            pc for pc in ok if pc.s["stake_backup"]
+        for pc in [pc for pc in ok if pc.strategy["role"] == "climb"] + [
+            pc for pc in ok if pc.strategy["stake_backup"]
         ]:
             return pc
         if spell == "spider_climb":
@@ -391,7 +395,7 @@ class SpellMixin:
             if spell == "bless":
                 targets = sorted(
                     [ally for ally in self.pcs if ally.up and "bless" not in ally.fx],
-                    key=lambda ally: (ally.s["role"] != "climb", -ally.total_dmg),
+                    key=lambda ally: (ally.strategy["role"] != "climb", -ally.total_dmg),
                 )[:3]
                 if not targets:
                     continue
@@ -422,7 +426,7 @@ class SpellMixin:
     def cast_attack_spell(self, pc):
         """Divine Favor as a bonus action; Shatter or Thunderwave as the action, keeping a slot for
         healing -> True if it took the action, else None."""
-        heals = any(heal in pc.d.get("spells", []) for heal in TACTICS["heal"])
+        heals = any(heal in pc.data.get("spells", []) for heal in TACTICS["heal"])
         if self.has_spell(pc, "divine_favor") and not pc.conc and not self.bonus_used:
             self.cast(pc, "divine_favor")
             self.concentrate(pc, "divine_favor")
@@ -435,7 +439,7 @@ class SpellMixin:
                 lvl = self.cast(pc, spell)
                 target = "body" if near_only else self.pick_target(pc)
                 dmg = spell_dice(self, pc, dice + lvl - CATALOG[spell]["level"], 8)
-                saved = roll(self.rng, "1d20") + self.st["con_save"] - self.bane_d4() >= pc.d[
+                saved = roll(self.rng, "1d20") + self.st["con_save"] - self.bane_d4() >= pc.data[
                     "spell_dc"
                 ] or (target == "crystal" and self.legendary_resist(name(spell)))
                 dmg = dmg // 2 if saved else dmg
@@ -450,8 +454,8 @@ class SpellMixin:
     def hunters_mark(self, pc):
         """Vengeance: Hunter's Mark as a bonus action -> True if cast."""
         if (
-            "hunters_mark" in pc.d.get("spells_always", [])
-            and pc.s["hunters_mark"]
+            "hunters_mark" in pc.data.get("spells_always", [])
+            and pc.strategy["hunters_mark"]
             and not pc.conc
             and pc.slots
             and not self.bonus_used

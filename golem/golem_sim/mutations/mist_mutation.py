@@ -90,11 +90,11 @@ class MistMutation(Mutation):
     def corporeal(self):
         """Is the golem solid right now? True with no ghostly, or with belladonna where it
         counts."""
-        if self.s["belladonna"] or not self.s["ghostly"]:
+        if self.settings["belladonna"] or not self.settings["ghostly"]:
             return True
-        where = self.s["belladonna_where"]
+        where = self.settings["belladonna_where"]
         for pc in self.fight.pcs:
-            if pc.dead or not pc.s["belladonna"]:
+            if pc.dead or not pc.strategy["belladonna"]:
                 continue
             on_golem = pc.zone is not None
             if where == "anywhere" or on_golem or (where == "open_or_climber" and not pc.covered):
@@ -111,56 +111,60 @@ class MistMutation(Mutation):
     def round_start(self):
         self.tosses = 0
         fight = self.fight
-        if self.s["solid_gusts"] and self.corporeal():
+        if self.settings["solid_gusts"] and self.corporeal():
             for pc in [pc for pc in fight.pcs if pc.airborne]:
                 if (
                     fight.save(
                         pc,
                         ["str"],
-                        self.s["wind_dc"] or fight.st["dc"],
+                        self.settings["wind_dc"] or fight.st["dc"],
                         "Str save vs a solid gust",
                         -1,
                     )
                     < 0
                 ):
-                    fight.hurt(pc, roll(fight.rng, self.s["solid_gusts"]), "a solid gust")
+                    fight.hurt(pc, roll(fight.rng, self.settings["solid_gusts"]), "a solid gust")
                     if pc.up:
                         pc.prone = True
                         fight.log(f"  {pc.name} is slammed out of the air, prone")
 
-        if self.s["cold"]:
+        if self.settings["cold"]:
             for pc in [pc for pc in fight.pcs if pc.up and not self.sheltered(pc)]:
-                amount = roll(fight.rng, self.s["cold"])
+                amount = roll(fight.rng, self.settings["cold"])
                 if (
-                    self.s["cold_save"]
+                    self.settings["cold_save"]
                     and fight.save(pc, ["con"], fight.st["dc"], "Con save vs the ghost-mist") >= 0
                 ):
                     amount //= 2
-                if "cold" in pc.d.get("resist", []):
+                if "cold" in pc.data.get("resist", []):
                     amount //= 2
                 fight.hurt(pc, amount, "the ghost-mist")
 
     # ---------- the ghost-mist ----------
     def sheltered(self, pc):
-        return self.s["from_crystal"] and pc.zone is not None and ZONES[pc.zone] != "Blade"
+        return self.settings["from_crystal"] and pc.zone is not None and ZONES[pc.zone] != "Blade"
 
     def obscures(self, pc, target):
         return (
-            self.s["obscure_seals"]
+            self.settings["obscure_seals"]
             and target != "body"
             and pc.zone is None
-            and (target != "crystal" or self.s["obscure_crystal"])
+            and (target != "crystal" or self.settings["obscure_crystal"])
         )
 
     def before_smash(self, pc, target):
         # a climber feels for the seal in the mist: Perception as a bonus action, else the action
         fight = self.fight
-        if self.s["obscure_seals"] is not True or target not in fight.seals or target in pc.found:
+        if (
+            self.settings["obscure_seals"] is not True
+            or target not in fight.seals
+            or target in pc.found
+        ):
             return False
         pc.found.add(target)
         if not fight.bonus_used:
             fight.bonus_used = True
-            bonus = pc.d.get("perception", pc.d["saves"]["wis"])
+            bonus = pc.data.get("perception", pc.data["saves"]["wis"])
             if (
                 fight.check(
                     pc, bonus, fight.st["dc"], f"Perception to find the {target} seal in the mist"
@@ -173,52 +177,63 @@ class MistMutation(Mutation):
 
     def heal_amount(self, healer, pc, amount):
         fight = self.fight
-        if not self.s["damp_healing"]:
+        if not self.settings["damp_healing"]:
             return amount
         if (
-            self.s["damp_save"]
+            self.settings["damp_save"]
             and fight.save(
-                healer, [self.s["damp_save"]], fight.st["dc"], "save vs the golem's reverse turning"
+                healer,
+                [self.settings["damp_save"]],
+                fight.st["dc"],
+                "save vs the golem's reverse turning",
             )
             >= 0
         ):
             return amount
-        return max(1, int(amount * self.s["damp_healing"]))
+        return max(1, int(amount * self.settings["damp_healing"]))
 
     def lair_action(self):
         fight = self.fight
-        rounds = self.s["wind_rounds"]
-        if not self.s["wind"] or not (
+        rounds = self.settings["wind_rounds"]
+        if not self.settings["wind"] or not (
             rounds == "every" or (rounds == "even") == (fight.round % 2 == 0)
         ):
             return False
-        if self.s["obscure_seals"]:
+        if self.settings["obscure_seals"]:
             for pc in fight.pcs:
                 pc.found = set()  # the wind swirls the mist over the seals again
         fight.log(
             "Lair: the wind howls through the cavern"
-            + ("" if self.chains_out or not self.s["chains"] else "; chains form out of the mist")
+            + (
+                ""
+                if self.chains_out or not self.settings["chains"]
+                else "; chains form out of the mist"
+            )
         )
-        self.chains_out = self.chains_out or self.s["chains"]
-        dc = self.s["wind_dc"] or fight.st["dc"]
+        self.chains_out = self.chains_out or self.settings["chains"]
+        dc = self.settings["wind_dc"] or fight.st["dc"]
         for pc in fight.pcs:
-            if not pc.up or (self.sheltered(pc) and self.s["from_crystal"] != "cold"):
+            if not pc.up or (self.sheltered(pc) and self.settings["from_crystal"] != "cold"):
                 continue
-            drifter = self.s["wind_blows_drifters"] and pc.airborne
-            if pc.holding_chain and self.s["holders_auto_save"] and not drifter:
+            drifter = self.settings["wind_blows_drifters"] and pc.airborne
+            if pc.holding_chain and self.settings["holders_auto_save"] and not drifter:
                 fight.log(f"  {pc.name} holds on to a chain")
                 continue
-            adv = -1 if drifter else int(bool(self.s["climber_chains"] and pc.zone is not None))
+            adv = (
+                -1
+                if drifter
+                else int(bool(self.settings["climber_chains"] and pc.zone is not None))
+            )
             if fight.save(pc, ["str"], dc, "Str save vs the wind", adv) >= 0:
                 continue
             if drifter:
                 self.blown(pc, "flying")
                 continue
-            if self.s["wind_damage"]:
-                fight.hurt(pc, roll(fight.rng, self.s["wind_damage"]), "the wind")
-            if pc.zone is not None and pc.up and self.s["wind_hits_climbers"]:
+            if self.settings["wind_damage"]:
+                fight.hurt(pc, roll(fight.rng, self.settings["wind_damage"]), "the wind")
+            if pc.zone is not None and pc.up and self.settings["wind_hits_climbers"]:
                 fight.fall(pc, "blown off by the wind")
-            elif pc.zone is None and self.s["wind_moves_ground"]:
+            elif pc.zone is None and self.settings["wind_moves_ground"]:
                 if pc.covered:
                     pc.covered = False
                     fight.log(f"  {pc.name} is blown out from under the ceiling")
@@ -229,11 +244,11 @@ class MistMutation(Mutation):
                     )
         if self.chains_out:
             loose = [pc for pc in fight.ground() if pc.up and not pc.holding_chain]
-            for _ in range(self.s["loose_chain_attacks"]):
+            for _ in range(self.settings["loose_chain_attacks"]):
                 if not loose:
                     break
                 target = fight.rng.choice(loose)
-                chain = self.s["chain_attack"]
+                chain = self.settings["chain_attack"]
                 hit, crit, nat = attack(fight.rng, chain["hit"], fight.ac(target))
                 fight.log(
                     f"  a loose chain swings at {target.name}: {nat}+{chain['hit']} ->"
@@ -251,18 +266,18 @@ class MistMutation(Mutation):
         # ground characters grab a chain once they're out (their strategy "hold_chain", default yes)
         fight = self.fight
         pc.holding_chain = False
-        if not (self.chains_out and pc.zone is None and pc.s.get("hold_chain", True)) or (
-            self.s["wind_blows_drifters"] and pc.airborne
+        if not (self.chains_out and pc.zone is None and pc.strategy.get("hold_chain", True)) or (
+            self.settings["wind_blows_drifters"] and pc.airborne
         ):  # nothing to brace against in the air
             return
-        cost = self.s["hold_chain_cost"]
+        cost = self.settings["hold_chain_cost"]
         if cost == "bonus" and not fight.bonus_used:
             fight.bonus_used = True
             pc.holding_chain = True
         elif cost == "free":
             pc.holding_chain = True
         elif cost == "action":
-            pc.holding_chain = pc.s.get("hold_chain_with_action", False)
+            pc.holding_chain = pc.strategy.get("hold_chain_with_action", False)
 
     # ---------- the incorporeal toss ----------
     def at_a_seal(self, climber):
@@ -279,20 +294,20 @@ class MistMutation(Mutation):
         fight = self.fight
         climbers = fight.climbers()
         if not (
-            self.s["toss"]
-            and fight.pool >= self.s["toss_cost"]
-            and self.tosses < self.s["tosses_per_round"]
+            self.settings["toss"]
+            and fight.pool >= self.settings["toss_cost"]
+            and self.tosses < self.settings["tosses_per_round"]
         ):
             return False
-        if self.s["toss_when"] == "climbers" and not climbers:
+        if self.settings["toss_when"] == "climbers" and not climbers:
             return False
-        if self.s["stagger_blocks_toss"] and fight.sweep_block:
+        if self.settings["stagger_blocks_toss"] and fight.sweep_block:
             return False  # reeling from a stagger
-        if self.corporeal() and self.s["toss_when"] == "climbers":
+        if self.corporeal() and self.settings["toss_when"] == "climbers":
             return False  # pointless: climbers aren't dislodged
-        fight.pool -= self.s["toss_cost"]
+        fight.pool -= self.settings["toss_cost"]
         self.tosses += 1
-        stone = fight.rng.random() < self.s["stone_chance"]
+        stone = fight.rng.random() < self.settings["stone_chance"]
         fight.log(
             "  LEGENDARY: the golem turns to mist and is tossed across the cavern"
             + (", through the stone wall" if stone else "")
@@ -301,7 +316,7 @@ class MistMutation(Mutation):
             return True
         for climber in climbers:
             if not self.at_a_seal(climber):
-                if self.s["toss_others_catch"]:
+                if self.settings["toss_others_catch"]:
                     fight.fall(climber, "the golem blew away beneath them")
                 else:
                     self.drop(climber)
@@ -309,34 +324,36 @@ class MistMutation(Mutation):
             if (
                 fight.skill(
                     climber,
-                    self.s["toss_hold_dc"],
+                    self.settings["toss_hold_dc"],
                     "Acrobatics to hold on to the seal",
-                    int(bool(self.s["climber_chains"])),
+                    int(bool(self.settings["climber_chains"])),
                 )
                 < 0
             ):
                 self.drop(climber)
                 continue
             if stone:
-                choice = self.s["stone_choice"]
+                choice = self.settings["stone_choice"]
                 if choice == "smart":
-                    worst = 6 * int(self.s["stone_dice"].split("d")[0])
+                    worst = 6 * int(self.settings["stone_dice"].split("d")[0])
                     choice = "let_go" if climber.hp <= worst * 0.6 else "hold"
                 if choice == "hold":
                     fight.hurt(
-                        climber, roll(fight.rng, self.s["stone_dice"]), "dragged through the stone"
+                        climber,
+                        roll(fight.rng, self.settings["stone_dice"]),
+                        "dragged through the stone",
                     )
                 else:
                     fight.fall(climber, "let go before the stone")
         return True
 
     def blown(self, pc, how):
-        if not self.s["wind_blows_drifters"]:
+        if not self.settings["wind_blows_drifters"]:
             return False
         fight = self.fight
         pc.zone, pc.near, pc.covered, pc.prone = None, False, False, True
         fight.log(f"  the storm catches {pc.name} {how} and slams them across the cavern")
-        fight.hurt(pc, roll(fight.rng, self.s["wind_blows_drifters"]), "the storm")
+        fight.hurt(pc, roll(fight.rng, self.settings["wind_blows_drifters"]), "the storm")
         return True
 
     def drop(self, climber):

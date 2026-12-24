@@ -27,7 +27,7 @@ SCENE = {
 def units(cfg):
     pcs = engine.party(cfg["level"], cfg["party"])
     iago = engine.monster("iago_drastrom", brain=haunts.blackguard)
-    iago.res["slots"] = iago.d["slots"]
+    iago.res["slots"] = iago.data["slots"]
     if cfg["gasping"]: iago.hp = iago.max // 2  # noqa: E701  # pylint: disable=multiple-statements
     for unit, at in zip(pcs, cfg["party_at"]):
         unit.pos = tuple(at)

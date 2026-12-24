@@ -7,19 +7,19 @@ class PC:
     """A player character in a fight: name, their data sheet, their strategy (over DEFAULT_STRATEGY)
     and their state as the fight goes."""
     def __init__(self, name, data, strategy):
-        self.name, self.d = name, data
+        self.name, self.data = name, data
         # (flyers went highest first; Joseph: nearest, like anyone)
-        self.s = {**DEFAULT_STRATEGY, **strategy}
+        self.strategy = {**DEFAULT_STRATEGY, **strategy}
         self.max_hp = self.hp = data["hp"]
         self.temp = 0
         self.aid = 0  # max HP from Aid
         self.zone = None  # None = on the ground, else an index into ZONES
         # a climber (Joseph: area "golem")
-        if self.s["area"] == "golem" or self.s["role"] == "climb":
-            self.s["role"], self.s["area"] = "climb", "golem"
-        self.near = self.s["area"] in ("golem", "sword")
+        if self.strategy["area"] == "golem" or self.strategy["role"] == "climb":
+            self.strategy["role"], self.strategy["area"] = "climb", "golem"
+        self.near = self.strategy["area"] in ("golem", "sword")
         # under a ceiling: out of the golem's reach (Q8)
-        self.covered = self.s["area"] == "ceiling"
+        self.covered = self.strategy["area"] == "ceiling"
         self.prone = self.dead = self.stable = self.dropped = False
         self.ds_ok = self.ds_fail = 0
         self.slots = data.get("slots", 0)
@@ -70,7 +70,7 @@ class PC:
         self.taken = 0
 
     def has(self, feature):
-        return bool(self.d.get("features", {}).get(feature))
+        return bool(self.data.get("features", {}).get(feature))
 
     def spend_slot(self, lowest=1):
         # spend the lowest available spell slot (at least `lowest`) -> its level, or 0 if none
@@ -90,8 +90,8 @@ class PC:
         # area "air": a flyer hovering off the floor, out of the sword's reach (Joseph: Nokka flies
         # and shoots)
         return (
-            self.s["area"] == "air"
-            and bool(self.d.get("fly"))
+            self.strategy["area"] == "air"
+            and bool(self.data.get("fly"))
             and self.zone is None
             and not self.covered
             and self.up
