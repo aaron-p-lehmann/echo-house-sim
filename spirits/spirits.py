@@ -30,6 +30,7 @@ from lib import grid
 from lib import haunts
 from lib import house
 from lib import settings
+from party.load import PARTY, members  # the parties in parties.json; Joseph's is the default
 
 
 class SpiritFight(haunts.HauntFight):
@@ -496,9 +497,6 @@ def one_fight(pcs, over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    # party/load.py: the parties in parties.json; Joseph's is the default
-    from party.load import PARTY, members
-
     args = sys.argv[1:]
     over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 

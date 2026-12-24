@@ -32,6 +32,8 @@ from pathlib import Path
 from lib import engine
 from party.load import hit_dice
 from party.load import PARTY  # party/load.py: Joseph's party, in marching order
+from party.build_parties import party as golem_party
+from golem.golem_sim.fight import campaign
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -330,9 +332,6 @@ def run_golem(party, rng):
     only)."""
     if party.level != 2:
         raise SystemExit("The golem sim only has the level-2 party.")
-    from party.build_parties import party as golem_party
-    from golem.golem_sim.fight import campaign
-
     scen = json.loads(
         Path(HERE, "golem", "scenarios", "first_smash_thun_duck9.json").read_text(encoding="utf-8")
     )

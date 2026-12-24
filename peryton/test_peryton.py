@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from peryton.peryton import Fight
+from peryton.peryton import Fight, scene
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
@@ -179,8 +179,6 @@ class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drop
 
 class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
     def test_scenes(self):
-        from peryton.peryton import scene
-
         assert (scene("2")["airborne"], scene("2")["refuge"]) == (True, "Parlor")
         assert (
             (scene("5a")["height"], scene("14-west")["airborne"], scene("14-west")["refuge"])

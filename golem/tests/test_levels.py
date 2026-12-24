@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from party.build_parties import ROOT, build
+from party.build_parties import ROOT, build, party
 
 pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
 
@@ -59,8 +59,6 @@ def test_bard_jack_of_all_trades(level, athletics):
 
 
 def test_ability_score_increase_moves_what_it_feeds():
-    from party.build_parties import party
-
     base = party(6)["Thun"]
     up = party(6, {"thun": {"asi": {"4": {"dex": 2}}}})["Thun"]
     assert up["ac"] == base["ac"] + 1 and up["melee"]["hit"] == base["melee"]["hit"] + 1
@@ -70,7 +68,5 @@ def test_ability_score_increase_moves_what_it_feeds():
 
 
 def test_battle_smith_uses_int_for_weapons():
-    from party.build_parties import party
-
     nokka = party(6, {"nokka": {"subclass": "battle_smith", "asi": {"4": {"int": 2}}}})["Nokka"]
     assert nokka["ranged"]["hit"] == party(6)["Nokka"]["ranged"]["hit"] + 1

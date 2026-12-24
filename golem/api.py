@@ -21,6 +21,7 @@ from pathlib import Path
 
 from golem import shared
 from golem.golem_sim.fight import campaign
+from golem.golem_sim.settings import load_stage
 from party.build_parties import party
 
 ROOT = Path(__file__).parent
@@ -77,8 +78,6 @@ def _load(kind, source):
 
 
 def default_level(scenario):
-    from golem.golem_sim.settings import load_stage
-
     pf = scenario.get("party_file") or load_stage(scenario.get("stage")).get(
         "party_file", "parties/party_l2.json"
     )

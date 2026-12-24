@@ -2,7 +2,7 @@
 
 import json
 import pytest
-from party import load
+from party import load, build_parties
 
 pytestmark = [pytest.mark.party]
 
@@ -80,8 +80,6 @@ def test_a_member_with_no_character_file(folder):
 
 # "gnorma" is g'norma.json now; it used to be skipped silently
 def test_a_build_for_a_character_file_that_isnt_there():
-    from party import build_parties
-
     with pytest.raises(ValueError) as error:
         build_parties.party(2, gnorma="lore")
     assert str(error.value).startswith(

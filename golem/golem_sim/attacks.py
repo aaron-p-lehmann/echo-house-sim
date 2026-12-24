@@ -3,6 +3,8 @@
 
 from .dice import roll, attack, damage
 from .settings import BB_TRIGGERS, HIDDEN_FROM_COVER, HIGH, SEAL_ZONE, ZONES
+from .moves import run_moves, tactic_moves
+from .spellbook import ROLE_TACTICS
 
 
 class AttackMixin:
@@ -329,9 +331,6 @@ class AttackMixin:
 
     def ground_turn(self, pc):
         # a ground character's whole turn by their role's moves (tests and older callers)
-        from .moves import run_moves, tactic_moves
-        from .spellbook import ROLE_TACTICS
-
         run_moves(
             self,
             pc,
