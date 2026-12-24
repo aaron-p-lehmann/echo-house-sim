@@ -135,6 +135,9 @@ BAD_SCHEMAS = [
     ({"items": {"type": "x"}}, "schema.items: unknown type 'x'"),
     ({"properties": []}, "schema: properties should be a JSON object"),
     ({"properties": {"ac": {"minimum": "a"}}}, "schema.ac: minimum should be a number"),
+    ({"inherits": 5}, "schema: inherits should be the name of a schema file"),
+    ({"inherits": ""}, "schema: inherits should be the name of a schema file"),
+    ({"properties": {"ac": {"inherits": "monster"}}}, "schema.ac: inherits only goes at the top of a schema file"),
 ]
 
 
@@ -145,3 +148,48 @@ class TestSchemaChecks:
     def test_a_bad_schema(self, schema, start):
         with pytest.raises(SchemaError) as e: check_schema(schema)
         assert str(e.value).startswith(start), str(e.value)
+
+
+def props(**rules): return {"type": "object", "properties": rules}
+WHOLE = {"type": "integer", "minimum": 1}
+
+
+class TestInherits:   # Joseph, Dec 23: the scarecrow's schema says "inherits": "monster"
+    def test_it_gets_the_settings_of_the_schema_it_inherits(self, write, tmp_path):
+        write("monster.schema.json", props(ac=WHOLE, hp=WHOLE))
+        s = load_schema(write("scarecrow.schema.json", dict(props(hidden={"type": "boolean"}), title="Scarecrow", inherits="monster")), str(tmp_path))
+        assert list(s["properties"]) == ["ac", "hp", "hidden"] and s["title"] == "Scarecrow" and "inherits" not in s
+    def test_the_inherited_rules_are_checked(self, write, tmp_path):
+        write("monster.schema.json", props(ac=WHOLE))
+        schema = write("x.schema.json", dict(props(hidden={"type": "boolean"}), inherits="monster"))
+        assert load(write("d.json", {"ac": 3, "hidden": True}), schema, folder=str(tmp_path)).ac == 3
+        with pytest.raises(SettingError) as e: load(write("d.json", {"ac": 0, "hidden": True}), schema, folder=str(tmp_path))
+        assert str(e.value) == "ac: 0 is under the minimum of 1"
+        with pytest.raises(SettingError) as e: load(write("d.json", {"hidden": True}), schema, folder=str(tmp_path))
+        assert str(e.value) == "ac: is missing (the defaults file gives every setting a value)"
+    def test_a_chain(self, write, tmp_path):
+        write("creature.schema.json", props(abilities={"type": "object"}))
+        write("monster.schema.json", dict(props(ac=WHOLE), inherits="creature"))
+        s = load_schema(write("x.schema.json", dict(props(hidden={"type": "boolean"}), inherits="monster")), str(tmp_path))
+        assert list(s["properties"]) == ["abilities", "ac", "hidden"]
+    def test_a_name_in_a_folder(self, write, tmp_path):
+        (tmp_path / "monsters").mkdir(); write("monsters/scarecrow.schema.json", props(ac=WHOLE))
+        s = load_schema(write("teddy.schema.json", dict(props(hugs=WHOLE), inherits="monsters/scarecrow")), str(tmp_path))
+        assert list(s["properties"]) == ["ac", "hugs"]
+    def test_a_setting_defined_in_both(self, write, tmp_path):
+        write("monster.schema.json", props(ac=WHOLE))
+        path = write("x.schema.json", dict(props(ac=WHOLE), inherits="monster"))
+        with pytest.raises(SchemaError) as e: load_schema(path, str(tmp_path))
+        assert str(e.value) == f"{path}: ac is already a setting of 'monster', which it inherits"
+    def test_a_name_with_no_file(self, write, tmp_path):
+        path = write("x.schema.json", dict(props(), inherits="monstr"))
+        with pytest.raises(SchemaError) as e: load_schema(path, str(tmp_path))
+        assert str(e.value) == f"{path}: inherits 'monstr', but there is no {tmp_path / 'monstr.schema.json'}"
+    def test_a_loop(self, write, tmp_path):
+        write("a.schema.json", dict(props(), inherits="b")); path = write("b.schema.json", dict(props(), inherits="a"))
+        with pytest.raises(SchemaError) as e: load_schema(path, str(tmp_path))
+        assert str(e.value) == f"{tmp_path / 'a.schema.json'}: inherits 'b', which leads back to this file"
+    def test_itself(self, write, tmp_path):
+        path = write("a.schema.json", dict(props(), inherits="a"))
+        with pytest.raises(SchemaError) as e: load_schema(path, str(tmp_path))
+        assert str(e.value) == f"{path}: inherits 'a', which leads back to this file"

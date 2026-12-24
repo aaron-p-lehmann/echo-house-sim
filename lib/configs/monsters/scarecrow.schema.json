@@ -1,5 +1,6 @@
 {
  "title": "The scarecrow's settings (stat block: lib/monsters/scarecrow.json)",
+ "inherits": "monster",
  "type": "object",
  "properties": {
   "hidden": {

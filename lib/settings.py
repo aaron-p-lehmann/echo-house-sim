@@ -14,8 +14,13 @@ For one setting:
     format "uri"  a web address (http:// or https://); an empty string means none
     description   what it's for, and Joseph's ruling (not checked)
 
+A schema file can start from another (Joseph, Dec 23): "inherits": "monster" at its top gives it every setting of
+lib/configs/monster.schema.json, and its own "properties" add to them. The name is the other file's path under
+lib/configs without ".schema.json" ("monster", or "monsters/scarecrow" to build on a scarecrow). A chain of them works;
+a setting defined in both files, a name with no file, or a loop raises SchemaError.
+
 Files: load(defaults_file, schema_file, changes) reads a defaults file and a schema file (JSON) and returns the
-checked Settings; load_schema(file) reads and checks a schema file alone. A schema that uses anything else, or a file
+checked Settings; load_schema(file) reads and checks a schema file alone, with what it inherits. A schema that uses anything else, or a file
 that isn't JSON, raises SchemaError, which names the file and where in it."""
 
 import json, os
@@ -23,7 +28,7 @@ import json, os
 CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")   # the defaults and schema files
 
 KEYWORDS = {"type", "enum", "minimum", "maximum", "items", "minItems", "maxItems", "format", "description",
-            "properties", "title", "$schema"}
+            "properties", "title", "$schema", "inherits"}
 TYPES = {"boolean": (bool,), "integer": (int,), "number": (int, float), "string": (str,), "array": (list, tuple),
          "object": (dict,), "null": (type(None),)}
 NAMES = {"boolean": "true or false", "integer": "a whole number", "number": "a number", "string": "text",
@@ -121,6 +126,9 @@ def check_schema(schema, where="schema"):
     if not isinstance(schema, dict): raise SchemaError(f"{where}: should be a JSON object")
     unknown = set(schema) - KEYWORDS
     if unknown: raise SchemaError(f"{where}: unknown keyword(s) {', '.join(sorted(unknown))}; known: {', '.join(sorted(KEYWORDS))}")
+    if "inherits" in schema:
+        if where != "schema": raise SchemaError(f"{where}: inherits only goes at the top of a schema file")
+        if not has_type(schema["inherits"], "string") or not schema["inherits"]: raise SchemaError(f"{where}: inherits should be the name of a schema file")
     kinds = schema.get("type")
     for k in ([kinds] if isinstance(kinds, str) else kinds or []):
         if k not in TYPES: raise SchemaError(f"{where}: unknown type {k!r}; known: {', '.join(TYPES)}")
@@ -137,16 +145,33 @@ def check_schema(schema, where="schema"):
     return schema
 
 
-def load_schema(path):
-    """A schema file, read and checked."""
+def schema_file(name, folder=CONFIGS):
+    """The file of the schema called name ("monster" -> lib/configs/monster.schema.json)."""
+    return os.path.join(folder, *name.split("/")) + ".schema.json"
+
+
+def load_schema(path, folder=CONFIGS, _from=()):
+    """A schema file, read and checked, with the settings of the schema it inherits (looked up in folder) first."""
     schema = _read(path, "schema")
-    try: return check_schema(schema)
+    try: check_schema(schema)
     except SchemaError as e: raise SchemaError(f"{path}: {e}") from None
+    if "inherits" not in schema: return schema
+    name = schema["inherits"]; parent_path = schema_file(name, folder)
+    if os.path.abspath(parent_path) in _from + (os.path.abspath(path),):
+        raise SchemaError(f"{path}: inherits {name!r}, which leads back to this file")
+    if not os.path.exists(parent_path): raise SchemaError(f"{path}: inherits {name!r}, but there is no {parent_path}")
+    parent = load_schema(parent_path, folder, _from + (os.path.abspath(path),))
+    mine, theirs = schema.get("properties", {}), parent.get("properties", {})
+    twice = set(mine) & set(theirs)
+    if twice: raise SchemaError(f"{path}: {', '.join(sorted(twice))} is already a setting of {name!r}, which it inherits")
+    own = {k: v for k, v in schema.items() if k != "inherits"}
+    return {**parent, **own, "properties": {**theirs, **mine}}
 
 
-def load(defaults_path, schema_path, changes=None):
-    """The Settings from a defaults file and a schema file, with changes (a plain dict) on top."""
-    return Settings(_read(defaults_path, "defaults"), load_schema(schema_path), changes)
+def load(defaults_path, schema_path, changes=None, folder=CONFIGS):
+    """The Settings from a defaults file and a schema file, with changes (a plain dict) on top. folder is where the
+    schemas it inherits are."""
+    return Settings(_read(defaults_path, "defaults"), load_schema(schema_path, folder), changes)
 
 
 def monster_files(key):
@@ -156,11 +181,8 @@ def monster_files(key):
 
 
 def monster_schema(key):
-    """A monster type's schema: the settings every monster has (lib/configs/monster.schema.json) and its own."""
-    common, own = load_schema(os.path.join(CONFIGS, "monster.schema.json")), load_schema(monster_files(key)[1])
-    twice = set(common.get("properties", {})) & set(own.get("properties", {}))
-    if twice: raise SchemaError(f"{monster_files(key)[1]}: {', '.join(sorted(twice))} is already a setting of every monster")
-    return {**own, "properties": {**common.get("properties", {}), **own.get("properties", {})}}
+    """A monster type's schema, with what it inherits: every monster's inherits "monster" (lib/configs/monster.schema.json)."""
+    return load_schema(monster_files(key)[1])
 
 
 def monster(key, changes=None):

@@ -70,10 +70,9 @@ class TestEachMonster:
     def test_ac_hp_and_abilities_match_its_stat_block(self, key):   # the stat block's AC, its maximum HP and abilities
         block = json.load(open(os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json"), encoding="utf-8"))
         assert {k: defaults(key)[k] for k in ("ac", "hp", "abilities")} == {k: block[k] for k in ("ac", "hp", "abilities")}
-    def test_a_monster_cant_redefine_a_common_setting(self, key):
-        common = settings.load_schema(os.path.join(settings.CONFIGS, "monster.schema.json"))["properties"]
-        assert set(common) == set(COMMON)
-        assert not set(common) & set(settings.load_schema(settings.monster_files(key)[1])["properties"])
+    def test_its_schema_inherits_monster(self, key):   # so it has every setting in COMMON (lib/configs/monster.schema.json)
+        with open(settings.monster_files(key)[1], encoding="utf-8") as fh: assert json.load(fh)["inherits"] == "monster"
+        assert set(settings.load_schema(settings.schema_file("monster"))["properties"]) == set(COMMON)
 
 
 @pytest.mark.parametrize("key, name, value", each("good"))
