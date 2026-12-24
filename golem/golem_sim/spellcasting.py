@@ -453,15 +453,13 @@ class SpellMixin:
 
     def hunters_mark(self, pc):
         """Vengeance: Hunter's Mark as a bonus action -> True if cast."""
-        if (
+        wants_mark = (
             "hunters_mark" in pc.data.get("spells_always", [])
             and pc.strategy["hunters_mark"]
             and not pc.conc
             and pc.slots
-            and not self.bonus_used
-            and self.can_cast(pc)
-            and self.spare_slot(pc)
-        ):
+        )
+        if wants_mark and not self.bonus_used and self.can_cast(pc) and self.spare_slot(pc):
             pc.spend_slot()
             pc.conc, self.bonus_used = "hunters_mark", True
             self.log(f"  {pc.name} casts Hunter's Mark on the golem (+1d6 on weapon hits)")

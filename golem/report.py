@@ -86,18 +86,24 @@ def chart(rows):
     ]
     for index, row in enumerate(rows):
         row_y = 30 + index * (2 * bar_height + gap)
-        label_y = row_y + bar_height + 4
-        out.append(f'<text x="{left - 6}" y="{label_y}" text-anchor="end">{row["scenario"]}</text>')
-        for bar_index, (key, color) in enumerate([("win", "#3b7dd8"), ("any_death", "#d1495b")]):
-            bar_width = row[key] * width
-            bar_y = row_y + bar_index * bar_height
-            out.append(
-                f'<rect x="{left}" y="{bar_y}" width="{bar_width:.0f}" height="{bar_height - 1}"'
-                f' fill="{color}"/>'
-            )
-            text_y = bar_y + bar_height - 2
-            out.append(f'<text x="{left + bar_width + 4:.0f}" y="{text_y}">{pct(row[key])}</text>')
+        out += scenario_bars(row, row_y, left, width, bar_height)
     return "\n".join(out + ["</svg>"])
+
+
+def scenario_bars(row, row_y, left, width, bar_height):
+    """One scenario's label and its win and death bars (SVG lines), starting at height row_y."""
+    label_y = row_y + bar_height + 4
+    out = [f'<text x="{left - 6}" y="{label_y}" text-anchor="end">{row["scenario"]}</text>']
+    for bar_index, (key, color) in enumerate([("win", "#3b7dd8"), ("any_death", "#d1495b")]):
+        bar_width = row[key] * width
+        bar_y = row_y + bar_index * bar_height
+        out.append(
+            f'<rect x="{left}" y="{bar_y}" width="{bar_width:.0f}" height="{bar_height - 1}"'
+            f' fill="{color}"/>'
+        )
+        text_y = bar_y + bar_height - 2
+        out.append(f'<text x="{left + bar_width + 4:.0f}" y="{text_y}">{pct(row[key])}</text>')
+    return out
 
 
 def main():
@@ -106,6 +112,32 @@ def main():
     ap.add_argument("--stage", default="first_smash")
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
+    rows, chars = collect_rows(args)
+    rows.sort(key=lambda entry: -entry["win"])
+    out = ROOT / "reports"
+    out.mkdir(exist_ok=True)
+
+    keys = list(dict.fromkeys(key for entry in rows for key in entry))
+    with open(out / "summary.csv", "w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=keys)
+        writer.writeheader()
+        writer.writerows(rows)
+    (out / "chart.svg").write_text(chart(rows))
+
+    md = (
+        scenario_table(args, rows)
+        + damage_table(rows, chars)
+        + seal_table(rows)
+        + ["", "## Scenarios", ""]
+        + [f"- **{entry['scenario']}**: {entry['note']}" for entry in rows]
+    )
+    (out / "report.md").write_text("\n".join(md) + "\n")
+    print(f"Wrote {out / 'report.md'}, summary.csv and chart.svg ({len(rows)} scenarios)")
+
+
+def collect_rows(args):
+    """The summary row of the newest results folder of each scenario on the stage asked for (or
+    every stage), and all the characters in them."""
     rows, chars = [], []
     for scen in sorted((ROOT / "results").iterdir()):
         versions = [
@@ -123,17 +155,11 @@ def main():
         row, cs = summarise(scen.name, load(newest), note)
         rows.append(row)
         chars += [character for character in cs if character not in chars]
-    rows.sort(key=lambda entry: -entry["win"])
-    out = ROOT / "reports"
-    out.mkdir(exist_ok=True)
+    return rows, chars
 
-    keys = list(dict.fromkeys(key for entry in rows for key in entry))
-    with open(out / "summary.csv", "w", newline="", encoding="utf-8") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=keys)
-        writer.writeheader()
-        writer.writerows(rows)
-    (out / "chart.svg").write_text(chart(rows))
 
+def scenario_table(args, rows):
+    """The report's heading, chart and main table (one line per scenario), as markdown lines."""
     md = [
         "# Golem fight report",
         "",
@@ -160,7 +186,12 @@ def main():
             f" {pct(entry['any_drop'])} | {pct(entry['any_death'])} |"
             f" {pct(entry['stagger_fights'])} | {fmt(entry['sweeps_blocked_avg'], 2)} |"
         )
-    md += [
+    return md
+
+
+def damage_table(rows, chars):
+    """The table of each character's damage taken and chance of dying, as markdown lines."""
+    md = [
         "",
         "## Damage taken per fight (average) and chance of dying",
         "",
@@ -178,8 +209,13 @@ def main():
             )
             + " |"
         )
+    return md
+
+
+def seal_table(rows):
+    """The table of how often each seal that ever breaks breaks, and when, as markdown lines."""
     used = [seal for seal in SEALS if any(entry[seal + "_broken"] > 0 for entry in rows)]
-    md += [
+    md = [
         "",
         "## Seals: how often each breaks, and the average round it breaks",
         "",
@@ -195,11 +231,7 @@ def main():
             )
             + " |"
         )
-    md += ["", "## Scenarios", ""] + [
-        f"- **{entry['scenario']}**: {entry['note']}" for entry in rows
-    ]
-    (out / "report.md").write_text("\n".join(md) + "\n")
-    print(f"Wrote {out / 'report.md'}, summary.csv and chart.svg ({len(rows)} scenarios)")
+    return md
 
 
 if __name__ == "__main__":

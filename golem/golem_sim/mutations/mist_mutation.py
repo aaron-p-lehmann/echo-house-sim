@@ -215,52 +215,65 @@ class MistMutation(Mutation):
         for pc in fight.pcs:
             if not pc.up or (self.sheltered(pc) and self.settings["from_crystal"] != "cold"):
                 continue
-            drifter = self.settings["wind_blows_drifters"] and pc.airborne
-            if pc.holding_chain and self.settings["holders_auto_save"] and not drifter:
-                fight.log(f"  {pc.name} holds on to a chain")
-                continue
-            adv = (
-                -1
-                if drifter
-                else int(bool(self.settings["climber_chains"] and pc.zone is not None))
-            )
-            if fight.save(pc, ["str"], dc, "Str save vs the wind", adv) >= 0:
-                continue
-            if drifter:
-                self.blown(pc, "flying")
-                continue
-            if self.settings["wind_damage"]:
-                fight.hurt(pc, roll(fight.rng, self.settings["wind_damage"]), "the wind")
-            if pc.zone is not None and pc.up and self.settings["wind_hits_climbers"]:
-                fight.fall(pc, "blown off by the wind")
-            elif pc.zone is None and self.settings["wind_moves_ground"]:
-                if pc.covered:
-                    pc.covered = False
-                    fight.log(f"  {pc.name} is blown out from under the ceiling")
-                else:
-                    pc.near = not pc.near
-                    fight.log(
-                        f"  {pc.name} is blown {'into' if pc.near else 'out of'} the sword's reach"
-                    )
+            self.wind_hits(pc, dc)
         if self.chains_out:
-            loose = [pc for pc in fight.ground() if pc.up and not pc.holding_chain]
-            for _ in range(self.settings["loose_chain_attacks"]):
-                if not loose:
-                    break
-                target = fight.rng.choice(loose)
-                chain = self.settings["chain_attack"]
-                hit, crit, nat = attack(fight.rng, chain["hit"], fight.ac(target))
-                fight.log(
-                    f"  a loose chain swings at {target.name}: {nat}+{chain['hit']} ->"
-                    f" {'hit' if hit else 'miss'}"
-                )
-                if hit:
-                    fight.hurt(
-                        target,
-                        damage(fight.rng, chain["dice"], chain["bonus"], crit),
-                        "a loose chain",
-                    )
+            self.swing_loose_chains()
         return True
+
+    def wind_hits(self, pc, dc):
+        """The wind catches one character: a chain holder may hold on, otherwise a Str save
+        (advantage for chained climbers, disadvantage for drifters); on a failure drifters are
+        blown away, and the rest take its damage and are blown off the golem or around the
+        floor."""
+        fight = self.fight
+        drifter = self.settings["wind_blows_drifters"] and pc.airborne
+        if pc.holding_chain and self.settings["holders_auto_save"] and not drifter:
+            fight.log(f"  {pc.name} holds on to a chain")
+            return
+        adv = (
+            -1
+            if drifter
+            else int(bool(self.settings["climber_chains"] and pc.zone is not None))
+        )
+        if fight.save(pc, ["str"], dc, "Str save vs the wind", adv) >= 0:
+            return
+        if drifter:
+            self.blown(pc, "flying")
+            return
+        if self.settings["wind_damage"]:
+            fight.hurt(pc, roll(fight.rng, self.settings["wind_damage"]), "the wind")
+        if pc.zone is not None and pc.up and self.settings["wind_hits_climbers"]:
+            fight.fall(pc, "blown off by the wind")
+        elif pc.zone is None and self.settings["wind_moves_ground"]:
+            if pc.covered:
+                pc.covered = False
+                fight.log(f"  {pc.name} is blown out from under the ceiling")
+            else:
+                pc.near = not pc.near
+                fight.log(
+                    f"  {pc.name} is blown {'into' if pc.near else 'out of'} the sword's reach"
+                )
+
+    def swing_loose_chains(self):
+        """The loose chains swing at random ground characters who aren't holding one."""
+        fight = self.fight
+        loose = [pc for pc in fight.ground() if pc.up and not pc.holding_chain]
+        for _ in range(self.settings["loose_chain_attacks"]):
+            if not loose:
+                break
+            target = fight.rng.choice(loose)
+            chain = self.settings["chain_attack"]
+            hit, crit, nat = attack(fight.rng, chain["hit"], fight.ac(target))
+            fight.log(
+                f"  a loose chain swings at {target.name}: {nat}+{chain['hit']} ->"
+                f" {'hit' if hit else 'miss'}"
+            )
+            if hit:
+                fight.hurt(
+                    target,
+                    damage(fight.rng, chain["dice"], chain["bonus"], crit),
+                    "a loose chain",
+                )
 
     def pc_turn_start(self, pc):
         # ground characters grab a chain once they're out (their strategy "hold_chain", default yes)
@@ -293,6 +306,24 @@ class MistMutation(Mutation):
     def legendary(self):
         fight = self.fight
         climbers = fight.climbers()
+        if not self.can_toss(climbers):
+            return False
+        fight.pool -= self.settings["toss_cost"]
+        self.tosses += 1
+        stone = fight.rng.random() < self.settings["stone_chance"]
+        fight.log(
+            "  LEGENDARY: the golem turns to mist and is tossed across the cavern"
+            + (", through the stone wall" if stone else "")
+        )
+        if self.corporeal():
+            return True
+        for climber in climbers:
+            self.toss_climber(climber, stone)
+        return True
+
+    def can_toss(self, climbers):
+        """Can (and should) the golem spend a legendary action on the incorporeal toss now?"""
+        fight = self.fight
         if not (
             self.settings["toss"]
             and fight.pool >= self.settings["toss_cost"]
@@ -305,47 +336,43 @@ class MistMutation(Mutation):
             return False  # reeling from a stagger
         if self.corporeal() and self.settings["toss_when"] == "climbers":
             return False  # pointless: climbers aren't dislodged
-        fight.pool -= self.settings["toss_cost"]
-        self.tosses += 1
-        stone = fight.rng.random() < self.settings["stone_chance"]
-        fight.log(
-            "  LEGENDARY: the golem turns to mist and is tossed across the cavern"
-            + (", through the stone wall" if stone else "")
-        )
-        if self.corporeal():
-            return True
-        for climber in climbers:
-            if not self.at_a_seal(climber):
-                if self.settings["toss_others_catch"]:
-                    fight.fall(climber, "the golem blew away beneath them")
-                else:
-                    self.drop(climber)
-                continue
-            if (
-                fight.skill(
-                    climber,
-                    self.settings["toss_hold_dc"],
-                    "Acrobatics to hold on to the seal",
-                    int(bool(self.settings["climber_chains"])),
-                )
-                < 0
-            ):
-                self.drop(climber)
-                continue
-            if stone:
-                choice = self.settings["stone_choice"]
-                if choice == "smart":
-                    worst = 6 * int(self.settings["stone_dice"].split("d")[0])
-                    choice = "let_go" if climber.hp <= worst * 0.6 else "hold"
-                if choice == "hold":
-                    fight.hurt(
-                        climber,
-                        roll(fight.rng, self.settings["stone_dice"]),
-                        "dragged through the stone",
-                    )
-                else:
-                    fight.fall(climber, "let go before the stone")
         return True
+
+    def toss_climber(self, climber, stone):
+        """The toss for one climber: off a seal they drop (or fall, by setting); at a seal an
+        Acrobatics check to hold on, then through the stone wall they hold on and take the damage
+        or let go."""
+        fight = self.fight
+        if not self.at_a_seal(climber):
+            if self.settings["toss_others_catch"]:
+                fight.fall(climber, "the golem blew away beneath them")
+            else:
+                self.drop(climber)
+            return
+        if (
+            fight.skill(
+                climber,
+                self.settings["toss_hold_dc"],
+                "Acrobatics to hold on to the seal",
+                int(bool(self.settings["climber_chains"])),
+            )
+            < 0
+        ):
+            self.drop(climber)
+            return
+        if stone:
+            choice = self.settings["stone_choice"]
+            if choice == "smart":
+                worst = 6 * int(self.settings["stone_dice"].split("d")[0])
+                choice = "let_go" if climber.hp <= worst * 0.6 else "hold"
+            if choice == "hold":
+                fight.hurt(
+                    climber,
+                    roll(fight.rng, self.settings["stone_dice"]),
+                    "dragged through the stone",
+                )
+            else:
+                fight.fall(climber, "let go before the stone")
 
     def blown(self, pc, how):
         if not self.settings["wind_blows_drifters"]:

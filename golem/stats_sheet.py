@@ -53,11 +53,7 @@ def block(name, level):
         }
         for mutation in stage.get("mutations", [])
     }
-    seals = rules["seals"]
-    if isinstance(seals, dict):
-        seals = seals[
-            max((from_level for from_level in seals if int(from_level) <= level), key=int)
-        ]
+    seals = seals_at(rules["seals"], level)
     swat_dc = st["swat_dc"] or st["dc"]
     shake = f", shake-off {st['shake_dc']}" if st["shake_dc"] and st["shake_dc"] != swat_dc else ""
     out = [
@@ -74,6 +70,45 @@ def block(name, level):
             f"- **Broadsword** {atk(st['broadsword'])}. **Crystal Bolt** {atk(st['bolt'])}"
             f"{' (only once every seal is broken)' if st['bolt_after_seals'] else ''}."
         ),
+        legendary_line(st, rules, golem),
+        (
+            "- **Stake:**"
+            + (
+                " needed for seals and crystal; fired from off the golem: one attack a turn, "
+                + rules["stake_ground_dice"]
+                if rules["stake"]
+                else " none (seals can be attacked normally)"
+            )
+            + "."
+        ),
+    ]
+    if "blood_mutation" in ms:
+        out.append(blood_line(ms["blood_mutation"]))
+    if "wicker_mutation" in ms:
+        out.append(wicker_line(ms["wicker_mutation"]))
+    if "poppets" in ms:
+        out.append(poppets_line(ms["poppets"]))
+    if "mist_mutation" in ms:
+        out.append(mist_line(ms["mist_mutation"]))
+    if "heart_mutation" in ms:
+        heart = ms["heart_mutation"]
+        out[0] = coverings_line(seals, heart, st, rules)
+        out.append(heart_line(heart, st, rules, golem))
+    return out
+
+
+def seals_at(seals, level):
+    """The seals at party level: seals is a list, or lists by the level they start at."""
+    if isinstance(seals, dict):
+        seals = seals[
+            max((from_level for from_level in seals if int(from_level) <= level), key=int)
+        ]
+    return seals
+
+
+def legendary_line(st, rules, golem):
+    """The legendary actions line: Swat, Sweep, Bolt at a stake holder, and palm crush."""
+    return (
         "- **Legendary (3 a round):** Swat (1)"
         f" {atk(st['swat']) if golem['swat_damage'] else 'no damage'}, knock-off save; Sweep (2)"
         f" {st['sweep_dice']}, {st['sweep_dice_two_handed']} two-handed"
@@ -88,84 +123,84 @@ def block(name, level):
             + "."
             if st["palm_crush"]
             else ""
-        ),
-        (
-            "- **Stake:**"
-            + (
-                " needed for seals and crystal; fired from off the golem: one attack a turn, "
-                + rules["stake_ground_dice"]
-                if rules["stake"]
-                else " none (seals can be attacked normally)"
-            )
-            + "."
-        ),
-    ]
-    if "blood_mutation" in ms:
-        blood = ms["blood_mutation"]
-        out.append(
-            f"- **Blood:** web DC {blood['web_dc']}, acid {blood['acid']} a"
-            f" turn{'' if blood['acid_hits_downed'] else ' (not the downed)'};"
-            f" draw ({blood['draw_cost']}) {blood['draw_ground_dice']} to each in the blood,"
-            f" {blood['draw_climber_dice']} to the climber, heals the crystal."
         )
-    if "wicker_mutation" in ms:
-        wicker = ms["wicker_mutation"]
-        out.append(
-            f"- **Wicker:** burns on {wicker['burn_rounds']} rounds:"
-            f" climbers {wicker['climber_fire']} a turn, sword +{wicker['sword_fire']} fire;"
-            f" from round {wicker['spread_round']} it never goes out and the floor burns"
-            f" {wicker['floor_fire']}. Cage ({wicker['cage_cost']}): {wicker['cage_hp']} damage"
-            f" or DC {wicker['cage_break_dc']} Str frees the prisoner."
+    )
+
+
+def blood_line(blood):
+    return (
+        f"- **Blood:** web DC {blood['web_dc']}, acid {blood['acid']} a"
+        f" turn{'' if blood['acid_hits_downed'] else ' (not the downed)'};"
+        f" draw ({blood['draw_cost']}) {blood['draw_ground_dice']} to each in the blood,"
+        f" {blood['draw_climber_dice']} to the climber, heals the crystal."
+    )
+
+
+def wicker_line(wicker):
+    return (
+        f"- **Wicker:** burns on {wicker['burn_rounds']} rounds:"
+        f" climbers {wicker['climber_fire']} a turn, sword +{wicker['sword_fire']} fire;"
+        f" from round {wicker['spread_round']} it never goes out and the floor burns"
+        f" {wicker['floor_fire']}. Cage ({wicker['cage_cost']}): {wicker['cage_hp']} damage"
+        f" or DC {wicker['cage_break_dc']} Str frees the prisoner."
+    )
+
+
+def poppets_line(poppets):
+    return (
+        f"- **Poppets:** {poppets['hp']} HP, AC {poppets['ac']},"
+        f" claws {atk(poppets['claws'])}; climb {poppets['climb_zones']} zones a turn;"
+        f" grab their double; new ones every {poppets['respawn_every']} rounds."
+    )
+
+
+def mist_line(mist):
+    """The mist mutation's line: its wind, chains and toss."""
+    return (
+        "- **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind"
+        f" on {mist['wind_rounds']} rounds"
+        f"{', ' + mist['wind_damage'] if mist['wind_damage'] else ''}"
+        f" (Str save or blown out of place), chains; toss ({mist['toss_cost']}): DC"
+        f" {mist['toss_hold_dc']} Acrobatics to hold on, {mist['stone_dice']} through stone"
+        + (f"; solid gusts {mist['solid_gusts']} at flyers" if mist["solid_gusts"] else "")
+        + "."
+    )
+
+
+def coverings_line(seals, heart, st, rules):
+    """The heart smash's first line: coverings in place of seals, and the crystal."""
+    return (
+        f"- **Coverings:** {', '.join(seals)}; a climber rips one off and sets a piece (bonus"
+        f" action); from the ground {heart['covering_hp']} HP (the crystal soaks"
+        f" {int(heart['crystal_absorbs'] * 100)}%), then a piece is sent up, landing at the"
+        f" sender's next turn unless they're knocked prone."
+        f" **Crystal:** {rules['crystal_hp']} HP, AC {st['crystal_ac']}."
+    )
+
+
+def heart_line(heart, st, rules, golem):
+    """The heart smash's own line: the climbing save, backlash, zap, and the crystal's flare."""
+    return (
+        f"- **Heart:** climbing is a {(rules['climb_save'] or 'climb').title()} save,"
+        f" +{heart['dc_per_piece']} DC per piece carried"
+        f" (climbers carry {heart['climber_pieces']});"
+        f" backlash {heart['backlash']} to the setter (DC {heart['backlash_save']} Con half,"
+        f" {int(heart['backlash_heals'] * 100)}% heals the crystal); +1 legendary per"
+        f" {round(1 / heart['legendary_per_piece'])} pieces;"
+        f" zap ({heart['zap_cost']}) DC {heart['zap_dc']}"
+        f" Con; Sweeps whenever it catches {golem['sweep_if_catches_more_than'] + 1}+."
+        + (
+            f" The crystal flares to {rules['crystal_after_seals']} HP"
+            " when the last piece goes in."
+            if rules["crystal_after_seals"]
+            else ""
         )
-    if "poppets" in ms:
-        poppets = ms["poppets"]
-        out.append(
-            f"- **Poppets:** {poppets['hp']} HP, AC {poppets['ac']},"
-            f" claws {atk(poppets['claws'])}; climb {poppets['climb_zones']} zones a turn;"
-            f" grab their double; new ones every {poppets['respawn_every']} rounds."
+        + (
+            f" Legendary Resistance {st['legendary_resistance']}/day."
+            if st["legendary_resistance"]
+            else ""
         )
-    if "mist_mutation" in ms:
-        mist = ms["mist_mutation"]
-        out.append(
-            "- **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind"
-            f" on {mist['wind_rounds']} rounds"
-            f"{', ' + mist['wind_damage'] if mist['wind_damage'] else ''}"
-            f" (Str save or blown out of place), chains; toss ({mist['toss_cost']}): DC"
-            f" {mist['toss_hold_dc']} Acrobatics to hold on, {mist['stone_dice']} through stone"
-            + (f"; solid gusts {mist['solid_gusts']} at flyers" if mist["solid_gusts"] else "")
-            + "."
-        )
-    if "heart_mutation" in ms:
-        heart = ms["heart_mutation"]
-        out[0] = (
-            f"- **Coverings:** {', '.join(seals)}; a climber rips one off and sets a piece (bonus"
-            f" action); from the ground {heart['covering_hp']} HP (the crystal soaks"
-            f" {int(heart['crystal_absorbs'] * 100)}%), then a piece is sent up, landing at the"
-            f" sender's next turn unless they're knocked prone."
-            f" **Crystal:** {rules['crystal_hp']} HP, AC {st['crystal_ac']}."
-        )
-        out.append(
-            f"- **Heart:** climbing is a {(rules['climb_save'] or 'climb').title()} save,"
-            f" +{heart['dc_per_piece']} DC per piece carried"
-            f" (climbers carry {heart['climber_pieces']});"
-            f" backlash {heart['backlash']} to the setter (DC {heart['backlash_save']} Con half,"
-            f" {int(heart['backlash_heals'] * 100)}% heals the crystal); +1 legendary per"
-            f" {round(1 / heart['legendary_per_piece'])} pieces;"
-            f" zap ({heart['zap_cost']}) DC {heart['zap_dc']}"
-            f" Con; Sweeps whenever it catches {golem['sweep_if_catches_more_than'] + 1}+."
-            + (
-                f" The crystal flares to {rules['crystal_after_seals']} HP"
-                " when the last piece goes in."
-                if rules["crystal_after_seals"]
-                else ""
-            )
-            + (
-                f" Legendary Resistance {st['legendary_resistance']}/day."
-                if st["legendary_resistance"]
-                else ""
-            )
-        )
-    return out
+    )
 
 
 def main():
@@ -196,16 +231,21 @@ def main():
     for name, lvl, scs in FIGHTS:
         lines += [f"## {NAMES[name]}, level {lvl}", ""] + block(name, lvl)
         for sc in scs:
-            _, win, ret, wipe, to, dead, rounds, _ = res[index]
+            lines.append(win_line(sc, res[index]))
             index += 1
-            who = "nobody climbs" if "no_" in sc else "Thun climbs"
-            lines.append(
-                f"- **{who}:** {win:.0f} / {ret:.0f} / {wipe:.0f} / {to:.0f}, someone dies"
-                f" {dead:.0f}%, {rounds:.1f} rounds"
-            )
         lines.append("")
     (ROOT / "STATS.md").write_text("\n".join(lines))
     print("\n".join(lines))
+
+
+def win_line(sc, result):
+    """One scenario's line of results: win / retreat / wipe / timeout, deaths and rounds."""
+    _, win, ret, wipe, to, dead, rounds, _ = result
+    who = "nobody climbs" if "no_" in sc else "Thun climbs"
+    return (
+        f"- **{who}:** {win:.0f} / {ret:.0f} / {wipe:.0f} / {to:.0f}, someone dies"
+        f" {dead:.0f}%, {rounds:.1f} rounds"
+    )
 
 
 if __name__ == "__main__":

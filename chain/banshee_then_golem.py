@@ -64,48 +64,77 @@ def main():
     args = sys.argv[1:]
     fights = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
     rest = args[args.index("--rest") + 1] if "--rest" in args else "short"
+    print_results(fights, rest, run_chain(fights, rest))
+
+
+def run_chain(fights, rest):
+    """Run the banshee fights, and the golem for the survivors of each win. Gives the results: the
+    outcome tally, deaths in each fight, and the HP and characters going into the golem."""
     cfg, tactics = banshee.setup(BANSHEE)
     rng = random.Random(1)
     heal_rng = random.Random(2)
     dice = hit_dice()
     party_data = party(2, {})
-    tally = {
-        "banshee loss": 0,
-        "banshee timeout": 0,
-        "golem win": 0,
-        "golem retreat": 0,
-        "golem wipe": 0,
-        "golem timeout": 0,
+    results = {
+        "tally": {
+            "banshee loss": 0,
+            "banshee timeout": 0,
+            "golem win": 0,
+            "golem retreat": 0,
+            "golem wipe": 0,
+            "golem timeout": 0,
+        },
+        "banshee_deaths": 0,
+        "golem_deaths": 0,
+        "hp_in": [],
+        "went": [],
     }
-    deaths_b = deaths_g = 0
-    hp_in = []
-    went = []
     for index in range(fights):
         fight = banshee.Hooked(*banshee.units(cfg), tactics, rng=rng).run()
         pcs = [unit for unit in fight.units if unit.pc]
-        deaths_b += sum(unit.dead for unit in pcs)
+        results["banshee_deaths"] += sum(unit.dead for unit in pcs)
         if fight.result != "win":
-            tally["banshee " + fight.result] = tally.get("banshee " + fight.result, 0) + 1
+            count_outcome(results, "banshee " + fight.result)
             continue
         alive = [unit for unit in pcs if not unit.dead and (rest == "short" or unit.hp > 0)]
         start = {unit.name: left_after(unit, rest, heal_rng, dice) for unit in alive}
         if not alive:
-            tally["golem wipe"] += 1
+            results["tally"]["golem wipe"] += 1
             continue
-        scen = {
-            **GOLEM,
-            "party": [member for member in GOLEM["party"] if member in start],
-            "start": start,
-        }
-        result = campaign(party_data, scen, index)[0]
-        tally["golem " + result["outcome"]] = tally.get("golem " + result["outcome"], 0) + 1
-        deaths_g += len(result["dead"])
-        hp_in.append(sum(survivor["hp"] for survivor in start.values()))
-        went.append(len(alive))
+        golem_fight(party_data, alive, start, index, results)
+    return results
+
+
+def count_outcome(results, outcome):
+    results["tally"][outcome] = results["tally"].get(outcome, 0) + 1
+
+
+def golem_fight(party_data, alive, start, index, results):
+    """The golem's first smash for the survivors of one banshee win (alive, with what they have
+    left in start); adds it to the results."""
+    scen = {
+        **GOLEM,
+        "party": [member for member in GOLEM["party"] if member in start],
+        "start": start,
+    }
+    result = campaign(party_data, scen, index)[0]
+    count_outcome(results, "golem " + result["outcome"])
+    results["golem_deaths"] += len(result["dead"])
+    results["hp_in"].append(sum(survivor["hp"] for survivor in start.values()))
+    results["went"].append(len(alive))
+
+
+def print_results(fights, rest, results):
+    """Print the outcomes, deaths and what the party takes into the golem fight."""
     print(f"{fights} banshee fights, then the golem for every win (rest: {rest})")
-    for outcome, count in tally.items():
+    for outcome, count in results["tally"].items():
         print(f"  {outcome:16s} {100 * count / fights:5.1f}%")
-    print(f"  deaths per run: banshee {deaths_b / fights:.2f}, golem {deaths_g / fights:.2f}")
+    print(
+        f"  deaths per run: banshee {results['banshee_deaths'] / fights:.2f},"
+        f" golem {results['golem_deaths'] / fights:.2f}"
+    )
+    hp_in = results["hp_in"]
+    went = results["went"]
     if hp_in:
         print(
             f"  going into the golem: {sum(went) / len(went):.1f} characters,"

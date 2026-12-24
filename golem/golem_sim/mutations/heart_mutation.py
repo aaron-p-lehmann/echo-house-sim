@@ -17,6 +17,10 @@ from ..dice import roll
 from ..settings import ZONES
 
 
+def climber_back_on_floor(pc):
+    return pc.strategy["role"] == "climb" and pc.zone is None and pc.up
+
+
 class HeartMutation(Mutation):
     """The Heart smash mutation; every setting is in DEFAULTS."""
     DEFAULTS = {
@@ -158,8 +162,19 @@ class HeartMutation(Mutation):
             or (physical <= 0 if pc.zone is not None else physical + magic <= 0)
         ):
             # a climber's own hands work a covering (not thunder); from
-            return 0, 0
             # the ground, any hit sends the piece up
+            return 0, 0
+        self.bond_hurts(target, physical, magic)
+        if not covering:
+            return physical, magic
+        if pc.zone is None and self.settings["covering_hp"] and fight.seals[target] > 1:
+            return self.wear_covering(pc, target, physical + magic)
+        return self.work_covering(pc, target)
+
+    def bond_hurts(self, target, physical, magic):
+        """A damaging hit on the crystal or a seal passes a share to the character bound by the
+        Heart, and ends the bond."""
+        fight = self.fight
         if self.bound is not None and not self.bound.dead and (physical + magic) > 0:
             if target == "crystal":
                 share = int((physical + magic) * self.settings["bond_crystal_share"])
@@ -176,74 +191,84 @@ class HeartMutation(Mutation):
                 bound, self.bound = self.bound, None
                 fight.log(f"  the Heart's bond hurts {bound.name}")
                 fight.hurt(bound, share, "the Heart's bond")
-        if covering and pc.zone is not None:
-            pass
-        elif covering and self.settings["covering_hp"] and fight.seals[target] > 1:
-            # ground fire wears the covering down; the crystal soaks part of it (Joseph)
-            dmg = physical + magic
-            soak = int(dmg * self.settings["crystal_absorbs"])
-            if soak:
-                fight.crystal = max(1, fight.crystal - soak)
-                fight.log(f"  the crystal soaks {soak} ({fight.crystal} left)")
-            self.cover_hp[target] = (
-                self.cover_hp.get(target, self.settings["covering_hp"]) - (dmg - soak)
-            )
-            if self.cover_hp[target] > 0:
-                fight.log(f"  the {target} covering has {self.cover_hp[target]} HP left")
-                return 0, 0
-            fight.log(f"  {pc.name} shoots the covering off ({target})")
-            return 1, 0
-        if covering:
-            if pc.zone is None:
-                if getattr(pc, "step_round", None) == fight.round:
-                    return 0, 0  # one covering step a turn from the ground
-                cap = self.settings["ground_steps_per_round"]
-                if cap is not None:
-                    if self.ground_round != fight.round:
-                        self.ground_round, self.ground_used = fight.round, 0
-                    if self.ground_used >= cap:
-                        return 0, 0
-                    self.ground_used += 1
-                pc.step_round = fight.round
-            if (
-                fight.seals[target] > 1
-                and self.settings["insert_bonus"]
-                and not fight.bonus_used
-                and pc.zone is not None
-                and self.has_piece(pc)
-            ):
-                self.take_piece(pc)
-                # rip it off, then set the piece as a bonus action
-                fight.bonus_used = True
-                fight.log(
-                    f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus"
-                    f" action) ({target})"
-                )
-                self.backlash(pc)
-                return fight.seals[target], 0
-            setting = fight.seals[target] == 1
-            channeled = self.channels.get(pc) == "done"
-            if channeled:
-                del self.channels[pc]
-            if setting and not channeled:
-                if not self.has_piece(pc):
-                    return 0, 0  # nothing to put in the hole
-                self.take_piece(pc)
-            if setting and pc.zone is None and self.settings["ground_channel"] and not channeled:
-                self.channels[pc] = target
-                fight.log(f"  {pc.name} starts channeling a Heart piece up into the {target} hole")
-                self.backlash(pc)
-                return 0, 0
+
+    def wear_covering(self, pc, target, dmg):
+        """Ground fire wears a covering's HP down -> (1, 0) once it's shot off, else (0, 0)."""
+        fight = self.fight
+        # ground fire wears the covering down; the crystal soaks part of it (Joseph)
+        soak = int(dmg * self.settings["crystal_absorbs"])
+        if soak:
+            fight.crystal = max(1, fight.crystal - soak)
+            fight.log(f"  the crystal soaks {soak} ({fight.crystal} left)")
+        self.cover_hp[target] = (
+            self.cover_hp.get(target, self.settings["covering_hp"]) - (dmg - soak)
+        )
+        if self.cover_hp[target] > 0:
+            fight.log(f"  the {target} covering has {self.cover_hp[target]} HP left")
+            return 0, 0
+        fight.log(f"  {pc.name} shoots the covering off ({target})")
+        return 1, 0
+
+    def work_covering(self, pc, target):
+        """A covering step: rip the covering off, or set a Heart piece in the open hole (from the
+        ground, one step a turn, and maybe channeled up over a turn) -> the damage to the seal."""
+        fight = self.fight
+        if pc.zone is None and not self.take_ground_step(pc):
+            return 0, 0
+        if (
+            fight.seals[target] > 1
+            and self.settings["insert_bonus"]
+            and not fight.bonus_used
+            and pc.zone is not None
+            and self.has_piece(pc)
+        ):
+            self.take_piece(pc)
+            # rip it off, then set the piece as a bonus action
+            fight.bonus_used = True
             fight.log(
-                f"  {pc.name}"
-                f" {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
-                f"{' from the ground' if pc.zone is None else ''}"
-                f" ({target})"
+                f"  {pc.name} rips off the covering and sets a Heart piece in the hole (bonus"
+                f" action) ({target})"
             )
-            if setting and not channeled:
-                self.backlash(pc)
-            return 1, 0
-        return physical, magic
+            self.backlash(pc)
+            return fight.seals[target], 0
+        setting = fight.seals[target] == 1
+        channeled = self.channels.get(pc) == "done"
+        if channeled:
+            del self.channels[pc]
+        if setting and not channeled:
+            if not self.has_piece(pc):
+                return 0, 0  # nothing to put in the hole
+            self.take_piece(pc)
+        if setting and pc.zone is None and self.settings["ground_channel"] and not channeled:
+            self.channels[pc] = target
+            fight.log(f"  {pc.name} starts channeling a Heart piece up into the {target} hole")
+            self.backlash(pc)
+            return 0, 0
+        fight.log(
+            f"  {pc.name}"
+            f" {'sets a Heart piece in the hole' if setting else 'rips off the covering'}"
+            f"{' from the ground' if pc.zone is None else ''}"
+            f" ({target})"
+        )
+        if setting and not channeled:
+            self.backlash(pc)
+        return 1, 0
+
+    def take_ground_step(self, pc):
+        """Use up a character's covering step from the ground for this turn (and one of the
+        round's ground steps, if they're capped) -> False if none is left."""
+        fight = self.fight
+        if getattr(pc, "step_round", None) == fight.round:
+            return False  # one covering step a turn from the ground
+        cap = self.settings["ground_steps_per_round"]
+        if cap is not None:
+            if self.ground_round != fight.round:
+                self.ground_round, self.ground_used = fight.round, 0
+            if self.ground_used >= cap:
+                return False
+            self.ground_used += 1
+        pc.step_round = fight.round
+        return True
 
     def has_piece(self, pc):
         return (
@@ -304,14 +329,7 @@ class HeartMutation(Mutation):
         # knocked prone
         fight, target = self.fight, self.channels.get(pc)
         stock = self.held
-        if (
-            stock
-            and pc.strategy["role"] == "climb"
-            and pc.zone is None
-            and pc.up
-            and stock["climb"]
-            and not stock["ground"]
-        ):
+        if stock and climber_back_on_floor(pc) and stock["climb"] and not stock["ground"]:
             # a climber back on the floor hands their pieces off (Joseph)
             stock["ground"], stock["climb"] = stock["climb"], 0
             fight.log(f"  {pc.name} hands {stock['ground']} Heart piece(s) to the ground team")

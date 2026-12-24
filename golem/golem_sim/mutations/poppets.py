@@ -45,6 +45,19 @@ class PoppetGroup:
         self.mutation.take_turn()
 
 
+def helps_stake_holder(pc, ally, pop):
+    # another character holding a stake, up on the ground, with their poppet alive down there
+    return (
+        ally is not pc
+        and ally.has_stake
+        and ally.zone is None
+        and ally.up
+        and pop
+        and pop.alive
+        and pop.zone is None
+    )
+
+
 class Poppets(Mutation):
     """Tepest's wicker poppets; every setting is in DEFAULTS."""
     DEFAULTS = {
@@ -195,57 +208,72 @@ class Poppets(Mutation):
     def take_turn(self):
         """The poppets' shared turn: each live poppet follows its double (climbing after them when
         allowed), then grabs, hinders or claws, and the burning golem may set them alight."""
-        fight = self.fight
         if not self.out:
             return
         for pop in self.poppets.values():
-            if not pop.alive:
-                continue
-            double = pop.double
-            pop.at_feet = False
-            if double.up and double.zone is not None:  # double is climbing
-                if self.settings["climb"]:
-                    to = self.fight.goal(double)[0] if self.settings["guard_seal"] else double.zone
-                    for _ in range(self.settings["climb_zones"]):
-                        if pop.zone == to:
-                            break
-                        self.climb_toward(pop, double, to)
-                elif pop.zone is None and self.settings["waits_at_feet"]:
-                    pop.at_feet = True  # waits at the golem's feet
-            elif pop.zone is not None and (double.zone is None or not double.up):
-                pop.zone = None  # climbs down after them
-            if pop.hindering and (pop.zone != double.zone or not double.up or double.zone is None):
-                pop.hindering = False  # they got away from it
-            if (
-                self.settings["hinder_smash"]
-                and not pop.hindering
-                and double.up
-                and double.zone is not None
-                and pop.zone == double.zone
-            ):
-                self.hinder(pop, double)
-                continue
-            target = double if self.reachable(pop, double) else None
-            if target is None and self.settings["unreachable_double"] == "other":
-                others = [
-                    other
-                    for other in fight.pcs
-                    if other is not double and self.reachable(pop, other)
-                ]
-                if others:
-                    target = fight.rng.choice(others)
-            if pop.grabbing and (double.zone is not None or not double.up):
-                pop.grabbing = False  # they climbed away (or dropped)
-            if (
-                target is double
-                and self.settings["ground_grab"]
-                and double.zone is None
-                and not pop.grabbing
-            ):
-                self.grab(pop, double)
-            elif target is not None:
-                self.claw(pop, target)
+            if pop.alive:
+                self.poppet_turn(pop)
         self.ignite()
+
+    def poppet_turn(self, pop):
+        """One live poppet's part of the shared turn: follow its double, then hinder, grab or claw
+        (its double, or someone else in reach when its double isn't, by setting)."""
+        double = pop.double
+        pop.at_feet = False
+        self.follow_double(pop, double)
+        if pop.hindering and (pop.zone != double.zone or not double.up or double.zone is None):
+            pop.hindering = False  # they got away from it
+        if (
+            self.settings["hinder_smash"]
+            and not pop.hindering
+            and double.up
+            and double.zone is not None
+            and pop.zone == double.zone
+        ):
+            self.hinder(pop, double)
+            return
+        target = self.pick_claw_target(pop, double)
+        if pop.grabbing and (double.zone is not None or not double.up):
+            pop.grabbing = False  # they climbed away (or dropped)
+        if (
+            target is double
+            and self.settings["ground_grab"]
+            and double.zone is None
+            and not pop.grabbing
+        ):
+            self.grab(pop, double)
+        elif target is not None:
+            self.claw(pop, target)
+
+    def follow_double(self, pop, double):
+        """Move the poppet after its double: climb after them (toward their goal seal when it
+        guards one), wait at the golem's feet, or climb down when they're back on the ground."""
+        if double.up and double.zone is not None:  # double is climbing
+            if self.settings["climb"]:
+                to = self.fight.goal(double)[0] if self.settings["guard_seal"] else double.zone
+                for _ in range(self.settings["climb_zones"]):
+                    if pop.zone == to:
+                        break
+                    self.climb_toward(pop, double, to)
+            elif pop.zone is None and self.settings["waits_at_feet"]:
+                pop.at_feet = True  # waits at the golem's feet
+        elif pop.zone is not None and (double.zone is None or not double.up):
+            pop.zone = None  # climbs down after them
+
+    def pick_claw_target(self, pop, double):
+        """Its double when in reach; otherwise, by setting, a random other character in reach
+        (None if there's no one)."""
+        fight = self.fight
+        target = double if self.reachable(pop, double) else None
+        if target is None and self.settings["unreachable_double"] == "other":
+            others = [
+                other
+                for other in fight.pcs
+                if other is not double and self.reachable(pop, other)
+            ]
+            if others:
+                target = fight.rng.choice(others)
+        return target
 
     def grab(self, pop, double):
         """Grab its double on the ground: its grapple against their Athletics or Acrobatics. While
@@ -452,14 +480,7 @@ class Poppets(Mutation):
             effect
             and self.settings["attack"] == "claws"
             and target is pop.double
-            and target.up
-            and not getattr(target, effect)
-            and not (
-                effect == "paralyzed"
-                and self.settings["elves_immune"]
-                and target.data.get("elf")
-            )
-            and not (effect == "frightened" and fight.fear_immune(target))
+            and self.touch_can_affect(effect, target)
         ):
             save = self.settings["touch_save"]
             if (
@@ -477,6 +498,20 @@ class Poppets(Mutation):
                 if effect == "paralyzed" and target.zone is not None:
                     fight.fall(target, "paralyzed", catch=False)
         return True
+
+    def touch_can_affect(self, effect, target):
+        # up, not already affected, and not immune (elves to paralysis, by setting; the fearless to
+        # fright)
+        return (
+            target.up
+            and not getattr(target, effect)
+            and not (
+                effect == "paralyzed"
+                and self.settings["elves_immune"]
+                and target.data.get("elf")
+            )
+            and not (effect == "frightened" and self.fight.fear_immune(target))
+        )
 
     def turn_end(self, actor):
         # burning poppets beside their climbing doubles
@@ -572,15 +607,7 @@ class Poppets(Mutation):
         if self.settings["help_shooter"]:
             for ally in self.fight.pcs:
                 pop = self.poppets.get(ally.name)
-                if (
-                    ally is not pc
-                    and ally.has_stake
-                    and ally.zone is None
-                    and ally.up
-                    and pop
-                    and pop.alive
-                    and pop.zone is None
-                ):
+                if helps_stake_holder(pc, ally, pop):
                     return f"poppet:{ally.name}"
         return None
 

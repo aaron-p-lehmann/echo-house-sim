@@ -54,17 +54,23 @@ def run(path, fights):
         batch_file = out / f"batch_{batch:04d}.jsonl"
         if batch_file.exists():
             continue
-        seed = batch_seed(scenario["name"], batch)
-        lines = []
-        for index in range(BATCH):
-            result, _ = campaign(party, scenario, seed * 1000 + index)
-            result["seed"] = seed * 1000 + index
-            lines.append(json.dumps(result))
-        tmp = batch_file.with_suffix(".tmp")
-        tmp.write_text("\n".join(lines) + "\n")
-        tmp.rename(batch_file)  # a batch file exists only once it's complete
+        run_batch(party, scenario, batch, batch_file)
         done += 1
     print(f"{scenario['name']}: {done} new batches, results in {out.relative_to(ROOT)}")
+
+
+def run_batch(party, scenario, batch, batch_file):
+    """Runs one batch of fights of the scenario, each with its own seed, and saves it as
+    batch_file (one fight per line)."""
+    seed = batch_seed(scenario["name"], batch)
+    lines = []
+    for index in range(BATCH):
+        result, _ = campaign(party, scenario, seed * 1000 + index)
+        result["seed"] = seed * 1000 + index
+        lines.append(json.dumps(result))
+    tmp = batch_file.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.rename(batch_file)  # a batch file exists only once it's complete
 
 
 if __name__ == "__main__":

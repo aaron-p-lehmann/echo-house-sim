@@ -88,12 +88,7 @@ def build(char, level, subclass=None, asi=None):
     data["level"], data["class"] = level, char["class"]
     choices = json.loads((ROOT / "characters" / f"{char['file']}.choices.json").read_text())
     sub = subclass or choices.get("subclass") or char.get("subclass")
-    steps = [char["by_level"].get(str(lvl), {}) for lvl in range(3, level + 1)]
-    if sub:
-        sfile = ROOT / "characters" / "subclasses" / f"{sub}.json"
-        sdata = json.loads(sfile.read_text())
-        steps += [sdata["by_level"].get(str(lvl), {}) for lvl in range(1, level + 1)]
-    for step in steps:
+    for step in level_steps(char, level, sub):
         apply(data, step)
     data["subclass"] = sub
     # numbers that come straight from the level
@@ -103,8 +98,42 @@ def build(char, level, subclass=None, asi=None):
         + level * data.get("hp_per_level", 0)
     )
     pb = 2 + (level - 1) // 4
+    add_proficiency(data, char["proficient"], pb)
+    if "martial_arts_die" in data:  # monk: unarmed strikes and the sun bolt grow
+        grow_martial_arts(data)
+    grow_cantrips(data, level)
+    set_slot_levels(data)
+    if "ki_dc" in data:
+        data["ki_dc"] += pb - 2  # 8 + proficiency + Wis
+    copy_pools(data)
+    data["proficiency_bonus"] = pb
+    data["choices"] = choices
+    if "metamagic" in choices:
+        data["metamagic"] = {key: value for key, value in choices["metamagic"].items() if value}
+    apply_asi(data, char, asi if asi is not None else choices.get("asi"), level)
+    # Draconic (red): fire cantrip + Cha (fire resistance:
+    if data.get("features", {}).get("elemental_affinity"):
+        # 1 point before the fight, Fight.prebuff)
+        ranged = data["ranged"]
+        ranged["dmg"] = ranged["dmg"].split("+")[0] + f"+{data['spell_mod']}"
+    return data
+
+
+def level_steps(char, level, sub):
+    """What each level up to level adds: the class's entries from level 3, then the subclass's
+    (sub, if any) from level 1."""
+    steps = [char["by_level"].get(str(lvl), {}) for lvl in range(3, level + 1)]
+    if sub:
+        sfile = ROOT / "characters" / "subclasses" / f"{sub}.json"
+        sdata = json.loads(sfile.read_text())
+        steps += [sdata["by_level"].get(str(lvl), {}) for lvl in range(1, level + 1)]
+    return steps
+
+
+def add_proficiency(data, prof, pb):
+    """Raises what the character is proficient in (prof: attacks, saves, skills, Jack of All Trades,
+    spell DC) from the level-2 proficiency bonus to pb."""
     delta = pb - 2
-    prof = char["proficient"]
     if prof.get("attacks"):
         for weapon in WEAPONS:
             if weapon in data:
@@ -118,21 +147,30 @@ def build(char, level, subclass=None, asi=None):
         data[sk] += pb // 2 - 1
     if prof.get("spell_dc") and "spell_dc" in data:
         data["spell_dc"] += delta
-    if "martial_arts_die" in data:  # monk: unarmed strikes and the sun bolt grow
-        for weapon in ("bonus_attack", "ranged"):
-            if weapon in data and (
-                weapon == "bonus_attack" or data[weapon]["name"] == "Radiant Sun Bolt"
-            ):
-                data[weapon]["dmg"] = (
-                    data["martial_arts_die"] + "+" + data[weapon]["dmg"].split("+")[1]
-                )
+
+
+def grow_martial_arts(data):
+    """A monk's unarmed strikes (bonus_attack) and Radiant Sun Bolt use the martial arts die."""
+    for weapon in ("bonus_attack", "ranged"):
+        if weapon in data and (
+            weapon == "bonus_attack" or data[weapon]["name"] == "Radiant Sun Bolt"
+        ):
+            data[weapon]["dmg"] = (
+                data["martial_arts_die"] + "+" + data[weapon]["dmg"].split("+")[1]
+            )
+
+
+def grow_cantrips(data, level):
     tier = 1 + (level >= 5) + (level >= 11) + (level >= 17)
     for weapon in WEAPONS:  # cantrips add a die at levels 5, 11 and 17
         if weapon in data and data[weapon].get("cantrip") and "d" in data[weapon]["dmg"]:
             dice, _, rest = data[weapon]["dmg"].partition("+")
             count, size = dice.split("d")
             data[weapon]["dmg"] = f"{int(count or 1) * tier}d{size}" + ("+" + rest if rest else "")
-    # spell slots: slot_levels by level, "slots" = the total the engine spends from
+
+
+def set_slot_levels(data):
+    """Spell slots: slot_levels by level, "slots" = the total the engine spends from."""
     levels = {"1": data.get("slots", 0)}
     for slot_level, name in (
         (2, "slots_2nd"),
@@ -145,9 +183,10 @@ def build(char, level, subclass=None, asi=None):
     if levels["1"]:
         data["slot_levels"] = levels
         data["slots"] = sum(levels.values())
-    if "ki_dc" in data:
-        data["ki_dc"] += delta  # 8 + proficiency + Wis
-    # pools the engine reads directly
+
+
+def copy_pools(data):
+    """Pools the engine reads directly: ki, sorcery points and Lay on Hands."""
     pools = data.get("pools", {})
     if "ki" in pools:
         data["ki"] = pools["ki"]["size"]
@@ -155,17 +194,6 @@ def build(char, level, subclass=None, asi=None):
         data["sorcery_points"] = pools["sorcery_points"]["size"]
     if "lay_on_hands" in pools:
         data["lay_on_hands"] = pools["lay_on_hands"]["size"]
-    data["proficiency_bonus"] = pb
-    data["choices"] = choices
-    if "metamagic" in choices:
-        data["metamagic"] = {key: value for key, value in choices["metamagic"].items() if value}
-    apply_asi(data, char, asi if asi is not None else choices.get("asi"), level)
-    # Draconic (red): fire cantrip + Cha (fire resistance:
-    if data.get("features", {}).get("elemental_affinity"):
-        # 1 point before the fight, Fight.prebuff)
-        ranged = data["ranged"]
-        ranged["dmg"] = ranged["dmg"].split("+")[0] + f"+{data['spell_mod']}"
-    return data
 
 
 def party(level, plan=None, **subclasses):

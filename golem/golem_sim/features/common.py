@@ -12,11 +12,14 @@ class Common(Feature):
     def turn_aside(self, ally, margin):
         # Shield (reaction, a slot): +5 AC; the sim counts it for this attack only
         pc = self.pc
-        if (
+        shield_ready = (
             ally is pc
             and "shield" in pc.data.get("spells_always", [])
             and pc.strategy["shield"]
             and pc.slots
+        )
+        if (
+            shield_ready
             and self.fight.can_cast(pc)
             and self.fight.spare_slot(pc)
             and self.reaction_free()

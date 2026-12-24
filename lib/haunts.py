@@ -367,38 +367,51 @@ def banshee(fight, me):
         me.data["wailed"] = False
         fight.log("   her Wail recharges")
     if not me.data.get("wailed") and len(hearing) >= tactics.get("wail_at", 2):
-        me.data["wailed"] = True
-        fight.log("   she WAILS")
-        dropped = []
-        for victim in hearing:  # everyone saves at once; the falls come after
-            # wax in the ears: advantage, not immunity
-            if fight.save(
-                victim, "con", tactics.get("wail_dc", 13), 1 if "muffled" in victim.fx else 0
-            ):
-                fight.hurt(victim, fight.roll("3d6"), "the Wail", magic=True)
-            else:
-                fight.log(f"   {victim.name} fails and drops")
-                fight.hurt(victim, victim.hp, "the Wail", magic=True)
-                dropped.append(victim)
-        # Puzzles & Secrets: a creature that drops to 0 on the face-stairs also falls
-        if tactics.get("on_stairs"):
-            for victim in dropped:
-                if hasattr(fight, "fall"):
-                    fight.fall(victim, "the Wail")
-                else:
-                    fight.hurt(victim, fight.roll("2d6"), "the fall down the face-stairs")
+        banshee_wail(fight, me, hearing)
         return
     if tactics.get("scream") and agonized_scream(fight, me, hearing):
         return
     if tactics.get("visage") and not me.data.get("visaged"):
-        me.data["visaged"] = True
-        fight.log("   Horrifying Visage")
-        for victim in pcs:
-            if fight.sees(me, victim) and not fight.save(victim, "wis", 13):
-                victim.fx.add("frightened")
-                fight.log(f"   {victim.name} is frightened")
+        horrifying_visage(fight, me, pcs)
         return
     engine.brute(fight, me)
+
+
+def banshee_wail(fight, me, hearing):
+    """The banshee's Wail: everyone who can hear her makes a Con save (advantage with wax); a
+    failure drops them to 0, a success takes 3d6. On the face-stairs, those it drops also fall."""
+    tactics = fight.tactics
+    me.data["wailed"] = True
+    fight.log("   she WAILS")
+    dropped = []
+    for victim in hearing:  # everyone saves at once; the falls come after
+        # wax in the ears: advantage, not immunity
+        if fight.save(
+            victim, "con", tactics.get("wail_dc", 13), 1 if "muffled" in victim.fx else 0
+        ):
+            fight.hurt(victim, fight.roll("3d6"), "the Wail", magic=True)
+        else:
+            fight.log(f"   {victim.name} fails and drops")
+            fight.hurt(victim, victim.hp, "the Wail", magic=True)
+            dropped.append(victim)
+    # Puzzles & Secrets: a creature that drops to 0 on the face-stairs also falls
+    if tactics.get("on_stairs"):
+        for victim in dropped:
+            if hasattr(fight, "fall"):
+                fight.fall(victim, "the Wail")
+            else:
+                fight.hurt(victim, fight.roll("2d6"), "the fall down the face-stairs")
+
+
+def horrifying_visage(fight, me, pcs):
+    """The banshee's Horrifying Visage, once: each character who sees her makes a DC 13 Wis save or
+    is frightened."""
+    me.data["visaged"] = True
+    fight.log("   Horrifying Visage")
+    for victim in pcs:
+        if fight.sees(me, victim) and not fight.save(victim, "wis", 13):
+            victim.fx.add("frightened")
+            fight.log(f"   {victim.name} is frightened")
 
 
 def agonized_scream(fight, me, hearing):

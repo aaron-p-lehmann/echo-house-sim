@@ -125,8 +125,18 @@ def inside(point, poly):  # ray casting
 def build(folder, out_dir):
     """Writes a room file for each room on the map into out_dir, with exits worked out from the
     doors; returns the rooms and a list of problems found."""
-    rooms = []
     floors, furniture = dump(folder)
+    rooms = map_rooms(floors)
+    issues = find_exits(rooms)
+    for room in rooms:
+        path = os.path.join(out_dir, f"{room['id']}.json")
+        Path(path).write_text(jsonfmt.dumps(room_data(room, furniture)), encoding="utf-8")
+    return rooms, issues
+
+
+def map_rooms(floors):
+    """Every room on the map's floors: its id, map name, floor, corners and door points."""
+    rooms = []
     for floor, rs in floors:
         for room in rs:
             name, corners, doors = room[0], [corner[:2] for corner in room[1]], room[3]
@@ -140,75 +150,92 @@ def build(folder, out_dir):
                     "doors": [door[0][:2] for door in doors],
                 }
             )
+    return rooms
+
+
+def find_exits(rooms):
+    """Gives each room its exits; returns the problems found (doors not on their own room's
+    walls)."""
     issues = []
     # a door joins every room on its floor whose wall it sits in, whichever room's list holds it
     for room in rooms:
         floor = [peer for peer in rooms if peer["floor"] == room["floor"]]
-        pts = {tuple(point) for peer in floor for point in peer["doors"]}
-        room["exits"] = []
-        for point in sorted(pts):
-            if not on_edge(point, room["corners"]):
-                continue
-            other = [
-                peer["id"] for peer in floor if peer is not room and on_edge(point, peer["corners"])
-            ]
-            to = (
-                other[0]
-                if len(other) == 1
-                else other or DOOR_TO.get((room["floor"], point), "outside")
-            )
-            room["exits"].append({"to": to, "at": list(point)})
+        room["exits"] = room_exits(room, floor)
         issues += [
             f"{room['id']}: door at {point} isn't on its own walls"
             for point in room["doors"]
             if not on_edge(point, room["corners"])
         ]
-    for room in rooms:
-        xs = [corner[0] for corner in room["corners"]]
-        ys = [corner[1] for corner in room["corners"]]
-        area = (
-            abs(
-                sum(
-                    x0 * y1 - x1 * y0
-                    for (x0, y0), (x1, y1) in zip(
-                        room["corners"], room["corners"][1:] + room["corners"][:1]
-                    )
-                )
-            )
-            / 2
-        )
-        _, name, hearth = ROOMS.get(room["map_name"], (None, room["map_name"].capitalize(), None))
-        data = {
-            "id": room["id"],
-            "name": name,
-            "floor": room["floor"],
-            "squares": [max(xs) - min(xs), max(ys) - min(ys)],
-            "area": area,
-        }
-        if hearth:
-            data["hearth_stack"] = hearth
-        if room["id"] in OUTDOORS:
-            data["outdoors"] = True
-        else:
-            data["ceiling_ft"] = 10
-        if room["id"] in SHAFT:
-            data["open_to"] = [room_id for room_id in SHAFT if room_id != room["id"]]
-        data.update(EXTRA.get(room["id"], {}))
-        data["exits"], data["corners"] = room["exits"], room["corners"]
-        if room["map_name"] != name.lower():
-            data["map_name"] = room["map_name"]
-        mine = [
-            {"name": piece_name, "lo": lo[:2], "hi": hi[:2]}
-            for fl, fs in furniture
-            if FLOORS[fl] == room["floor"]
-            for piece_name, lo, hi in fs
-            if inside([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], room["corners"])
+    return issues
+
+
+def room_exits(room, floor):
+    """The room's exits: each door on its floor that sits in its walls, and where it goes."""
+    pts = {tuple(point) for peer in floor for point in peer["doors"]}
+    exits = []
+    for point in sorted(pts):
+        if not on_edge(point, room["corners"]):
+            continue
+        other = [
+            peer["id"] for peer in floor if peer is not room and on_edge(point, peer["corners"])
         ]
-        if mine:
-            data["furniture"] = mine  # blocks sight and movement (lo, hi: corners in squares)
-        path = os.path.join(out_dir, f"{room['id']}.json")
-        Path(path).write_text(jsonfmt.dumps(data), encoding="utf-8")
-    return rooms, issues
+        to = (
+            other[0]
+            if len(other) == 1
+            else other or DOOR_TO.get((room["floor"], point), "outside")
+        )
+        exits.append({"to": to, "at": list(point)})
+    return exits
+
+
+def area_of(corners):
+    """The area inside the corners, in squares."""
+    return (
+        abs(
+            sum(
+                x0 * y1 - x1 * y0
+                for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1])
+            )
+        )
+        / 2
+    )
+
+
+def room_data(room, furniture):
+    """What goes in the room's file: its name, size, hearth, links from the Room Directory, exits,
+    corners and the furniture in it."""
+    xs = [corner[0] for corner in room["corners"]]
+    ys = [corner[1] for corner in room["corners"]]
+    _, name, hearth = ROOMS.get(room["map_name"], (None, room["map_name"].capitalize(), None))
+    data = {
+        "id": room["id"],
+        "name": name,
+        "floor": room["floor"],
+        "squares": [max(xs) - min(xs), max(ys) - min(ys)],
+        "area": area_of(room["corners"]),
+    }
+    if hearth:
+        data["hearth_stack"] = hearth
+    if room["id"] in OUTDOORS:
+        data["outdoors"] = True
+    else:
+        data["ceiling_ft"] = 10
+    if room["id"] in SHAFT:
+        data["open_to"] = [room_id for room_id in SHAFT if room_id != room["id"]]
+    data.update(EXTRA.get(room["id"], {}))
+    data["exits"], data["corners"] = room["exits"], room["corners"]
+    if room["map_name"] != name.lower():
+        data["map_name"] = room["map_name"]
+    mine = [
+        {"name": piece_name, "lo": lo[:2], "hi": hi[:2]}
+        for fl, fs in furniture
+        if FLOORS[fl] == room["floor"]
+        for piece_name, lo, hi in fs
+        if inside([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], room["corners"])
+    ]
+    if mine:
+        data["furniture"] = mine  # blocks sight and movement (lo, hi: corners in squares)
+    return data
 
 
 def main():

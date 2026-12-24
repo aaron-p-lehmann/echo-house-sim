@@ -39,6 +39,34 @@ class GolemMixin:
             self.pool = 0
         else:
             self.hook("golem_turn_start")
+        self.regenerate()
+        blocking = self.sweep_block
+        self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
+        self.carry_to_palm()
+        self.shake_off(stunned)
+        for climber in ([] if stunned else self.climbers()):
+            if (
+                ZONES[climber.zone] == "Palm"
+                and not climber.on_hand
+                and (self.palm_up() or self.golem["crush_after_palm"])
+            ):
+                self.squeeze_palm(climber)
+        if self.end_check():
+            return
+        if stunned:
+            self.log("  stunned: it loses its action")
+        elif blocking and self.rules["stagger_loses_action"]:
+            self.log("  staggered: it loses its action")
+        else:
+            self.golem_action()
+        for pc in self.pcs:
+            pc.window_dmg = pc.window_body = pc.window_out = 0
+        if blocking:
+            self.sweep_block = False
+
+    def regenerate(self):
+        """From rules.regen_from_round on: damaged seals regain rules.regen_per_round hit points
+        each golem turn, and so does the crystal once every seal is broken."""
         if (
             self.rules["regen_from_round"] is not None
             and self.round >= self.rules["regen_from_round"]
@@ -53,9 +81,11 @@ class GolemMixin:
             ):
                 self.crystal = min(self.rules["crystal_hp"], self.crystal + amount)
             self.log(f"  the crystal pulses: damaged seals and crystal regain {amount} HP")
-        blocking = self.sweep_block
-        self.log(f"Golem turn (seals {self.seals}, crystal {max(0, self.crystal)}):")
-        self.carry_to_palm()
+
+    def shake_off(self, stunned):
+        """The golem's shake-off: each climber saves or falls (from the blade, with an extra
+        1d10), unless it's stunned (with rules.stun_stops_shake_off), it's not a shake-off round,
+        or it was staggered."""
         if stunned and self.rules["stun_stops_shake_off"]:
             self.log("  STUNNED: no shake-off, no throw, no action")
         elif self.round % self.rules["shake_off_every"]:
@@ -74,53 +104,40 @@ class GolemMixin:
                     < 0
                 ):
                     self.fall(climber, "shake-off", extra_d10=ZONES[climber.zone] == "Blade")
-        for climber in ([] if stunned else self.climbers()):
-            if (
-                ZONES[climber.zone] == "Palm"
-                and not climber.on_hand
-                and (self.palm_up() or self.golem["crush_after_palm"])
-            ):
-                # Tepest on: crushed and held, thrown next turn
-                if self.st["palm_grabs"] and not climber.palm_held:
-                    if self.st["palm_crush"]:
-                        self.hurt(climber, roll(self.rng, self.st["palm_crush"]), "palm crush")
-                    if climber.up and climber.zone is not None:
-                        climber.restrained, climber.restrain_dc, climber.palm_held = (
-                            True, self.st["dc"], True
-                        )
-                        self.log(
-                            f"  the hand closes on {climber.name}: restrained, to be thrown next"
-                            " turn"
-                        )
-                    continue
-                if self.st["palm_crush"] and not self.st["palm_grabs"]:
-                    self.hurt(climber, roll(self.rng, self.st["palm_crush"]), "palm crush")
-                climber.palm_held = climber.restrained = False
-                # then it throws them down
-                if climber.up and climber.zone is not None and self.st["palm_throw"]:
-                    dmg = roll(self.rng, self.st["palm_throw"])
-                    dc = self.st["palm_throw_dc"] or self.st["dc"]
-                    ok = self.save(climber, ["dex"], dc, "Dex save vs the throw") >= 0
-                    climber.zone, climber.near, climber.covered, climber.prone = (
-                        None, True, False, not ok
-                    )
-                    self.log(
-                        f"  the golem throws {climber.name} down"
-                        + (", landing on their feet" if ok else ", prone")
-                    )
-                    self.hurt(climber, self.dex_half(climber, dmg, ok), "thrown from the palm")
-        if self.end_check():
+
+    def squeeze_palm(self, climber):
+        """The hand closes on climber at the palm: with palm_grabs it crushes and holds them, to
+        be thrown next turn; otherwise (or once held) it crushes them if set to, lets go and
+        throws them down."""
+        # Tepest on: crushed and held, thrown next turn
+        if self.st["palm_grabs"] and not climber.palm_held:
+            if self.st["palm_crush"]:
+                self.hurt(climber, roll(self.rng, self.st["palm_crush"]), "palm crush")
+            if climber.up and climber.zone is not None:
+                climber.restrained, climber.restrain_dc, climber.palm_held = (
+                    True, self.st["dc"], True
+                )
+                self.log(
+                    f"  the hand closes on {climber.name}: restrained, to be thrown next"
+                    " turn"
+                )
             return
-        if stunned:
-            self.log("  stunned: it loses its action")
-        elif blocking and self.rules["stagger_loses_action"]:
-            self.log("  staggered: it loses its action")
-        else:
-            self.golem_action()
-        for pc in self.pcs:
-            pc.window_dmg = pc.window_body = pc.window_out = 0
-        if blocking:
-            self.sweep_block = False
+        if self.st["palm_crush"] and not self.st["palm_grabs"]:
+            self.hurt(climber, roll(self.rng, self.st["palm_crush"]), "palm crush")
+        climber.palm_held = climber.restrained = False
+        # then it throws them down
+        if climber.up and climber.zone is not None and self.st["palm_throw"]:
+            dmg = roll(self.rng, self.st["palm_throw"])
+            dc = self.st["palm_throw_dc"] or self.st["dc"]
+            ok = self.save(climber, ["dex"], dc, "Dex save vs the throw") >= 0
+            climber.zone, climber.near, climber.covered, climber.prone = (
+                None, True, False, not ok
+            )
+            self.log(
+                f"  the golem throws {climber.name} down"
+                + (", landing on their feet" if ok else ", prone")
+            )
+            self.hurt(climber, self.dex_half(climber, dmg, ok), "thrown from the palm")
 
     def golem_action(self):
         """The golem's action: pick a target not under cover (by its targeting rules) and swing the

@@ -5,6 +5,7 @@ gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunt
 one fight, blow by blow python3 banshee.py --fights 2000                                    counts
 over many fights python3 banshee.py '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
 
+import functools
 import json
 import os
 import sys
@@ -182,20 +183,34 @@ class BansheeFight(haunts.EdgeFight):
         banshee = self.boss()
         if not banshee: return  # noqa: E701  # pylint: disable=multiple-statements
         if self.tactics.get("visage_start") and self.round == 1:
-            self.log("  they behold her Horrifying Visage")
-            for foe in [foe for foe in self.foes_of(banshee) if foe.pc]:
-                if not self.save(foe, "wis", 13):
-                    foe.fx.add("frightened")
-                    foe.data = dict(foe.data, fear_until=11)
-                    self.log(f"   {foe.name} is frightened")
-        for unit in self.units:  # the fear lasts 10 rounds
-            if "frightened" in unit.fx and self.round >= unit.data.get("fear_until", 99):
-                unit.fx.discard("frightened")
-                self.log(f"   {unit.name}'s fear wears off")
+            self.visage_at_start(banshee)
+        self.end_fear()
         if not self.tactics.get("pattern"):
             return
         if banshee.data.get("solid") and not self.tactics.get("quake_after_drop", True):
             return
+        self.quake(banshee)
+
+    def visage_at_start(self, banshee):
+        """Round 1: the characters behold her Horrifying Visage (Wis save DC 13 or frightened for
+        10 rounds)."""
+        self.log("  they behold her Horrifying Visage")
+        for foe in [foe for foe in self.foes_of(banshee) if foe.pc]:
+            if not self.save(foe, "wis", 13):
+                foe.fx.add("frightened")
+                foe.data = dict(foe.data, fear_until=11)
+                self.log(f"   {foe.name} is frightened")
+
+    def end_fear(self):
+        for unit in self.units:  # the fear lasts 10 rounds
+            if "frightened" in unit.fx and self.round >= unit.data.get("fear_until", 99):
+                unit.fx.discard("frightened")
+                self.log(f"   {unit.name}'s fear wears off")
+
+    def quake(self, banshee):
+        """The lair's Quake, round 1, then from round 3 whenever three or more still stand: a Dex
+        save for everyone on the steps; a failure knocks them prone, and a failure by 5 or more
+        throws them over the edge (after everyone has saved)."""
         foes = [
             foe
             for foe in self.foes_of(banshee)
@@ -392,16 +407,11 @@ def descending(orig):
     """
 
     def brain(fight, me):
-        tactics = fight.tactics
         if (
-            not tactics.get("descend")
-            or not me.pos
-            or me.data.get("flying")
-            or me.data.get("in_well")
-            or me.data.get("fallen")
+            not fight.tactics.get("descend")
+            or off_the_steps(me)
+            or me.fx & {"laughing", "lethargic"}
         ):
-            return orig(fight, me)
-        if me.fx & {"laughing", "lethargic"}:
             return orig(fight, me)
         low = [
             friend for friend in fight.downed(me) if friend.data.get("fallen") and not friend.dead
@@ -412,69 +422,121 @@ def descending(orig):
             me.data = dict(me.data, going_to=None, to_go=None)
             goal = None
         if goal is None:
-            below = [
-                friend
-                for friend in fight.friends_of(me)
-                if friend.data.get("fallen") or friend.data.get("in_well")
-            ]
-            helped = any(can_heal(friend) or friend.res["potion"] for friend in below)
-            steps = [
-                friend
-                for friend in fight.units
-                if friend.side == me.side
-                and friend.pc
-                and friend.pos
-                and friend.pos[1] == 0
-                and friend is not me
-            ]
-            beside = [
-                friend
-                for friend in fight.downed(me)
-                if not friend.data.get("fallen") and fight.dist(me, friend) <= 1
-            ]
-            going = any(friend.data.get("going_to") for friend in steps)
-            go = can_heal(me) or (
-                me.res["potion"] and not any(can_heal(friend) and friend.up for friend in steps)
-            )
-            if not (low and not helped and not beside and not going and go):
+            started = start_descent(fight, me, low)
+            if started in ("stays", "jumped"):
                 return orig(fight, me)
-            # on the last flight: jump down, no damage, no check
-            if me.pos[0] <= tactics.get("last_flight", 0):
-                fight.log(f"  {me.name} jumps off the last flight")
-                arrive(fight, me, low[0])
-                return orig(fight, me)
-            speed = me.data.get("speed", 30)
-            passes = len([friend for friend in steps if friend.pos[0] < me.pos[0]])
-            cost = 5 * me.pos[0] + 5 + passes * speed // 2
-            me.data = dict(me.data, going_to=low[0], to_go=cost)
-            goal = low[0]
-            bonus = max(me.data.get("athletics", 0), me.data.get("acrobatics", 0))
-            if fight.d20() + bonus < 12:  # the descent check
-                fight.log(
-                    f"  {me.name} starts down, steps on a false face and falls the rest of the way"
-                )
-                arrive(fight, me, goal)
-                me.fx.add("prone")
-                fight.hurt(me, fight.roll("2d6"), "the fall")
+            if started == "fell":
                 return None
-            fight.log(
-                f"  {me.name} starts down the steps toward {goal.name} ({cost} ft, past {passes})"
-            )
-        speed = me.data.get("speed", 30)
-        left = me.data["to_go"]
-        # there with an action to spare
-        if left <= speed:
-            arrive(fight, me, goal)
+            goal = low[0]
+        to_friend = functools.partial(arrive, fight, me, goal)
+        if walk_down(fight, me, me.data["to_go"], to_friend, "to_go"):
             return orig(fight, me)
-        if left <= 2 * speed:
-            arrive(fight, me, goal)
-            fight.log("   (dashing)")
-            return None
-        me.data = dict(me.data, to_go=left - 2 * speed)
-        fight.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
         return None
 
     return brain
+
+
+def off_the_steps(me):
+    """True for a character who isn't standing on the steps: no place, flying, or down the well."""
+    return not me.pos or me.data.get("flying") or me.data.get("in_well") or me.data.get("fallen")
+
+
+def on_the_steps(fight, me):
+    """me's fellow characters standing on the steps."""
+    return [
+        friend
+        for friend in fight.units
+        if friend.side == me.side
+        and friend.pc
+        and friend.pos
+        and friend.pos[1] == 0
+        and friend is not me
+    ]
+
+
+def should_go_down(fight, me, low, steps):
+    """True when me should go down the steps to a downed friend in the well: someone lies there,
+    nobody who can help is down there or beside me or already on the way, and me can heal (or has a
+    potion and no healer is left standing on the steps)."""
+    below = [
+        friend
+        for friend in fight.friends_of(me)
+        if friend.data.get("fallen") or friend.data.get("in_well")
+    ]
+    helped = any(can_heal(friend) or friend.res["potion"] for friend in below)
+    beside = [
+        friend
+        for friend in fight.downed(me)
+        if not friend.data.get("fallen") and fight.dist(me, friend) <= 1
+    ]
+    going = any(friend.data.get("going_to") for friend in steps)
+    go = can_heal(me) or (
+        me.res["potion"] and not any(can_heal(friend) and friend.up for friend in steps)
+    )
+    return bool(low and not helped and not beside and not going and go)
+
+
+def way_down(me, steps):
+    """Feet from me's place on the steps to the bottom, and how many characters they pass on the
+    way: 10 ft from the front of the line, 5 ft more for each place up it, and half their speed
+    for each character passed."""
+    speed = me.data.get("speed", 30)
+    passes = len([friend for friend in steps if friend.pos[0] < me.pos[0]])
+    return 5 * me.pos[0] + 5 + passes * speed // 2, passes
+
+
+def fails_descent_check(fight, me):
+    """The descent check, made once at the start: DC 12, the better of Athletics and Acrobatics."""
+    bonus = max(me.data.get("athletics", 0), me.data.get("acrobatics", 0))
+    return fight.d20() + bonus < 12
+
+
+def fall_down_steps(fight, me, reach_bottom):
+    """A failed descent check: me falls the rest of the way (2d6) and lands prone. reach_bottom()
+    puts them at the bottom."""
+    fight.log(f"  {me.name} starts down, steps on a false face and falls the rest of the way")
+    reach_bottom()
+    me.fx.add("prone")
+    fight.hurt(me, fight.roll("2d6"), "the fall")
+
+
+def start_descent(fight, me, low):
+    """Decide whether me sets off down the steps to the first friend in low, and start the way
+    down. Gives "stays" (not needed), "jumped" (down from the last flight, can still act), "fell"
+    (failed the descent check, turn over) or "started" (on the way, walk this turn)."""
+    steps = on_the_steps(fight, me)
+    if not should_go_down(fight, me, low, steps):
+        return "stays"
+    # on the last flight: jump down, no damage, no check
+    if me.pos[0] <= fight.tactics.get("last_flight", 0):
+        fight.log(f"  {me.name} jumps off the last flight")
+        arrive(fight, me, low[0])
+        return "jumped"
+    cost, passes = way_down(me, steps)
+    me.data = dict(me.data, going_to=low[0], to_go=cost)
+    if fails_descent_check(fight, me):
+        fall_down_steps(fight, me, functools.partial(arrive, fight, me, low[0]))
+        return "fell"
+    fight.log(f"  {me.name} starts down the steps toward {low[0].name} ({cost} ft, past {passes})")
+    return "started"
+
+
+def walk_down(fight, me, left, reach_bottom, distance_key):
+    """One turn on the way down the steps with left feet still to go. reach_bottom() puts them at
+    the bottom; distance_key is where the feet still to go are kept in me.data. True when they get
+    there with an action to spare; else they Dash (and are there or not)."""
+    speed = me.data.get("speed", 30)
+    # there with an action to spare
+    if left <= speed:
+        reach_bottom()
+        return True
+    if left <= 2 * speed:
+        reach_bottom()
+        fight.log("   (dashing)")
+        return False
+    me.data = {**me.data, distance_key: left - 2 * speed}
+    fight.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
+    return False
 
 
 def going_down(orig):
@@ -496,60 +558,30 @@ def going_down(orig):
             None,
         )
         who = tactics.get("go_down", "melee")
+        if not banshee or who == "none" or (who == "melee" and not me.melee_class):
+            return orig(fight, me)
         if (
-            not banshee
-            or who == "none"
-            or (who == "melee" and not me.melee_class)
-            or not me.pos
+            off_the_steps(me)
             or me.pos[1] != 0
-            or me.data.get("flying")
-            or me.data.get("in_well")
-            or me.data.get("fallen")
             or me.data.get("going_to")
             or me.fx & {"laughing", "lethargic"}
         ):
             return orig(fight, me)
         left = me.data.get("down_to_go")
+        to_base = functools.partial(land, fight, me, banshee)
         if left is None:
             if me.pos[0] <= tactics.get("last_flight", 0):
                 fight.log(f"  {me.name} jumps off the last flight to the base")
                 land(fight, me, banshee)
                 return orig(fight, me)
-            speed = me.data.get("speed", 30)
-            steps = [
-                friend
-                for friend in fight.units
-                if friend.side == me.side
-                and friend.pc
-                and friend.pos
-                and friend.pos[1] == 0
-                and friend is not me
-            ]
-            left = (
-                5 * me.pos[0]
-                + 5
-                + len([friend for friend in steps if friend.pos[0] < me.pos[0]]) * speed // 2
-            )
+            left, _ = way_down(me, on_the_steps(fight, me))
             # the descent check
-            if fight.d20() + max(me.data.get("athletics", 0), me.data.get("acrobatics", 0)) < 12:
-                fight.log(
-                    f"  {me.name} starts down, steps on a false face and falls the rest of the way"
-                )
-                land(fight, me, banshee)
-                me.fx.add("prone")
-                fight.hurt(me, fight.roll("2d6"), "the fall")
+            if fails_descent_check(fight, me):
+                fall_down_steps(fight, me, to_base)
                 return None
             fight.log(f"  {me.name} starts down the steps to the base ({left} ft)")
-        speed = me.data.get("speed", 30)
-        if left <= speed:
-            land(fight, me, banshee)
+        if walk_down(fight, me, left, to_base, "down_to_go"):
             return orig(fight, me)
-        if left <= 2 * speed:
-            land(fight, me, banshee)
-            fight.log("   (dashing)")
-            return None
-        me.data = dict(me.data, down_to_go=left - 2 * speed)
-        fight.log(f"  {me.name} dashes on down ({left - 2 * speed} ft to go)")
         return None
 
     return brain

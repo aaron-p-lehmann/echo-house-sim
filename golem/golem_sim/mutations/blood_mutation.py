@@ -114,14 +114,15 @@ class BloodMutation(Mutation):
             self.settings["sweep_splash"]
             and self.blood_up
             and self.settings["web"]
-            and pc.up
-            and pc.zone is None
-            and not pc.restrained
-            and self.in_blood(pc)
+            and self.splashable(pc)
         ):
             if fight.save(pc, ["dex"], self.dc(), "Dex save vs the splashing blood") < 0:
                 pc.restrained, pc.restrain_dc = True, self.dc()
                 fight.log(f"  {pc.name} is splashed and stuck in the blood (restrained)")
+
+    def splashable(self, pc):
+        # standing in the blood on the ground, and not stuck in it already
+        return pc.up and pc.zone is None and not pc.restrained and self.in_blood(pc)
 
     def turn_end(self, actor):
         # acidic blood burns whoever ends their turn in it

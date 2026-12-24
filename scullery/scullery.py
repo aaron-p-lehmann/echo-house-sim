@@ -82,15 +82,37 @@ def scullery(fight, me):
     character she can see if nobody is beside her)."""
     data = me.data
     hearth = tuple(fight.tactics["hearth"])
-    for kind in ("grease", "soot"):
-        if not data.get(kind + "_ready", True) and fight.rng.randint(1, 6) >= 5:
-            data[kind + "_ready"] = True
+    recharge_cones(fight, data)
     if fight.tactics.get("flee_at") and me.hp <= me.max * fight.tactics["flee_at"]:
         me.gone = True
         fight.log("   she steps into the hearth and rides the smoke away")
         return
     foes = fight.foes_of(me)
     if not foes: return  # noqa: E701  # pylint: disable=multiple-statements
+    step_beside_hearth(fight, me, foes, hearth)
+    close = [foe for foe in foes if fight.within(me, foe, 1)]
+    target = (
+        min(close, key=lambda foe: (foe.ac, foe.hp))
+        if close
+        else min(foes, key=lambda foe: fight.dist(me, foe))
+    )
+    if try_cones(fight, me, target):
+        return
+    if close and fight.attack(me, target, data["weapon"]) and target.up:
+        fight.hurt(target, fight.roll("1d6"), "Mother Scullery's skillet's fire", magic=True)
+    if target.up and fight.sees(me, target) and fight.dist(me, target) <= 6:
+        fight.attack(me, target, data["cinders"])
+
+
+def recharge_cones(fight, data):
+    for kind in ("grease", "soot"):
+        if not data.get(kind + "_ready", True) and fight.rng.randint(1, 6) >= 5:
+            data[kind + "_ready"] = True
+
+
+def step_beside_hearth(fight, me, foes, hearth):
+    """She takes the free square beside the hearth that puts the most characters in her reach (then
+    the one nearest a character, then staying put)."""
     taken = fight.taken(me)
     spots = [
         cell
@@ -106,32 +128,34 @@ def scullery(fight, me):
                 cell == me.pos,
             ),
         )
-    close = [foe for foe in foes if fight.within(me, foe, 1)]
-    target = (
-        min(close, key=lambda foe: (foe.ac, foe.hp))
-        if close
-        else min(foes, key=lambda foe: fight.dist(me, foe))
-    )
+
+
+def try_cones(fight, me, target):
+    """A cone at target (Grease first, then Soot) if one is ready, target is within 15 ft and it
+    would catch two or more; True if she used one."""
     for kind, dc, ab, dmg, fx, name in (
         ("grease", 13, "dex", "3d6", "prone", "Scorching Grease"),
         ("soot", 12, "con", "2d6", "blinded", "Soot and Cinder Cloud"),
     ):
-        if data.get(kind + "_ready", True) and fight.dist(me, target) <= 3:
+        if me.data.get(kind + "_ready", True) and fight.dist(me, target) <= 3:
             hit = cone(fight, me, target)
             if len(hit) >= 2:
-                data[kind + "_ready"] = False
+                me.data[kind + "_ready"] = False
                 fight.log(f"   {name} ({len(hit)} caught)")
                 for foe in hit:
-                    if not fight.save(foe, ab, dc):
-                        foe.fx.add(fx)
-                        fight.hurt(foe, fight.roll(dmg), name, magic=True)
-                        if foe.up:
-                            fight.log(f"   {foe.name} is {fx}")
-                return
-    if close and fight.attack(me, target, data["weapon"]) and target.up:
-        fight.hurt(target, fight.roll("1d6"), "Mother Scullery's skillet's fire", magic=True)
-    if target.up and fight.sees(me, target) and fight.dist(me, target) <= 6:
-        fight.attack(me, target, data["cinders"])
+                    cone_hits(fight, foe, (ab, dc, dmg, fx, name))
+                return True
+    return False
+
+
+def cone_hits(fight, foe, cone_kind):
+    """One character caught in a cone makes the save; a failure takes the damage and the effect."""
+    ab, dc, dmg, fx, name = cone_kind
+    if not fight.save(foe, ab, dc):
+        foe.fx.add(fx)
+        fight.hurt(foe, fight.roll(dmg), name, magic=True)
+        if foe.up:
+            fight.log(f"   {foe.name} is {fx}")
 
 
 def units(cfg):

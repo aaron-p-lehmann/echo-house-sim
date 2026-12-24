@@ -412,51 +412,75 @@ class Fight:
     def p_turn(self):
         """What the peryton does on its turn: struggle against a grapple, flee when hurt enough,
         breathe fire, shove someone off the tower stairs, or dive at a target."""
+        self._recharge_breath()
+        if self.phase == "fallen":
+            self._fallen_turn()
+            return
+        if self._try_flee():
+            return
+        if self.breath_ready and len(self.up()) >= 2:
+            self._breathe_fire()
+            return
+        if self.phase == "tower" and self.tactics["tower_shove"] and self.shove():
+            return
+        self._dive()
+
+    def _recharge_breath(self):
         if (
             self.peryton["breath"]
             and not self.breath_ready
             and RNG.get().randint(1, 6) >= self.peryton["breath_recharge"]
         ):
             self.breath_ready = True
-        if self.phase == "fallen":
-            grappler = self.grappled_by
-            if grappler and grappler.up:
-                theirs = d20() + max(grappler.data["ath"], 0)
-                mine = d20() + self.peryton["str_check"]
-                burn = self.peryton["heat_metal"] or (
-                    self.peryton["plumage"] if self.plumage_left else None
-                )
-                if burn:
-                    self.hurt_pc(grappler, roll(burn), "red-hot brass (grappling)")
-                if mine > theirs and self.result is None:
-                    self.log("  peryton breaks the grapple and flees toward the tower")
-                    self.result = "escaped"
-                else:
-                    self.log("  peryton strains against the grapple and fails")
-                return
-            if self.tactics["flee_to"] != "tower":
-                if self.barrier_left:
-                    self.flee()
-                    return
+
+    def _fallen_turn(self):
+        """The peryton's turn while it lies fallen: struggle against a grapple, or try the barrier
+        again, or give up and fly off where it was fleeing."""
+        grappler = self.grappled_by
+        if grappler and grappler.up:
+            self._struggle_against_grapple(grappler)
+        elif self.tactics["flee_to"] != "tower":
+            if self.barrier_left:
+                self.flee()
+            else:
                 self.log(
                     "  peryton gives up on getting out and flies up into the"
                     f" {scene(self.tactics['flee_to'])['name']}"
                 )
                 self.result = "escaped"
-                return
+        else:
             self.log("  peryton takes off and flees toward the tower")
             self.result = "escaped"
-            return
+
+    def _struggle_against_grapple(self, grappler):
+        """The grappled peryton burns its grappler if its brass is hot, then tries to break free
+        (its Strength check against their Athletics) and flee."""
+        theirs = d20() + max(grappler.data["ath"], 0)
+        mine = d20() + self.peryton["str_check"]
+        burn = self.peryton["heat_metal"] or (
+            self.peryton["plumage"] if self.plumage_left else None
+        )
+        if burn:
+            self.hurt_pc(grappler, roll(burn), "red-hot brass (grappling)")
+        if mine > theirs and self.result is None:
+            self.log("  peryton breaks the grapple and flees toward the tower")
+            self.result = "escaped"
+        else:
+            self.log("  peryton strains against the grapple and fails")
+
+    def _try_flee(self):
+        """When hurt enough, the peryton flees: from the air toward the tower or the barrier, or
+        out of a room it isn't cornered in -> True if it used its turn fleeing."""
         if self.hp <= self.peryton["hp"] * self.peryton["flee_at"] and self.phase == "air":
             if self.tactics["flee_to"] == "tower" or self.barrier_left:
                 self.flee()
-                return
+                return True
             self.log(
                 "  peryton flees up through the second-floor hall into the"
                 f" {scene(self.tactics['flee_to'])['name']}"
             )
             self.result = "escaped"
-            return
+            return True
         if (
             self.hp <= self.peryton["hp"] * self.peryton["flee_at"]
             and self.phase == "room"
@@ -464,37 +488,53 @@ class Fight:
         ):
             self.log("  peryton slips past the party and flees deeper into the house")
             self.result = "escaped"
-            return
-        if self.breath_ready and len(self.up()) >= 2:
-            self.breath_ready = False
-            count = min(
-                len(self.up()),
-                RNG.get().randint(
-                    2, 2 if self.phase == "tower" else self.peryton["breath_cone_max"]
-                ),
+            return True
+        return False
+
+    def _breathe_fire(self):
+        """The peryton breathes fire on a random few characters (two at most in the tower); a
+        failed Dexterity save may be saved by Bardic Inspiration, a made one halves the damage."""
+        self.breath_ready = False
+        count = min(
+            len(self.up()),
+            RNG.get().randint(
+                2, 2 if self.phase == "tower" else self.peryton["breath_cone_max"]
+            ),
+        )
+        self.log(f"  peryton breathes fire on {count}")
+        for target in RNG.get().sample(self.up(), count):
+            save = d20() + target.data["dex_save"] - 0
+            if (
+                save < self.peryton["breath_dc"]
+                and target.has_bi
+                and save + roll("1d6") >= self.peryton["breath_dc"]
+            ):
+                target.has_bi = False
+                save = 99
+            damage = roll(self.peryton["breath"])
+            self.hurt_pc(
+                target,
+                damage if save < self.peryton["breath_dc"] else damage // 2,
+                "fire breath",
             )
-            self.log(f"  peryton breathes fire on {count}")
-            for target in RNG.get().sample(self.up(), count):
-                save = d20() + target.data["dex_save"] - 0
-                if (
-                    save < self.peryton["breath_dc"]
-                    and target.has_bi
-                    and save + roll("1d6") >= self.peryton["breath_dc"]
-                ):
-                    target.has_bi = False
-                    save = 99
-                damage = roll(self.peryton["breath"])
-                self.hurt_pc(
-                    target,
-                    damage if save < self.peryton["breath_dc"] else damage // 2,
-                    "fire breath",
-                )
-            return
-        if self.phase == "tower" and self.tactics["tower_shove"] and self.shove():
-            return
+
+    def _dive(self):
+        """The peryton dives at its target, taking readied attacks on the way in, then attacks
+        (with its dive damage while airborne) and flies back up out of reach."""
         target = self.pick_target()
         self.log(f"  peryton dives at {target.name}")
-        for attacker in self.pcs:  # readied melee attacks as it dives into reach
+        if self._take_readied_attacks(target):
+            return
+        if not self.here()["airborne"]:
+            self.log(f"  peryton attacks {target.name}")
+            self.p_attack(target)
+            return
+        self.p_attack(target, self.peryton["dive"] if self.peryton["dive_ok"] else None)
+        self.log("  peryton flies back up out of reach")
+
+    def _take_readied_attacks(self, target):
+        """Readied melee attacks as it dives into reach -> True if one of them ended the fight."""
+        for attacker in self.pcs:
             reach = (
                 self.tactics["tower_ready_reach"]
                 if self.phase == "tower"
@@ -508,13 +548,9 @@ class Fight:
                 attacker.ready = False
                 self.log(f"   {attacker.name}'s readied attack:")
                 self.pc_attack(attacker, attacker.data["melee"], smite=True)
-                if self.result: return  # noqa: E701  # pylint: disable=multiple-statements
-        if not self.here()["airborne"]:
-            self.log(f"  peryton attacks {target.name}")
-            self.p_attack(target)
-            return
-        self.p_attack(target, self.peryton["dive"] if self.peryton["dive_ok"] else None)
-        self.log("  peryton flies back up out of reach")
+                if self.result:
+                    return True
+        return False
 
     def cornered(self):
         """It can't leave the house (Joseph, 2026-12-13), so outdoor doors are no way out; the
@@ -653,27 +689,39 @@ class Fight:
         drink a potion, retreat, cast a buff, or attack."""
         if pc.dead or pc.away: return  # noqa: E701  # pylint: disable=multiple-statements
         if not pc.up:
-            natural = d20()
-            if natural == 20:
-                pc.hp = 1
-                pc.saves = [0, 0]
-                self.log(f"  {pc.name} rolls a 20 and gets up")
-                return
-            if natural == 1:
-                pc.saves[1] += 2
-            elif natural < 10:
-                pc.saves[1] += 1
-            else:
-                pc.saves[0] += 1
-            self.check_dead(pc)
-            if pc.saves[0] >= 3:
-                pc.saves = [0, 0]
-                pc.dead = False
+            self._death_save(pc)
             return
         pc.ready = False
         # Booming Blade lasts until the start of his next turn
         if pc.name == "Thun":
             self.bb_mark = False
+        if self._try_heal(pc) or self._try_retreat(pc) or self._try_buff(pc):
+            return
+        self._attack_turn(pc)
+
+    def _death_save(self, pc):
+        """Downed character pc rolls a death save: a 20 gets them up, a 1 counts as two failures,
+        and three successes leave them stable."""
+        natural = d20()
+        if natural == 20:
+            pc.hp = 1
+            pc.saves = [0, 0]
+            self.log(f"  {pc.name} rolls a 20 and gets up")
+            return
+        if natural == 1:
+            pc.saves[1] += 2
+        elif natural < 10:
+            pc.saves[1] += 1
+        else:
+            pc.saves[0] += 1
+        self.check_dead(pc)
+        if pc.saves[0] >= 3:
+            pc.saves = [0, 0]
+            pc.dead = False
+
+    def _try_heal(self, pc):
+        """Character pc heals the worst-off ally (Lay on Hands or Cure Wounds), gives a downed ally
+        a potion, or drinks one -> True if that took their turn."""
         down = [ally for ally in self.pcs if not ally.up and not ally.dead and not ally.away]
         # healing: magic before potions, since slots and Lay on Hands come back after a long rest
         # (Joseph, 2026-12-13)
@@ -689,15 +737,15 @@ class Fight:
             amount = min(pc.res["loh"], tgt.max - tgt.hp if tgt.up else 5)
             pc.res["loh"] -= amount
             self.heal(tgt, amount, "Lay on Hands")
-            return
+            return True
         if hurt and pc.name in ("G'Norma", "Nokka") and pc.res["slots"]:
             pc.res["slots"] -= 1
             self.heal(hurt[0], roll("1d8") + pc.data["heal_mod"], f"{pc.name} (Cure Wounds)")
-            return
+            return True
         if down and pc.res["potion"] and not self.magic_healer():
             pc.res["potion"] -= 1
             self.heal(down[0], roll("2d4+2"), f"{pc.name}'s potion")
-            return
+            return True
         if (
             pc.hp <= pc.max * self.tactics["heal_at"]
             and pc.res["potion"]
@@ -706,7 +754,12 @@ class Fight:
         ):
             pc.res["potion"] -= 1
             self.heal(pc, roll("2d4+2"), "potion")
-            return
+            return True
+        return False
+
+    def _try_retreat(self, pc):
+        """Badly hurt character pc with no potion left retreats into the foyer's refuge (and
+        rejoins for the tower) -> True if they retreated."""
         if (
             self.phase == "air"
             and self.tactics["retreat_at"]
@@ -718,46 +771,15 @@ class Fight:
             pc.away = True
             self.drop_conc(pc)
             self.log(f"  {pc.name} retreats into the {self.here()['refuge']}")
-            return
-        # buffs
-        if pc.name == "G'Norma":
-            if (
-                self.tactics["gnorma_table"]
-                and not self.laugh
-                and not pc.conc
-                and pc.res["slots"] >= 2
-                and self.phase in ("air", "tower", "room")
-            ):
-                pc.res["slots"] -= 1
-                if d20() + self.peryton["wis"] < pc.data["bane_dc"]:
-                    self.laugh = True
-                    pc.conc = "laugh"
-                    self.log("  G'Norma: Tasha's Hideous Laughter, it collapses laughing")
-                    # no fall damage: it hovers within reach of the stair, under 10 ft up (Joseph,
-                    # Dec 12)
-                else:
-                    self.log("  G'Norma: Tasha's Hideous Laughter fails")
-                return
-            if (
-                self.tactics["bane"]
-                and not self.tactics["gnorma_table"]
-                and not self.bane
-                and pc.res["slots"] >= 2
-                and self.phase in ("air", "tower", "room")
-            ):
-                pc.res["slots"] -= 1
-                if d20() + 0 < pc.data["bane_dc"]:
-                    self.bane = True
-                    pc.conc = "bane"
-                    self.log("  G'Norma: Bane takes hold")
-                else:
-                    self.log("  G'Norma: Bane fails")
-                return
-            if pc.res["bi"]:
-                tgt = next((ally for ally in self.up() if ally is not pc and not ally.has_bi), None)
-                if tgt:
-                    pc.res["bi"] -= 1
-                    tgt.has_bi = True
+            return True
+        return False
+
+    # buffs
+    def _try_buff(self, pc):
+        """Character pc casts or hands out a buff: G'Norma's Laughter, Bane or Bardic Inspiration,
+        Nokka's Faerie Fire, or Iver snuffing the plumage -> True if that took their turn."""
+        if pc.name == "G'Norma" and self._gnorma_buff(pc):
+            return True
         if (
             pc.name == "Nokka"
             and self.tactics["faerie_fire"]
@@ -765,14 +787,8 @@ class Fight:
             and pc.res["slots"] >= 2
             and self.phase in ("air", "tower", "room")
         ):
-            pc.res["slots"] -= 1
-            if d20() + self.peryton["dex"] < pc.data["ff_dc"]:
-                self.ff = True
-                pc.conc = "ff"
-                self.log("  Nokka: Faerie Fire outlines it")
-            else:
-                self.log("  Nokka: Faerie Fire misses")
-            return
+            self._cast_faerie_fire(pc)
+            return True
         if (
             pc.name == "Iver"
             and self.tactics["iver_snuff"]
@@ -781,57 +797,127 @@ class Fight:
         ):
             self.plumage_left = 0
             self.log("  Iver: control flame snuffs the searing plumage")
-            return
+            return True
+        return False
+
+    def _gnorma_buff(self, pc):
+        """G'Norma casts Tasha's Hideous Laughter or Bane -> True, or else hands out Bardic
+        Inspiration, which leaves her action free -> False."""
+        if (
+            self.tactics["gnorma_table"]
+            and not self.laugh
+            and not pc.conc
+            and pc.res["slots"] >= 2
+            and self.phase in ("air", "tower", "room")
+        ):
+            self._cast_laughter(pc)
+            return True
+        if (
+            self.tactics["bane"]
+            and not self.tactics["gnorma_table"]
+            and not self.bane
+            and pc.res["slots"] >= 2
+            and self.phase in ("air", "tower", "room")
+        ):
+            self._cast_bane(pc)
+            return True
+        if pc.res["bi"]:
+            tgt = next((ally for ally in self.up() if ally is not pc and not ally.has_bi), None)
+            if tgt:
+                pc.res["bi"] -= 1
+                tgt.has_bi = True
+        return False
+
+    def _cast_laughter(self, pc):
+        pc.res["slots"] -= 1
+        if d20() + self.peryton["wis"] < pc.data["bane_dc"]:
+            self.laugh = True
+            pc.conc = "laugh"
+            self.log("  G'Norma: Tasha's Hideous Laughter, it collapses laughing")
+            # no fall damage: it hovers within reach of the stair, under 10 ft up (Joseph,
+            # Dec 12)
+        else:
+            self.log("  G'Norma: Tasha's Hideous Laughter fails")
+
+    def _cast_bane(self, pc):
+        pc.res["slots"] -= 1
+        if d20() + 0 < pc.data["bane_dc"]:
+            self.bane = True
+            pc.conc = "bane"
+            self.log("  G'Norma: Bane takes hold")
+        else:
+            self.log("  G'Norma: Bane fails")
+
+    def _cast_faerie_fire(self, pc):
+        pc.res["slots"] -= 1
+        if d20() + self.peryton["dex"] < pc.data["ff_dc"]:
+            self.ff = True
+            pc.conc = "ff"
+            self.log("  Nokka: Faerie Fire outlines it")
+        else:
+            self.log("  Nokka: Faerie Fire misses")
+
+    def _attack_turn(self, pc):
+        """Character pc attacks the peryton the way where it is allows: in the tower, in the room
+        it fled to, lying fallen, or up in the air at the second story."""
         if self.phase == "tower":
             self.tower_pc(pc)
-            return
-        if self.phase == "room":  # cornered in a 10-ft room: everyone can reach it
-            if (
-                pc.name == "Blaze"
-                and self.tactics["blaze_javelins"]
-                and pc.res["javelins"]
-                and not self.laugh
-            ):
-                pc.res["javelins"] -= 1
-                self.log("  Blaze throws a javelin")
-                self.pc_attack(pc, pc.data["ranged"])
-                return
-            if pc.name in ("Thun", "Blaze"):
-                self.log(f"  {pc.name} attacks it")
-                self.strike(pc)
-                return
-            self.log(f"  {pc.name} shoots")
-            self.shoot(pc)
-            return
-        if self.phase == "fallen":
-            grappler = self.tactics["grappler"]
-            if pc.name == grappler and self.grappled_by is None:
-                theirs = d20() + self.peryton["str_check"]
-                if d20() + pc.data["ath"] >= theirs:
-                    self.grappled_by = pc
-                    self.log(f"  {pc.name} grapples the fallen peryton")
-                else:
-                    self.log(f"  {pc.name} fails to grapple it")
-                return
-            if self.grappled_by is pc:
-                return  # holding on
-            melee = pc.name in ("Thun", "Blaze")
-            self.log(f"  {pc.name} attacks the fallen peryton")
-            if melee:
-                self.strike(pc, adv=1)
-            else:
-                self.shoot(pc)  # they step adjacent: prone adv and point-blank disadv cancel
-            return
-        # the peryton is in the air, up at the second story
-        if (
+        elif self.phase == "room":
+            self._room_attack(pc)
+        elif self.phase == "fallen":
+            self._fallen_attack(pc)
+        else:
+            self._air_attack(pc)
+
+    def _javelin_ready(self, pc):
+        return (
             pc.name == "Blaze"
             and self.tactics["blaze_javelins"]
             and pc.res["javelins"]
             and not self.laugh
-        ):
-            pc.res["javelins"] -= 1
-            self.log("  Blaze throws a javelin")
-            self.pc_attack(pc, pc.data["ranged"])
+        )
+
+    def _throw_javelin(self, pc):
+        pc.res["javelins"] -= 1
+        self.log("  Blaze throws a javelin")
+        self.pc_attack(pc, pc.data["ranged"])
+
+    def _room_attack(self, pc):  # cornered in a 10-ft room: everyone can reach it
+        if self._javelin_ready(pc):
+            self._throw_javelin(pc)
+        elif pc.name in ("Thun", "Blaze"):
+            self.log(f"  {pc.name} attacks it")
+            self.strike(pc)
+        else:
+            self.log(f"  {pc.name} shoots")
+            self.shoot(pc)
+
+    def _fallen_attack(self, pc):
+        """Character pc's turn against the fallen peryton: the chosen grappler tries to grapple
+        it (and then holds on), everyone else attacks it."""
+        grappler = self.tactics["grappler"]
+        if pc.name == grappler and self.grappled_by is None:
+            theirs = d20() + self.peryton["str_check"]
+            if d20() + pc.data["ath"] >= theirs:
+                self.grappled_by = pc
+                self.log(f"  {pc.name} grapples the fallen peryton")
+            else:
+                self.log(f"  {pc.name} fails to grapple it")
+            return
+        if self.grappled_by is pc:
+            return  # holding on
+        melee = pc.name in ("Thun", "Blaze")
+        self.log(f"  {pc.name} attacks the fallen peryton")
+        if melee:
+            self.strike(pc, adv=1)
+        else:
+            self.shoot(pc)  # they step adjacent: prone adv and point-blank disadv cancel
+
+    def _air_attack(self, pc):
+        """Character pc's attack while the peryton is in the air, up at the second story: Blaze
+        throws a javelin, melee characters run up the stair (or ready an attack), others shoot."""
+        if self._javelin_ready(pc):
+            self._throw_javelin(pc)
             return
         if pc.name in ("Thun", "Blaze"):
             if not self.tactics["upstairs_reach"]:

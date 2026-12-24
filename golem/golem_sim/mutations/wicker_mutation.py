@@ -145,15 +145,7 @@ class WickerMutation(Mutation):
             self.release(actor, "they break out of the cage")
         if not self.burning():
             return
-        if (
-            self.spread()
-            and actor != "golem"
-            and getattr(actor, "zone", 0) is None
-            and actor.up
-            and not actor.covered
-            and not actor.airborne
-            and actor not in self.caged
-        ):
+        if self.spread() and self.floor_fire_reaches(actor):
             fight.burn(actor, self.settings["floor_fire"], "the burning floor")
         if self.settings["fire_tick"] == "golem_turn" and actor != "golem":
             return
@@ -163,6 +155,17 @@ class WickerMutation(Mutation):
             for prisoner in list(self.caged):
                 if not prisoner.dead:
                     fight.burn(prisoner, self.settings["climber_fire"], "burning in the cage")
+
+    def floor_fire_reaches(self, actor):
+        # a character on the floor, out in the open (not under cover, flying or caged)
+        return (
+            actor != "golem"
+            and getattr(actor, "zone", 0) is None
+            and actor.up
+            and not actor.covered
+            and not actor.airborne
+            and actor not in self.caged
+        )
 
     # ---------- the cage ----------
     def grabbable(self, pc):

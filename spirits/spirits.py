@@ -344,36 +344,7 @@ def units(cfg, pcs):
     carrionettes' needle and the scarecrows' resistances and fire weakness are rules, so they're
     here.
     """
-    foes, late, placed = [], [], []  # late: toys still waking up; they join on their round
-    for group in cfg["groups"]:  # each group fights together (in the bedroom, one pincer)
-        for entry in group["monsters"]:
-            st, kinds = settings.monster_of(entry["monster"])
-            monster = st.as_dict()
-            if "monsters/carrionette" in kinds:  # a carrionette, or a monster built on one
-                unit = engine.monster(monster, brain=carrionette)
-                action = unit.data["actions"][0]
-                unit.data["weapon"] = dict(
-                    unit.data["weapon"], dmg=f"{action['damage']}+{action['extra']}"
-                )
-                unit.data.update(needle=True, resist_words=("Vicious Mockery",))  # resists psychic
-            elif "monsters/scarecrow" in kinds:
-                unit = engine.monster(monster, brain=scarecrow)
-                unit.data.update(
-                    scarecrow=True,
-                    resist_nonmagical=True,
-                    vulnerable_words=("Fire Bolt", "Produce Flame"),
-                )
-            else:
-                raise ValueError(
-                    f"the bedroom fight has no brain for {monster['name']!r} ({kinds[0]})"
-                )
-            unit.data.update(team=group["name"], goes_for=entry["goes_for"])
-            placed.append((unit, entry["position"]))
-            if entry["wakes"] > 1:
-                unit.data.update(wakes=entry["wakes"])
-                late.append(unit)
-            else:
-                foes.append(unit)
+    foes, late, placed = gather_monsters(cfg)
     room = grid.Grid(house.room(cfg["room"]))
     room.late = late
     pf = cfg["party_formation"]  # any party size (Joseph, Dec 23)
@@ -383,24 +354,66 @@ def units(cfg, pcs):
         unit.pos = at
         unit.data = dict(unit.data, order=index + 1)
     taken = list(squares)
-    # a square in the room, or offset from the start of the row of the first or last character
     for unit, pos in placed:
-        dx, dy, _ = pos["offset"]  # z: the room's own level for now (issue #10)
-        if pos["from"] == "room":
-            want = (dx, dy)
-        else:
-            row = 0 if pos["from"] == "first" else (len(pcs) - 1) // pf["width"]
-            want = (
-                pf["front"][0] + row * pf["back"][0] + dx,
-                pf["front"][1] + row * pf["back"][1] + dy,
-            )
-        unit.pos = grid.nearest_open(room, want, taken)
+        unit.pos = grid.nearest_open(room, monster_square(pos, pf, len(pcs)), taken)
         taken.append(unit.pos)
     if cfg["start_cursed"]:
         for unit in pcs:
             unit.fx.add("cursed")
             unit.data = dict(unit.data, speed_sq=max(1, unit.data.get("speed_sq", 6) - 2))
     return pcs + foes, room
+
+
+def gather_monsters(cfg):
+    """The monsters of each group in cfg: (those awake, those still waking up, and each with where
+    it starts)."""
+    foes, late, placed = [], [], []  # late: toys still waking up; they join on their round
+    for group in cfg["groups"]:  # each group fights together (in the bedroom, one pincer)
+        for entry in group["monsters"]:
+            unit = spirit_monster(entry["monster"])
+            unit.data.update(team=group["name"], goes_for=entry["goes_for"])
+            placed.append((unit, entry["position"]))
+            if entry["wakes"] > 1:
+                unit.data.update(wakes=entry["wakes"])
+                late.append(unit)
+            else:
+                foes.append(unit)
+    return foes, late, placed
+
+
+def spirit_monster(name):
+    """The monster called name, from its settings, with its brain and its rules: a carrionette's
+    needle, a scarecrow's resistances and fire weakness."""
+    st, kinds = settings.monster_of(name)
+    monster = st.as_dict()
+    if "monsters/carrionette" in kinds:  # a carrionette, or a monster built on one
+        unit = engine.monster(monster, brain=carrionette)
+        action = unit.data["actions"][0]
+        unit.data["weapon"] = dict(unit.data["weapon"], dmg=f"{action['damage']}+{action['extra']}")
+        unit.data.update(needle=True, resist_words=("Vicious Mockery",))  # resists psychic
+    elif "monsters/scarecrow" in kinds:
+        unit = engine.monster(monster, brain=scarecrow)
+        unit.data.update(
+            scarecrow=True,
+            resist_nonmagical=True,
+            vulnerable_words=("Fire Bolt", "Produce Flame"),
+        )
+    else:
+        raise ValueError(f"the bedroom fight has no brain for {monster['name']!r} ({kinds[0]})")
+    return unit
+
+
+def monster_square(pos, pf, party_size):
+    """Where a monster wants to start: a square in the room, or offset from the start of the row of
+    the first or last character (pf: the party's formation)."""
+    dx, dy, _ = pos["offset"]  # z: the room's own level for now (issue #10)
+    if pos["from"] == "room":
+        return (dx, dy)
+    row = 0 if pos["from"] == "first" else (party_size - 1) // pf["width"]
+    return (
+        pf["front"][0] + row * pf["back"][0] + dx,
+        pf["front"][1] + row * pf["back"][1] + dy,
+    )
 
 
 class BedroomFight(SpiritFight):

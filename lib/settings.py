@@ -116,30 +116,15 @@ def has_type(value, kind):
 def check(name, value, rule):
     """Raises SettingError if value breaks rule (one setting's part of a schema); returns value if
     not."""
-    kinds = rule.get("type")
-    if kinds is not None:
-        kinds = [kinds] if isinstance(kinds, str) else kinds
-        if not any(has_type(value, kind) for kind in kinds):
-            raise SettingError(
-                name, value, "should be " + " or ".join(NAMES[kind] for kind in kinds)
-            )
+    check_type(name, value, rule)
     if "enum" in rule and value not in rule["enum"]:
         raise SettingError(
             name, value, "should be one of: " + ", ".join(repr(choice) for choice in rule["enum"])
         )
     if has_type(value, "number"):
-        if "minimum" in rule and value < rule["minimum"]:
-            raise SettingError(name, value, f"is under the minimum of {rule['minimum']}")
-        if "maximum" in rule and value > rule["maximum"]:
-            raise SettingError(name, value, f"is over the maximum of {rule['maximum']}")
+        check_range(name, value, rule)
     if has_type(value, "array"):
-        if "minItems" in rule and len(value) < rule["minItems"]:
-            raise SettingError(name, value, f"has fewer than {rule['minItems']} items")
-        if "maxItems" in rule and len(value) > rule["maxItems"]:
-            raise SettingError(name, value, f"has more than {rule['maxItems']} items")
-        for index, item in enumerate(value):
-            if "items" in rule:
-                check(f"{name}[{index}]", item, rule["items"])
+        check_items(name, value, rule)
     if (
         rule.get("format") == "uri"
         and has_type(value, "string")
@@ -152,6 +137,37 @@ def check(name, value, rule):
     if has_type(value, "object") and "properties" in rule:
         check_all(value, rule, prefix=name + ".")
     return value
+
+
+def check_type(name, value, rule):
+    """Raises SettingError if value isn't of (one of) the rule's types."""
+    kinds = rule.get("type")
+    if kinds is not None:
+        kinds = [kinds] if isinstance(kinds, str) else kinds
+        if not any(has_type(value, kind) for kind in kinds):
+            raise SettingError(
+                name, value, "should be " + " or ".join(NAMES[kind] for kind in kinds)
+            )
+
+
+def check_range(name, value, rule):
+    """Raises SettingError if the number value is under the rule's minimum or over its maximum."""
+    if "minimum" in rule and value < rule["minimum"]:
+        raise SettingError(name, value, f"is under the minimum of {rule['minimum']}")
+    if "maximum" in rule and value > rule["maximum"]:
+        raise SettingError(name, value, f"is over the maximum of {rule['maximum']}")
+
+
+def check_items(name, value, rule):
+    """Raises SettingError if the list value has too few or too many items, or an item breaks the
+    rule's items rule."""
+    if "minItems" in rule and len(value) < rule["minItems"]:
+        raise SettingError(name, value, f"has fewer than {rule['minItems']} items")
+    if "maxItems" in rule and len(value) > rule["maxItems"]:
+        raise SettingError(name, value, f"has more than {rule['maxItems']} items")
+    for index, item in enumerate(value):
+        if "items" in rule:
+            check(f"{name}[{index}]", item, rule["items"])
 
 
 def check_all(data, schema, prefix=""):
@@ -253,22 +269,14 @@ def check_schema(schema, where="schema"):
             f" {', '.join(sorted(KEYWORDS))}"
         )
     if "inherits" in schema:
-        if where != "schema":
-            raise SchemaError(f"{where}: inherits only goes at the top of a schema file")
-        if not has_type(schema["inherits"], "string"):
-            raise SchemaError(f"{where}: inherits should be the name of a schema file")
+        check_inherits(schema, where)
     kinds = schema.get("type")
     for kind in ([kinds] if isinstance(kinds, str) else kinds or []):
         if kind not in TYPES:
             raise SchemaError(f"{where}: unknown type {kind!r}; known: {', '.join(TYPES)}")
     if "enum" in schema and not isinstance(schema["enum"], list):
         raise SchemaError(f"{where}: enum should be a list")
-    for key in ("minimum", "maximum"):
-        if key in schema and not has_type(schema[key], "number"):
-            raise SchemaError(f"{where}: {key} should be a number")
-    for key in ("minItems", "maxItems"):
-        if key in schema and not has_type(schema[key], "integer"):
-            raise SchemaError(f"{where}: {key} should be a whole number")
+    check_limits(schema, where)
     if "format" in schema and schema["format"] != "uri":
         raise SchemaError(f"{where}: the only format is 'uri'")
     if "items" in schema:
@@ -279,6 +287,25 @@ def check_schema(schema, where="schema"):
     for name, rule in props.items():
         check_schema(rule, f"{where}.{name}")
     return schema
+
+
+def check_inherits(schema, where):
+    """Raises SchemaError if inherits is anywhere but the top of a schema file, or isn't a name."""
+    if where != "schema":
+        raise SchemaError(f"{where}: inherits only goes at the top of a schema file")
+    if not has_type(schema["inherits"], "string"):
+        raise SchemaError(f"{where}: inherits should be the name of a schema file")
+
+
+def check_limits(schema, where):
+    """Raises SchemaError if minimum or maximum isn't a number, or minItems or maxItems isn't a
+    whole number."""
+    for key in ("minimum", "maximum"):
+        if key in schema and not has_type(schema[key], "number"):
+            raise SchemaError(f"{where}: {key} should be a number")
+    for key in ("minItems", "maxItems"):
+        if key in schema and not has_type(schema[key], "integer"):
+            raise SchemaError(f"{where}: {key} should be a whole number")
 
 
 def schema_file(name, folder=None):

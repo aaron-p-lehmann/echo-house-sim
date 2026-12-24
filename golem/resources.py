@@ -45,6 +45,22 @@ def flat(left):
 
 def main():
     """The command line (see the top of this file)."""
+    args = parse_args()
+    scenario = load_scenario(args)
+    party_data = party(args.level, load_plan(args.plan))
+    no_rounds = {**scenario.get("rules", {}), "max_rounds": 0}
+    full = campaign(party_data, {**scenario, "start": {}, "rules": no_rounds}, 0)[0]["start"]
+    start = campaign(party_data, {**scenario, "rules": no_rounds}, 0)[0]["start"]
+    with Pool() as pool:
+        rs = pool.map(one, [(party_data, scenario, seed) for seed in range(args.fights)])
+    print_outcomes(args, rs)
+    print_left(rs, start, full)
+    if args.out:
+        Path(args.out).write_text(jsonfmt.dumps(result_as_start(rs, start, full)), encoding="utf-8")
+
+
+def parse_args():
+    """The command line's options."""
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -55,32 +71,40 @@ def main():
     ap.add_argument("--rounds", type=int, help="the round limit (default: the scenario's)")
     ap.add_argument("--fights", type=int, default=1000)
     ap.add_argument("--out", help="write the result as JSON in the --start format")
-    args = ap.parse_args()
+    return ap.parse_args()
+
+
+def load_scenario(args):
+    """The scenario, with what the characters have going in (--start) and the round limit."""
     scenario = json.loads((ROOT / "scenarios" / f"{args.scenario}.json").read_text())
     if args.start:
         scenario["start"] = json.loads(Path(args.start).read_text(encoding="utf-8"))
     if args.rounds:
         scenario["rules"] = {**scenario.get("rules", {}), "max_rounds": args.rounds}
-    plan = (
-        {
-            character: choices
-            for character, choices in json.loads(
-                (shared.PARTY / "plans" / f"{args.plan}.json").read_text()
-            ).items()
-            if not character.startswith("_")
-        }
-        if args.plan
-        else {}
-    )
-    party_data = party(args.level, plan)
-    no_rounds = {**scenario.get("rules", {}), "max_rounds": 0}
-    full = campaign(party_data, {**scenario, "start": {}, "rules": no_rounds}, 0)[0]["start"]
-    start = campaign(party_data, {**scenario, "rules": no_rounds}, 0)[0]["start"]
-    with Pool() as pool:
-        rs = pool.map(one, [(party_data, scenario, seed) for seed in range(args.fights)])
-    total = len(rs)
-    outcomes = collections.Counter(result[0] for result in rs)
-    deaths = [result[1] for result in rs]
+    return scenario
+
+
+def load_plan(plan_name):
+    """The build plan's choices for each character (none without a plan)."""
+    if not plan_name:
+        return {}
+    return {
+        character: choices
+        for character, choices in json.loads(
+            (shared.PARTY / "plans" / f"{plan_name}.json").read_text()
+        ).items()
+        if not character.startswith("_")
+    }
+
+
+def fight_stats(rs):
+    """How many fights, a count of their outcomes, and the deaths in each."""
+    return len(rs), collections.Counter(result[0] for result in rs), [result[1] for result in rs]
+
+
+def print_outcomes(args, rs):
+    """Print the outcomes, deaths and rounds of the fights."""
+    total, outcomes, deaths = fight_stats(rs)
     print(
         f"{args.scenario}, level {args.level}, {total} fights"
         + (f", start {args.start}" if args.start else ", everyone full")
@@ -98,76 +122,97 @@ def main():
         f" {100 * sum(fight_deaths > 0 for fight_deaths in deaths) / total:.0f}% of fights. "
         f"Rounds: median {statistics.median(result[2] for result in rs):g}."
     )
+
+
+def print_left(rs, start, full):
+    """Print what each character has left at the end of the fights."""
     print(
         "\nLeft at the end: median (middle half of fights), out of what they started with [full];"
         " pre-fight buffs count as spent"
     )
     for name in start:
-        start_flat, full_flat = flat(start[name]), flat(full[name])
-        rows = []
-        for key in start_flat:
-            if not full_flat.get(key) and not start_flat.get(key):
-                continue
-            vals = sorted(flat(result[3][name]).get(key, 0) for result in rs)
-            q1, med, q3 = vals[total // 4], statistics.median(vals), vals[(3 * total) // 4]
-            spread = f" ({q1:g}-{q3:g})" if q1 != q3 else ""
-            rows.append(
-                f"{key} {med:g}{spread} of {start_flat[key]}"
-                + (f" [{full_flat[key]}]" if full_flat[key] != start_flat[key] else "")
-            )
-        print(f"  {name}: " + "; ".join(rows))
-    if args.out:
-        def median_low(xs):
-            return statistics.median_low(sorted(xs))
-        out = {
-            "_result": {
-                "fights": total,
-                "win": outcomes["win"] / total,
-                "retreat": outcomes["retreat"] / total,
-                "wipe": outcomes["wipe"] / total,
-                "timeout": outcomes["timeout"] / total,
-                "median_deaths": statistics.median(deaths),
-                "average_deaths": statistics.mean(deaths),
-                "someone_dies": sum(fight_deaths > 0 for fight_deaths in deaths) / total,
-                "median_rounds": statistics.median(result[2] for result in rs),
-            }
+        print(f"  {name}: " + "; ".join(left_rows(rs, name, start[name], full[name])))
+
+
+def left_rows(rs, name, started, full_up):
+    """One character's resources left at the end: the median (and the middle half of fights) of
+    each, out of what they started with (and what full is, if that differs)."""
+    total = len(rs)
+    start_flat, full_flat = flat(started), flat(full_up)
+    rows = []
+    for key in start_flat:
+        if not full_flat.get(key) and not start_flat.get(key):
+            continue
+        vals = sorted(flat(result[3][name]).get(key, 0) for result in rs)
+        q1, med, q3 = vals[total // 4], statistics.median(vals), vals[(3 * total) // 4]
+        spread = f" ({q1:g}-{q3:g})" if q1 != q3 else ""
+        rows.append(
+            f"{key} {med:g}{spread} of {start_flat[key]}"
+            + (f" [{full_flat[key]}]" if full_flat[key] != start_flat[key] else "")
+        )
+    return rows
+
+
+def median_low(values):
+    return statistics.median_low(sorted(values))
+
+
+def result_as_start(rs, start, full):
+    """The --out file: each character's median resources left, in the --start format, plus
+    "_result" (outcomes, deaths, rounds)."""
+    total, outcomes, deaths = fight_stats(rs)
+    out = {
+        "_result": {
+            "fights": total,
+            "win": outcomes["win"] / total,
+            "retreat": outcomes["retreat"] / total,
+            "wipe": outcomes["wipe"] / total,
+            "timeout": outcomes["timeout"] / total,
+            "median_deaths": statistics.median(deaths),
+            "average_deaths": statistics.mean(deaths),
+            "someone_dies": sum(fight_deaths > 0 for fight_deaths in deaths) / total,
+            "median_rounds": statistics.median(result[2] for result in rs),
         }
-        for name, s0 in start.items():
-            left = {
-                resource: median_low(result[3][name][resource] for result in rs)
-                for resource in s0
-                # leave out what they never have
-                if resource not in ("slots", "buffs") and (s0[resource] or full[name][resource])
-            }
-            ups = collections.Counter(buff for result in rs for buff in result[3][name]["buffs"])
-            buffs = {
-                buff: (
-                    median_low(
-                        result[3][name]["buffs"][buff]
-                        for result in rs
-                        if buff in result[3][name]["buffs"]
-                    )
-                    if buff == "aid"
-                    else True
-                )
-                # up at the end of most fights
-                for buff, count in ups.items()
-                if count * 2 >= total
-            }
-            if buffs:
-                left["buffs"] = buffs
-            slots = {
-                lvl
-                for lvl in s0.get("slots", {})
-                if s0["slots"][lvl] or full[name]["slots"].get(lvl)
-            }
-            if slots:
-                left["slots"] = {
-                    str(lvl): median_low(result[3][name]["slots"][lvl] for result in rs)
-                    for lvl in sorted(slots)
-                }
-            out[name] = left
-        Path(args.out).write_text(jsonfmt.dumps(out), encoding="utf-8")
+    }
+    for name, s0 in start.items():
+        out[name] = median_left(rs, name, s0, full[name])
+    return out
+
+
+def median_left(rs, name, s0, full_up):
+    """One character's median resources left at the end, in the --start format: hp and the like,
+    the buffs still up at the end of most fights, and spell slots."""
+    total = len(rs)
+    left = {
+        resource: median_low(result[3][name][resource] for result in rs)
+        for resource in s0
+        # leave out what they never have
+        if resource not in ("slots", "buffs") and (s0[resource] or full_up[resource])
+    }
+    ups = collections.Counter(buff for result in rs for buff in result[3][name]["buffs"])
+    buffs = {
+        buff: (
+            median_low(
+                result[3][name]["buffs"][buff]
+                for result in rs
+                if buff in result[3][name]["buffs"]
+            )
+            if buff == "aid"
+            else True
+        )
+        # up at the end of most fights
+        for buff, count in ups.items()
+        if count * 2 >= total
+    }
+    if buffs:
+        left["buffs"] = buffs
+    slots = {lvl for lvl in s0.get("slots", {}) if s0["slots"][lvl] or full_up["slots"].get(lvl)}
+    if slots:
+        left["slots"] = {
+            str(lvl): median_low(result[3][name]["slots"][lvl] for result in rs)
+            for lvl in sorted(slots)
+        }
+    return left
 
 
 if __name__ == "__main__":

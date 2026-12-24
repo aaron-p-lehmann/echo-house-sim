@@ -93,20 +93,11 @@ class ClimbingMixin:
         """A climber's turn: climb zone by zone toward their goal (Dashing if needed; failing by 5
         or more falls), then drink a potion or attack the target. With descend, climb down to the
         ground (to save a downed friend) and heal if the action is still free."""
-        climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
-        fly = pc.data["fly"]
-        move = fly or climb  # fly speed, or climbing speed
-        if pc.prone:
-            pc.prone = False
-            move //= 2
-            self.log(f"  {pc.name} stands up")
+        move = self.climbing_move(pc)
         target_zone, target = (None, None) if descend else self.goal(pc)
         needed = len(route(pc.zone, target_zone))
-        base, action_used = move, False
-        if self.rules["stake"] and not pc.has_stake and pc.zone is None and self.stake_on_ground:
-            self.stake_on_ground -= 1  # pick up the dropped stake (action)
-            pc.has_stake = action_used = True
-            self.log(f"  {pc.name} picks up the stake")
+        base = move
+        action_used = self.pick_up_stake(pc)
         if not action_used:  # e.g. Step of the Wind
             for ft in pc.feats:
                 move += ft.extra_move(needed, move, base)
@@ -115,7 +106,41 @@ class ClimbingMixin:
             move += base
             action_used = True
             self.log(f"  {pc.name} Dashes (action)")
-        zones = move // 15
+        zones = self.climb_route(pc, move // 15, (target_zone, target), descend and not action_used)
+        if zones is None:
+            return None
+        if pc.zone is not None and self.low(pc) and pc.potions and not action_used:
+            return self.drink(pc)
+        if pc.zone == target_zone and not action_used:
+            self.hit_target(pc, target, climber=True)
+            self.hop_off_palm(pc, zones)
+        return None
+
+    def climbing_move(self, pc):
+        # pc's movement this turn, in feet: fly speed, or climbing speed; standing up costs half
+        climb = self.speed(pc) if self.rules["climb_full_speed"] else self.speed(pc) // 2
+        fly = pc.data["fly"]
+        move = fly or climb  # fly speed, or climbing speed
+        if pc.prone:
+            pc.prone = False
+            move //= 2
+            self.log(f"  {pc.name} stands up")
+        return move
+
+    def pick_up_stake(self, pc):
+        # a climber still on the ground picks up the dropped stake (action) -> True if they did
+        if self.rules["stake"] and not pc.has_stake and pc.zone is None and self.stake_on_ground:
+            self.stake_on_ground -= 1
+            pc.has_stake = True
+            self.log(f"  {pc.name} picks up the stake")
+            return True
+        return False
+
+    def climb_route(self, pc, zones, goal, heal_at_bottom):
+        """Climb pc up to zones zones toward goal, a (zone index, target name) pair -> the zones
+        left, or None if the turn ends on the way (on the ground, or a failed climb check). With
+        heal_at_bottom, heal someone on reaching the ground."""
+        target_zone, target = goal
         while zones and pc.zone != target_zone:
             zones -= 1
             dest = route(pc.zone, target_zone)[0]
@@ -127,39 +152,34 @@ class ClimbingMixin:
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
-                if descend and not action_used:
+                if heal_at_bottom:
                     heal_low(self, pc)
                 return None
-            if margin >= 0:
-                pc.zone = dest
-                if pc.zone is None:
-                    return None
-            elif (
-                margin <= -5
-                and not (pc.data["fly"] and not self.rules["flyer_miss_falls"])
-                and not self.first(pc, "no_climb_fall")
-            ):
-                if pc.zone is None:
-                    pc.prone = True
-                    self.log(f"  {pc.name} falls off while getting on, prone")
-                else:
-                    self.fall(pc, "failed climb by 5+")
+            if margin < 0:
+                self.missed_climb(pc, margin)
                 return None
+            pc.zone = dest
+            if pc.zone is None:
+                return None
+        return zones
+
+    def missed_climb(self, pc, margin):
+        """A failed climb check by margin: failing by 5 or more falls (a flyer only with
+        rules.flyer_miss_falls; a feature may stop it), prone if they were getting on."""
+        if (
+            margin <= -5
+            and not (pc.data["fly"] and not self.rules["flyer_miss_falls"])
+            and not self.first(pc, "no_climb_fall")
+        ):
+            if pc.zone is None:
+                pc.prone = True
+                self.log(f"  {pc.name} falls off while getting on, prone")
             else:
-                return None
-        if pc.zone is not None and self.low(pc) and pc.potions and not action_used:
-            return self.drink(pc)
-        if pc.zone == target_zone and not action_used:
-            self.hit_target(pc, target, climber=True)
-            # hop: step back off the palm after smashing it, if there's movement left
-            if (
-                pc.strategy["palm"] == "hop"
-                and pc.zone is not None
-                and ZONES[pc.zone] == "Palm"
-                and self.palm_up()
-                and zones
-                and pc.up
-            ):
-                if self.climb_check(pc, "climb back to the Shoulders") >= 0:
-                    pc.zone = ZONES.index("Shoulders")
-        return None
+                self.fall(pc, "failed climb by 5+")
+
+    def hop_off_palm(self, pc, zones):
+        # hop: step back off the palm after smashing it, if there's movement left
+        on_palm = pc.strategy["palm"] == "hop" and pc.zone is not None and ZONES[pc.zone] == "Palm"
+        if on_palm and self.palm_up() and zones and pc.up:
+            if self.climb_check(pc, "climb back to the Shoulders") >= 0:
+                pc.zone = ZONES.index("Shoulders")

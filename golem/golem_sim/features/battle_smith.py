@@ -58,10 +58,9 @@ class BattleSmith(Feature):
         # Deflect Attack: disadvantage on one attack a round at someone in the sword's reach (where
         # it stands)
         fight = self.fight
+        in_reach = ally.zone is None and ally.near and not ally.covered
         if (
-            ally.zone is None
-            and ally.near
-            and not ally.covered
+            in_reach
             and self.defender_ready()
             and self.pc.up
             and self.defender_round != fight.round

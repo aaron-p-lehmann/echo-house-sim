@@ -227,10 +227,22 @@ def make_fight(name, over, party, rng, log=False):
     """One fight set up with what the party has, not yet run (not the golem, which runs on its own
     engine)."""
     folder, modname, base, cls, _ = FIGHTS[name]
-    who = party.ready()
     module = load_module(folder, modname)
     if cls == "peryton":
         return PerytonFight(module, {**base, **over}, party, rng, log)
+    tactics, units, grid, reserves = set_up_fight(name, module, base, over, party)
+    if name == "ghouls":
+        party.patch(units)
+        return module.GhoulFight(units, grid, tactics, rng=rng, reserves=reserves, log=log)
+    fight_class = fight_class_for(module, cls)
+    party.patch(units)
+    return fight_class(units, grid, tactics, rng=rng, log=log)
+
+
+def set_up_fight(name, module, base, over, party):
+    """The fight module's tactics and units for the characters ready to fight: (tactics, units,
+    grid, reserves); reserves is None but for the ghouls."""
+    who = party.ready()
     # a fight on the settings: the party is given when it's run, not in its settings
     if getattr(module, "FIGHT", None):
         cfg, tactics = module.setup({**base, **over})
@@ -249,22 +261,19 @@ def make_fight(name, over, party, rng, log=False):
         })
         made = module.units(cfg)
     if name == "ghouls":
-        us, grid, res = made
-
-        def mk():
-            return module.GhoulFight(us, grid, tactics, rng=rng, reserves=res, log=log)
+        units, grid, reserves = made
     else:
-        us, grid = made
-        fight_class = (
-            engine.Fight
-            if cls == "-"
-            else getattr(module, cls) if cls else load_module("lib", "haunts").HauntFight
-        )
+        units, grid = made
+        reserves = None
+    return tactics, units, grid, reserves
 
-        def mk():
-            return fight_class(us, grid, tactics, rng=rng, log=log)
-    party.patch(us)
-    return mk()
+
+def fight_class_for(module, cls):
+    """The class a fight runs on: the engine's plain Fight ("-"), the fight module's own class (its
+    name), or haunts' HauntFight (none given)."""
+    if cls == "-":
+        return engine.Fight
+    return getattr(module, cls) if cls else load_module("lib", "haunts").HauntFight
 
 
 def run_fight(name, over, party, rng, log=False):
@@ -363,63 +372,80 @@ def runs(text, count=2000, level=2, seed=1):
     steps = parse(text)
     rng = random.Random(seed)
     fights = [(index, step) for index, step in enumerate(steps) if step[0] == "fight"]
-    tally = {
-        index: {
-            "reached": 0,
-            "win": 0,
-            "fled": 0,
-            "loss": 0,
-            "retreat": 0,
-            "timeout": 0,
-            "other": 0,
-            "deaths": 0,
-            "rounds": 0,
-            "wins_r": 0,
-            "hp": 0,
-            "slots": 0,
-            "loh": 0,
-            "potions": 0,
-            "swaps": 0,
-            "sat_out": 0,
-        }
-        for index, _ in fights
-    }
+    tally = {index: new_totals() for index, _ in fights}
     finished = 0
     for _ in range(count):
-        party = Party(level)
-        lost = False
-        for index, (kind, name, over) in enumerate(steps):
-            if kind == "rest":
-                party.rest(name, rng)
-                continue
-            totals = tally[index]
-            totals["reached"] += 1
-            before = {
-                pc_name: {"hp": pc["hp"], "res": dict(pc["res"]), "dead": pc["dead"]}
-                for pc_name, pc in party.pcs.items()
-            }
-            totals["sat_out"] += sum(
-                1 for pc_name, pc in party.pcs.items() if not pc["dead"] and pc["hp"] == 0
-            )
-            result, fight, extra = run_fight(name, over, party, rng)
-            key = result if result in ("win", "fled", "loss", "retreat", "timeout") else "other"
-            totals[key] += 1
-            if fight and result in ("win", "fled"):
-                totals["rounds"] += fight.round
-                totals["wins_r"] += 1
-            totals["swaps"] += extra.get("swaps", 0)
-            for pc_name, pc in party.pcs.items():
-                earlier = before[pc_name]
-                totals["deaths"] += pc["dead"] and not earlier["dead"]
-                totals["hp"] += max(0, earlier["hp"] - pc["hp"])
-                for resource, key2 in (("slots", "slots"), ("loh", "loh"), ("potion", "potions")):
-                    totals[key2] += earlier["res"][resource] - pc["res"][resource]
-            if result not in ("win", "fled"):
-                lost = True
-                break
-            party.patch_up()
-        finished += not lost
+        finished += run_once(steps, tally, Party(level), rng)
     return steps, tally, finished
+
+
+def new_totals():
+    """One fight's counts across the runs, all at 0."""
+    return {
+        "reached": 0,
+        "win": 0,
+        "fled": 0,
+        "loss": 0,
+        "retreat": 0,
+        "timeout": 0,
+        "other": 0,
+        "deaths": 0,
+        "rounds": 0,
+        "wins_r": 0,
+        "hp": 0,
+        "slots": 0,
+        "loh": 0,
+        "potions": 0,
+        "swaps": 0,
+        "sat_out": 0,
+    }
+
+
+def run_once(steps, tally, party, rng):
+    """One run of the lineup's steps with a fresh party, counted in tally; True if the party got
+    through it all (every fight won or fled from)."""
+    for index, (kind, name, over) in enumerate(steps):
+        if kind == "rest":
+            party.rest(name, rng)
+            continue
+        result = fight_and_count(tally[index], name, over, party, rng)
+        if result not in ("win", "fled"):
+            return False
+        party.patch_up()
+    return True
+
+
+def fight_and_count(totals, name, over, party, rng):
+    """Runs one fight of a lineup and adds it to its totals: reached, the result, rounds to win,
+    who sat it out, soul swaps and what it cost the party. Returns the result."""
+    totals["reached"] += 1
+    before = {
+        pc_name: {"hp": pc["hp"], "res": dict(pc["res"]), "dead": pc["dead"]}
+        for pc_name, pc in party.pcs.items()
+    }
+    totals["sat_out"] += sum(
+        1 for pc_name, pc in party.pcs.items() if not pc["dead"] and pc["hp"] == 0
+    )
+    result, fight, extra = run_fight(name, over, party, rng)
+    key = result if result in ("win", "fled", "loss", "retreat", "timeout") else "other"
+    totals[key] += 1
+    if fight and result in ("win", "fled"):
+        totals["rounds"] += fight.round
+        totals["wins_r"] += 1
+    totals["swaps"] += extra.get("swaps", 0)
+    count_costs(totals, before, party)
+    return result
+
+
+def count_costs(totals, before, party):
+    """Adds what a fight cost the party (deaths, HP, slots, Lay on Hands, potions) to its totals;
+    before is each character's state going in."""
+    for pc_name, pc in party.pcs.items():
+        earlier = before[pc_name]
+        totals["deaths"] += pc["dead"] and not earlier["dead"]
+        totals["hp"] += max(0, earlier["hp"] - pc["hp"])
+        for resource, key2 in (("slots", "slots"), ("loh", "loh"), ("potion", "potions")):
+            totals[key2] += earlier["res"][resource] - pc["res"][resource]
 
 
 def report(text, count=2000, level=2, seed=1):

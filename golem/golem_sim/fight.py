@@ -33,6 +33,61 @@ RESOURCES = {
 }
 
 
+def hand_out_gear(pcs, rules):
+    """Hand out the stakes (to those whose plan asks for one, then climbers, up to rules.stakes),
+    and each character's potions and inspiration."""
+    if rules["stake"]:  # hand out the stakes
+        first = (
+            [pc for pc in pcs if pc.strategy["stake"]]
+            + [pc for pc in pcs if pc.strategy["role"] == "climb"]
+        )
+        for pc in list(dict.fromkeys(first))[: rules["stakes"]]:
+            pc.has_stake = True
+    for pc in pcs:
+        pc.potions = rules["potions_each"]
+        pc.inspiration = bool(rules["inspiration"])
+
+
+def seal_names(rules, pcs):
+    # the golem's seals: rules.seals, or by party level: {"6": [...], "7": [...]}, the highest at or
+    # below it
+    seals = rules["seals"]
+    if isinstance(seals, dict):
+        lvl = max(pc.data.get("level", 0) for pc in pcs)
+        seals = seals[
+            max((key for key in seals if int(key) <= lvl), key=int, default=min(seals, key=int))
+        ]
+    return seals
+
+
+def load_spells(pcs):
+    """From level 3: each caster's spells come from their tactics (or their role's), unless
+    their spells are fixed."""
+    for pc in pcs:
+        if (
+            pc.data.get("level", 2) > 2
+            and pc.data.get("spell_mod") is not None
+            and not pc.data.get("fixed_spells")
+        ):
+            pc.data = {
+                **pc.data,
+                "spells": loadout(
+                    pc.data,
+                    pc.strategy["tactics"] or ROLE_TACTICS.get(pc.strategy["role"], []),
+                ),
+            }
+
+
+def wear_off_stun(fight, pc):
+    # Stunning Strike lasts until the end of the monk's next turn (pc's turn just ended)
+    if fight.golem_stunned is pc:
+        if fight.stun_fresh:
+            fight.stun_fresh = False
+        else:
+            fight.golem_stunned = None
+            fight.log("  the golem is no longer stunned")
+
+
 class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
     """One fight against the crystal golem: party_data and scenario set up the party, stage and
     plans, seed makes the dice reproducible, and verbose keeps a log."""
@@ -72,25 +127,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.golem = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
         self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
         self.stake_on_ground = 0
-        if self.rules["stake"]:  # hand out the stakes
-            first = (
-                [pc for pc in self.pcs if pc.strategy["stake"]]
-                + [pc for pc in self.pcs if pc.strategy["role"] == "climb"]
-            )
-            for pc in list(dict.fromkeys(first))[: self.rules["stakes"]]:
-                pc.has_stake = True
-        for pc in self.pcs:
-            pc.potions = self.rules["potions_each"]
-            pc.inspiration = bool(self.rules["inspiration"])
+        hand_out_gear(self.pcs, self.rules)
         self.cone = []
-        seals = self.rules["seals"]
-        # by party level: {"6": [...], "7": [...]}, the highest at or below it
-        if isinstance(seals, dict):
-            lvl = max(pc.data.get("level", 0) for pc in self.pcs)
-            seals = seals[
-                max((key for key in seals if int(key) <= lvl), key=int, default=min(seals, key=int))
-            ]
-        self.seals = {seal: self.rules["seal_hp"] for seal in seals}
+        self.seals = {seal: self.rules["seal_hp"] for seal in seal_names(self.rules, self.pcs)}
         self.crystal = self.rules["crystal_hp"]
         self.pool = self.st["legendary_pool"]
         self.lr_left = self.st["legendary_resistance"]
@@ -120,21 +159,8 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.bonus_used = False  # current PC has used their bonus action
         self.blocked_logged = False
         self.check_areas()
-        # from level 3: spells from each caster's tactics
         if self.rules["auto_loadout"]:
-            for pc in self.pcs:
-                if (
-                    pc.data.get("level", 2) > 2
-                    and pc.data.get("spell_mod") is not None
-                    and not pc.data.get("fixed_spells")
-                ):
-                    pc.data = {
-                        **pc.data,
-                        "spells": loadout(
-                            pc.data,
-                            pc.strategy["tactics"] or ROLE_TACTICS.get(pc.strategy["role"], []),
-                        ),
-                    }
+            load_spells(self.pcs)
         for pc in self.pcs:
             check_moves(pc)
         self.add_features()
@@ -269,52 +295,11 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             if not pc.stable:
                 self.death_save(pc)
             return
-        self.bonus_used = False
-        self.turn_id += 1
-        # Booming Blade lasts until the caster's next turn
-        pc.bb_mark = None
-        if pc.heroism:
-            pc.temp = max(pc.temp, 2)
-        self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
-        self.hook("pc_turn_start", pc)
-        self.breathe(pc)
-        if not pc.up:
-            return
-        if self.countercharm_by is pc:
-            # ends at the start of her next turn (she may renew it)
-            self.countercharm_by = None
-        if pc.paralyzed:
-            self.log(f"  {pc.name} is paralyzed")
-            return
-        # e.g. Stillness of Mind: the action ends fear
-        if self.first(pc, "clear_condition"):
+        if not self.begin_turn(pc):
             return
         # heal someone in reach, else the action to break free
         if pc.restrained:
-            if self.hook("prisoner_turn", pc):  # e.g. smashing out of the wicker cage
-                return
-            if pc.palm_held and self.seals.get("palm", 0) > 0 and pc.has_stake:
-                # held in the hand: smash the palm seal from inside it
-                self.hit_target(pc, "palm", climber=True)
-                if self.seals.get("palm", 0) <= 0:
-                    pc.restrained = pc.palm_held = False
-                    self.log(f"  the hand opens as the palm seal breaks: {pc.name} is free")
-                return
-            if heal_low(self, pc):
-                return
-            bonus = max(pc.data["athletics"], pc.data["str_mod"])
-            if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
-                pc.restrained = False
-                self.log(f"  {pc.name} breaks free")
-                # free to move again: stand up (out of deep blood)
-                if pc.prone:
-                    pc.prone = False
-                    self.log(f"  {pc.name} stands up")
-                # out of the hand: climb off the palm with the movement
-                if pc.palm_held:
-                    pc.palm_held = False
-                    if self.climb_check(pc, "climb off the palm to the Shoulders") >= 0:
-                        pc.zone = ZONES.index("Shoulders")
+            self.restrained_turn(pc)
             return
         # a groundling left on the golem (out of the cage)
         if pc.zone is not None and pc.strategy["role"] != "climb":
@@ -336,6 +321,59 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         run_moves(self, pc)  # the role's moves (moves.py)
         self.features_turn_end(pc)
 
+    def begin_turn(self, pc):
+        """The start of character pc's turn: reset once-a-turn things, start-of-turn effects and
+        hooks -> False if they can't act (down, paralyzed, or a feature used the action to clear a
+        condition)."""
+        self.bonus_used = False
+        self.turn_id += 1
+        # Booming Blade lasts until the caster's next turn
+        pc.bb_mark = None
+        if pc.heroism:
+            pc.temp = max(pc.temp, 2)
+        self.log(f"{pc.name} ({pc.hp} HP, {pc.where}):")
+        self.hook("pc_turn_start", pc)
+        self.breathe(pc)
+        if not pc.up:
+            return False
+        if self.countercharm_by is pc:
+            # ends at the start of her next turn (she may renew it)
+            self.countercharm_by = None
+        if pc.paralyzed:
+            self.log(f"  {pc.name} is paralyzed")
+            return False
+        # e.g. Stillness of Mind: the action ends fear
+        return not self.first(pc, "clear_condition")
+
+    def restrained_turn(self, pc):
+        """Restrained character pc's turn: a mutation's way out (e.g. the wicker cage), smashing
+        the palm seal from inside the hand, healing someone in reach, else a check to break free
+        (then standing up, and climbing off the palm if held there)."""
+        if self.hook("prisoner_turn", pc):  # e.g. smashing out of the wicker cage
+            return
+        if pc.palm_held and self.seals.get("palm", 0) > 0 and pc.has_stake:
+            # held in the hand: smash the palm seal from inside it
+            self.hit_target(pc, "palm", climber=True)
+            if self.seals.get("palm", 0) <= 0:
+                pc.restrained = pc.palm_held = False
+                self.log(f"  the hand opens as the palm seal breaks: {pc.name} is free")
+            return
+        if heal_low(self, pc):
+            return
+        bonus = max(pc.data["athletics"], pc.data["str_mod"])
+        if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
+            pc.restrained = False
+            self.log(f"  {pc.name} breaks free")
+            # free to move again: stand up (out of deep blood)
+            if pc.prone:
+                pc.prone = False
+                self.log(f"  {pc.name} stands up")
+            # out of the hand: climb off the palm with the movement
+            if pc.palm_held:
+                pc.palm_held = False
+                if self.climb_check(pc, "climb off the palm to the Shoulders") >= 0:
+                    pc.zone = ZONES.index("Shoulders")
+
     def features_turn_end(self, pc):
         # the bonus action's last chance: the cannon, the steel defender
         if pc.up and not self.over:
@@ -351,6 +389,24 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
     def run(self):
         """Roll initiative and run rounds (the lair, the golem, mutation creatures and the party)
         until the fight ends -> the summary dict."""
+        order = self.roll_initiative()
+        while not self.over:
+            self.round += 1
+            if self.round > self.rules["max_rounds"]:
+                self.over = "timeout"
+                self.log("Round limit reached: a loss (timeout)")
+                break
+            self.body_dmg = 0
+            self.swats = 0
+            self.blocked_logged = False
+            self.hook("round_start")
+            self.play_round(order)
+        self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
+        return self.summary()
+
+    def roll_initiative(self):
+        """Roll initiative for the party, the golem and mutation creatures, with the lair at 20
+        (losing ties) -> the turn order, a list of (score, tiebreak, actor), and log it."""
         order = [
             (roll(self.rng, "1d20") + pc.data["init"], self.rng.random(), pc) for pc in self.pcs
         ]
@@ -366,48 +422,35 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                 for score, _, unit in order
             )
         )
-        while not self.over:
-            self.round += 1
-            if self.round > self.rules["max_rounds"]:
-                self.over = "timeout"
-                self.log("Round limit reached: a loss (timeout)")
-                break
-            self.body_dmg = 0
-            self.swats = 0
-            self.blocked_logged = False
-            self.hook("round_start")
-            for _, _, actor in order:
-                if actor == "lair":
-                    if not self.hook("lair_action") and self.round % 2 == 1:
-                        self.quake()
-                elif actor == "golem":
-                    self.golem_turn()
-                    self.slow_save()
-                elif not isinstance(actor, PC):  # a mutation's creature
-                    actor.turn()
-                    if not self.end_check():
-                        self.legendary()
-                else:
-                    if self.should_retreat():
-                        self.over = "retreat"
-                        self.log("The party RETREATS, carrying the fallen")
-                        break
-                    self.pc_turn(actor)
-                    # Stunning Strike lasts until the end of the monk's next turn
-                    if self.golem_stunned is actor:
-                        if self.stun_fresh:
-                            self.stun_fresh = False
-                        else:
-                            self.golem_stunned = None
-                            self.log("  the golem is no longer stunned")
-                    if not self.end_check():
-                        self.legendary()
-                if actor != "lair" and not self.end_check():
-                    self.hook("turn_end", actor)
-                if self.end_check():
+        return order
+
+    def play_round(self, order):
+        """One round: each actor in order takes their turn (the lair, the golem, mutation
+        creatures, characters), until the fight ends or the party retreats."""
+        for _, _, actor in order:
+            if actor == "lair":
+                if not self.hook("lair_action") and self.round % 2 == 1:
+                    self.quake()
+            elif actor == "golem":
+                self.golem_turn()
+                self.slow_save()
+            elif not isinstance(actor, PC):  # a mutation's creature
+                actor.turn()
+                if not self.end_check():
+                    self.legendary()
+            else:
+                if self.should_retreat():
+                    self.over = "retreat"
+                    self.log("The party RETREATS, carrying the fallen")
                     break
-        self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
-        return self.summary()
+                self.pc_turn(actor)
+                wear_off_stun(self, actor)
+                if not self.end_check():
+                    self.legendary()
+            if actor != "lair" and not self.end_check():
+                self.hook("turn_end", actor)
+            if self.end_check():
+                break
 
     def should_retreat(self):
         """Should the party retreat, carrying the fallen? True once rules.retreat_when_down
