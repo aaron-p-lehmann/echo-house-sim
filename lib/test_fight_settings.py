@@ -23,23 +23,23 @@ FIGHTS = [
 
 def test_every_fight_with_a_settings_file_is_listed_once():
     files = sorted(
-        f[: -len(".schema.json")]
-        for f in os.listdir(os.path.join(settings.CONFIGS, "fights"))
-        if f.endswith(".schema.json")
+        file_name[: -len(".schema.json")]
+        for file_name in os.listdir(os.path.join(settings.CONFIGS, "fights"))
+        if file_name.endswith(".schema.json")
     )
-    assert sorted(p.values[0] for p in FIGHTS) == files
+    assert sorted(param.values[0] for param in FIGHTS) == files
 
 
 @pytest.mark.parametrize("key", FIGHTS)
 class TestEachFight:
     """The checks every fight's settings file gets."""
     def test_the_defaults_pass(self, key):
-        assert all(g["monsters"] for g in settings.fight(key).groups)
+        assert all(group["monsters"] for group in settings.fight(key).groups)
 
     def test_its_monsters_pass_their_own_schemas(self, key):
-        for g in settings.fight(key).groups:
-            for m in g["monsters"]:
-                settings.monster_of(m["monster"])
+        for group in settings.fight(key).groups:
+            for entry in group["monsters"]:
+                settings.monster_of(entry["monster"])
 
     def test_it_inherits_the_plain_fight(self, key):  # so it gets every fight setting
         assert settings.lineage({"inherits": f"fights/{key}"})[1] == [f"fights/{key}", "fight"]
@@ -60,20 +60,20 @@ class TestEachFight:
 # so a new monster file (a teddy_bear, say) can't make the test below pass a kind that now exists
 NOT_A_MONSTER = next(
     name
-    for name in (f"no_monster_{i}" for i in range(1, 1000))
+    for name in (f"no_monster_{number}" for number in range(1, 1000))
     if not os.path.exists(settings.monster_files(name)[0])
 )
 
 
 def one(monster=None, **entry):
     """One group with one scarecrow, with changes to its monster or to the rest of its entry."""
-    m = dict({"inherits": "monsters/scarecrow", "name": "Scarecrow"}, **(monster or {}))
+    block = dict({"inherits": "monsters/scarecrow", "name": "Scarecrow"}, **(monster or {}))
     return [{
         "name": "front",
         "monsters": [
             dict(
                 {
-                    "monster": m, "position": {
+                    "monster": block, "position": {
                         "from": "room",
                         "offset": [1, 1, 0],
                     }, "goes_for": "", "wakes": 1
@@ -154,15 +154,15 @@ AT = "groups[0].monsters[0]"
 )
 def test_a_bad_group(groups, message):
     """A groups setting that breaks a rule is refused with the given message."""
-    with pytest.raises(settings.SettingError) as e:
+    with pytest.raises(settings.SettingError) as raised:
         settings.fight("spirits", {"groups": groups})
-    assert str(e.value).startswith(message), str(e.value)
+    assert str(raised.value).startswith(message), str(raised.value)
 
 
 def test_a_room_that_isnt_one():
-    with pytest.raises(settings.SettingError) as e:
+    with pytest.raises(settings.SettingError) as raised:
         settings.fight("spirits", {"room": "99"})
-    assert str(e.value) == "room: '99' is not a room in lib/rooms"
+    assert str(raised.value) == "room: '99' is not a room in lib/rooms"
 
 
 # Joseph, Dec 24: the Foyer, the tower and the Amethyst Cavity
@@ -178,11 +178,11 @@ def test_a_monster_up_in_a_room_that_spans_floors():
         ).room
         == "2"
     )
-    with pytest.raises(settings.SettingError) as e:
+    with pytest.raises(settings.SettingError) as raised:
         settings.fight(
             "spirits", {"room": "2", "groups": one(position={"from": "room", "offset": [6, 4, 4]})}
         )
-    assert str(e.value).endswith("should have a z from 0 to 3: Room 2 is 20 ft high")
+    assert str(raised.value).endswith("should have a z from 0 to 3: Room 2 is 20 ft high")
 
 
 # Joseph, Dec 24: a position can be relative to the party
@@ -201,6 +201,6 @@ def test_a_monster_from_the_party_or_the_room():
 
 
 def test_a_fight_setting_that_isnt_one():
-    with pytest.raises(settings.SettingError) as e:
+    with pytest.raises(settings.SettingError) as raised:
         settings.fight("spirits", {"glare_first": True})
-    assert str(e.value).startswith("glare_first: True is not a setting here")
+    assert str(raised.value).startswith("glare_first: True is not a setting here")

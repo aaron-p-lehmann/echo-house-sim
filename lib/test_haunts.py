@@ -42,10 +42,10 @@ class TestResistance:
         assert self.ghost.hp == 30
 
     def test_characters_dont_get_monster_resistances(self):
-        t = self.f.units[0]
-        t.d = dict(t.d, resist_nonmagical=True)
-        self.f.hurt(t, 4, "a claw")
-        assert t.hp == t.max - 4
+        thun = self.f.units[0]
+        thun.d = dict(thun.d, resist_nonmagical=True)
+        self.f.hurt(thun, 4, "a claw")
+        assert thun.hp == thun.max - 4
 
 
 class TestParts:
@@ -65,7 +65,7 @@ class TestParts:
 
     def test_damage_goes_to_the_first_part_and_the_rest_of_a_big_hit_is_wasted(self):
         self.f.hurt(self.w, 9, "Thun's quarterstaff")
-        assert [p["name"] for p in self.w.d["parts_left"]] == ["forehead", "crystal"]
+        assert [part["name"] for part in self.w.d["parts_left"]] == ["forehead", "crystal"]
         assert self.w.hp == 13
 
     def test_its_ac_becomes_the_next_parts(self):
@@ -78,8 +78,8 @@ class TestParts:
         assert self.w.d["parts_left"][0]["hp"] == 5
 
     def test_it_crumbles_when_the_last_part_breaks(self):
-        for n in (5, 5, 8):
-            self.f.hurt(self.w, n, "Thun's quarterstaff")
+        for amount in (5, 5, 8):
+            self.f.hurt(self.w, amount, "Thun's quarterstaff")
         assert self.w.hp == 0
         assert not self.w.up
 
@@ -124,35 +124,35 @@ class TestLoop:
             def lair(self):
                 seen.append(("lair", self.round))
 
-        t, m = hero(), foe()
-        t.brain = lambda f, me: seen.append((me.name, f.round))
-        m.brain = lambda f, me: seen.append((me.name, f.round))
-        fight(t, m, cls=Lair, max_rounds=2).run()
-        assert [s for s in seen if s[0] == "lair"] == [("lair", 1), ("lair", 2)]
+        thun, monster = hero(), foe()
+        thun.brain = lambda f, me: seen.append((me.name, f.round))
+        monster.brain = lambda f, me: seen.append((me.name, f.round))
+        fight(thun, monster, cls=Lair, max_rounds=2).run()
+        assert [entry for entry in seen if entry[0] == "lair"] == [("lair", 1), ("lair", 2)]
         assert seen.index(("lair", 2)) == 3  # after both turns of round 1
 
     def test_a_unit_that_joins_acts_right_after_the_one_it_follows(self):
-        t, m, late = hero(), foe("First"), foe("Late", at=(8, 8))
-        f = fight(t, m)
-        f.order = [t, m]
-        f.join(late, t)
-        assert [u.name for u in f.order] == ["Thun", "Late", "First"]
+        thun, first, late = hero(), foe("First"), foe("Late", at=(8, 8))
+        battle = fight(thun, first)
+        battle.order = [thun, first]
+        battle.join(late, thun)
+        assert [unit.name for unit in battle.order] == ["Thun", "Late", "First"]
 
     def test_a_spell_tells_the_fight_who_cast_it(self):
         """A character casting a spell tells the fight who cast it, and the fight adds them to its
         casters."""
-        iver, m = hero("Iver"), foe(at=(4, 1))
+        iver, monster = hero("Iver"), foe(at=(4, 1))
         casts = []
 
         class Watch(haunts.HauntFight):
             def on_cast(self, caster):
                 casts.append(caster.name)
 
-        f = fight(iver, m, cls=Watch)
-        f.order = [iver, m]
-        f.turn(iver)
+        battle = fight(iver, monster, cls=Watch)
+        battle.order = [iver, monster]
+        battle.turn(iver)
         assert casts == ["Iver"]
-        assert "Iver" in f.casters
+        assert "Iver" in battle.casters
 
 
 class Stairs(haunts.EdgeFight):
@@ -183,8 +183,8 @@ class TestEdge:
         assert self.thun.hp == self.thun.max - 7
 
     def test_with_nowhere_to_fall_its_just_prone(self):
-        f = fight(self.thun, self.boss, cls=Stairs)
-        f.over_edge(self.thun, "a kick")
+        battle = fight(self.thun, self.boss, cls=Stairs)
+        battle.over_edge(self.thun, "a kick")
         assert (self.thun.pos, self.thun.hp) == ((1, 1), self.thun.max)
         assert "prone" in self.thun.fx
 
@@ -211,7 +211,7 @@ class TestEdge:
         self.f.save = lambda *a, **k: True
         self.f.legendary(self.boss)
         assert self.boss.d["la_left"] == 0
-        assert all("prone" in u.fx for u in (self.thun, self.iver, blaze))
+        assert all("prone" in unit.fx for unit in (self.thun, self.iver, blaze))
 
     def test_otherwise_a_kick_at_whoever_is_beside_it(self):
         self.boss.d["la_left"] = 2

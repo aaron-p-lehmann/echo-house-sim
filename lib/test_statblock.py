@@ -14,13 +14,13 @@ pytestmark = [pytest.mark.statblock]
 class TestDDB:
     """The brass peryton as D&D Beyond Create Monster fields (statblock.ddb)."""
     def test_fields_in_form_order_and_json_ready(self):
-        d = statblock.ddb("brass_peryton")
-        json.dumps(d)
-        labels = [k for k, _ in d["fields"]]
+        form = statblock.ddb("brass_peryton")
+        json.dumps(form)
+        labels = [label for label, _ in form["fields"]]
         assert labels[:4] == ["Name", "Size", "Type", "Alignment"]
         assert labels.index("Armor Class") < labels.index("Hit Points")
-        assert ["DEX", "12 (+1)"] in d["fields"]
-        actions = dict(d["sections"])["Actions"]
+        assert ["DEX", "12 (+1)"] in form["fields"]
+        actions = dict(form["sections"])["Actions"]
         assert (
             "Gore. Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 7 (1d8 + 3)"
             " piercing damage."
@@ -66,7 +66,7 @@ BLOCKS = [
 
 
 def test_every_stat_block_is_listed_once():
-    assert sorted(p.values[0] for p in BLOCKS) == statblock.keys()
+    assert sorted(param.values[0] for param in BLOCKS) == statblock.keys()
 
 
 @pytest.mark.parametrize("key", BLOCKS)
@@ -75,22 +75,22 @@ def test_hp_is_the_maximum_of_its_hit_dice(key):
     isn't."""
     if key in HP_RULINGS:
         pytest.skip(HP_RULINGS[key])
-    m = statblock.find(key)
+    block = statblock.find(key)
     # every die at its highest
     top = sum(
-        (-1 if s == "-" else 1) * (int(n or 1) * int(d) if d else int(k))
-        for s, n, d, k in re.findall(
-            r"([+-]?)(?:(\d*)d(\d+)|(\d+))", m["hit_dice"].replace(" ", "")
+        (-1 if sign == "-" else 1) * (int(count or 1) * int(sides) if sides else int(flat))
+        for sign, count, sides, flat in re.findall(
+            r"([+-]?)(?:(\d*)d(\d+)|(\d+))", block["hit_dice"].replace(" ", "")
         )
     )
-    assert m["hp"] == top, f"{m['name']}: {m['hit_dice']}"
+    assert block["hp"] == top, f"{block['name']}: {block['hit_dice']}"
 
 
 @pytest.mark.parametrize("key", BLOCKS)
 # wherever it's kept, lib/monsters or its settings
 def test_every_stat_block_renders_for_dnd_beyond(key):
-    d = statblock.ddb(key)
-    assert dict(d["fields"])["Name"] == statblock.find(key)["name"] and d["sections"]
+    form = statblock.ddb(key)
+    assert dict(form["fields"])["Name"] == statblock.find(key)["name"] and form["sections"]
 
 
 class Reads(dict):
@@ -112,10 +112,10 @@ class Reads(dict):
 @pytest.mark.settings
 # Joseph, Dec 24: so every monster's settings can fill the form
 def test_every_field_ddb_reads_is_a_monster_setting():
-    m = Reads(settings.load_defaults(settings.defaults_file("monster")))
-    statblock.ddb(m)
-    assert m.read <= set(settings.load_schema(settings.schema_file("monster"))["properties"])
-    assert "legendary" in m.read and "vulnerable" in m.read
+    block = Reads(settings.load_defaults(settings.defaults_file("monster")))
+    statblock.ddb(block)
+    assert block.read <= set(settings.load_schema(settings.schema_file("monster"))["properties"])
+    assert "legendary" in block.read and "vulnerable" in block.read
 
 
 # 0 means it doesn't move that way

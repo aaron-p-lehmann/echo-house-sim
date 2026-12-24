@@ -23,5 +23,5 @@ class TestHouse:
 
     def test_every_exit_is_a_room(self):
         for rid in house.ROOMS:
-            for o in house.exits(rid):
-                assert o == "outside" or o in house.ROOMS, f"{rid} -> {o}"
+            for exit_id in house.exits(rid):
+                assert exit_id == "outside" or exit_id in house.ROOMS, f"{rid} -> {exit_id}"

@@ -14,22 +14,22 @@ pytestmark = [pytest.mark.engine]
 class TestDice:
     """How dice rolls add up, with crits, advantage and disadvantage."""
     def test_dice_and_modifiers_add_up(self):
-        f = fight()
-        f.rng.randint = lambda lo, hi: hi
-        assert f.roll("2d6+3") == 15
-        assert f.roll("1d4-1") == 3
-        assert f.roll("7") == 7
+        battle = fight()
+        battle.rng.randint = lambda lo, hi: hi
+        assert battle.roll("2d6+3") == 15
+        assert battle.roll("1d4-1") == 3
+        assert battle.roll("7") == 7
 
     def test_a_crit_doubles_the_dice_not_the_modifier(self):
-        f = fight()
-        f.rng.randint = lambda lo, hi: hi
-        assert f.roll("2d6+3", crit=True) == 27
+        battle = fight()
+        battle.rng.randint = lambda lo, hi: hi
+        assert battle.roll("2d6+3", crit=True) == 27
 
     def test_advantage_takes_the_higher_d20_and_disadvantage_the_lower(self):
-        f = fight()
+        battle = fight()
         rolls = iter([5, 17] * 3)
-        f.rng.randint = lambda lo, hi: next(rolls)
-        assert [f.d20(1), f.d20(-1), f.d20(0)] == [17, 5, 5]
+        battle.rng.randint = lambda lo, hi: next(rolls)
+        assert [battle.d20(1), battle.d20(-1), battle.d20(0)] == [17, 5, 5]
 
 
 class TestAttacks:
@@ -189,20 +189,20 @@ class TestDeathSaves:
         assert self.blaze.hp == 0
 
     def test_damage_at_or_over_their_maximum_past_0_kills_outright(self):
-        b = self.blaze
-        b.hp = 10
-        self.f.hurt(b, 10 + b.max - 1, "a big hit")
-        assert not b.dead
-        b.hp, b.ds = 10, [0, 0]
-        self.f.hurt(b, 10 + b.max, "a bigger hit")
-        assert b.dead
+        blaze = self.blaze
+        blaze.hp = 10
+        self.f.hurt(blaze, 10 + blaze.max - 1, "a big hit")
+        assert not blaze.dead
+        blaze.hp, blaze.ds = 10, [0, 0]
+        self.f.hurt(blaze, 10 + blaze.max, "a bigger hit")
+        assert blaze.dead
 
     def test_monsters_make_no_death_saves(self):
-        m = self.f.units[1]
-        m.hp = 0
+        monster = self.f.units[1]
+        monster.hp = 0
         d20s(self.f, 20)
-        self.f.turn(m)
-        assert (m.hp, m.ds) == (0, [0, 0])
+        self.f.turn(monster)
+        assert (monster.hp, monster.ds) == (0, [0, 0])
 
 
 class TestHealing:
@@ -315,12 +315,12 @@ class TestConcentration:
         assert "bane" in self.foe.fx
 
     def test_losing_haste_leaves_its_target_unable_to_act_for_a_turn(self):
-        f = self.f
-        f.concentrate(self.gn, "hasted", self.foe)
-        f.drop_conc(self.gn)
+        battle = self.f
+        battle.concentrate(self.gn, "hasted", self.foe)
+        battle.drop_conc(self.gn)
         assert "lethargic" in self.foe.fx
         pos = self.foe.pos
-        f.turn(self.foe)
+        battle.turn(self.foe)
         assert self.foe.pos == pos
         assert "lethargic" not in self.foe.fx
 
@@ -389,9 +389,9 @@ class TestOpportunityAttacks:
         assert not self.swings
 
     def test_no_attack_without_a_clear_line(self):
-        f = fight(self.thun, self.foe, furniture=[("table", (2.6, 0), (2.9, 5))])
-        f.attack = self.f.attack
-        f.walk(self.thun, [self.thun.pos, (1, 2)])
+        battle = fight(self.thun, self.foe, furniture=[("table", (2.6, 0), (2.9, 5))])
+        battle.attack = self.f.attack
+        battle.walk(self.thun, [self.thun.pos, (1, 2)])
         assert not self.swings
 
     def test_sentinel_stops_them_where_they_are(self):
@@ -417,24 +417,24 @@ class TestSight:
     WALL = [("screen", (3.2, 0), (3.8, 10))]  # a screen from wall to wall between x=3 and x=4
 
     def test_furniture_blocks_the_line(self):
-        g = room(furniture=self.WALL)
-        assert not g.sees((2, 2), (5, 2))
-        assert g.sees((2, 2), (2, 7))
+        room_grid = room(furniture=self.WALL)
+        assert not room_grid.sees((2, 2), (5, 2))
+        assert room_grid.sees((2, 2), (2, 7))
 
     def test_a_caster_steps_out_to_where_they_can_see(self):
         iver = hero("Iver", (1, 1))
-        m = foe(at=(6, 1))
-        f = fight(iver, m, furniture=[("pillar", (2.2, 0.6), (4.8, 1.8))])
+        target = foe(at=(6, 1))
+        battle = fight(iver, target, furniture=[("pillar", (2.2, 0.6), (4.8, 1.8))])
         iver.move = 6
-        assert not f.sees(iver, m)
-        assert f.step_to_see(iver, [m])
-        assert f.sees(iver, m)
+        assert not battle.sees(iver, target)
+        assert battle.step_to_see(iver, [target])
+        assert battle.sees(iver, target)
 
     def test_within_needs_the_line_as_well_as_the_distance(self):
-        a, b = hero(at=(2, 2)), foe(at=(4, 2))
-        f = fight(a, b, furniture=self.WALL)
-        assert f.dist(a, b) == 2
-        assert not f.within(a, b, 2)
+        thun, monster = hero(at=(2, 2)), foe(at=(4, 2))
+        battle = fight(thun, monster, furniture=self.WALL)
+        assert battle.dist(thun, monster) == 2
+        assert not battle.within(thun, monster, 2)
 
 
 class TestReactions:
@@ -447,24 +447,24 @@ class TestReactions:
             foe("Guard", at=(3, 1), interception=True, prof=2),
             foe("Mara", at=(2, 1), ac=5),
         )
-        f = fight(thun, guard, mara)
-        d20s(f, 15)
-        damage(f, 6)  # the hit is 6; the cut 6 too
-        f.attack(thun, mara, engine.weapon(thun.d["melee"], True))
+        battle = fight(thun, guard, mara)
+        d20s(battle, 15)
+        damage(battle, 6)  # the hit is 6; the cut 6 too
+        battle.attack(thun, mara, engine.weapon(thun.d["melee"], True))
         assert mara.hp == 30
         assert guard.reacted
 
     def test_riposte_answers_a_miss_with_a_superiority_die(self):
         """Riposte answers a miss with an attack, using a superiority die and the reaction."""
         thun = hero(at=(1, 1))
-        m = foe("Mara", at=(2, 1), ac=30, riposte=True)
-        m.res["sup"] = 2
-        f = fight(thun, m)
-        d20s(f, 15)
-        damage(f, 3)
-        f.attack(thun, m, engine.weapon(thun.d["melee"], True))
-        assert m.res["sup"] == 1
-        assert m.reacted
+        mara = foe("Mara", at=(2, 1), ac=30, riposte=True)
+        mara.res["sup"] = 2
+        battle = fight(thun, mara)
+        d20s(battle, 15)
+        damage(battle, 3)
+        battle.attack(thun, mara, engine.weapon(thun.d["melee"], True))
+        assert mara.res["sup"] == 1
+        assert mara.reacted
         assert thun.hp < thun.max
 
 
@@ -472,28 +472,28 @@ class TestBrute:
     """The brute monster brain: how it moves, attacks and picks a target."""
     def test_walks_up_and_attacks(self):
         thun = hero(at=(1, 1))
-        m = foe(at=(6, 1))
-        f = fight(thun, m)
-        m.move = 6
-        seen = d20s(f, 15)
-        engine.brute(f, m)
-        assert f.dist(m, thun) == 1
+        monster = foe(at=(6, 1))
+        battle = fight(thun, monster)
+        monster.move = 6
+        seen = d20s(battle, 15)
+        engine.brute(battle, monster)
+        assert battle.dist(monster, thun) == 1
         assert len(seen) == 1
 
     def test_keeps_its_target_then_takes_the_lowest_ac_in_reach(self):
         thun, gn = hero(at=(1, 1)), hero("G'Norma", (3, 1))
-        m = foe(at=(2, 1))
-        f = fight(thun, gn, m)
-        assert engine.pick_target(f, m) is gn  # AC 14 before Thun's 17
-        m.target = thun
-        assert engine.pick_target(f, m) is thun
+        monster = foe(at=(2, 1))
+        battle = fight(thun, gn, monster)
+        assert engine.pick_target(battle, monster) is gn  # AC 14 before Thun's 17
+        monster.target = thun
+        assert engine.pick_target(battle, monster) is thun
 
     def test_never_picks_a_downed_character(self):
         thun, gn = hero(at=(1, 1)), hero("G'Norma", (8, 8))
-        m = foe(at=(2, 1))
-        f = fight(thun, gn, m)
+        monster = foe(at=(2, 1))
+        battle = fight(thun, gn, monster)
         thun.hp = 0
-        assert engine.pick_target(f, m) is gn
+        assert engine.pick_target(battle, monster) is gn
 
 
 class TestLoading:
@@ -503,67 +503,74 @@ class TestLoading:
         assert engine.monster("mara_guard").d["speed_sq"] == 6
 
     def test_its_listed_saves_replace_its_ability_modifiers(self):
-        g = engine.monster("mara_guard")
-        assert (g.saves["str"], g.saves["con"]) == (5, 2)
+        guard = engine.monster("mara_guard")
+        assert (guard.saves["str"], guard.saves["con"]) == (5, 2)
 
     def test_its_first_attack_with_a_bonus_is_its_weapon(self):
-        w = engine.monster("ghoul_poison").d["weapon"]
-        assert (w["name"], w["hit"], w["dmg"], w["melee"]) == ("Claws", 4, "2d4+2", True)
+        claws = engine.monster("ghoul_poison").d["weapon"]
+        assert (claws["name"], claws["hit"], claws["dmg"], claws["melee"]) == (
+            "Claws",
+            4,
+            "2d4+2",
+            True,
+        )
 
 
 class TestLoop:
     """The fight loop: how a fight ends, initiative order, and batches of fights."""
     def test_the_party_wins_when_every_foe_is_down(self):
-        f = fight(hero(), foe())
-        f.units[1].hp = 0
-        f.check()
-        assert f.result == "win"
+        battle = fight(hero(), foe())
+        battle.units[1].hp = 0
+        battle.check()
+        assert battle.result == "win"
 
     def test_the_party_loses_when_all_of_them_are_down(self):
-        f = fight(hero(), foe())
-        f.units[0].hp = 0
-        f.check()
-        assert f.result == "loss"
+        battle = fight(hero(), foe())
+        battle.units[0].hp = 0
+        battle.check()
+        assert battle.result == "loss"
 
     def test_her_guards_give_up_when_the_leader_falls(self):
-        f = fight(hero(), foe("Mara", leader=True), foe("Guard"))
-        f.units[1].hp = 0
-        f.check()
-        assert f.result == "win"
+        battle = fight(hero(), foe("Mara", leader=True), foe("Guard"))
+        battle.units[1].hp = 0
+        battle.check()
+        assert battle.result == "win"
 
     def test_withdraw_when_enough_are_down(self):
-        f = fight(hero(), hero("Blaze"), foe(), withdraw_at=1)
-        f.units[0].hp = 0
-        f.check()
-        assert f.result == "withdrew"
+        battle = fight(hero(), hero("Blaze"), foe(), withdraw_at=1)
+        battle.units[0].hp = 0
+        battle.check()
+        assert battle.result == "withdrew"
 
     def test_a_fight_past_the_round_cap_is_a_timeout(self):
-        m = foe()
-        m.brain = lambda f, me: None
-        t = hero()
-        t.brain = lambda f, me: None
-        f = fight(t, m, max_rounds=3).run()
-        assert (f.result, f.round) == ("timeout", 4)
+        monster = foe()
+        monster.brain = lambda f, me: None
+        thun = hero()
+        thun.brain = lambda f, me: None
+        battle = fight(thun, monster, max_rounds=3).run()
+        assert (battle.result, battle.round) == ("timeout", 4)
 
     def test_initiative_goes_highest_first(self):
         """Turns go in initiative order, highest first."""
-        a, b = foe("Slow", init=0, at=(1, 1)), foe("Quick", init=5, at=(8, 8))
-        t = hero()
-        t.init = 2
+        slow, quick = foe("Slow", init=0, at=(1, 1)), foe("Quick", init=5, at=(8, 8))
+        thun = hero()
+        thun.init = 2
         order = []
-        for u in (a, b, t):
-            u.brain = lambda f, me: order.append(me.name)
-        f = fight(t, a, b, max_rounds=1)
-        d20s(f, 10)
-        f.run()
+        for unit in (slow, quick, thun):
+            unit.brain = lambda f, me: order.append(me.name)
+        battle = fight(thun, slow, quick, max_rounds=1)
+        d20s(battle, 10)
+        battle.run()
         assert order == ["Quick", "Thun", "Slow"]
 
     def test_batch_counts_every_fight_and_repeats(self):
         def mk():
             return ([hero(at=(1, 1)), foe(at=(4, 4), hp=12)], room())
-        a, b = engine.batch(mk, n=25, seed=3), engine.batch(mk, n=25, seed=3)
-        assert a == b
-        assert sum(a[k] for k in ("win", "loss", "escaped", "withdrew", "timeout")) == 25
+        first, second = engine.batch(mk, runs=25, seed=3), engine.batch(mk, runs=25, seed=3)
+        assert first == second
+        assert (
+            sum(first[result] for result in ("win", "loss", "escaped", "withdrew", "timeout")) == 25
+        )
 
 
 class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching order
@@ -571,8 +578,8 @@ class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching 
     pytestmark = [pytest.mark.grid]
 
     def test_rows_of_width_from_the_front(self):
-        g = room()
-        assert grid.formation(g, (2, 8), 2, (1, 0), (0, -1), 5) == [
+        room_grid = room()
+        assert grid.formation(room_grid, (2, 8), 2, (1, 0), (0, -1), 5) == [
             (2, 8),
             (3, 8),
             (2, 7),
@@ -581,16 +588,21 @@ class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching 
         ]
 
     def test_a_square_off_the_floor_moves_to_the_nearest_open_one(self):
-        g = room(3, 3)  # squares 0 to 2
+        room_grid = room(3, 3)  # squares 0 to 2
         # (3, 1) is off the floor
-        assert grid.formation(g, (1, 1), 3, (1, 0), (0, -1), 4) == [(1, 1), (2, 1), (2, 0), (1, 0)]
+        assert grid.formation(room_grid, (1, 1), 3, (1, 0), (0, -1), 4) == [
+            (1, 1),
+            (2, 1),
+            (2, 0),
+            (1, 0),
+        ]
 
     def test_nearest_open_skips_taken_squares(self):
-        g = room()
-        assert grid.nearest_open(g, (4, 4), [(4, 4)]) != (4, 4)
-        assert grid.Grid.dist(grid.nearest_open(g, (4, 4), [(4, 4)]), (4, 4)) == 1
+        room_grid = room()
+        assert grid.nearest_open(room_grid, (4, 4), [(4, 4)]) != (4, 4)
+        assert grid.Grid.dist(grid.nearest_open(room_grid, (4, 4), [(4, 4)]), (4, 4)) == 1
 
     def test_a_full_room(self):
-        g = room(1, 1)
+        room_grid = room(1, 1)
         with pytest.raises(ValueError):
-            grid.nearest_open(g, (0, 0), [(0, 0)])
+            grid.nearest_open(room_grid, (0, 0), [(0, 0)])

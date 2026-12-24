@@ -167,11 +167,11 @@ COMMON = {
                 ),
             ),
             (
-                [{k: v for k, v in CLAW.items() if k != "to_hit"}],
+                [{setting: value for setting, value in CLAW.items() if setting != "to_hit"}],
                 "actions[0].to_hit: is missing (the defaults file gives every setting a value)",
             ),
             (
-                [{k: v for k, v in GLARE.items() if k != "reach"}],
+                [{setting: value for setting, value in GLARE.items() if setting != "reach"}],
                 "actions[0].reach: is missing (the defaults file gives every setting a value)",
             ),
             ([dict(CLAW, to_hit="+3")], "actions[0].to_hit: '+3' should be a whole number"),
@@ -226,7 +226,7 @@ COMMON = {
             (dict(ABILITIES, wis=31), "abilities.wis: 31 is over the maximum of 30"),
             (dict(ABILITIES, dex="13"), "abilities.dex: '13' should be a whole number"),
             (
-                {k: v for k, v in ABILITIES.items() if k != "cha"},
+                {setting: value for setting, value in ABILITIES.items() if setting != "cha"},
                 "abilities.cha: is missing (the defaults file gives every setting a value)",
             ),
             (
@@ -348,9 +348,9 @@ def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):
     (folder / "monsters" / "blob.defaults.json").write_text(
         json.dumps({"inherits": "monster", "schema": "monsters/blob", "ac": 0})
     )
-    with pytest.raises(settings.SettingError) as e:
+    with pytest.raises(settings.SettingError) as raised:
         settings.monster("blob")
-    assert str(e.value) == "ac: 0 is under the minimum of 1"
+    assert str(raised.value) == "ac: 0 is under the minimum of 1"
 
 
 def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):  # Joseph, Dec 24
@@ -380,21 +380,23 @@ def each(kind):
     """(monster, setting, value[, message]) for every good or bad value in CASES, carrying that
     monster's labels."""
     out = []
-    for m in MONSTERS:
-        key = m.values[0]
+    for param in MONSTERS:
+        key = param.values[0]
         for name, (good, bad) in {**COMMON, **CASES[key]}.items():
             for case in (good if kind == "good" else bad):
                 values = (key, name, case) if kind == "good" else (key, name) + tuple(case)
-                out.append(pytest.param(*values, marks=m.marks, id=f"{key}.{name}={values[2]!r}"))
+                out.append(
+                    pytest.param(*values, marks=param.marks, id=f"{key}.{name}={values[2]!r}")
+                )
     return out
 
 
 def test_every_monster_with_a_settings_file_is_listed_once():
-    listed = [m.values[0] for m in MONSTERS]
+    listed = [param.values[0] for param in MONSTERS]
     files = sorted(
-        f[: -len(".schema.json")]
-        for f in os.listdir(os.path.join(settings.CONFIGS, "monsters"))
-        if f.endswith(".schema.json")
+        file_name[: -len(".schema.json")]
+        for file_name in os.listdir(os.path.join(settings.CONFIGS, "monsters"))
+        if file_name.endswith(".schema.json")
     )
     assert sorted(listed) == files and sorted(CASES) == files
 
@@ -428,7 +430,10 @@ class TestEachMonster:
             == set(COMMON)
             <= set(settings.monster_schema(key)["properties"])
         )
-        settings.check_all({k: v for k, v in defaults(key).items() if k in COMMON}, common)
+        settings.check_all(
+            {setting: value for setting, value in defaults(key).items() if setting in COMMON},
+            common,
+        )
 
 
 @pytest.mark.parametrize("key, name, value", each("good"))
@@ -442,6 +447,6 @@ def test_a_good_value(key, name, value):
 def test_a_bad_value(key, name, value, message):
     data = defaults(key)
     data[name] = value
-    with pytest.raises(settings.SettingError) as e:
+    with pytest.raises(settings.SettingError) as raised:
         settings.Settings(data, settings.monster_schema(key))
-    assert str(e.value) == message
+    assert str(raised.value) == message

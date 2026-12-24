@@ -46,11 +46,11 @@ def dumps(value):
 def main(args):
     """Rewrite the files, or with --check list the ones not in the layout. Returns the exit code."""
     check = "--check" in args
-    files = [a for a in args if a != "--check"]
+    files = [arg for arg in args if arg != "--check"]
     status = 0
     for path in files:
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
         wanted = dumps(json.loads(text))
         if text == wanted:
             continue
@@ -58,8 +58,8 @@ def main(args):
             print(f"{path}: not in the repo's JSON layout (python3 lib/jsonfmt.py {path})")
             status = 1
         else:
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(wanted)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(wanted)
     return status
 
 

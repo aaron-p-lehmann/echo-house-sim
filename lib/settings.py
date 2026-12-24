@@ -119,11 +119,13 @@ def check(name, value, rule):
     kinds = rule.get("type")
     if kinds is not None:
         kinds = [kinds] if isinstance(kinds, str) else kinds
-        if not any(has_type(value, k) for k in kinds):
-            raise SettingError(name, value, "should be " + " or ".join(NAMES[k] for k in kinds))
+        if not any(has_type(value, kind) for kind in kinds):
+            raise SettingError(
+                name, value, "should be " + " or ".join(NAMES[kind] for kind in kinds)
+            )
     if "enum" in rule and value not in rule["enum"]:
         raise SettingError(
-            name, value, "should be one of: " + ", ".join(repr(v) for v in rule["enum"])
+            name, value, "should be one of: " + ", ".join(repr(choice) for choice in rule["enum"])
         )
     if has_type(value, "number"):
         if "minimum" in rule and value < rule["minimum"]:
@@ -135,9 +137,9 @@ def check(name, value, rule):
             raise SettingError(name, value, f"has fewer than {rule['minItems']} items")
         if "maxItems" in rule and len(value) > rule["maxItems"]:
             raise SettingError(name, value, f"has more than {rule['maxItems']} items")
-        for i, item in enumerate(value):
+        for index, item in enumerate(value):
             if "items" in rule:
-                check(f"{name}[{i}]", item, rule["items"])
+                check(f"{name}[{index}]", item, rule["items"])
     if (
         rule.get("format") == "uri"
         and has_type(value, "string")
@@ -179,8 +181,12 @@ def merge(base, over):
     replaced whole.
     """
     out = dict(base)
-    for k, v in over.items():
-        out[k] = merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    for key, value in over.items():
+        out[key] = (
+            merge(base[key], value)
+            if isinstance(value, dict) and isinstance(base.get(key), dict)
+            else value
+        )
     return out
 
 
@@ -229,9 +235,9 @@ def _read(path, what):
             return json.load(fh)
     except FileNotFoundError:
         raise SchemaError(f"{path}: no such {what} file") from None
-    except json.JSONDecodeError as e:
+    except json.JSONDecodeError as error:
         raise SchemaError(
-            f"{path}: not JSON ({e.msg}, line {e.lineno}, column {e.colno})"
+            f"{path}: not JSON ({error.msg}, line {error.lineno}, column {error.colno})"
         ) from None
 
 
@@ -252,9 +258,9 @@ def check_schema(schema, where="schema"):
         if not has_type(schema["inherits"], "string"):
             raise SchemaError(f"{where}: inherits should be the name of a schema file")
     kinds = schema.get("type")
-    for k in ([kinds] if isinstance(kinds, str) else kinds or []):
-        if k not in TYPES:
-            raise SchemaError(f"{where}: unknown type {k!r}; known: {', '.join(TYPES)}")
+    for kind in ([kinds] if isinstance(kinds, str) else kinds or []):
+        if kind not in TYPES:
+            raise SchemaError(f"{where}: unknown type {kind!r}; known: {', '.join(TYPES)}")
     if "enum" in schema and not isinstance(schema["enum"], list):
         raise SchemaError(f"{where}: enum should be a list")
     for key in ("minimum", "maximum"):
@@ -288,8 +294,8 @@ def load_schema(path, folder=None):
     def checked_file(obj, here):
         try:
             return check_schema(obj)
-        except SchemaError as e:
-            raise SchemaError(f"{here}: {e}") from None
+        except SchemaError as error:
+            raise SchemaError(f"{here}: {error}") from None
 
     objs, names = _chain(
         checked_file(_read(path, "schema"), path), folder, path, schema_file, "schema"
@@ -297,7 +303,7 @@ def load_schema(path, folder=None):
     for name, obj in zip(names, objs[1:]):
         checked_file(obj, schema_file(name, folder))
     merged = functools.reduce(lambda child, parent: merge(parent, child), objs)
-    return {k: v for k, v in merged.items() if k != "inherits"}
+    return {key: value for key, value in merged.items() if key != "inherits"}
 
 
 def defaults_file(name, folder=None):
@@ -345,10 +351,10 @@ def build(obj, folder=None, where="settings"):
     name, the names of the files it inherits, nearest first)."""
     objs, names = lineage(obj, folder, where)
     merged = functools.reduce(lambda child, parent: merge(parent, child), objs)
-    schema = next((o["schema"] for o in objs if o.get("schema")), None)
+    schema = next((layer["schema"] for layer in objs if layer.get("schema")), None)
     if not schema:
         raise SchemaError(f"{where}: nothing it inherits names a schema (the root should)")
-    return {k: v for k, v in merged.items() if k not in BOOKKEEPING}, schema, names
+    return {key: value for key, value in merged.items() if key not in BOOKKEEPING}, schema, names
 
 
 def checked(obj, changes=None, folder=None, where="settings"):
@@ -392,10 +398,17 @@ def monster_of(obj, where="monster"):
     checked Settings, and the names of the files it inherits ("monsters/scarecrow", "monster"). Its
     stat block is checked against monster.schema.json too (Joseph, Dec 24: every monster follows
     it), so a monster's own schema can't loosen a stat block rule."""
-    s, names = checked(obj, where=where)
+    monster_settings, names = checked(obj, where=where)
     common = load_schema(schema_file("monster"))
-    check_all({k: v for k, v in s.as_dict().items() if k in common["properties"]}, common)
-    return s, names
+    check_all(
+        {
+            key: value
+            for key, value in monster_settings.as_dict().items()
+            if key in common["properties"]
+        },
+        common,
+    )
+    return monster_settings, names
 
 
 def fight_files(key):
@@ -408,38 +421,41 @@ def fight(key, changes=None):
     """A fight's checked Settings: its defaults file (and what it inherits), with changes (a plain
     dict) on top. Each monster in its groups is built and checked as a monster too, so a bad one
     names where it is (groups[1].monsters[0].monster.ac)."""
-    s = checked({"inherits": f"fights/{key}"}, changes, where=f"fights/{key}")[0]
+    fight_settings = checked({"inherits": f"fights/{key}"}, changes, where=f"fights/{key}")[0]
     import house  # lib/house.py: the rooms
 
-    if s.room not in house.ROOMS:
-        raise SettingError("room", s.room, "is not a room in lib/rooms")
+    if fight_settings.room not in house.ROOMS:
+        raise SettingError("room", fight_settings.room, "is not a room in lib/rooms")
     # how many 5-ft squares of air the room has, floor to the top of what it's open to
-    high = house.height(s.room) // 5
-    for g, group in enumerate(s.groups):
-        for i, m in enumerate(group["monsters"]):
-            here = f"groups[{g}].monsters[{i}]"
-            pos = m["position"]
+    high = house.height(fight_settings.room) // 5
+    for group_index, group in enumerate(fight_settings.groups):
+        for monster_index, entry in enumerate(group["monsters"]):
+            here = f"groups[{group_index}].monsters[{monster_index}]"
+            pos = entry["position"]
             # z: 5-ft squares up from the floor; the Foyer and the tower span floors (Joseph, Dec
             # 24)
-            x, y, z = pos["offset"]
-            if pos["from"] == "room" and min(x, y) < 0:
+            offset_x, offset_y, offset_z = pos["offset"]
+            if pos["from"] == "room" and min(offset_x, offset_y) < 0:
                 raise SettingError(
                     here + ".position.offset",
                     pos["offset"],
                     "should be a square in the room, with no part under 0",
                 )
-            if not 0 <= z < high:
+            if not 0 <= offset_z < high:
                 raise SettingError(
                     here + ".position.offset",
                     pos["offset"],
-                    f"should have a z from 0 to {high - 1}: Room {s.room} is {high * 5} ft high",
+                    f"should have a z from 0 to {high - 1}: Room {fight_settings.room} is"
+                    f" {high * 5} ft high",
                 )
             try:
-                monster_of(m["monster"], where=here + ".monster")
-            except SettingError as e:
-                raise SettingError(f"{here}.monster.{e.setting}", e.value, e.why) from None
-            except SchemaError as e:
+                monster_of(entry["monster"], where=here + ".monster")
+            except SettingError as error:
                 raise SettingError(
-                    f"{here}.monster", m["monster"], f"can't be built: {e}"
+                    f"{here}.monster.{error.setting}", error.value, error.why
                 ) from None
-    return s
+            except SchemaError as error:
+                raise SettingError(
+                    f"{here}.monster", entry["monster"], f"can't be built: {error}"
+                ) from None
+    return fight_settings
