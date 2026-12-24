@@ -12,7 +12,7 @@ import re
 import pytest
 
 
-def pytest_configure(config):
+def pytest_configure(config: pytest.Config) -> None:
     known = {line.split(":")[0].split("(")[0].strip() for line in config.getini("markers")}
     words = set(re.findall(r"[\w-]+", config.option.markexpr or "")) - {"and", "or", "not"}
     unknown = words - known

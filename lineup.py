@@ -20,6 +20,8 @@ and Blaze gives them 1 point of Lay on Hands while he has points, so they can fi
 fight the party loses. A fight's own settings can follow its name in braces, e.g. "ghouls {"effect":
 "frightened"}"."""
 
+import collections.abc
+import dataclasses
 import importlib
 import json
 import os
@@ -27,9 +29,12 @@ import random
 import re
 import sys
 import types
+import typing
 import pathlib
 
 import lib.engine
+import lib.grid
+import lib.settings
 import party.load
 import party.build_parties
 import golem.golem_sim.fight
@@ -38,14 +43,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 RESTS = ("short rest", "long rest", "parlor")
 
+# one step of a lineup: ("fight" or "rest", its name, the fight's own settings)
+type Step = tuple[str, str, lib.settings.JsonObject]
+# one fight's counts across a lineup's runs (new_totals)
+type Totals = dict[str, int]
 
-def load_module(folder, name):
+
+def load_module(folder: str, name: str) -> types.ModuleType:
     """The module folder/name.py, imported as the package module folder.name."""
     return importlib.import_module(f"{folder}.{name}")
 
 
 # name -> (folder, module, settings, the Fight class's name in the module, what to call it)
-FIGHTS = {
+FIGHTS: dict[str, tuple[str | None, str | None, lib.settings.JsonObject, str | None, str]] = {
     "gallery": (
         "gallery",
         "gallery",
@@ -108,14 +118,15 @@ FIGHTS = {
 OWN_ENGINE = {name for name, entry in FIGHTS.items() if entry[3] == "peryton" or name == "golem"}
 
 
-def parse(text):
+def parse(text: str) -> list[Step]:
     """The steps in a lineup's text: each fight or rest by name, in order, with any settings given
     in braces. An unknown name stops with a list of the names."""
-    steps = []
+    steps: list[Step] = []
     for part in re.split(r",(?![^{]*})", text):
         part = part.strip()
         if not part: continue  # noqa: E701  # pylint: disable=multiple-statements
         match = re.match(r"([^{]+?)\s*(\{.*\})?$", part)
+        assert match is not None, f"a step needs a name before its settings: {part!r}"
         name, over = (
             match.group(1).strip().lower(),
             json.loads(match.group(2)) if match.group(2) else {},
@@ -132,11 +143,45 @@ def parse(text):
     return steps
 
 
+class PcState(typing.TypedDict):
+    """One character between fights: hit points now, at most (top) and for now (max, which a
+    drain lowers), resources now and at the start, whether they're dead, and Hit Dice left."""
+    hp: int
+    top: int
+    max: int
+    res: dict[str, int]
+    start: dict[str, int]
+    dead: bool
+    hd: int
+
+
+class Snapshot(typing.TypedDict):
+    """One character's hit points, resources and death going into a fight."""
+    hp: int
+    res: dict[str, int]
+    dead: bool
+
+
+@dataclasses.dataclass(eq=False)
+class PerytonCharacter:
+    """A character after a peryton fight, as Party.take reads it."""
+    name: str
+    pc: bool
+    hp: int
+    max: int
+    dead: bool
+    data: lib.settings.JsonObject
+    res: dict[str, int]
+
+
+@dataclasses.dataclass(eq=False)
 class Party:
     """The party between fights."""
+    level: int
+    dice: dict[str, tuple[int, int]] = dataclasses.field(init=False)
+    pcs: dict[str, PcState] = dataclasses.field(init=False)
 
-    def __init__(self, level):
-        self.level = level
+    def __post_init__(self) -> None:
         self.dice = party.load.hit_dice()
         self.pcs = {
             unit.name: {
@@ -146,19 +191,19 @@ class Party:
                 "res": dict(unit.res),
                 "start": dict(unit.res),
                 "dead": False,
-                "hd": level,
+                "hd": self.level,
             }
-            for unit in lib.engine.party_units(level, party.load.PARTY)
+            for unit in lib.engine.party_units(self.level, party.load.PARTY)
         }
 
-    def ready(self):
+    def ready(self) -> list[str]:
         return [
             name
             for name in party.load.PARTY
             if not self.pcs[name]["dead"] and self.pcs[name]["hp"] > 0
         ]
 
-    def patch(self, units):
+    def patch(self, units: collections.abc.Iterable[lib.engine.Unit]) -> None:
         for unit in units:
             if unit.pc and unit.name in self.pcs:
                 pc = self.pcs[unit.name]
@@ -166,7 +211,7 @@ class Party:
                 unit.res.update(pc["res"])
                 unit.start = dict(unit.res)
 
-    def take(self, units):
+    def take(self, units: collections.abc.Iterable[lib.engine.Unit | PerytonCharacter]) -> None:
         for unit in units:
             if unit.name in self.pcs and (unit.pc or unit.data.get("swapped")):
                 pc = self.pcs[unit.name]
@@ -175,7 +220,7 @@ class Party:
                 pc["max"] = unit.max
                 pc["res"] = {key: unit.res[key] for key in pc["res"]}
 
-    def patch_up(self):
+    def patch_up(self) -> None:
         """*Between fights: Lay on Hands brings the fallen to 1 while Blaze is up with points."""
         blaze = self.pcs["Blaze"]
         for name in party.load.PARTY:
@@ -190,7 +235,7 @@ class Party:
                 blaze["res"]["loh"] -= 1
                 pc["hp"] = 1
 
-    def rest(self, kind, rng):
+    def rest(self, kind: str, rng: random.Random) -> None:
         """A short rest, long rest or parlor rest for everyone alive (see the top of this file)."""
         for name in party.load.PARTY:
             pc = self.pcs[name]
@@ -211,23 +256,39 @@ class Party:
                     pc["hp"] = pc["max"]
 
 
-def make_fight(name, over, party_state, rng, log=False):
+def make_fight(
+    name: str,
+    over: lib.settings.JsonObject,
+    party_state: Party,
+    rng: random.Random,
+    log: bool = False,
+) -> "lib.engine.Fight | PerytonFight":
     """One fight set up with what the party has, not yet run (not the golem, which runs on its own
     engine)."""
     folder, modname, base, cls, _ = FIGHTS[name]
+    assert folder is not None and modname is not None, "the golem runs on its own engine"
     module = load_module(folder, modname)
     if cls == "peryton":
         return PerytonFight(module, {**base, **over}, party_state, rng, log)
     tactics, units, grid, reserves = set_up_fight(name, module, base, over, party_state)
     if name == "ghouls":
         party_state.patch(units)
-        return module.GhoulFight(units, grid, tactics, rng=rng, reserves=reserves, log=log)
+        ghouls: lib.engine.Fight = module.GhoulFight(
+            units, grid, tactics, rng=rng, reserves=reserves, log=log
+        )
+        return ghouls
     fight_class = fight_class_for(module, cls)
     party_state.patch(units)
     return fight_class(units, grid, tactics, rng=rng, log=log)
 
 
-def set_up_fight(name, module, base, over, party_state):
+def set_up_fight(
+    name: str,
+    module: types.ModuleType,
+    base: lib.settings.JsonObject,
+    over: lib.settings.JsonObject,
+    party_state: Party,
+) -> tuple[lib.engine.Tactics, list[lib.engine.Unit], lib.grid.Grid, list[lib.engine.Unit] | None]:
     """The fight module's tactics and units for the characters ready to fight: (tactics, units,
     grid, reserves); reserves is None but for the ghouls."""
     who = party_state.ready()
@@ -264,15 +325,24 @@ def set_up_fight(name, module, base, over, party_state):
     return tactics, units, grid, reserves
 
 
-def fight_class_for(module, cls):
+def fight_class_for(module: types.ModuleType, cls: str | None) -> type[lib.engine.Fight]:
     """The class a fight runs on: the engine's plain Fight ("-"), the fight module's own class (its
     name), or haunts' HauntFight (none given)."""
     if cls == "-":
         return lib.engine.Fight
-    return getattr(module, cls) if cls else load_module("lib", "haunts").HauntFight
+    fight_class: type[lib.engine.Fight] = (
+        getattr(module, cls) if cls else load_module("lib", "haunts").HauntFight
+    )
+    return fight_class
 
 
-def run_fight(name, over, party_state, rng, log=False):
+def run_fight(
+    name: str,
+    over: lib.settings.JsonObject,
+    party_state: Party,
+    rng: random.Random,
+    log: bool = False,
+) -> "tuple[str | None, lib.engine.Fight | PerytonFight | None, dict[str, int]]":
     """One fight with what the party has; returns (result, the fight or None, extra counts)."""
     if not party_state.ready():
         return "loss", None, {}
@@ -293,9 +363,20 @@ class PerytonFight:
     on its own spends them on Detect Magic first).
     """
 
-    def __init__(self, module, tactics, party_state, rng, log=False):
+    def __init__(
+        self,
+        module: types.ModuleType,
+        tactics: lib.settings.JsonObject,
+        party_state: Party,
+        rng: random.Random,
+        log: bool = False,
+    ) -> None:
         self.module, self.rng, self.party = module, rng, party_state
-        self.result, self.round, self.lines, self.units = None, 0, [], []  # set by run()
+        # set by run()
+        self.result: str | None = None
+        self.round = 0
+        self.lines: list[str] = []
+        self.units: list[PerytonCharacter] = []
         self.fight = module.Fight({"tactics": {**tactics, "party": party_state.ready()}}, log=log)
         for character in self.fight.pcs:
             pc = party_state.pcs[character.name]
@@ -303,7 +384,7 @@ class PerytonFight:
             character.res.update({key: pc["res"][key] for key in character.res})
             character.start = dict(character.res)
 
-    def run(self):
+    def run(self) -> typing.Self:
         """Runs the peryton fight on the lineup's dice and gathers its result, rounds, log and the
         characters' state for Party.take; returns itself."""
         token = self.module.RNG.set(self.rng)
@@ -314,7 +395,7 @@ class PerytonFight:
         self.result = {"escaped": "fled"}.get(self.fight.result, self.fight.result)
         self.round, self.lines = self.fight.round, self.fight.lines
         self.units = [
-            types.SimpleNamespace(
+            PerytonCharacter(
                 name=character.name,
                 pc=True,
                 hp=character.hp,
@@ -328,7 +409,7 @@ class PerytonFight:
         return self
 
 
-def run_golem(party_state, rng):
+def run_golem(party_state: Party, rng: random.Random) -> tuple[str, None, dict[str, int]]:
     """The golem's first smash on its own engine (golem/), started with what the party has (level 2
     only)."""
     if party_state.level != 2:
@@ -358,11 +439,14 @@ def run_golem(party_state, rng):
     )[0]
     for name in result.get("dead", []):
         party_state.pcs[name]["dead"] = True
-    out = {"wipe": "loss"}.get(result["outcome"], result["outcome"])  # win, retreat, timeout
+    outcome: str = result["outcome"]
+    out = {"wipe": "loss"}.get(outcome, outcome)  # win, retreat, timeout
     return out, None, {}
 
 
-def runs(text, count=2000, level=2, seed=1):
+def runs(
+    text: str, count: int = 2000, level: int = 2, seed: int = 1
+) -> tuple[list[Step], dict[int, Totals], int]:
     """Runs the lineup in text count times on fresh parties: the steps, each fight's counts across
     the runs, and how many runs got through it all."""
     steps = parse(text)
@@ -375,7 +459,7 @@ def runs(text, count=2000, level=2, seed=1):
     return steps, tally, finished
 
 
-def new_totals():
+def new_totals() -> Totals:
     """One fight's counts across the runs, all at 0."""
     return {
         "reached": 0,
@@ -397,7 +481,9 @@ def new_totals():
     }
 
 
-def run_once(steps, tally, party_state, rng):
+def run_once(
+    steps: list[Step], tally: dict[int, Totals], party_state: Party, rng: random.Random
+) -> bool:
     """One run of the lineup's steps with a fresh party, counted in tally; True if the party got
     through it all (every fight won or fled from)."""
     for index, (kind, name, over) in enumerate(steps):
@@ -411,11 +497,13 @@ def run_once(steps, tally, party_state, rng):
     return True
 
 
-def fight_and_count(totals, name, over, party_state, rng):
+def fight_and_count(
+    totals: Totals, name: str, over: lib.settings.JsonObject, party_state: Party, rng: random.Random
+) -> str | None:
     """Runs one fight of a lineup and adds it to its totals: reached, the result, rounds to win,
     who sat it out, soul swaps and what it cost the party. Returns the result."""
     totals["reached"] += 1
-    before = {
+    before: dict[str, Snapshot] = {
         pc_name: {"hp": pc["hp"], "res": dict(pc["res"]), "dead": pc["dead"]}
         for pc_name, pc in party_state.pcs.items()
     }
@@ -433,7 +521,7 @@ def fight_and_count(totals, name, over, party_state, rng):
     return result
 
 
-def count_costs(totals, before, party_state):
+def count_costs(totals: Totals, before: dict[str, Snapshot], party_state: Party) -> None:
     """Adds what a fight cost the party (deaths, HP, slots, Lay on Hands, potions) to its totals;
     before is each character's state going in."""
     for pc_name, pc in party_state.pcs.items():
@@ -444,7 +532,7 @@ def count_costs(totals, before, party_state):
             totals[key2] += earlier["res"][resource] - pc["res"][resource]
 
 
-def report(text, count=2000, level=2, seed=1):
+def report(text: str, count: int = 2000, level: int = 2, seed: int = 1) -> str:
     """The counts from runs() written out, one line per fight or rest."""
     steps, tally, finished = runs(text, count, level, seed)
     lines = [f"{count} runs of: {text} (level {level})"]
@@ -481,7 +569,7 @@ def report(text, count=2000, level=2, seed=1):
     return "\n".join(lines)
 
 
-def one_log(text, level=2, seed=1):
+def one_log(text: str, level: int = 2, seed: int = 1) -> str:
     """One run of the lineup in text, blow by blow, with the party's HP before each fight and after
     each rest; it stops at the first fight that isn't won or fled from."""
     party_state = Party(level)
@@ -517,7 +605,7 @@ def one_log(text, level=2, seed=1):
     return "\n".join(out)
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     args = sys.argv[1:]
     if not args or args[0].startswith("-"):
@@ -525,7 +613,7 @@ def main():
         raise SystemExit
     text = args.pop(0)
 
-    def opt(flag, default):
+    def opt(flag: str, default: int) -> int:
         return int(args[args.index(flag) + 1]) if flag in args else default
     if "--log" in args:
         print(one_log(text, opt("--level", 2), opt("--seed", 1)))

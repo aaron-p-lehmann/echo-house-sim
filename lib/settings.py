@@ -44,11 +44,19 @@ file, with what it inherits. A schema that uses anything else, or a file that is
 SchemaError, which names the file and where in it.
 """
 
+import collections.abc
 import functools
 import json
 import os
+import typing
 
 import lib.house  # lib/house.py: the rooms
+
+# any value as read from JSON (a number, text, true or false, a list, a group or null), before
+# or without a check of what it is
+type JsonValue = typing.Any
+# a JSON object as read from a file, before or without a check of what's in it
+type JsonObject = dict[str, JsonValue]
 
 # the defaults and schema files
 CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")
@@ -92,7 +100,7 @@ class SettingError(ValueError):
     """A setting with a value it can't have. .setting is its name (a dotted path inside lists and
     groups), .value what it was given, .why what's wrong."""
 
-    def __init__(self, setting, value, why):
+    def __init__(self, setting: str, value: object, why: str) -> None:
         self.setting, self.value, self.why = setting, value, why
         super().__init__(
             f"{setting}: {value!r} {why}" if value is not MISSING else f"{setting}: {why}"
@@ -102,7 +110,7 @@ class SettingError(ValueError):
 MISSING = object()
 
 
-def has_type(value, kind):
+def has_type(value: object, kind: str) -> bool:
     """Whether value is of the JSON Schema type named kind ("integer", "string", "array" and so on,
     as in TYPES).
 
@@ -115,7 +123,7 @@ def has_type(value, kind):
     return isinstance(value, TYPES[kind])
 
 
-def check(name, value, rule):
+def check(name: str, value: JsonValue, rule: JsonObject) -> JsonValue:
     """Raises SettingError if value breaks rule (one setting's part of a schema); returns value if
     not."""
     check_type(name, value, rule)
@@ -141,7 +149,7 @@ def check(name, value, rule):
     return value
 
 
-def check_type(name, value, rule):
+def check_type(name: str, value: JsonValue, rule: JsonObject) -> None:
     """Raises SettingError if value isn't of (one of) the rule's types."""
     kinds = rule.get("type")
     if kinds is not None:
@@ -152,7 +160,7 @@ def check_type(name, value, rule):
             )
 
 
-def check_range(name, value, rule):
+def check_range(name: str, value: JsonValue, rule: JsonObject) -> None:
     """Raises SettingError if the number value is under the rule's minimum or over its maximum."""
     if "minimum" in rule and value < rule["minimum"]:
         raise SettingError(name, value, f"is under the minimum of {rule['minimum']}")
@@ -160,7 +168,7 @@ def check_range(name, value, rule):
         raise SettingError(name, value, f"is over the maximum of {rule['maximum']}")
 
 
-def check_items(name, value, rule):
+def check_items(name: str, value: JsonValue, rule: JsonObject) -> None:
     """Raises SettingError if the list value has too few or too many items, or an item breaks the
     rule's items rule."""
     if "minItems" in rule and len(value) < rule["minItems"]:
@@ -172,7 +180,7 @@ def check_items(name, value, rule):
             check(f"{name}[{index}]", item, rule["items"])
 
 
-def check_all(data, schema, prefix=""):
+def check_all(data: JsonValue, schema: JsonObject, prefix: str = "") -> None:
     """Every setting in schema["properties"] given and good, and nothing else."""
     if not isinstance(data, dict):
         raise SettingError(prefix.rstrip(".") or "settings", data, "should be a group of settings")
@@ -193,7 +201,7 @@ def check_all(data, schema, prefix=""):
             )
 
 
-def merge(base, over):
+def merge(base: JsonObject, over: JsonObject) -> JsonObject:
     """base with over on top. A group of settings (a dict, like a speed or the abilities) in both is
     merged the same way, so over changes only what it names inside it; anything else (a list too) is
     replaced whole.
@@ -213,31 +221,34 @@ class Settings:
     value is bad. changes (optional) are applied on top of data first (merge: a change to a group
     changes only what it names), so they're checked the same way."""
 
-    def __init__(self, data, schema, changes=None):
+    def __init__(
+        self, data: JsonValue, schema: JsonObject, changes: JsonObject | None = None
+    ) -> None:
         if not isinstance(data, dict):
             raise SettingError("settings", data, "should be a group of settings")
         merged = merge(data, changes or {})
         check_all(merged, schema)
-        self._values, self._schema = merged, schema
+        self._values: JsonObject = merged
+        self._schema = schema
 
-    def __getattr__(self, key):
+    def __getattr__(self, key: str) -> JsonValue:
         try:
             return self.__dict__["_values"][key]
         except KeyError:
             raise AttributeError(f"no setting called {key!r}") from None
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> JsonValue:
         return self._values[key]
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return isinstance(other, Settings) and self._values == other._values
 
-    def as_dict(self):
+    def as_dict(self) -> JsonObject:
         """A plain dict of the values: what the fights that don't use Settings yet read (their
         SCENE)."""
         return dict(self._values)
 
-    def changed(self, **changes):
+    def changed(self, **changes: JsonValue) -> "Settings":
         """A new Settings with some values changed, checked again."""
         return Settings(self._values, self._schema, changes)
 
@@ -247,7 +258,7 @@ class SchemaError(ValueError):
     doesn't understand."""
 
 
-def _read(path, what):
+def _read(path: str, what: str) -> JsonValue:
     try:
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
@@ -259,7 +270,7 @@ def _read(path, what):
         ) from None
 
 
-def check_schema(schema, where="schema"):
+def check_schema(schema: JsonValue, where: str = "schema") -> JsonObject:
     """Raises SchemaError if schema uses keywords, types or values this checker doesn't
     understand."""
     if not isinstance(schema, dict):
@@ -291,7 +302,7 @@ def check_schema(schema, where="schema"):
     return schema
 
 
-def check_inherits(schema, where):
+def check_inherits(schema: JsonObject, where: str) -> None:
     """Raises SchemaError if inherits is anywhere but the top of a schema file, or isn't a name."""
     if where != "schema":
         raise SchemaError(f"{where}: inherits only goes at the top of a schema file")
@@ -299,7 +310,7 @@ def check_inherits(schema, where):
         raise SchemaError(f"{where}: inherits should be the name of a schema file")
 
 
-def check_limits(schema, where):
+def check_limits(schema: JsonObject, where: str) -> None:
     """Raises SchemaError if minimum or maximum isn't a number, or minItems or maxItems isn't a
     whole number."""
     for key in ("minimum", "maximum"):
@@ -310,17 +321,17 @@ def check_limits(schema, where):
             raise SchemaError(f"{where}: {key} should be a whole number")
 
 
-def schema_file(name, folder=None):
+def schema_file(name: str, folder: str | None = None) -> str:
     """The file of the schema called name ("monster" -> lib/configs/monster.schema.json)."""
     return os.path.join(folder or CONFIGS, *name.split("/")) + ".schema.json"
 
 
-def load_schema(path, folder=None):
+def load_schema(path: str, folder: str | None = None) -> JsonObject:
     """A schema file, read and checked, built the same way as data (Joseph, Dec 24): the chain of
     schema files it inherits, leaf first, each merged onto the one it inherits from. A setting a
     file gives again refines the inherited one (its own minimum, say), in the same place."""
 
-    def checked_file(obj, here):
+    def checked_file(obj: JsonValue, here: str) -> JsonObject:
         try:
             return check_schema(obj)
         except SchemaError as error:
@@ -335,7 +346,7 @@ def load_schema(path, folder=None):
     return {key: value for key, value in merged.items() if key != "inherits"}
 
 
-def defaults_file(name, folder=None):
+def defaults_file(name: str, folder: str | None = None) -> str:
     """The file of the defaults called name ("monster" -> lib/configs/monster.defaults.json)."""
     return os.path.join(folder or CONFIGS, *name.split("/")) + ".defaults.json"
 
@@ -344,11 +355,18 @@ def defaults_file(name, folder=None):
 BOOKKEEPING = ("inherits", "schema")
 
 
-def _chain(obj, folder, where, file_of, what):
+def _chain(
+    obj: JsonValue,
+    folder: str | None,
+    where: str,
+    file_of: collections.abc.Callable[[str, str | None], str],
+    what: str,
+) -> tuple[list[JsonObject], list[str]]:
     """[obj, what it inherits, ..., the root], leaf first, and the names of the files read, the same
     for data and schemas (file_of: defaults_file or schema_file). Raises SchemaError, naming where,
     for an object with no inherits, a name with no file or a loop."""
-    objs, names = [obj], []
+    objs: list[JsonObject] = [obj]
+    names: list[str] = []
     while True:
         last = objs[-1]
         here = file_of(names[-1], folder) if names else where
@@ -369,13 +387,17 @@ def _chain(obj, folder, where, file_of, what):
         names.append(name)
 
 
-def lineage(obj, folder=None, where="settings"):
+def lineage(
+    obj: JsonValue, folder: str | None = None, where: str = "settings"
+) -> tuple[list[JsonObject], list[str]]:
     """[obj, the data it inherits, ..., the root], leaf first, and the names of the files read
     ("monsters/scarecrow", "monster")."""
     return _chain(obj, folder, where, defaults_file, "defaults")
 
 
-def build(obj, folder=None, where="settings"):
+def build(
+    obj: JsonValue, folder: str | None = None, where: str = "settings"
+) -> tuple[JsonObject, str, list[str]]:
     """obj merged onto everything it inherits, -> (values without inherits and schema, the schema's
     name, the names of the files it inherits, nearest first)."""
     objs, names = lineage(obj, folder, where)
@@ -386,43 +408,48 @@ def build(obj, folder=None, where="settings"):
     return {key: value for key, value in merged.items() if key not in BOOKKEEPING}, schema, names
 
 
-def checked(obj, changes=None, folder=None, where="settings"):
+def checked(
+    obj: JsonValue,
+    changes: JsonObject | None = None,
+    folder: str | None = None,
+    where: str = "settings",
+) -> tuple[Settings, list[str]]:
     """build(obj), checked against its schema, with changes on top: -> (Settings, the names of the
     files it inherits)."""
     values, schema, names = build(obj, folder, where)
     return Settings(values, load_schema(schema_file(schema, folder), folder), changes), names
 
 
-def load_defaults(path, folder=None):
+def load_defaults(path: str, folder: str | None = None) -> JsonObject:
     """A data file, built with what it inherits, as a plain dict (not checked)."""
     return build(_read(path, "defaults"), folder, path)[0]
 
 
-def load(path, changes=None, folder=None):
+def load(path: str, changes: JsonObject | None = None, folder: str | None = None) -> Settings:
     """The checked Settings of a data file (and what it inherits), with changes (a plain dict) on
     top."""
     return checked(_read(path, "defaults"), changes, folder, path)[0]
 
 
-def monster_files(key):
+def monster_files(key: str) -> tuple[str, str]:
     """The defaults and schema files of one monster type's settings
     (lib/configs/monsters/<key>.*.json)."""
     base = os.path.join(CONFIGS, "monsters", key)
     return base + ".defaults.json", base + ".schema.json"
 
 
-def monster_schema(key):
+def monster_schema(key: str) -> JsonObject:
     """A monster type's schema, with what it inherits (the scarecrow's inherits "monster",
     lib/configs/monster.schema.json)."""
     return load_schema(monster_files(key)[1])
 
 
-def monster(key, changes=None):
+def monster(key: str, changes: JsonObject | None = None) -> Settings:
     """A monster type's checked Settings: its defaults file, with changes (a plain dict) on top."""
     return monster_of(dict(changes or {}, inherits=f"monsters/{key}"))[0]
 
 
-def monster_of(obj, where="monster"):
+def monster_of(obj: JsonObject, where: str = "monster") -> tuple[Settings, list[str]]:
     """A monster from a data object (a fight's {"inherits": "monsters/scarecrow", "ac": 13}): its
     checked Settings, and the names of the files it inherits ("monsters/scarecrow", "monster"). Its
     stat block is checked against monster.schema.json too (Joseph, Dec 24: every monster follows
@@ -440,13 +467,13 @@ def monster_of(obj, where="monster"):
     return monster_settings, names
 
 
-def fight_files(key):
+def fight_files(key: str) -> tuple[str, str]:
     """The defaults and schema files of one fight's settings (lib/configs/fights/<key>.*.json)."""
     base = os.path.join(CONFIGS, "fights", key)
     return base + ".defaults.json", base + ".schema.json"
 
 
-def fight(key, changes=None):
+def fight(key: str, changes: JsonObject | None = None) -> Settings:
     """A fight's checked Settings: its defaults file (and what it inherits), with changes (a plain
     dict) on top. Each monster in its groups is built and checked as a monster too, so a bad one
     names where it is (groups[1].monsters[0].monster.ac)."""

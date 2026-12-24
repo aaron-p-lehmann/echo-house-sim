@@ -16,11 +16,11 @@ import pathlib
 import lib.settings
 
 
-def mod(score):
+def mod(score: int) -> int:
     return (score - 10) // 2
 
 
-def avg(dice):  # "2d6+3" -> 10
+def avg(dice: str) -> int:  # "2d6+3" -> 10
     total = 0.0
     for sign, count, sides, flat in re.findall(r"([+-]?)\s*(?:(\d*)d(\d+)|(\d+))", dice):
         value = int(count or 1) * (int(sides) + 1) / 2 if sides else int(flat)
@@ -28,36 +28,37 @@ def avg(dice):  # "2d6+3" -> 10
     return int(total)
 
 
-def spaced(dice):
+def spaced(dice: str) -> str:
     return re.sub(r"\s*([+-])\s*", r" \1 ", dice)
 
 
-def load(path):
-    return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+def load(path: str | os.PathLike[str]) -> lib.settings.JsonObject:
+    block: lib.settings.JsonObject = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    return block
 
 
-def save(block, ability):
+def save(block: lib.settings.JsonObject, ability: str) -> int:
     return mod(block["abilities"][ability])
 
 
 # an action as the sims' {"hit", "dice", "bonus"}: "2d8+4" -> dice 2d8, bonus 4
-def weapon(block, name):
+def weapon(block: lib.settings.JsonObject, name: str) -> lib.settings.JsonObject:
     action = attack(block, name)
     dice, _, bonus = action["damage"].partition("+")
     return {"hit": action["to_hit"], "dice": dice, "bonus": int(bonus or 0)}
 
 
-def attack(block, name):
+def attack(block: lib.settings.JsonObject, name: str) -> lib.settings.JsonObject:
     return next(action for action in block["actions"] if action["name"] == name)
 
 
-def is_attack(action):
+def is_attack(action: lib.settings.JsonObject) -> bool:
     """Whether an action is an attack. A monster with settings says so with kind ("" when it isn't:
     every action gives every field); an old stat block in lib/monsters, by having a to_hit."""
     return bool(action["kind"]) if "kind" in action else "to_hit" in action
 
 
-def render_action(action):
+def render_action(action: lib.settings.JsonObject) -> str:
     """One action as D&D Beyond's text: an attack written out in full, anything else as its name and
     text."""
     if not is_attack(action):
@@ -80,7 +81,7 @@ def render_action(action):
 MONSTERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monsters")
 
 
-def find(key):
+def find(key: str) -> lib.settings.JsonObject:
     """A monster's stat block as a plain dict: its settings (defaults, checked) if it has a settings
     file, otherwise lib/monsters/<key>.json. A monster's settings also hold its own settings beside
     the stat block (the scarecrow's glare).
@@ -90,7 +91,7 @@ def find(key):
     return load(os.path.join(MONSTERS, key + ".json"))
 
 
-def keys():
+def keys() -> list[str]:
     """Every monster with a stat block: the ones in lib/monsters and the ones with settings
     files."""
     old = [name[:-5] for name in os.listdir(MONSTERS) if name.endswith(".json")]
@@ -102,7 +103,7 @@ def keys():
     return sorted(set(old) | set(new))
 
 
-def ddb(monster):
+def ddb(monster: str | lib.settings.JsonObject) -> lib.settings.JsonObject:
     """A monster's D&D Beyond Create Monster fields as plain data (JSON-ready), in form order.
     monster: a monster's key ("brass_peryton", read with find()) or the stat block itself as a dict.
     -> {"name", "fields": [[label, value], ...], "sections": [[title, [line, ...]], ...], "notes"}
@@ -171,7 +172,7 @@ def ddb(monster):
     }
 
 
-def ddb_text(monster):
+def ddb_text(monster: str | lib.settings.JsonObject) -> str:
     """ddb() as Markdown, ready to type into D&D Beyond."""
     form = ddb(monster)
     out = (
@@ -187,7 +188,7 @@ def ddb_text(monster):
     return "\n".join(out) + "\n"
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     arg = sys.argv[1]
     print(ddb_text(load(arg) if arg.endswith(".json") else arg), end="")

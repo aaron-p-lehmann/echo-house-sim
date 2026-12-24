@@ -7,11 +7,18 @@ MONSTERS, with its labels, and its settings in CASES; nothing else needs writing
 
 import json
 import os
+import pathlib
 import shutil
+
 import pytest
 import lib.settings
 
 pytestmark = [pytest.mark.settings]
+
+# each setting's (good values, (bad value, its message) pairs)
+type Cases = dict[
+    str, tuple[list[lib.settings.JsonValue], list[tuple[lib.settings.JsonValue, str]]]
+]
 
 # every monster type with a settings file, with its labels written out (so -m scarecrow picks its
 # settings tests)
@@ -47,7 +54,7 @@ CLAW = dict(
 # not an attack: kind ""
 GLARE = dict(NO_ACTION, name="Terrifying Glare", text="DC 11 Wis save or frightened.")
 ABILITIES = {"str": 11, "dex": 13, "con": 11, "int": 10, "wis": 10, "cha": 13}
-COMMON = {
+COMMON: Cases = {
     "description": (
         ["", "a giant teddy bear"],
         [(None, "description: None should be text"), (5, "description: 5 should be text")],
@@ -242,7 +249,7 @@ COMMON = {
 }
 
 # monster type -> its own settings -> (good values, [(bad value, the error message)])
-CASES = {
+CASES: dict[str, Cases] = {
     "carrionette": {
         "hidden": (
             [True, False],
@@ -329,14 +336,16 @@ CASES = {
 }
 
 
-def defaults(key):
+def defaults(key: str) -> lib.settings.JsonObject:
     """The monster's defaults, read into a plain dict (as a fight or a page would), with what they
     inherit from monster.defaults.json."""
     return lib.settings.load_defaults(lib.settings.monster_files(key)[0])
 
 
 # every monster follows monster.schema.json
-def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):
+def test_a_monster_schema_cant_loosen_a_stat_block_rule(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A monster's own schema can't loosen a rule of the plain monster's: an AC of 0 is still
     refused."""
     folder = tmp_path / "configs"
@@ -353,7 +362,10 @@ def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):
     assert str(raised.value) == "ac: 0 is under the minimum of 1"
 
 
-def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):  # Joseph, Dec 24
+# Joseph, Dec 24
+def test_a_monster_need_not_start_from_the_plain_monster(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A monster's defaults can be their own root, inheriting nothing, as long as they give every
     value."""
     folder = tmp_path / "configs"
@@ -371,17 +383,17 @@ def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):
 
 
 # every setting a plain monster has, with a sensible value (Joseph, Dec 24)
-def test_the_monster_defaults_pass_the_monster_schema():
+def test_the_monster_defaults_pass_the_monster_schema() -> None:
     plain = lib.settings.load(lib.settings.defaults_file("monster")).as_dict()
     assert set(plain) == set(COMMON) and not plain["actions"] and not plain["legendary"]["actions"]
 
 
-def each(kind):
+def each(kind: str) -> list[object]:
     """(monster, setting, value[, message]) for every good or bad value in CASES, carrying that
     monster's labels."""
-    out = []
+    out: list[object] = []
     for param in MONSTERS:
-        key = param.values[0]
+        key = str(param.values[0])
         for name, (good, bad) in {**COMMON, **CASES[key]}.items():
             for case in (good if kind == "good" else bad):
                 values = (key, name, case) if kind == "good" else (key, name) + tuple(case)
@@ -391,8 +403,8 @@ def each(kind):
     return out
 
 
-def test_every_monster_with_a_settings_file_is_listed_once():
-    listed = [param.values[0] for param in MONSTERS]
+def test_every_monster_with_a_settings_file_is_listed_once() -> None:
+    listed = [str(param.values[0]) for param in MONSTERS]
     files = sorted(
         file_name[: -len(".schema.json")]
         for file_name in os.listdir(os.path.join(lib.settings.CONFIGS, "monsters"))
@@ -406,24 +418,24 @@ class TestEachMonster:
     """The checks every monster type's settings get: the defaults pass, every setting has cases, a
     fight can change any setting, the stat block lives only in the settings, and it follows the
     monster schema."""
-    def test_the_defaults_pass(self, key):
+    def test_the_defaults_pass(self, key: str) -> None:
         assert lib.settings.monster(key).as_dict() == defaults(key)
 
-    def test_every_setting_has_cases(self, key):
+    def test_every_setting_has_cases(self, key: str) -> None:
         assert set(COMMON) | set(CASES[key]) == set(lib.settings.monster_schema(key)["properties"])
 
-    def test_a_fight_can_change_any_setting(self, key):
+    def test_a_fight_can_change_any_setting(self, key: str) -> None:
         for name, (good, _) in {**COMMON, **CASES[key]}.items():
             assert lib.settings.monster(key, {name: good[-1]})[name] == good[-1], name
 
     # one home for each fact (Joseph, Dec 23)
-    def test_its_stat_block_is_only_in_its_settings(self, key):
+    def test_its_stat_block_is_only_in_its_settings(self, key: str) -> None:
         assert not os.path.exists(
             os.path.join(os.path.dirname(lib.settings.CONFIGS), "monsters", key + ".json")
         )
 
     # Joseph, Dec 24: whatever its defaults start from
-    def test_it_follows_the_monster_schema(self, key):
+    def test_it_follows_the_monster_schema(self, key: str) -> None:
         common = lib.settings.load_schema(lib.settings.schema_file("monster"))
         assert (
             set(common["properties"])
@@ -437,14 +449,14 @@ class TestEachMonster:
 
 
 @pytest.mark.parametrize("key, name, value", each("good"))
-def test_a_good_value(key, name, value):
+def test_a_good_value(key: str, name: str, value: lib.settings.JsonValue) -> None:
     data = defaults(key)
     data[name] = value
     assert lib.settings.Settings(data, lib.settings.monster_schema(key))[name] == value
 
 
 @pytest.mark.parametrize("key, name, value, message", each("bad"))
-def test_a_bad_value(key, name, value, message):
+def test_a_bad_value(key: str, name: str, value: lib.settings.JsonValue, message: str) -> None:
     data = defaults(key)
     data[name] = value
     with pytest.raises(lib.settings.SettingError) as raised:

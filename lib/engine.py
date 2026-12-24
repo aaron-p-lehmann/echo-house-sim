@@ -16,12 +16,16 @@ disadvantage. No Dash, no Disengage, no flanking.
 # Accepted until Joseph's refactor (PR #14): the engine and the characters' tactics in one file
 # pylint: disable=too-many-lines
 
+import collections.abc
+import dataclasses
 import os
 import random
 import re
-import types
+import typing
 
 import lib.dice
+import lib.grid
+import lib.settings
 import lib.statblock
 import party.load
 
@@ -41,7 +45,7 @@ RES = (
     "second_wind",
     "action_surge",
 )
-TACTICS = {
+TACTICS: "Tactics" = {
     "potions_each": 1,
     "heal_at": 0.4,
     "max_rounds": 20,
@@ -55,42 +59,75 @@ TACTICS = {
 }
 
 
+# A unit's brain plays its turns: brain(fight, unit). What it returns is ignored.
+type Brain = collections.abc.Callable[[Fight, Unit], object]
+# A weapon as the engine uses it (make_weapon): name, hit, dmg, melee, reach, magic.
+type Weapon = lib.settings.JsonObject
+# A fight's tactics: TACTICS with the sim's own on top.
+type Tactics = lib.settings.JsonObject
+
+
+# Anything with a square on the grid: a unit, or a Spot to walk to.
+type Placed = Unit | Spot
+
+
+@dataclasses.dataclass
+class Spot:
+    """A square to walk to, as a goal for Fight.approach."""
+    pos: lib.grid.Square
+
+
 # Accepted until Joseph's refactor (PR #14): a record of one combatant
 # pylint: disable-next=too-few-public-methods,too-many-instance-attributes
+@dataclasses.dataclass(eq=False, repr=False)
 class Unit:
     """One combatant: a character, monster or captive, with its hit points, resources, effects and
-    position."""
-    # Accepted until Joseph's refactor (PR #14): a combatant's numbers, one by one
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-    def __init__(self, name, side, hp, ac, init, saves, data, brain, res, killable=True):
-        self.name, self.side, self.data, self.brain, self.killable = (
-            name,
-            side,
-            data,
-            brain,
-            killable,
-        )
-        self.hp = self.max = hp
-        self.ac, self.init, self.saves = ac, init, saves
-        self.res = {key: res.get(key, 0) for key in RES}
+    position. Its square (pos) is set when it's placed in a fight."""
+    name: str
+    side: str
+    hp: int
+    ac: int
+    init: int
+    saves: dict[str, int]
+    data: lib.settings.JsonObject
+    brain: Brain
+    res: dict[str, int]
+    killable: bool = True
+    max: int = dataclasses.field(init=False)
+    start: dict[str, int] = dataclasses.field(init=False)
+    # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
+    fx: set[str] = dataclasses.field(init=False, default_factory=set)
+    conc: tuple[str, "Unit"] | None = dataclasses.field(init=False, default=None)
+    ds: list[int] = dataclasses.field(init=False, default_factory=lambda: [0, 0])
+    dead: bool = dataclasses.field(init=False, default=False)
+    gone: bool = dataclasses.field(init=False, default=False)
+    pos: lib.grid.Square = dataclasses.field(init=False)
+    move: int = dataclasses.field(init=False, default=0)
+    target: "Unit | None" = dataclasses.field(init=False, default=None)
+    turns: int = dataclasses.field(init=False, default=0)
+    reacted: bool = dataclasses.field(init=False, default=False)
+    # the save DC of the Hideous Laughter on it, set when it's cast
+    laughed_dc: int = dataclasses.field(init=False)
+
+    def __post_init__(self) -> None:
+        self.max = self.hp
+        self.res = {key: self.res.get(key, 0) for key in RES}
         self.start = dict(self.res)
-        # laughing, prone, hasted, faerie_fire, bane, mocked, bb_mark (Booming Blade), inspired
-        self.fx = set()
-        self.conc = None
-        self.ds = [0, 0]
-        self.dead = self.gone = False
-        self.pos = None
-        self.move = 0
-        self.target = None
-        self.turns = 0
-        self.reacted = False
 
-    up = property(lambda self: self.hp > 0 and not self.dead and not self.gone)
-    pc = property(lambda self: self.side == "party")
-    melee_class = property(lambda self: self.data.get("class") in MELEE_CLASSES)
+    @property
+    def up(self) -> bool:
+        return self.hp > 0 and not self.dead and not self.gone
+
+    @property
+    def pc(self) -> bool:
+        return self.side == "party"
+
+    @property
+    def melee_class(self) -> bool:
+        return self.data.get("class") in MELEE_CLASSES
 
 
-def make_weapon(sheet_weapon, melee):
+def make_weapon(sheet_weapon: lib.settings.JsonObject, melee: bool) -> Weapon:
     """A character sheet's weapon as the engine's weapon."""
     return {
         "name": sheet_weapon["name"],
@@ -106,7 +143,7 @@ def make_weapon(sheet_weapon, melee):
     }
 
 
-def pc(name, sheet, potions=1):
+def pc(name: str, sheet: lib.settings.JsonObject, potions: int = 1) -> Unit:
     """A character from party/parties/party_lN.json."""
     res = {
         "slots": sheet.get("slots", 0),
@@ -125,14 +162,25 @@ def pc(name, sheet, potions=1):
     return Unit(name, "party", sheet["hp"], sheet["ac"], sheet["init"], saves, sheet, pc_brain, res)
 
 
-def party_units(level, names, overrides=None, potions=1):
+def party_units(
+    level: int,
+    names: collections.abc.Iterable[str],
+    overrides: dict[str, lib.settings.JsonObject] | None = None,
+    potions: int = 1,
+) -> list[Unit]:
     sheets = party.load.load_party(level)
     return [
         pc(name, {**sheets[name], **(overrides or {}).get(name, {})}, potions) for name in names
     ]
 
 
-def monster(key, side="foes", brain=None, killable=True, name=None):
+def monster(
+    key: str | lib.settings.JsonObject,
+    side: str = "foes",
+    brain: Brain | None = None,
+    killable: bool = True,
+    name: str | None = None,
+) -> Unit:
     """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find), or its stat
     block itself as a dict (a monster's settings with a fight's changes, as settings.monster(key,
     changes).as_dict() gives). Its first attack with to_hit is its weapon."""
@@ -191,74 +239,84 @@ class Fight:
     # Accepted until Joseph's refactor (PR #14): the fight takes its units, grid and settings one by
     # one
     # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-    def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
+    def __init__(
+        self,
+        units: list[Unit],
+        grid: lib.grid.Grid,
+        tactics: Tactics | None = None,
+        seed: int = 1,
+        log: bool = False,
+        rng: random.Random | None = None,
+    ) -> None:
         """units need a .pos: a square of grid (lib/grid.py)."""
-        self.units, self.grid, self.tactics = units, grid, {**TACTICS, **(tactics or {})}
+        self.units, self.grid = units, grid
+        self.tactics: Tactics = {**TACTICS, **(tactics or {})}
         self.rng = rng or random.Random(seed)
-        self.logon, self.lines = log, []
+        self.logon = log
+        self.lines: list[str] = []
         self.round = 0
-        self.result = None
+        self.result: str | None = None
         # someone the party came to free
         self.captive = next((unit for unit in units if unit.side == "captive"), None)
         self.out = self.leaving = False
 
     # ---------- dice ----------
-    def roll(self, expr, crit=False):
+    def roll(self, expr: str, crit: bool = False) -> int:
         """Rolls a dice expression ("2d6+3"); a crit doubles the dice, not the modifier."""
         return lib.dice.roll(self.rng, expr, crit)
 
-    def d20(self, adv=0):
+    def d20(self, adv: int = 0) -> int:
         return lib.dice.d20(self.rng, adv)
 
-    def log(self, *a):
+    def log(self, *a: object) -> None:
         if self.logon:
             self.lines.append(" ".join(str(part) for part in a))
 
     # ---------- who's who, and where ----------
     # a captive is nobody's target but his keepers', and only theirs to stop
-    def foes_of(self, who):
+    def foes_of(self, who: Unit) -> list[Unit]:
         if who.side == "captive":
             return [unit for unit in self.units if unit.side == "foes" and unit.up]
         return [unit for unit in self.units if unit.side not in (who.side, "captive") and unit.up]
 
-    def loose(self):
+    def loose(self) -> Unit | None:
         prisoner = self.captive
         return prisoner if prisoner and prisoner.data["freed"] and prisoner.up else None
 
-    def friends_of(self, unit):
+    def friends_of(self, unit: Unit) -> list[Unit]:
         return [other for other in self.units if other.side == unit.side and other.up]
 
-    def downed(self, unit):
+    def downed(self, unit: Unit) -> list[Unit]:
         return [
             other
             for other in self.units
             if other.side == unit.side and not other.up and not other.dead and not other.gone
         ]
 
-    def able(self, unit):
+    def able(self, unit: Unit) -> bool:
         return unit.up and not unit.fx & {"laughing", "lethargic"}  # can take reactions
 
-    def ready_to_react(self, unit):
+    def ready_to_react(self, unit: Unit) -> bool:
         return self.able(unit) and not unit.reacted
 
-    def dist(self, one, other):
+    def dist(self, one: Placed, other: Placed) -> int:
         return self.grid.dist(one.pos, other.pos)
 
-    def sees(self, one, other):
+    def sees(self, one: Placed, other: Placed) -> bool:
         return self.grid.sees(one.pos, other.pos)
 
-    def reach(self, unit):  # squares
+    def reach(self, unit: Unit) -> int:  # squares
         melee = melee_weapon(unit)
         return melee["reach"] // 5 if melee else 0
 
-    def within(self, unit, target, sq):
+    def within(self, unit: Placed, target: Placed, sq: int) -> bool:
         return self.dist(unit, target) <= sq and self.sees(unit, target)
 
-    def engaged(self, unit):
+    def engaged(self, unit: Unit) -> bool:
         return any(self.able(foe) and self.within(foe, unit, 1) for foe in self.foes_of(unit))
 
     # squares you can't stop in; a unit with "shares_squares" may stop in an enemy's square
-    def taken(self, me):
+    def taken(self, me: Unit) -> set[lib.grid.Square]:
         return {
             other.pos
             for other in self.units
@@ -268,10 +326,10 @@ class Fight:
         }
 
     # you can pass allies and the fallen, not enemies (unless you have "shares_squares")
-    def walls(self, me):
+    def walls(self, me: Unit) -> set[lib.grid.Square]:
         return set() if me.data.get("shares_squares") else {foe.pos for foe in self.foes_of(me)}
 
-    def approach(self, mover, goal, sq=1):
+    def approach(self, mover: Unit, goal: Placed, sq: int = 1) -> bool:
         """mover walks toward goal (a unit) until it's within sq squares with a clear line, as far
         as its movement goes. Leaving an enemy's reach draws an opportunity attack. True if mover
         ends within sq of goal."""
@@ -294,7 +352,9 @@ class Fight:
             sq,
         )
 
-    def walk(self, mover, route, goal=None, sq=1):
+    def walk(
+        self, mover: Unit, route: list[lib.grid.Square], goal: Placed | None = None, sq: int = 1
+    ) -> bool:
         """mover moves along route, one square at a time, until out of movement or within sq
         squares of goal; leaving an enemy's reach draws its opportunity attack. True if mover ends
         within sq squares of goal."""
@@ -326,9 +386,11 @@ class Fight:
             mover.fx.discard("bb_mark")
             self.log(f"   {mover.name} moves: Booming Blade")
             self.hurt(mover, self.roll("1d8"), "Booming Blade", magic=True)
-        return bool(goal) and self.within(mover, goal, sq)
+        return goal is not None and self.within(mover, goal, sq)
 
-    def gets_opportunity_attack(self, foe, before, square):
+    def gets_opportunity_attack(
+        self, foe: Unit, before: lib.grid.Square, square: lib.grid.Square
+    ) -> bool:
         """True if foe can make an opportunity attack on someone stepping from before to square: it
         has its reaction (and isn't saving it), and the step leaves its reach, from a square it
         sees."""
@@ -341,7 +403,7 @@ class Fight:
             and self.grid.sees(before, foe.pos)
         )
 
-    def step_to_see(self, mover, foes):
+    def step_to_see(self, mover: Unit, foes: list[Unit]) -> bool:
         """mover walks to the nearest square that has a clear line to one of foes. True if it can
         see one after."""
         if any(self.sees(mover, foe) for foe in foes):
@@ -359,7 +421,9 @@ class Fight:
         return any(self.sees(mover, foe) for foe in foes)
 
     # ---------- attacks, saves, damage ----------
-    def attack(self, attacker, target, weapon, adv=0, extra=None):
+    def attack(
+        self, attacker: Unit, target: Unit, weapon: Weapon, adv: int = 0, extra: str | None = None
+    ) -> bool:
         """One attack roll (the attacker must already be within reach, or see the target for a
         ranged attack). True on a hit. extra(crit) -> bonus damage dice on a hit."""
         if not target.up or not attacker.up:
@@ -382,7 +446,7 @@ class Fight:
         self.sentinel_strikes(attacker, target)
         return hit
 
-    def attack_advantage(self, attacker, target, melee, adv):
+    def attack_advantage(self, attacker: Unit, target: Unit, melee: bool, adv: int) -> int:
         """adv after what's going on: a ranged attack while engaged, a laughing or prone target
         (advantage up close, disadvantage from afar), a prone attacker, Faerie Fire on the target,
         and Vicious Mockery (used up by this attack). Above 0 is advantage, below 0 disadvantage."""
@@ -399,7 +463,7 @@ class Fight:
             adv -= 1
         return adv
 
-    def try_riposte(self, attacker, target, melee):
+    def try_riposte(self, attacker: Unit, target: Unit, melee: bool) -> None:
         """After a missed melee attack, a target with Riposte, a superiority die and its reaction
         strikes back."""
         # Riposte
@@ -416,7 +480,7 @@ class Fight:
             self.log(f"   {target.name} ripostes")
             self.attack(target, attacker, target.data["weapon"], extra=die)
 
-    def intercept(self, attacker, target, damage):
+    def intercept(self, attacker: Unit, target: Unit, damage: int) -> int:
         """The damage left after a guard beside target (if any) uses Interception on it."""
         guard = next(
             (
@@ -438,7 +502,7 @@ class Fight:
             self.log(f"   {guard.name} intercepts ({cut})")
         return damage
 
-    def sentinel_strikes(self, attacker, target):
+    def sentinel_strikes(self, attacker: Unit, target: Unit) -> None:
         """After attacker's attack on target, the first guard with Sentinel beside attacker (and its
         reaction to spend) attacks it."""
         # Sentinel: the attacker, beside the guard, attacked someone else
@@ -452,15 +516,17 @@ class Fight:
             ):
                 guard.reacted = True
                 self.log(f"   {guard.name}: Sentinel")
-                self.attack(guard, attacker, melee_weapon(guard))
+                weapon = melee_weapon(guard)
+                assert weapon is not None, f"{guard.name} has Sentinel but no melee weapon"
+                self.attack(guard, attacker, weapon)
                 break
 
-    def save(self, target, ab, dc, adv=0):
+    def save(self, target: Unit, ab: str, dc: int, adv: int = 0) -> bool:
         return self.d20(adv) + target.saves.get(ab, 0) >= dc
 
     # magic matters only to the fights that override hurt() with resistances (lib/haunts.py)
     # pylint: disable-next=unused-argument
-    def hurt(self, target, amount, src, magic=False):
+    def hurt(self, target: Unit, amount: int, src: str, magic: bool = False) -> None:
         """target takes amount damage from src: a character already down fails a death save
         instead; at 0 HP the target drops, or dies of massive damage."""
         if not target.up and (target.pc or target.side == "captive"):
@@ -498,7 +564,7 @@ class Fight:
             )
         )
 
-    def heal(self, target, amount, src):
+    def heal(self, target: Unit, amount: int, src: str) -> None:
         if target.dead: return  # noqa: E701  # pylint: disable=multiple-statements
         if target.hp == 0:
             target.ds = [0, 0]
@@ -509,7 +575,7 @@ class Fight:
         target.hp = min(target.max, target.hp + amount)
         self.log(f"   {src} heals {target.name} {amount} -> {target.hp}/{target.max}")
 
-    def drop_conc(self, caster):
+    def drop_conc(self, caster: Unit) -> None:
         if not caster.conc: return  # noqa: E701  # pylint: disable=multiple-statements
         what, on = caster.conc
         caster.conc = None
@@ -519,20 +585,20 @@ class Fight:
             on.fx.add("lethargic")
             self.log(f"   {on.name} is lethargic until after her next turn")
 
-    def end_laughter(self, target, why):
+    def end_laughter(self, target: Unit, why: str) -> None:
         target.fx.discard("laughing")
         self.log(f"   {why}")
         for caster in self.units:
             if caster.conc and caster.conc[1] is target and caster.conc[0] == "laughing":
                 caster.conc = None
 
-    def concentrate(self, caster, what, on):
+    def concentrate(self, caster: Unit, what: str, on: Unit) -> None:
         self.drop_conc(caster)
         caster.conc = (what, on)
         on.fx.add(what)
 
     # ---------- the loop ----------
-    def turn(self, actor):
+    def turn(self, actor: Unit) -> None:
         """actor takes a turn: a death save if down; otherwise lethargy, laughter and standing up
         come first, then its brain acts."""
         if actor.dead or actor.gone: return  # noqa: E701  # pylint: disable=multiple-statements
@@ -577,7 +643,7 @@ class Fight:
                 unit.fx.discard("bb_mark")
         actor.brain(self, actor)
 
-    def check(self):
+    def check(self) -> None:
         """Sets result once the fight is over: a win, a loss, an escape, or a withdrawal when enough
         of the party is down."""
         pcs = [unit for unit in self.units if unit.pc]
@@ -599,7 +665,7 @@ class Fight:
         ):
             self.result = "withdrew"
 
-    def run(self):
+    def run(self) -> typing.Self:
         """Rolls initiative and plays rounds until there's a result or the round limit runs out (a
         timeout); returns the fight."""
         order = sorted(self.units, key=lambda unit: -(self.d20() + unit.init + unit.init / 100))
@@ -614,7 +680,7 @@ class Fight:
 
 
 # ---------- brains ----------
-def captive(fight, me):
+def captive(fight: Fight, me: Unit) -> None:
     """Chamas (Joseph, 2026-12-13): once freed he limps 3 squares a turn to his exit, or dashes 12
     once he's had any healing. Leaving his keepers' reach draws their opportunity attacks. Out of
     the room, he's gone until the echo restarts; then her guards block the doors."""
@@ -636,20 +702,20 @@ def captive(fight, me):
         )
 
 
-def melee_weapon(unit):
+def melee_weapon(unit: Unit) -> Weapon | None:
     if unit.pc:
         return make_weapon(unit.data["melee"], True) if unit.data.get("melee") else None
     return unit.data["weapon"] if unit.data["weapon"]["melee"] else None
 
 
-def brute(fight, me):
+def brute(fight: Fight, me: Unit) -> None:
     """A monster with one weapon: walks up to its target and attacks."""
     me.target = pick_target(fight, me)
     if me.target and fight.approach(me, me.target, fight.reach(me)):
         fight.attack(me, me.target, me.data["weapon"])
 
 
-def pick_target(fight, me):
+def pick_target(fight: Fight, me: Unit) -> Unit | None:
     """Whoever it can already reach (its last target first, then lowest AC: Joseph likes monsters to
     hit the melee screeners), else the nearest standing enemy. Never a downed character."""
     foes = fight.foes_of(me)
@@ -663,15 +729,16 @@ def pick_target(fight, me):
     )
 
 
-def sup_die(me):
-    return (
+def sup_die(me: Unit) -> str:
+    die: str = (
         me.data.get("superiority_die", "1d8")
         if me.res["sup"] > me.data.get("small_dice", 0)
         else me.data.get("small_die", "1d6")
     )
+    return die
 
 
-def fighter(fight, me):
+def fighter(fight: Fight, me: Unit) -> None:
     """A Battle Master: Second Wind when bloodied, Action Surge on her first turn, Extra Attack from
     level 5, and one more attack if hasted; she walks between swings if she has to. A superiority
     die on each hit: Trip Attack (Str save or prone) if she knows it and the target is standing,
@@ -702,7 +769,7 @@ def fighter(fight, me):
             skip = True
 
 
-def ring_of_haste(fight, me):
+def ring_of_haste(fight: Fight, me: Unit) -> None:
     # "always": the ring's haste never ends; "concentration": it works like the spell
     if fight.tactics.get("haste") and me.turns == 1:
         if fight.tactics["haste"] == "concentration":
@@ -712,7 +779,7 @@ def ring_of_haste(fight, me):
         fight.log("   her ring: Haste")
 
 
-def second_wind_and_surge(fight, me):
+def second_wind_and_surge(fight: Fight, me: Unit) -> int:
     """Second Wind when bloodied, then Action Surge while she has it. Returns how many actions she
     has this turn (1, or 2 with Action Surge)."""
     if me.res["second_wind"] and me.hp <= me.max // 2:
@@ -726,12 +793,12 @@ def second_wind_and_surge(fight, me):
     return actions
 
 
-def has_spare_die(me):
+def has_spare_die(me: Unit) -> bool:
     # with riposte she keeps a die back for Riposte
     return me.res["sup"] > (1 if me.data.get("riposte") else 0)
 
 
-def try_trip_attack(fight, me, target):
+def try_trip_attack(fight: Fight, me: Unit, target: Unit) -> None:
     if (
         me.data.get("trip")
         and target.up
@@ -742,7 +809,7 @@ def try_trip_attack(fight, me, target):
         fight.log(f"   Trip Attack: {target.name} falls prone")
 
 
-def try_commanders_strike(fight, me, target):
+def try_commanders_strike(fight: Fight, me: Unit, target: Unit) -> bool:
     """With the commanders_strike tactic, a prone target and a spare die, she has a guard who can
     reach the target swing at it. True if a guard did."""
     if not (
@@ -775,11 +842,13 @@ def try_commanders_strike(fight, me, target):
     me.res["sup"] -= 1
     guard.reacted = True
     fight.log(f"   Commander's Strike: {guard.name}")
-    fight.attack(guard, target, melee_weapon(guard), extra=die)
+    weapon = melee_weapon(guard)
+    assert weapon is not None, "the guard was picked for having a melee weapon"
+    fight.attack(guard, target, weapon, extra=die)
     return True
 
 
-def bodyguard(fight, me):
+def bodyguard(fight: Fight, me: Unit) -> None:
     """A guard (Joseph, 2026-12-13): keeps to the side of d["ward"] and swings a halberd (reach 10)
     at whoever is nearest her. Interception and Sentinel work as reactions (Fight.attack,
     Fight.walk). Second Wind when bloodied, Action Surge on turn 1. If she's out of reach and nobody
@@ -789,7 +858,7 @@ def bodyguard(fight, me):
     if fight.out:  # Chamas got out: Mara has them block the doors, one each
         guards = [unit for unit in fight.units if unit.brain is bodyguard]
         doors = sorted(fight.grid.exits.values())
-        fight.approach(me, types.SimpleNamespace(pos=doors[guards.index(me) % len(doors)]), 0)
+        fight.approach(me, Spot(doors[guards.index(me) % len(doors)]), 0)
     elif ward:
         fight.approach(me, ward, 1)
     for _ in range(second_wind_and_surge(fight, me)):
@@ -804,7 +873,26 @@ def bodyguard(fight, me):
         fight.attack(me, target, me.data["weapon"])
 
 
-def pc_brain(fight, me):
+# Accepted until Joseph's refactor (PR #14): what a PC goes on for one turn
+# pylint: disable-next=too-many-instance-attributes
+@dataclasses.dataclass(eq=False)
+class Situation:
+    """What a PC goes on this turn (size_up): the fight, the character, their sheet, the tactics,
+    their foes, the prisoner still in the room (or None), the prisoner's rescuers, whether the party
+    screens them, and the foe to laugh at."""
+    fight: Fight
+    me: Unit
+    sheet: lib.settings.JsonObject
+    tactics: Tactics
+    foes: list[Unit]
+    prisoner: Unit | None
+    rescuers: list[Unit]
+    # screening: everyone hits whoever is nearest the rescuer
+    screen: bool
+    laugh_target: Unit | None
+
+
+def pc_brain(fight: Fight, me: Unit) -> None:
     """How each PC fights, from the sheet plus the table tactics (party-tactics in project memory).
     Spells and shots need a clear line; touch spells and melee need them to walk up first. Each
     step below takes the turn (True) or leaves it to the next."""
@@ -820,7 +908,7 @@ def pc_brain(fight, me):
     ranged_turn(situation)
 
 
-def size_up(fight, me):
+def size_up(fight: Fight, me: Unit) -> Situation | None:
     """What a PC goes on this turn: the fight, the character, their sheet, the tactics, their
     foes, the prisoner still in the room (or None), the prisoner's rescuers, whether the party
     screens them, and the foe to laugh at. None if no foes are left."""
@@ -840,7 +928,7 @@ def size_up(fight, me):
         for friend in fight.friends_of(me)
         if prisoner and friend.name in prisoner.data["rescuers"]
     ]
-    return types.SimpleNamespace(
+    return Situation(
         fight=fight,
         me=me,
         sheet=me.data,
@@ -849,16 +937,18 @@ def size_up(fight, me):
         prisoner=prisoner,
         rescuers=rescuers,
         # screening: everyone hits whoever is nearest the rescuer
-        screen=tactics.get("screen") and prisoner and not prisoner.data["freed"] and rescuers,
+        screen=bool(
+            tactics.get("screen") and prisoner and not prisoner.data["freed"] and rescuers
+        ),
         laugh_target=named_foe(foes, tactics.get("laugh_at")),
     )
 
 
-def named_foe(pool, name):
+def named_foe(pool: collections.abc.Iterable[Unit], name: str | None) -> Unit | None:
     return next((foe for foe in pool if foe.name == name), None)
 
 
-def distance_to_prisoner(situation, foe):
+def distance_to_prisoner(situation: Situation, foe: Unit) -> int:
     """How far foe is from the prisoner, for picking targets (0 with no prisoner): from his
     nearest rescuer while the party screens them."""
     fight, prisoner, rescuers = situation.fight, situation.prisoner, situation.rescuers
@@ -874,7 +964,7 @@ def distance_to_prisoner(situation, foe):
     )
 
 
-def choose_foe(situation, pool):
+def choose_foe(situation: Situation, pool: list[Unit]) -> Unit:
     """The focus foe if it's in pool, else whoever is nearest the prisoner, then lowest HP, then
     nearest the character."""
     fight, me = situation.fight, situation.me
@@ -884,23 +974,23 @@ def choose_foe(situation, pool):
     )
 
 
-def gnorma_has_laughter_ready(situation):
+def gnorma_has_laughter_ready(situation: Situation) -> bool:
     me = situation.me
     return (
         me.name == "G'Norma"
-        and situation.laugh_target
+        and situation.laugh_target is not None
         and not me.conc
         and me.res["slots"] >= 2
     )
 
 
-def has_healing_magic(unit):
-    return unit.res["loh"] or (
-        unit.res["slots"] and "cure_wounds" in unit.data.get("spells", [])
+def has_healing_magic(unit: Unit) -> bool:
+    return bool(
+        unit.res["loh"] or (unit.res["slots"] and "cure_wounds" in unit.data.get("spells", []))
     )
 
 
-def tend_the_wounded(situation):
+def tend_the_wounded(situation: Situation) -> bool:
     """Healing comes first: magic by touch, else a potion for a fallen friend (if nobody has healing
     magic), else one for themselves. True if that took their turn."""
     fight, me = situation.fight, situation.me
@@ -913,7 +1003,7 @@ def tend_the_wounded(situation):
     )
 
 
-def pick_patients(situation):
+def pick_patients(situation: Situation) -> tuple[list[Unit], list[Unit]]:
     """Who needs healing: (the fallen, a list of the one to heal first). Nobody while G'Norma
     opens with Laughter, or for a rescuer going for the prisoner."""
     fight, me, prisoner = situation.fight, situation.me, situation.prisoner
@@ -946,7 +1036,7 @@ def pick_patients(situation):
     return down, hurt
 
 
-def try_heal_by_touch(situation, hurt):
+def try_heal_by_touch(situation: Situation, hurt: list[Unit]) -> bool:
     """healing: magic before potions (Joseph, 2026-12-13); all of it by touch. They walk up to the
     one to heal, then use Lay on Hands, else Cure Wounds. True if they healed."""
     fight, me, sheet = situation.fight, situation.me, situation.sheet
@@ -963,7 +1053,7 @@ def try_heal_by_touch(situation, hurt):
     return True
 
 
-def try_potion_for_fallen(situation, down, healers):
+def try_potion_for_fallen(situation: Situation, down: list[Unit], healers: list[Unit]) -> bool:
     fight, me = situation.fight, situation.me
     if down and me.res["potion"] and not healers and fight.approach(me, down[0], 1):
         me.res["potion"] -= 1
@@ -972,7 +1062,7 @@ def try_potion_for_fallen(situation, down, healers):
     return False
 
 
-def try_drink_potion(situation, healers):
+def try_drink_potion(situation: Situation, healers: list[Unit]) -> bool:
     """They drink a potion when they're badly hurt, if nobody has healing magic (and they aren't
     the rescuer the party screens). True if they drank one."""
     fight, me = situation.fight, situation.me
@@ -988,7 +1078,7 @@ def try_drink_potion(situation, healers):
     return False
 
 
-def try_free_prisoner(situation):
+def try_free_prisoner(situation: Situation) -> bool:
     """a rescuer goes to the captive and spends an action on his chains: d20 + Str or Dex (forcing
     or picking) + proficiency. True for a rescuer while he's chained: walking up to him takes their
     turn too."""
@@ -1008,7 +1098,7 @@ def try_free_prisoner(situation):
     return True
 
 
-def fight_way_out(situation):
+def fight_way_out(situation: Situation) -> bool:
     """once Chamas is out (Joseph): they fight their way to an open door, gather by it, then go
     together, dragging out anyone who falls (dragging halves speed). True if leaving took their
     turn; else they may walk to a door and hold there, and with every door blocked the party
@@ -1023,7 +1113,7 @@ def fight_way_out(situation):
         leave_through_door(fight, me, doors, down)
         return True
     if doors and not beside_door(fight, me, doors):
-        fight.approach(me, types.SimpleNamespace(pos=nearest_door(fight, me, doors)), 1)
+        fight.approach(me, Spot(nearest_door(fight, me, doors)), 1)
     if doors and beside_door(fight, me, doors):
         me.move = 0  # hold by the door and fight from there
     blockers = [foe for foe in foes if foe.pos in fight.grid.exits.values()]
@@ -1035,7 +1125,7 @@ def fight_way_out(situation):
     return False
 
 
-def open_doors(fight, foes):
+def open_doors(fight: Fight, foes: list[Unit]) -> list[lib.grid.Square]:
     return [
         square
         for square in fight.grid.exits.values()
@@ -1043,15 +1133,17 @@ def open_doors(fight, foes):
     ]
 
 
-def beside_door(fight, unit, doors):
+def beside_door(fight: Fight, unit: Unit, doors: list[lib.grid.Square]) -> bool:
     return any(fight.grid.dist(unit.pos, square) <= 1 for square in doors)
 
 
-def nearest_door(fight, me, doors):
+def nearest_door(fight: Fight, me: Unit, doors: list[lib.grid.Square]) -> lib.grid.Square:
     return min(doors, key=lambda square: fight.grid.dist(me.pos, square))
 
 
-def party_ready_to_leave(fight, me, doors, down):
+def party_ready_to_leave(
+    fight: Fight, me: Unit, doors: list[lib.grid.Square], down: list[Unit]
+) -> bool:
     """True once there's an open door, someone can drag each fallen friend, not everyone is down,
     and everyone standing is beside a door."""
     friends = fight.friends_of(me)
@@ -1061,14 +1153,16 @@ def party_ready_to_leave(fight, me, doors, down):
         for fallen in down
     )
     return (
-        doors
+        bool(doors)
         and carried
         and len(down) < len(friends)
         and all(beside_door(fight, friend, doors) for friend in friends)
     )
 
 
-def leave_through_door(fight, me, doors, down):
+def leave_through_door(
+    fight: Fight, me: Unit, doors: list[lib.grid.Square], down: list[Unit]
+) -> None:
     """The party is leaving: with no fallen friend beside them they go back for the nearest one;
     else they head out the nearest open door, dragging the fallen friend beside them (if any) at
     half speed."""
@@ -1093,13 +1187,13 @@ def leave_through_door(fight, me, doors, down):
             drag.gone = True
 
 
-def foe_in_reach(fight, me, foes):
+def foe_in_reach(fight: Fight, me: Unit, foes: list[Unit]) -> bool:
     return any(fight.within(me, foe, fight.reach(me)) for foe in foes)
 
 
-def blaze_throws_javelins(situation):
+def blaze_throws_javelins(situation: Situation) -> bool:
     fight, me = situation.fight, situation.me
-    return (
+    return bool(
         me.name == "Blaze"
         and situation.tactics["blaze_javelins"]
         and me.res["javelins"]
@@ -1107,7 +1201,7 @@ def blaze_throws_javelins(situation):
     )
 
 
-def melee_turn(situation):
+def melee_turn(situation: Situation) -> bool:
     """melee characters walk to their foe (around the screen if they must) and attack. True if they
     fights in melee this turn, even if nobody ends up in reach."""
     fight, me, foes = situation.fight, situation.me, situation.foes
@@ -1129,7 +1223,7 @@ def melee_turn(situation):
     return True
 
 
-def pick_melee_foe(situation):
+def pick_melee_foe(situation: Situation) -> Unit | None:
     """The foe they choose if they can walk into reach of it, else the one they choose of those
     already in reach; None if nobody is."""
     fight, me, foes = situation.fight, situation.me, situation.foes
@@ -1140,7 +1234,7 @@ def pick_melee_foe(situation):
     return choose_foe(situation, near) if near else None
 
 
-def strike_in_melee(situation, foe):
+def strike_in_melee(situation: Situation, foe: Unit) -> None:
     """Thun's Booming Blade, or a plain melee attack (with a Divine Smite on a hit if they can)."""
     fight, me, sheet = situation.fight, situation.me, situation.sheet
     if (
@@ -1157,8 +1251,8 @@ def strike_in_melee(situation, foe):
         fight.hurt(foe, fight.roll("2d8"), f"{me.name}'s smite", magic=True)
 
 
-def can_smite(me, foe):
-    return (
+def can_smite(me: Unit, foe: Unit) -> bool:
+    return bool(
         "divine_smite" in me.data.get("spells", [])
         and foe.up
         and foe.data.get("just_broke") != me.name
@@ -1166,7 +1260,7 @@ def can_smite(me, foe):
     )
 
 
-def bonus_attacks(situation, foe):
+def bonus_attacks(situation: Situation, foe: Unit) -> None:
     fight, me, sheet = situation.fight, situation.me, situation.sheet
     if "bonus_attack" in sheet and foe.up:  # Martial Arts, then Flurry of Blows for a ki point
         fight.attack(me, foe, make_weapon(sheet["bonus_attack"], True))
@@ -1175,20 +1269,20 @@ def bonus_attacks(situation, foe):
             fight.attack(me, foe, make_weapon(sheet["bonus_attack"], True))
 
 
-def ranged_turn(situation):
+def ranged_turn(situation: Situation) -> None:
     """The rest need to see their foe: once they have a clear line, they cast or shoot at the
     foe they choose of those they see."""
     fight, me, foes = situation.fight, situation.me, situation.foes
     if not find_clear_line(situation):
         return
     # go where she can see her
-    if gnorma_has_laughter_ready(situation):
+    if gnorma_has_laughter_ready(situation) and situation.laugh_target is not None:
         fight.step_to_see(me, [situation.laugh_target])
     seen = [foe for foe in foes if fight.sees(me, foe)]
     cast_or_shoot(situation, seen, choose_foe(situation, seen))
 
 
-def find_clear_line(situation):
+def find_clear_line(situation: Situation) -> bool:
     """the rest need to see their foe: step out to where they can, or knock the screen over. True
     if they can see a foe and still have their action."""
     fight, me, foes, tactics = situation.fight, situation.me, situation.foes, situation.tactics
@@ -1203,7 +1297,7 @@ def find_clear_line(situation):
     return bool(seen) or fight.step_to_see(me, foes)
 
 
-def deal_with_screen(situation, seen):
+def deal_with_screen(situation: Situation, seen: list[Unit]) -> bool:
     """Beside the screen, they knock it over (their action). Else, if they see no foe or are the
     one told to knock it over, they walk up to it. True if that took their turn."""
     fight, me, foes = situation.fight, situation.me, situation.foes
@@ -1220,7 +1314,7 @@ def deal_with_screen(situation, seen):
     return False
 
 
-def walk_to_screen(fight, me):
+def walk_to_screen(fight: Fight, me: Unit) -> None:
     prev = fight.grid.paths(me.pos, fight.walls(me))
     spots = [
         square
@@ -1236,7 +1330,7 @@ def walk_to_screen(fight, me):
         )
 
 
-def cast_or_shoot(situation, seen, foe):
+def cast_or_shoot(situation: Situation, seen: list[Unit], foe: Unit) -> None:
     """Their action at range: G'Norma's openers, Nokka's Faerie Fire, Magic Missile, else a ranged
     attack."""
     # openers: control and buffs, keeping a slot back for Cure Wounds
@@ -1247,7 +1341,7 @@ def cast_or_shoot(situation, seen, foe):
     shoot(situation, foe)
 
 
-def gnorma_opener(situation, seen, foe):
+def gnorma_opener(situation: Situation, seen: list[Unit], foe: Unit) -> bool:
     """G'Norma gives out Bardic Inspiration, then tries Tasha's Hideous Laughter, Bane, then
     Vicious Mockery. True if one of those took their action."""
     tactics = situation.tactics
@@ -1264,7 +1358,7 @@ def gnorma_opener(situation, seen, foe):
     )
 
 
-def give_inspiration(situation):
+def give_inspiration(situation: Situation) -> None:
     """G'Norma gives Bardic Inspiration (while she has uses) to the first friend without it."""
     fight, me = situation.fight, situation.me
     if me.res["bi"]:
@@ -1281,7 +1375,7 @@ def give_inspiration(situation):
             ally.fx.add("inspired")
 
 
-def table_allows_laughter(situation):
+def table_allows_laughter(situation: Situation) -> bool:
     """True if the table tactics let G'Norma cast Laughter now: not on mindless foes, not while
     she concentrates, with a slot kept back, and only if no foe is laughing already."""
     fight, me, tactics = situation.fight, situation.me, situation.tactics
@@ -1294,7 +1388,7 @@ def table_allows_laughter(situation):
     )
 
 
-def try_laughter(situation, foe):
+def try_laughter(situation: Situation, foe: Unit | None) -> bool:
     """Tasha's Hideous Laughter on foe, if G'Norma has one and may cast it. True if she cast it."""
     fight, me, sheet = situation.fight, situation.me, situation.sheet
     if not foe or not table_allows_laughter(situation):
@@ -1310,7 +1404,7 @@ def try_laughter(situation, foe):
     return True
 
 
-def try_bane(situation, foe):
+def try_bane(situation: Situation, foe: Unit) -> bool:
     fight, me = situation.fight, situation.me
     if situation.tactics["bane"] and not me.conc and me.res["slots"] >= 2:
         me.res["slots"] -= 1
@@ -1321,7 +1415,7 @@ def try_bane(situation, foe):
     return False
 
 
-def try_mockery(situation, foe):
+def try_mockery(situation: Situation, foe: Unit) -> bool:
     fight = situation.fight
     if situation.tactics["gnorma_table"] and ("laughing" in foe.fx or fight.rng.random() < 0.5):
         fight.log("  G'Norma: Vicious Mockery")
@@ -1332,7 +1426,7 @@ def try_mockery(situation, foe):
     return False
 
 
-def try_faerie_fire(situation, foe):
+def try_faerie_fire(situation: Situation, foe: Unit) -> bool:
     """Nokka's Faerie Fire on foe, if the tactics allow it and Nokka has a slot to spare. True
     if it was cast."""
     fight, me, sheet = situation.fight, situation.me, situation.sheet
@@ -1353,7 +1447,7 @@ def try_faerie_fire(situation, foe):
     return True
 
 
-def try_magic_missile(situation, foe):
+def try_magic_missile(situation: Situation, foe: Unit) -> bool:
     """Magic Missile on foe, from a slot or, without one, 2 sorcery points. True if it was
     cast."""
     fight, me = situation.fight, situation.me
@@ -1371,7 +1465,7 @@ def try_magic_missile(situation, foe):
     return True
 
 
-def shoot(situation, foe):
+def shoot(situation: Situation, foe: Unit) -> None:
     """A ranged attack: Blaze throws a javelin while one is left; a thrown weapon needs javelins
     left (melee_throw)."""
     fight, me, sheet = situation.fight, situation.me, situation.sheet
@@ -1383,20 +1477,27 @@ def shoot(situation, foe):
 
 
 # ---------- many fights ----------
-def batch(make_units, tactics=None, runs=2000, seed=1, fight=None):
+def batch(
+    make_units: collections.abc.Callable[[], tuple[list[Unit], lib.grid.Grid]],
+    tactics: Tactics | None = None,
+    runs: int = 2000,
+    seed: int = 1,
+    fight: collections.abc.Callable[..., Fight] | None = None,
+) -> lib.settings.JsonObject:
     """Run that many fights (runs); counts, not percentages. make_units() -> (a fresh list of
     placed Units, a fresh Grid). fight: the Fight class to use (a subclass such as
     haunts.HauntFight), Fight by default."""
     rng = random.Random(seed)
-    out = {"fights": runs}
+    out: lib.settings.JsonObject = {"fights": runs}
 
-    def tally(key, amount=1):
+    def tally(key: str, amount: int = 1) -> None:
         out[key] = out.get(key, 0) + amount
 
-    rounds = []
+    rounds: list[int] = []
     for _ in range(runs):
         units, grid = make_units()
         played = (fight or Fight)(units, grid, tactics, rng=rng).run()
+        assert played.result is not None, "a fight that has run has a result"
         tally(played.result)
         if played.result == "win":
             rounds.append(played.round)

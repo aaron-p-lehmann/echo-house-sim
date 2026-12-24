@@ -9,18 +9,22 @@ that write JSON files use dumps() so what they write passes.
 
 import json
 import sys
+import typing
+
+if typing.TYPE_CHECKING:
+    import lib.settings
 
 WIDTH = 100
 
 
-def _is_coordinate(value):
+def _is_coordinate(value: list["lib.settings.JsonValue"]) -> bool:
     """True for a list of 2 or 3 numbers (null and true/false count as numbers here)."""
     return len(value) in (2, 3) and all(
         item is None or isinstance(item, (int, float)) for item in value
     )
 
 
-def _layout(value, indent, used):
+def _layout(value: "lib.settings.JsonValue", indent: int, used: int) -> str:
     """value as text at this indent; `used` is how much of its first line comes before it."""
     pad = " " * (indent + 2)
     if isinstance(value, dict) and value:
@@ -39,12 +43,12 @@ def _layout(value, indent, used):
     return json.dumps(value, ensure_ascii=False)
 
 
-def dumps(value):
+def dumps(value: "lib.settings.JsonValue") -> str:
     """value as JSON text in the repo's layout, ending in a newline."""
     return _layout(value, 0, 0) + "\n"
 
 
-def main(args):
+def main(args: list[str]) -> int:
     """Rewrite the files, or with --check list the ones not in the layout. Returns the exit code."""
     check = "--check" in args
     files = [arg for arg in args if arg != "--check"]

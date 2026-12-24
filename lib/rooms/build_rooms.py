@@ -11,7 +11,9 @@ import sys
 import tempfile
 import pathlib
 
+import lib.grid
 import lib.jsonfmt
+import lib.settings
 
 FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
 # map name -> (id, name in the Room Directory, hearth stack)
@@ -57,7 +59,7 @@ ROOMS = {
 }
 OUTDOORS = {"1", "19", "25"}
 SHAFT = ["5a", "5b-2", "5b-3", "26"]  # the NE tower's open stone shaft
-EXTRA = {  # links the map doesn't draw, from the Room Directory
+EXTRA: dict[str, lib.settings.JsonObject] = {  # links the map doesn't draw, from the Room Directory
     "2": {"open_to": ["13"], "stairs": ["13"]},
     "13": {"open_to": ["2"], "stairs": ["2"]},
     "back-stairway": {"stairs": ["27"]},
@@ -76,7 +78,7 @@ EXTRA = {  # links the map doesn't draw, from the Room Directory
 DOOR_TO = {(3, (6.5, 8)): "second-floor-stair"}
 
 
-def dump(folder):
+def dump(folder: str) -> tuple[lib.settings.JsonValue, lib.settings.JsonValue]:
     """Every floor's rooms and furniture from the map in folder, as openscad echoes them."""
     src = os.path.join(folder, "echo_house_present_layout.scad")
     with tempfile.TemporaryDirectory() as tmp_dir:
@@ -92,7 +94,7 @@ def dump(folder):
         subprocess.run(["openscad", "-o", out, scad], check=True, capture_output=True, cwd=folder)
         lines = pathlib.Path(out).read_text(encoding="utf-8").split("ECHO: ")
 
-    def val(key):
+    def val(key: str) -> lib.settings.JsonValue:
         found = next(line for line in lines if line.startswith(key + " = "))
         value = found.split(" = ", 1)[1].strip()
         return json.loads(re.sub(r"\b(nan|undef|-?inf)\b", "null", value))
@@ -100,7 +102,7 @@ def dump(folder):
     return val("DUMP"), val("FURNITURE")
 
 
-def on_edge(point, poly, eps=1e-6):
+def on_edge(point: lib.grid.Point, poly: list[lib.grid.Point], eps: float = 1e-6) -> bool:
     for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
         cross = (bx - ax) * (point[1] - ay) - (by - ay) * (point[0] - ax)
         if (
@@ -112,7 +114,7 @@ def on_edge(point, poly, eps=1e-6):
     return False
 
 
-def inside(point, poly):  # ray casting
+def inside(point: lib.grid.Point, poly: list[lib.grid.Point]) -> bool:  # ray casting
     count, px, py, is_inside = len(poly), point[0], point[1], False
     for index in range(count):
         (ax, ay), (bx, by) = poly[index], poly[index - 1]
@@ -121,7 +123,7 @@ def inside(point, poly):  # ray casting
     return is_inside
 
 
-def build(folder, out_dir):
+def build(folder: str, out_dir: str) -> tuple[list[lib.settings.JsonObject], list[str]]:
     """Writes a room file for each room on the map into out_dir, with exits worked out from the
     doors; returns the rooms and a list of problems found."""
     floors, furniture = dump(folder)
@@ -135,9 +137,9 @@ def build(folder, out_dir):
     return rooms, issues
 
 
-def map_rooms(floors):
+def map_rooms(floors: lib.settings.JsonValue) -> list[lib.settings.JsonObject]:
     """Every room on the map's floors: its id, map name, floor, corners and door points."""
-    rooms = []
+    rooms: list[lib.settings.JsonObject] = []
     for floor, rs in floors:
         for room in rs:
             name, corners, doors = room[0], [corner[:2] for corner in room[1]], room[3]
@@ -154,10 +156,10 @@ def map_rooms(floors):
     return rooms
 
 
-def find_exits(rooms):
+def find_exits(rooms: list[lib.settings.JsonObject]) -> list[str]:
     """Gives each room its exits; returns the problems found (doors not on their own room's
     walls)."""
-    issues = []
+    issues: list[str] = []
     # a door joins every room on its floor whose wall it sits in, whichever room's list holds it
     for room in rooms:
         floor = [peer for peer in rooms if peer["floor"] == room["floor"]]
@@ -170,10 +172,12 @@ def find_exits(rooms):
     return issues
 
 
-def room_exits(room, floor):
+def room_exits(
+    room: lib.settings.JsonObject, floor: list[lib.settings.JsonObject]
+) -> list[lib.settings.JsonObject]:
     """The room's exits: each door on its floor that sits in its walls, and where it goes."""
     pts = {tuple(point) for peer in floor for point in peer["doors"]}
-    exits = []
+    exits: list[lib.settings.JsonObject] = []
     for point in sorted(pts):
         if not on_edge(point, room["corners"]):
             continue
@@ -189,7 +193,7 @@ def room_exits(room, floor):
     return exits
 
 
-def area_of(corners):
+def area_of(corners: list[lib.grid.Point]) -> float:
     """The area inside the corners, in squares."""
     return (
         abs(
@@ -202,13 +206,15 @@ def area_of(corners):
     )
 
 
-def room_data(room, furniture):
+def room_data(
+    room: lib.settings.JsonObject, furniture: lib.settings.JsonValue
+) -> lib.settings.JsonObject:
     """What goes in the room's file: its name, size, hearth, links from the Room Directory, exits,
     corners and the furniture in it."""
     xs = [corner[0] for corner in room["corners"]]
     ys = [corner[1] for corner in room["corners"]]
     _, name, hearth = ROOMS.get(room["map_name"], (None, room["map_name"].capitalize(), None))
-    data = {
+    data: lib.settings.JsonObject = {
         "id": room["id"],
         "name": name,
         "floor": room["floor"],
@@ -239,7 +245,7 @@ def room_data(room, furniture):
     return data
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     here = os.path.dirname(os.path.abspath(__file__))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "map")

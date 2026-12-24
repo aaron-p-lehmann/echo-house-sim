@@ -9,7 +9,7 @@ import lineup
 if __name__ == "__main__":
     args = sys.argv[1:]
 
-    def opt(flag, default):
+    def opt(flag: str, default: int) -> int:
         return int(args[args.index(flag) + 1]) if flag in args else default
     for name in lineup.FIGHTS:
         if name == "golem": continue  # noqa: E701  # pylint: disable=multiple-statements

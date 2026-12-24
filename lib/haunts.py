@@ -16,8 +16,13 @@ The brains here: biter (a monster whose bite adds extra dice), warden, banshee, 
 side)."""
 
 
+import random
+import typing
+
 import lib.dice
 import lib.engine
+import lib.grid
+import lib.settings
 
 SPELL_WORDS = (
     "Magic Missile",
@@ -38,15 +43,24 @@ class HauntFight(lib.engine.Fight):
     # Accepted until Joseph's refactor (PR #14): the fight takes its units, grid and settings one by
     # one
     # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-    def __init__(self, units, grid, tactics=None, seed=1, log=False, rng=None):
+    def __init__(
+        self,
+        units: list[lib.engine.Unit],
+        grid: lib.grid.Grid,
+        tactics: lib.engine.Tactics | None = None,
+        seed: int = 1,
+        log: bool = False,
+        rng: random.Random | None = None,
+    ) -> None:
         super().__init__(units, grid, tactics, seed, log, rng)
-        self.cast_by = None
-        self.order = None
-        self.acting = None  # whose turn it is
-        self.casters = set()  # who has cast a spell this fight
+        self.cast_by: bool | None = None
+        # the initiative order, set when the fight runs
+        self.order: list[lib.engine.Unit] = []
+        self.acting: lib.engine.Unit | None = None  # whose turn it is
+        self.casters: set[str] = set()  # who has cast a spell this fight
 
     # ---------- spells, fear ----------
-    def log(self, *a):
+    def log(self, *a: object) -> None:
         text = " ".join(str(part) for part in a)
         if self.cast_by is None and (
             any(word in text for word in SPELL_WORDS)
@@ -55,18 +69,25 @@ class HauntFight(lib.engine.Fight):
             self.cast_by = True  # Thun's quarterstaff swings are Booming Blade at the table
         super().log(*a)
 
-    def on_cast(self, caster):
+    def on_cast(self, caster: lib.engine.Unit) -> None:
         pass
 
-    def lair(self):
+    def lair(self) -> None:
         pass
 
-    def attack(self, attacker, target, weapon, adv=0, extra=None):
+    def attack(
+        self,
+        attacker: lib.engine.Unit,
+        target: lib.engine.Unit,
+        weapon: lib.engine.Weapon,
+        adv: int = 0,
+        extra: str | None = None,
+    ) -> bool:
         if "frightened" in attacker.fx:
             adv -= 1
         return super().attack(attacker, target, weapon, adv, extra)
 
-    def turn(self, actor):
+    def turn(self, actor: lib.engine.Unit) -> None:
         # a broken part only soaks the rest of the hit that broke it
         for unit in self.units:
             unit.data.pop("just_broke", None)
@@ -85,7 +106,7 @@ class HauntFight(lib.engine.Fight):
             self.log(f"  {actor.name} shakes off the fear")
 
     # ---------- damage ----------
-    def hurt(self, target, amount, src, magic=False):
+    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
         data = target.data
         if any(word in src for word in data.get("immune_words", ())):
             self.log(f"   {src}: {target.name} is unaffected")
@@ -133,24 +154,24 @@ class HauntFight(lib.engine.Fight):
         super().hurt(target, amount, src, magic)
 
     # ---------- the loop, with a lair and late arrivals ----------
-    def join(self, unit, after):
+    def join(self, unit: lib.engine.Unit, after: lib.engine.Unit) -> None:
         """unit acts right after `after` from now on."""
         self.units.append(unit)
         self.order.insert(self.order.index(after) + 1, unit)
 
-    def run(self):
+    def run(self) -> typing.Self:
         self.order = sorted(
             self.units, key=lambda unit: -(self.d20() + unit.init + unit.init / 100)
         )
         return self.loop()
 
-    def run_sorted(self):
+    def run_sorted(self) -> typing.Self:
         """run() with the initiative order already in s.units (a fight that rolls initiative its own
         way)."""
         self.order = list(self.units)
         return self.loop()
 
-    def loop(self):
+    def loop(self) -> typing.Self:
         """Plays rounds in the order already set, with lair actions at the start of each round,
         until there's a result or the round limit runs out; returns the fight."""
         while self.result is None and lib.dice.next_round(self):
@@ -179,12 +200,12 @@ class EdgeFight(HauntFight):
     the damage (if he's up, unreacted, with a slot or 2 sorcery points).
     """
 
-    boss_name = None
+    boss_name: str | None = None
 
-    def boss(self):
+    def boss(self) -> lib.engine.Unit | None:
         return next((unit for unit in self.units if unit.name == self.boss_name and unit.up), None)
 
-    def turn(self, actor):
+    def turn(self, actor: lib.engine.Unit) -> None:
         boss = self.boss()
         # the pool refills at the start of the boss's turn
         if actor is boss:
@@ -193,7 +214,7 @@ class EdgeFight(HauntFight):
         if boss and actor is not boss and boss.up and not self.result:
             self.legendary(boss)
 
-    def over_edge(self, unit, why):
+    def over_edge(self, unit: lib.engine.Unit, why: str) -> None:
         """unit is knocked off its footing (why says how): with no catch DC and no landing it just
         falls prone; with a catch DC, a Dex save catches a hand in the wall (prone); else it falls
         over the edge."""
@@ -210,7 +231,7 @@ class EdgeFight(HauntFight):
             return
         self.fall(unit, why)
 
-    def fall(self, faller, why):
+    def fall(self, faller: lib.engine.Unit, why: str) -> None:
         """faller goes over the edge and lands prone on the first free landing square, taking the
         fall's damage unless Iver casts Feather Fall."""
         landing = [tuple(square) for square in self.tactics["landing"]]
@@ -241,7 +262,7 @@ class EdgeFight(HauntFight):
             return
         self.hurt(faller, self.roll(self.tactics.get("fall_dice", "2d6")), "the fall")
 
-    def legendary(self, boss):
+    def legendary(self, boss: lib.engine.Unit) -> None:
         """The boss's legendary actions: Quake when three or more foes still stand (a bad miss sends
         one over the edge), else a kick at a foe beside the boss that can send them over."""
         if not boss.data.get("la_left"): return  # noqa: E701  # pylint: disable=multiple-statements
@@ -268,7 +289,7 @@ class EdgeFight(HauntFight):
             if not self.save(foe, "str", self.tactics.get("kick_dc", 13)):
                 self.over_edge(foe, "a kick")
 
-    def hurt(self, target, amount, src, magic=False):
+    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
         if (
             target.name == self.boss_name
             and target.up
@@ -286,35 +307,37 @@ class EdgeFight(HauntFight):
         super().hurt(target, amount, src, magic)
 
 
-def in_range(fight, unit, target, sq):
+def in_range(
+    fight: lib.engine.Fight, unit: lib.engine.Unit, target: lib.engine.Unit, sq: int
+) -> bool:
     return fight.dist(unit, target) <= sq
 
 
 # ---------- brains ----------
-def biter(fight, me):
+def biter(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """A monster with one attack whose damage expression already includes any extra dice (the
     death's heads)."""
     lib.engine.brute(fight, me)
 
 
-def head(fight, me):
+def head(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """A gnashing death's head (Joseph, Dec 22): it bites whoever is closest, and whoever shares its
     square is closest. Among equals, a character who has cast a spell this fight comes first, then
     its last target, then the lowest AC. Tactic caster_first: a caster anywhere in reach comes
     before a non-caster in its own square."""
-    casters = getattr(fight, "casters", set())
+    casters: set[str] = getattr(fight, "casters", set())
     near = [foe for foe in fight.foes_of(me) if fight.within(me, foe, 1)]
     if not near: return biter(fight, me)  # noqa: E701  # pylint: disable=multiple-statements
     # any caster in reach beats a non-caster in its own square
     if fight.tactics.get("caster_first"):
-        def rank(foe):
+        def rank(foe: lib.engine.Unit) -> tuple[int, int, int, int, int]:
             return (
                 foe.name not in casters, fight.dist(me, foe), foe is not me.target, foe.ac, foe.hp
             )
     # whoever shares its square first, a caster among them first; then a caster beside it; then the
     # rest
     else:
-        def rank(foe):
+        def rank(foe: lib.engine.Unit) -> tuple[int, int, int, int, int]:
             return (
                 fight.dist(me, foe), foe.name not in casters, foe is not me.target, foe.ac, foe.hp
             )
@@ -323,7 +346,7 @@ def head(fight, me):
     return None
 
 
-def warden(fight, me):
+def warden(fight: lib.engine.Fight, me: lib.engine.Unit) -> bool | None:
     """The first warden (The Golem): one action a turn, like the first golem (golem/RULES.md Q 9).
     It goes for whoever hurt its seals and crystal most since its last turn: a slam if they're in
     reach (+3, 1d8+3, or 1d10+3 once the palm seal is broken and it holds its sword two-handed),
@@ -353,7 +376,7 @@ def warden(fight, me):
     return None
 
 
-def banshee(fight, me):
+def banshee(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Mara's banshee (Monster Manual): she wails once, when at least `wail_at` characters who can
     hear her are within 30 ft; Horrifying Visage once, if the tactic `visage` is on; otherwise
     Corrupting Touch on the nearest character. Solid (belladonna out), she walks at 30 ft, or not at
@@ -378,13 +401,15 @@ def banshee(fight, me):
     lib.engine.brute(fight, me)
 
 
-def banshee_wail(fight, me, hearing):
+def banshee_wail(
+    fight: lib.engine.Fight, me: lib.engine.Unit, hearing: list[lib.engine.Unit]
+) -> None:
     """The banshee's Wail: everyone who can hear her makes a Con save (advantage with wax); a
     failure drops them to 0, a success takes 3d6. On the face-stairs, those it drops also fall."""
     tactics = fight.tactics
     me.data["wailed"] = True
     fight.log("   she WAILS")
-    dropped = []
+    dropped: list[lib.engine.Unit] = []
     for victim in hearing:  # everyone saves at once; the falls come after
         # wax in the ears: advantage, not immunity
         if fight.save(
@@ -404,7 +429,9 @@ def banshee_wail(fight, me, hearing):
                 fight.hurt(victim, fight.roll("2d6"), "the fall down the face-stairs")
 
 
-def horrifying_visage(fight, me, pcs):
+def horrifying_visage(
+    fight: lib.engine.Fight, me: lib.engine.Unit, pcs: list[lib.engine.Unit]
+) -> None:
     """The banshee's Horrifying Visage, once: each character who sees her makes a DC 13 Wis save or
     is frightened."""
     me.data["visaged"] = True
@@ -415,7 +442,9 @@ def horrifying_visage(fight, me, pcs):
             fight.log(f"   {victim.name} is frightened")
 
 
-def agonized_scream(fight, me, hearing):
+def agonized_scream(
+    fight: lib.engine.Fight, me: lib.engine.Unit, hearing: list[lib.engine.Unit]
+) -> bool:
     """The banshee's Agonized Scream (Joseph, Dec 21): recharge 6. Everyone within 30 ft who can
     hear her makes a DC 13 Wis save (advantage with wax), taking 1d10 psychic per 20 HP she has lost
     (up to 5d10), half on a save. She uses it once she has lost at least 40 HP. Returns True if she
@@ -436,7 +465,7 @@ def agonized_scream(fight, me, hearing):
         return False
     me.data["scream_ready"] = False
     fight.log(f"   AGONIZED SCREAM ({scream_dice}d10)")
-    dropped = []
+    dropped: list[lib.engine.Unit] = []
     for victim in [listener for listener in hearing if listener.up]:
         made = fight.save(victim, "wis", 13, 1 if "muffled" in victim.fx else 0)
         damage = fight.roll(f"{scream_dice}d10")
@@ -456,7 +485,7 @@ def agonized_scream(fight, me, hearing):
     return True
 
 
-def gremlin(fight, me):
+def gremlin(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """A gremlin or a swarm: bites the nearest character (lowest AC first if several are in reach).
     A swarm at half HP or less bites for less (its half_damage)."""
     if me.data.get("half_damage") and me.hp <= me.max // 2:
@@ -464,7 +493,7 @@ def gremlin(fight, me):
     lib.engine.brute(fight, me)
 
 
-def warlord(fight, me):
+def warlord(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Mara's physical form: the engine's Battle Master (engine.fighter). If she's held in the
     pentagram (d["held_to"], a set of squares), she can't step out of it: she swings at whoever is
     in reach, else shoots her light crossbow."""
@@ -485,7 +514,7 @@ def warlord(fight, me):
     return None
 
 
-def blackguard(fight, me):
+def blackguard(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Iago (NPCs & Entities): one greataxe swing a turn, a smite on a hit while he has slots."""
     me.target = lib.engine.pick_target(fight, me)
     if not me.target or not fight.approach(me, me.target, 1):
@@ -495,12 +524,12 @@ def blackguard(fight, me):
         fight.hurt(me.target, fight.roll("2d8"), "Iago's smite", magic=True)
 
 
-def ally(fight, me):
+def ally(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Iago on the party's side: the same axe and smites, at the party's foes."""
     blackguard(fight, me)
 
 
-def iago_ally(at):
+def iago_ally(at: lib.settings.JsonValue) -> lib.engine.Unit:
     """Iago fighting beside the party at square at, with his slots and his Scream Dampener
     ready."""
     iago = lib.engine.monster("iago_drastrom", side="party", brain=ally)
@@ -510,7 +539,7 @@ def iago_ally(at):
     return iago
 
 
-def box(width, height, name="open ground"):
+def box(width: int, height: int, name: str = "open ground") -> lib.settings.JsonObject:
     """A plain rectangular room of width x height squares, for places the map doesn't cover (the
     Amethyst Cavity, the lawn)."""
     return {
@@ -521,7 +550,7 @@ def box(width, height, name="open ground"):
     }
 
 
-def dampener(fight, target):
+def dampener(fight: lib.engine.Fight, target: lib.engine.Unit) -> tuple[float, float] | None:
     """Iago's Scream Dampener (NPCs & Entities): if Iago is up, has his reaction and is within 30 ft
     of the target, the scream does half, or none on a save. Returns the multiplier for (failed save,
     made save)."""
