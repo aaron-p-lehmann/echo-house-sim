@@ -51,7 +51,8 @@ AT = "groups[0].monsters[0]"
     (one({"acc": 13}), f"{AT}.monster.acc: 13 is not a setting here; the settings are: "),
     (one(wakes=0), f"{AT}.wakes: 0 is under the minimum of 1"),
     (one(position={"from": "room", "offset": [1, 1]}), f"{AT}.position.offset: [1, 1] has fewer than 3 items"),
-    (one(position={"from": "room", "offset": [1, 1, 1]}), f"{AT}.position.offset: [1, 1, 1] should stay on the room's level (z 0) until rooms span floors (issue #10)"),
+    (one(position={"from": "room", "offset": [1, 1, 2]}), f"{AT}.position.offset: [1, 1, 2] should have a z from 0 to 1: Room 23 is 10 ft high"),
+    (one(position={"from": "first", "offset": [1, 1, -1]}), f"{AT}.position.offset: [1, 1, -1] should have a z from 0 to 1: Room 23 is 10 ft high"),
     (one(position={"from": "room", "offset": [-1, 1, 0]}), f"{AT}.position.offset: [-1, 1, 0] should be a square in the room, with no part under 0"),
     (one(position={"from": "middle", "offset": [1, 1, 0]}), f"{AT}.position.from: 'middle' should be one of: 'room', 'first', 'last'"),
     (one(position={"offset": [1, 1, 0]}), f"{AT}.position.from: is missing (the defaults file gives every setting a value)"),
@@ -64,6 +65,19 @@ AT = "groups[0].monsters[0]"
 def test_a_bad_group(groups, message):
     with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"groups": groups})
     assert str(e.value).startswith(message), str(e.value)
+
+
+def test_a_room_that_isnt_one():
+    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"room": "99"})
+    assert str(e.value) == "room: '99' is not a room in lib/rooms"
+
+
+def test_a_monster_up_in_a_room_that_spans_floors():   # Joseph, Dec 24: the Foyer, the tower and the Amethyst Cavity
+    import house
+    assert house.height("2") == 20   # the Foyer, open to the floor above
+    assert settings.fight("spirits", {"room": "2", "groups": one(position={"from": "room", "offset": [6, 4, 3]})}).room == "2"
+    with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"room": "2", "groups": one(position={"from": "room", "offset": [6, 4, 4]})})
+    assert str(e.value).endswith("should have a z from 0 to 3: Room 2 is 20 ft high")
 
 
 def test_a_monster_from_the_party_or_the_room():   # Joseph, Dec 24: a position can be relative to the party

@@ -1,4 +1,5 @@
 {
+  "inherits": "",
   "title": "Settings every monster has: its stat block, a description and a source (Joseph, Dec 23). Every one must be given; monster.defaults.json gives them all a value (Joseph, Dec 24).",
   "type": "object",
   "properties": {

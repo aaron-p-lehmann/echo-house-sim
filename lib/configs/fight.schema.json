@@ -1,4 +1,5 @@
 {
+  "inherits": "",
   "title": "Settings every fight has (Joseph, Dec 23: the party and its level aren't part of a fight; they're given when it's run. how many monsters, where and when belong to the fight, which can change a monster's settings for itself)",
   "type": "object",
   "properties": {
@@ -86,7 +87,7 @@
                 },
                 "position": {
                   "type": "object",
-                  "description": "Where it starts. from \"room\": offset is the square itself, [x, y, z]. from \"first\" or \"last\": offset is squares from the start of the row of the party's first or last character, so it stays where it should for any party size (Joseph, Dec 24). z stays 0 until rooms span floors (issue #10).",
+                  "description": "Where it starts. from \"room\": offset is the square itself, [x, y, z]. from \"first\" or \"last\": offset is squares from the start of the row of the party's first or last character, so it stays where it should for any party size (Joseph, Dec 24). z is 5-ft squares up from the floor, up to the room's height: the Foyer, the tower and the Amethyst Cavity span floors.",
                   "properties": {
                     "from": {
                       "type": "string",
