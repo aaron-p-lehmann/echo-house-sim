@@ -279,7 +279,7 @@ class TestEngineChecks:
             want, why = ruling if ruling else (u.d["hp"], "its stat block's HP")
             assert u.max == want, f"{u.name}: {why}"
 
-    def test_party_starts_fresh(self, fight, ready):
+    def test_party_starts_fresh(self, ready):
         for u in ready.units:
             if not u.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
             assert u.hp == u.max, u.name

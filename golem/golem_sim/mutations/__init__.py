@@ -9,6 +9,9 @@ To add one: write a subclass in this folder and register it in MUTATIONS.
 class Mutation:
     """The base stage mutation: every hook leaves the fight as it is until a subclass overrides it;
     settings override DEFAULTS."""
+
+    # Each hook takes what a mutation's own version needs; these do-nothing versions use none of it.
+    # pylint: disable=unused-argument
     DEFAULTS = {}  # every setting, overridable per stage or scenario under
     # "mutation_settings": {"<mutation name>": {...}}
 

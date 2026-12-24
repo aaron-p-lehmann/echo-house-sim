@@ -60,6 +60,7 @@ def left_after(u, rest, rng, dice):
 
 
 def main():
+    """The command line (see the top of this file)."""
     a = sys.argv[1:]
     n = int(a[a.index("--fights") + 1]) if "--fights" in a else 2000
     rest = a[a.index("--rest") + 1] if "--rest" in a else "short"

@@ -42,6 +42,10 @@ Hooks that help anyone (`ally`), from wherever the plugin's character is:
 class Feature:
     """The base plugin for one character's features: every hook changes nothing until a subclass
     overrides it."""
+
+    # Each hook takes what a plugin's own version needs; these do-nothing versions use none of it.
+    # pylint: disable=unused-argument
+
     def __init__(self, fight, pc):
         self.f, self.pc = fight, pc
 

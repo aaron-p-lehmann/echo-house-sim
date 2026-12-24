@@ -346,7 +346,7 @@ class SpellMixin:
             return climbers[0] if climbers else None
         return None
 
-    def twin_target(self, spell, first, caster):
+    def twin_target(self, spell, first):
         """A second ally for a Twinned buff: another climber, the stake backup, then (Haste, Enhance
         Ability) whoever is doing the most to the golem; None if there's no one."""
         if spell not in ("haste", "spider_climb", "enhance_ability"):
@@ -390,7 +390,7 @@ class SpellMixin:
             self.concentrate(pc, spell)
             who.fx[spell] = pc
             self.log(f"  {pc.name} casts {name(spell)} on {who.name}")
-            twin = self.twin_target(spell, who, pc)
+            twin = self.twin_target(spell, who)
             if twin and meta(self, pc, "twinned", max(1, lvl)):
                 twin.fx[spell] = pc
                 self.log(f"  ...and on {twin.name} (Twinned)")

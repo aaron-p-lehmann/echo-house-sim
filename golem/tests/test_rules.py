@@ -147,8 +147,10 @@ def test_three_hits_while_down_kill():
 
 
 # ---------- Booming Blade ----------
-@pytest.mark.parametrize("part, event", [("crystal", "sweep"), ("palm", "swat"), ("knee", "walk")])
-def test_booming_blade_triggers(part, event):
+@pytest.mark.parametrize(
+    "part", ["crystal", "palm", "knee"], ids=["crystal-sweep", "palm-swat", "knee-walk"]
+)
+def test_booming_blade_triggers(part):
     """A Booming Blade mark on the crystal, palm or knee goes off on a sweep, swat or walk, hurting
     that part and clearing the mark."""
     f = make_fight(rules={"seals": ["palm", "knee"]}, dice=[5])

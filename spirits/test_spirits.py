@@ -47,7 +47,7 @@ def toy(by, team):
     return next(u for u in by.values() if u.d.get("needle") and u.d.get("team") == team)
 
 
-def party(cfg, n=5):
+def party(n=5):
     return testkit.party(n)  # the fight puts them in its formation
 
 
@@ -55,7 +55,7 @@ def fight(over=None, seed=1, n=5):
     """A bedroom fight set up as it starts, with n test characters, ready for single turns (round 1,
     nobody has acted yet)."""
     cfg, t = spirits.setup(over)
-    us, g = spirits.units(cfg, party(cfg, n))
+    us, g = spirits.units(cfg, party(n))
     f = spirits.BedroomFight(us, g, t, seed=seed, log=True)
     f.order = list(us)
     f.round = 1
@@ -64,7 +64,7 @@ def fight(over=None, seed=1, n=5):
 
 def logs(over=None, seeds=range(1, 31)):
     cfg, _ = spirits.setup(over)
-    fights = (spirits.one_fight(party(cfg), over, seed=s) for s in seeds)
+    fights = (spirits.one_fight(party(), over, seed=s) for s in seeds)
     return "\n".join(line for result in fights for line in result["log"])
 
 
@@ -101,7 +101,7 @@ class TestScene:  # Joseph, Dec 22
 
     def test_hidden_ones_roll_initiative_with_advantage(self, monkeypatch):
         cfg, t = spirits.setup()
-        us, g = spirits.units(cfg, party(cfg))
+        us, g = spirits.units(cfg, party())
         f = spirits.BedroomFight(us, g, t, seed=1)
         seen = d20s(f, 10)
         want = [0 if u.pc else 1 for u in us]
@@ -227,7 +227,7 @@ class TestCurse:
         scarecrow = crow(self.by, "back")
         hits = []
 
-        def rec(s, a, t, w, adv=0, extra=None):
+        def rec(_fight, _attacker, _target, w, *_more, **_named):
             return hits.append(w["hit"]) or False
         monkeypatch.setattr(haunts.HauntFight, "attack", rec)
         for _ in range(200):

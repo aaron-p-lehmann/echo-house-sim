@@ -390,6 +390,8 @@ class Fight:
     def save(self, t, ab, dc, adv=0):
         return self.d20(adv) + t.saves.get(ab, 0) >= dc
 
+    # magic matters only to the fights that override hurt() with resistances (lib/haunts.py)
+    # pylint: disable-next=unused-argument
     def hurt(self, t, n, src, magic=False):
         """t takes n damage from src: a character already down fails a death save instead; at 0 HP t
         drops, or dies of massive damage."""

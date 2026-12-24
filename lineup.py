@@ -264,7 +264,7 @@ def make_fight(name, over, party, rng, log=False):
     return mk()
 
 
-def run_fight(name, over, party, rng, log=False, seed=None):
+def run_fight(name, over, party, rng, log=False):
     """One fight with what the party has; returns (result, the fight or None, extra counts)."""
     if not party.ready():
         return "loss", None, {}
