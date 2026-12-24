@@ -41,8 +41,12 @@ class SettingError(ValueError):
 MISSING = object()
 
 
-def _is(value, kind):
-    if kind in ("integer", "number") and isinstance(value, bool): return False   # True isn't a number here
+def has_type(value, kind):
+    """Whether value is of the JSON Schema type named kind ("integer", "string", "array" and so on, as in TYPES).
+
+    One catch: in Python, True and False count as the whole numbers 1 and 0 (isinstance(True, int) is True). Without
+    the first line, a defaults file with "hp": true would pass as hp 1. Here true and false are only ever "boolean"."""
+    if kind in ("integer", "number") and isinstance(value, bool): return False
     return isinstance(value, TYPES[kind])
 
 
@@ -51,21 +55,21 @@ def check(name, value, rule):
     kinds = rule.get("type")
     if kinds is not None:
         kinds = [kinds] if isinstance(kinds, str) else kinds
-        if not any(_is(value, k) for k in kinds):
+        if not any(has_type(value, k) for k in kinds):
             raise SettingError(name, value, "should be " + " or ".join(NAMES[k] for k in kinds))
     if "enum" in rule and value not in rule["enum"]:
         raise SettingError(name, value, "should be one of: " + ", ".join(repr(v) for v in rule["enum"]))
-    if _is(value, "number"):
+    if has_type(value, "number"):
         if "minimum" in rule and value < rule["minimum"]: raise SettingError(name, value, f"is under the minimum of {rule['minimum']}")
         if "maximum" in rule and value > rule["maximum"]: raise SettingError(name, value, f"is over the maximum of {rule['maximum']}")
-    if _is(value, "array"):
+    if has_type(value, "array"):
         if "minItems" in rule and len(value) < rule["minItems"]: raise SettingError(name, value, f"has fewer than {rule['minItems']} items")
         if "maxItems" in rule and len(value) > rule["maxItems"]: raise SettingError(name, value, f"has more than {rule['maxItems']} items")
         for i, item in enumerate(value):
             if "items" in rule: check(f"{name}[{i}]", item, rule["items"])
-    if rule.get("format") == "uri" and _is(value, "string") and value and not value.startswith(("http://", "https://")):
+    if rule.get("format") == "uri" and has_type(value, "string") and value and not value.startswith(("http://", "https://")):
         raise SettingError(name, value, "should be a web address starting http:// or https://, or empty")
-    if _is(value, "object") and "properties" in rule: check_all(value, rule, prefix=name + ".")
+    if has_type(value, "object") and "properties" in rule: check_all(value, rule, prefix=name + ".")
     return value
 
 
@@ -122,9 +126,9 @@ def check_schema(schema, where="schema"):
         if k not in TYPES: raise SchemaError(f"{where}: unknown type {k!r}; known: {', '.join(TYPES)}")
     if "enum" in schema and not isinstance(schema["enum"], list): raise SchemaError(f"{where}: enum should be a list")
     for key in ("minimum", "maximum"):
-        if key in schema and not _is(schema[key], "number"): raise SchemaError(f"{where}: {key} should be a number")
+        if key in schema and not has_type(schema[key], "number"): raise SchemaError(f"{where}: {key} should be a number")
     for key in ("minItems", "maxItems"):
-        if key in schema and not _is(schema[key], "integer"): raise SchemaError(f"{where}: {key} should be a whole number")
+        if key in schema and not has_type(schema[key], "integer"): raise SchemaError(f"{where}: {key} should be a whole number")
     if "format" in schema and schema["format"] != "uri": raise SchemaError(f"{where}: the only format is 'uri'")
     if "items" in schema: check_schema(schema["items"], where + ".items")
     props = schema.get("properties", {})
