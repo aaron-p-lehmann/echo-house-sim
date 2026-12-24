@@ -5,12 +5,12 @@ Write: python3 -m tests.levels_golden   Check: tests/test_regression.py"""
 import hashlib
 import json
 
-from golem.golem_sim.fight import campaign
-from golem.tests.helpers import ROOT
-from lib import jsonfmt
-from party.build_parties import party
+import golem.golem_sim.fight
+import golem.tests.helpers
+import lib.jsonfmt
+import party.build_parties
 
-GOLDEN = ROOT / "tests" / "golden_levels.json"
+GOLDEN = golem.tests.helpers.ROOT / "tests" / "golden_levels.json"
 SUBS = {"blaze": "vengeance", "g'norma": "valor", "nokka": "battle_smith"}
 BLOOD = "blood_mutation"
 CASES = {
@@ -69,10 +69,12 @@ CASES = {
 def fingerprints():
     """A short hash of 40 fights for each case in CASES, set up on top of the barovia_thun_climbs
     scenario."""
-    base = json.loads((ROOT / "scenarios" / "barovia_thun_climbs.json").read_text())
+    base = json.loads(
+        (golem.tests.helpers.ROOT / "scenarios" / "barovia_thun_climbs.json").read_text()
+    )
     out = {}
     for name, (lv, subs, stage, extra) in CASES.items():
-        party_data = party(lv, **subs)
+        party_data = party.build_parties.party(lv, **subs)
         # pylint mixes up the case tuples
         # pylint: disable=no-member
         sc = {
@@ -91,11 +93,15 @@ def fingerprints():
         # pylint: enable=no-member
         hasher = hashlib.sha256()
         for seed in range(40):
-            hasher.update(json.dumps(campaign(party_data, sc, seed)[0], sort_keys=True).encode())
+            hasher.update(
+                json.dumps(
+                    golem.golem_sim.fight.campaign(party_data, sc, seed)[0], sort_keys=True
+                ).encode()
+            )
         out[name] = hasher.hexdigest()[:16]
     return out
 
 
 if __name__ == "__main__":
-    GOLDEN.write_text(jsonfmt.dumps(fingerprints()))
+    GOLDEN.write_text(lib.jsonfmt.dumps(fingerprints()))
     print("wrote", GOLDEN)

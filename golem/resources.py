@@ -19,20 +19,20 @@ import argparse
 import collections
 import json
 import statistics
-from multiprocessing import Pool
-from pathlib import Path
+import multiprocessing
+import pathlib
 
-from golem import shared
-from golem.golem_sim.fight import campaign
-from lib import jsonfmt
-from party.build_parties import party
+import golem.shared
+import golem.golem_sim.fight
+import lib.jsonfmt
+import party.build_parties
 
-ROOT = Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent
 
 
 def one(job):
     party_data, scenario, seed = job
-    result = campaign(party_data, scenario, seed)[0]
+    result = golem.golem_sim.fight.campaign(party_data, scenario, seed)[0]
     return result["outcome"], len(result["dead"]), result["rounds"], result["left"]
 
 
@@ -47,16 +47,22 @@ def main():
     """The command line (see the top of this file)."""
     args = parse_args()
     scenario = load_scenario(args)
-    party_data = party(args.level, load_plan(args.plan))
+    party_data = party.build_parties.party(args.level, load_plan(args.plan))
     no_rounds = {**scenario.get("rules", {}), "max_rounds": 0}
-    full = campaign(party_data, {**scenario, "start": {}, "rules": no_rounds}, 0)[0]["start"]
-    start = campaign(party_data, {**scenario, "rules": no_rounds}, 0)[0]["start"]
-    with Pool() as pool:
+    full = golem.golem_sim.fight.campaign(
+        party_data, {**scenario, "start": {}, "rules": no_rounds}, 0
+    )[0]["start"]
+    start = golem.golem_sim.fight.campaign(party_data, {**scenario, "rules": no_rounds}, 0)[0][
+        "start"
+    ]
+    with multiprocessing.Pool() as pool:
         rs = pool.map(one, [(party_data, scenario, seed) for seed in range(args.fights)])
     print_outcomes(args, rs)
     print_left(rs, start, full)
     if args.out:
-        Path(args.out).write_text(jsonfmt.dumps(result_as_start(rs, start, full)), encoding="utf-8")
+        pathlib.Path(args.out).write_text(
+            lib.jsonfmt.dumps(result_as_start(rs, start, full)), encoding="utf-8"
+        )
 
 
 def parse_args():
@@ -78,7 +84,7 @@ def load_scenario(args):
     """The scenario, with what the characters have going in (--start) and the round limit."""
     scenario = json.loads((ROOT / "scenarios" / f"{args.scenario}.json").read_text())
     if args.start:
-        scenario["start"] = json.loads(Path(args.start).read_text(encoding="utf-8"))
+        scenario["start"] = json.loads(pathlib.Path(args.start).read_text(encoding="utf-8"))
     if args.rounds:
         scenario["rules"] = {**scenario.get("rules", {}), "max_rounds": args.rounds}
     return scenario
@@ -91,7 +97,7 @@ def load_plan(plan_name):
     return {
         character: choices
         for character, choices in json.loads(
-            (shared.PARTY / "plans" / f"{plan_name}.json").read_text()
+            (golem.shared.PARTY / "plans" / f"{plan_name}.json").read_text()
         ).items()
         if not character.startswith("_")
     }

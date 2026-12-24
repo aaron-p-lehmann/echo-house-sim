@@ -14,9 +14,9 @@ Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Overrid
 scenario: "mutation_settings": {"poppets": {"climb": true, ...}}.
 """
 
-from .mutation import Mutation
-from ..dice import roll, attack, damage, test
-from ..settings import ZONES, HEIGHT, route
+import golem.golem_sim.mutations.mutation
+import golem.golem_sim.dice
+import golem.golem_sim.settings
 
 
 # Accepted until Joseph's refactor (PR #14): a record of one poppet
@@ -64,7 +64,7 @@ def helps_stake_holder(pc, ally, pop):
 
 # Accepted until Joseph's refactor (PR #14): the hooks plus the poppets' own steps
 # pylint: disable-next=too-many-public-methods
-class Poppets(Mutation):
+class Poppets(golem.golem_sim.mutations.mutation.Mutation):
     """Tepest's wicker poppets; every setting is in DEFAULTS."""
     DEFAULTS = {
         "spawn_round": 1,  # the lair action of this round brings them out (the first)
@@ -148,7 +148,9 @@ class Poppets(Mutation):
         self.out = False
         self.lit_by_dm = False
         self.learned = False  # the party has seen what killing a poppet does (lesson)
-        self.group = PoppetGroup(self, roll(fight.rng, "1d20") + self.settings["initiative"])
+        self.group = PoppetGroup(
+            self, golem.golem_sim.dice.roll(fight.rng, "1d20") + self.settings["initiative"]
+        )
 
     def actors(self):
         return [self.group]
@@ -286,7 +288,7 @@ class Poppets(Mutation):
         it hangs on, its claws have advantage and their attacks disadvantage (they fight on rather
         than spend turns breaking free)."""
         fight = self.fight
-        mine = roll(fight.rng, "1d20") + self.settings["grapple_bonus"]
+        mine = golem.golem_sim.dice.roll(fight.rng, "1d20") + self.settings["grapple_bonus"]
         if (
             fight.check(
                 double,
@@ -312,7 +314,9 @@ class Poppets(Mutation):
             return
         fight, double = self.fight, pop.double
         wicker = self.wicker()
-        dmg = roll(fight.rng, wicker.settings["climber_fire"] if wicker else "1d4")
+        dmg = golem.golem_sim.dice.roll(
+            fight.rng, wicker.settings["climber_fire"] if wicker else "1d4"
+        )
         if "fire" in double.data.get("resist", []):
             dmg //= 2
         fight.hurt(double, dmg, "its own burning poppet")
@@ -355,13 +359,13 @@ class Poppets(Mutation):
             fight.check(
                 pc,
                 theirs,
-                roll(fight.rng, "1d20") + self.settings["grapple_bonus"],
+                golem.golem_sim.dice.roll(fight.rng, "1d20") + self.settings["grapple_bonus"],
                 f"shove {pop.name} off the golem",
             )
             >= 0
         ):
-            height = HEIGHT[ZONES[pop.zone]]
-            dmg = roll(fight.rng, f"{height // 10}d6")
+            height = golem.golem_sim.settings.HEIGHT[golem.golem_sim.settings.ZONES[pop.zone]]
+            dmg = golem.golem_sim.dice.roll(fight.rng, f"{height // 10}d6")
             pop.hp -= dmg
             pop.zone = None
             fight.log(f"  {pc.name} throws {pop.name} off the golem ({dmg}; {max(0, pop.hp)} left)")
@@ -373,7 +377,7 @@ class Poppets(Mutation):
         """Grapple its climbing double where they are, to get in the way of their smashes."""
         fight = self.fight
         rolls = [
-            roll(fight.rng, "1d20")
+            golem.golem_sim.dice.roll(fight.rng, "1d20")
             for _ in range(2 if self.settings["grapple_adv_climbing"] else 1)
         ]
         mine = max(rolls) + self.settings["grapple_bonus"]
@@ -396,7 +400,7 @@ class Poppets(Mutation):
         fight = self.fight
         if not pop.hindering or fight.goal(pc)[0] == pc.zone:
             return False
-        mine = roll(fight.rng, "1d20") + self.settings["grapple_bonus"]
+        mine = golem.golem_sim.dice.roll(fight.rng, "1d20") + self.settings["grapple_bonus"]
         if (
             fight.check(
                 pc,
@@ -419,7 +423,7 @@ class Poppets(Mutation):
             return False
         ac = fight.st.get(f"{target}_ac", fight.st["seal_ac"])
         adv = -1 if self.settings["hinder_disadvantage"] else 0
-        hit, _, nat = attack(fight.rng, pc.data["melee"]["hit"], ac, adv)
+        hit, _, nat = golem.golem_sim.dice.attack(fight.rng, pc.data["melee"]["hit"], ac, adv)
         fight.log(
             f"  {pc.name} tries to get the stake past {pop.name}:"
             f" {nat}+{pc.data['melee']['hit']} vs AC {ac} -> {'hit' if hit else 'miss'}"
@@ -433,24 +437,26 @@ class Poppets(Mutation):
         to = double.zone if to is None else to
         if pop.zone == to:
             return
-        dest = route(pop.zone, to)[0]
+        dest = golem.golem_sim.settings.route(pop.zone, to)[0]
         if not self.settings["climb_checks"]:  # wicker on wicker: it just climbs
             pop.zone = dest
             fight.log(
                 f"  {pop.name} scrambles up the wicker after {double.name} to"
-                f" {ZONES[dest] if dest is not None else 'the ground'}"
+                f" {golem.golem_sim.settings.ZONES[dest] if dest is not None else 'the ground'}"
             )
             return
-        _, margin = test(fight.rng, self.settings["climb_bonus"], fight.st["climb_dc"])
+        _, margin = golem.golem_sim.dice.test(
+            fight.rng, self.settings["climb_bonus"], fight.st["climb_dc"]
+        )
         if margin >= 0:
             pop.zone = dest
             fight.log(
                 f"  {pop.name} climbs after {double.name} to"
-                f" {ZONES[dest] if dest is not None else 'the ground'}"
+                f" {golem.golem_sim.settings.ZONES[dest] if dest is not None else 'the ground'}"
             )
         elif margin <= -5 and pop.zone is not None:
-            height = HEIGHT[ZONES[pop.zone]]
-            dmg = roll(fight.rng, f"{height // 10}d6")
+            height = golem.golem_sim.settings.HEIGHT[golem.golem_sim.settings.ZONES[pop.zone]]
+            dmg = golem.golem_sim.dice.roll(fight.rng, f"{height // 10}d6")
             pop.hp -= dmg
             pop.zone = None
             fight.log(f"  {pop.name} falls off the golem ({dmg})")
@@ -470,7 +476,9 @@ class Poppets(Mutation):
             )
             else 0
         )
-        hit, crit, nat = attack(fight.rng, weapon["hit"], fight.ac(target), adv)
+        hit, crit, nat = golem.golem_sim.dice.attack(
+            fight.rng, weapon["hit"], fight.ac(target), adv
+        )
         crit = crit or (hit and target.paralyzed)  # within 5 ft of a paralyzed target
         fight.log(
             f"  {pop.name} attacks {target.name}: {nat}+{weapon['hit']}"
@@ -478,7 +486,11 @@ class Poppets(Mutation):
         )
         if not hit:
             return False
-        fight.hurt(target, damage(fight.rng, weapon["dice"], weapon["bonus"], crit), pop.name)
+        fight.hurt(
+            target,
+            golem.golem_sim.dice.damage(fight.rng, weapon["dice"], weapon["bonus"], crit),
+            pop.name,
+        )
         if target is pop.double:
             self.own_burn(pop)
         effect = self.settings["touch_effect"]
@@ -591,7 +603,7 @@ class Poppets(Mutation):
             dmg = (
                 amount
                 if self.settings["proxy_fire"] == "full"
-                else roll(self.fight.rng, self.settings["proxy_fire"])
+                else golem.golem_sim.dice.roll(self.fight.rng, self.settings["proxy_fire"])
             )
             pop.hp -= dmg
             self.fight.log(

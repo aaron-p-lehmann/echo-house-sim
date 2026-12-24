@@ -25,7 +25,9 @@ import os
 import random
 import pytest
 
+import lib.engine
 import lineup
+import party.load
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -37,6 +39,8 @@ RUNS = [name for name in ALL if name not in lineup.OWN_ENGINE]  # on lib/engine.
 # Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full
 # HP, unless I say otherwise." A fight on the settings keeps its own in its monsters' changes (the
 # bedroom's scarecrows at 48: Joseph, Dec 22), and its monsters' HP already come with them.
+# Fights whose folder's api.py runs another of the folder's sims, so the api check doesn't apply
+API_SERVES_ANOTHER_MODULE = {"tower": "mara/api.py serves mara.py, not armor.py"}
 HP_RULINGS = {
     ("gremlins stronger", "Gremlin"): (21, "back stronger once: +5 HP for each return"),
     ("gallery", "the warden"): (
@@ -91,7 +95,7 @@ def batch(name, runs, seed):
     when it's run: lineup.py's, at level 2."""
     sim = module(name)
     return (
-        sim.batch(lineup.PARTY, 2, settings(name), runs, seed)
+        sim.batch(party.load.PARTY, 2, settings(name), runs, seed)
         if getattr(sim, "FIGHT", None)
         else sim.batch(settings(name), runs, seed)
     )
@@ -100,7 +104,7 @@ def batch(name, runs, seed):
 def one_fight(name, seed):
     sim = module(name)
     if getattr(sim, "FIGHT", None):
-        return sim.one_fight(lineup.engine.party_units(2, lineup.PARTY), settings(name), seed)
+        return sim.one_fight(lib.engine.party_units(2, party.load.PARTY), settings(name), seed)
     return sim.one_fight(settings(name), seed=seed)
 
 
@@ -318,9 +322,9 @@ class TestEngineChecks:
 
     def test_api_matches_batch_and_one_fight(self, fight):
         folder, modname = lineup.FIGHTS[fight][:2]
+        if fight in API_SERVES_ANOTHER_MODULE:
+            pytest.skip(API_SERVES_ANOTHER_MODULE[fight])
         api = lineup.load_module(folder, "api")
-        if api.batch.__module__ != f"{folder}.{modname}":
-            pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
         over = settings(fight)
         assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
         assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)

@@ -2,18 +2,18 @@
 
 import pytest
 
-from party.build_parties import party
-from golem.golem_sim.features.artillerist import Artillerist
-from golem.golem_sim.features.battle_smith import BattleSmith
-from golem.golem_sim.features.devotion import Devotion
-from golem.golem_sim.features.vengeance import Vengeance
-from golem.golem_sim.fight import Fight
-from golem.golem_sim.settings import ZONES
-from golem.tests.helpers import ScriptedRng, pc
+import party.build_parties
+import golem.golem_sim.features.artillerist
+import golem.golem_sim.features.battle_smith
+import golem.golem_sim.features.devotion
+import golem.golem_sim.features.vengeance
+import golem.golem_sim.fight
+import golem.golem_sim.settings
+import golem.tests.helpers
 
 pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, pytest.mark.present]
 
-ZONE_INDEX = ZONES.index
+ZONE_INDEX = golem.golem_sim.settings.ZONES.index
 
 
 def fight(level, strategies=None, dice=(), **subclasses):
@@ -28,8 +28,8 @@ def fight(level, strategies=None, dice=(), **subclasses):
         "golem": {},
         "stats": {},
     }
-    battle = Fight(party(level, **subclasses), sc, 0)
-    battle.rng = ScriptedRng(*dice)
+    battle = golem.golem_sim.fight.Fight(party.build_parties.party(level, **subclasses), sc, 0)
+    battle.rng = golem.tests.helpers.ScriptedRng(*dice)
     battle.round = 1
     return battle
 
@@ -38,8 +38,8 @@ def test_vow_of_enmity_then_hunters_mark():
     """A Vengeance paladin's first bonus action is Vow of Enmity and the next is Hunter's Mark; the
     vow then gives advantage against the golem."""
     battle = fight(3, blaze="vengeance")
-    blaze = pc(battle, "Blaze")
-    oath = battle.feature(blaze, Vengeance)
+    blaze = golem.tests.helpers.pc(battle, "Blaze")
+    oath = battle.feature(blaze, golem.golem_sim.features.vengeance.Vengeance)
     battle.bonus_used = False
     oath.turn_start()
     assert oath.vow and blaze.conc is None
@@ -51,8 +51,8 @@ def test_vow_of_enmity_then_hunters_mark():
 
 def test_sacred_weapon_takes_the_action():
     battle = fight(3, blaze="devotion")
-    blaze = pc(battle, "Blaze")
-    oath = battle.feature(blaze, Devotion)
+    blaze = golem.tests.helpers.pc(battle, "Blaze")
+    oath = battle.feature(blaze, golem.golem_sim.features.devotion.Devotion)
     assert oath.turn_start() and oath.sacred
     assert oath.attack_mod(blaze.data["melee"], "body")[0] == blaze.data["spell_mod"]
     assert oath.attack_mod(blaze.data["fallback_ranged"], "body")[0] == 0  # Fire Bolt is a spell
@@ -60,26 +60,29 @@ def test_sacred_weapon_takes_the_action():
 
 def test_cutting_words_turns_a_near_hit():
     battle = fight(3, dice=[6, 6], **{"g'norma": "lore"})  # a d6 of 6 against a hit by 2
-    assert not battle.turn_aside(pc(battle, "Thun"), 2)
-    assert pc(battle, "G'Norma").reaction_round == battle.round
+    assert not battle.turn_aside(golem.tests.helpers.pc(battle, "Thun"), 2)
+    assert golem.tests.helpers.pc(battle, "G'Norma").reaction_round == battle.round
 
 
 def test_cutting_words_not_on_a_big_hit():
     battle = fight(3, **{"g'norma": "lore"})
-    uses = pc(battle, "G'Norma").bi_uses
-    assert battle.turn_aside(pc(battle, "Thun"), 9) and pc(battle, "G'Norma").bi_uses == uses
+    uses = golem.tests.helpers.pc(battle, "G'Norma").bi_uses
+    assert (
+        battle.turn_aside(golem.tests.helpers.pc(battle, "Thun"), 9)
+        and golem.tests.helpers.pc(battle, "G'Norma").bi_uses == uses
+    )
 
 
 def test_combat_inspiration_on_ac():
     battle = fight(3, dice=[5], **{"g'norma": "valor"})
-    thun = pc(battle, "Thun")
+    thun = golem.tests.helpers.pc(battle, "Thun")
     thun.inspired, thun.inspired_valor = "1d6", True
     assert not battle.turn_aside(thun, 3) and thun.inspired is None
 
 
 def test_shield():
     battle = fight(3, nokka="artillerist")
-    nokka = pc(battle, "Nokka")
+    nokka = golem.tests.helpers.pc(battle, "Nokka")
     slots = nokka.slots
     assert not battle.turn_aside(nokka, 4) and nokka.slots == slots - 1
 
@@ -89,8 +92,8 @@ def test_eldritch_cannon(kind):
     """An Artillerist's Eldritch Cannon comes out at turn start; at turn end the ballista fires as a
     bonus action, and the protector gives Nokka temporary HP."""
     battle = fight(3, strategies={"Nokka": {"cannon": kind}}, nokka="artillerist")
-    nokka = pc(battle, "Nokka")
-    gun = battle.feature(nokka, Artillerist)
+    nokka = golem.tests.helpers.pc(battle, "Nokka")
+    gun = battle.feature(nokka, golem.golem_sim.features.artillerist.Artillerist)
     assert gun.turn_start() and gun.cannon == kind
     shots = []
     battle.weapon_attack = lambda pc, weapon, target, adv=0: shots.append(weapon["name"])
@@ -105,8 +108,8 @@ def test_steel_defender_rends_and_deflects():
     """A Battle Smith's steel defender has 20 HP, attacks the golem's body at the end of Nokka's
     turn, and deflects (disadvantage on) one golem attack a round at Blaze."""
     battle = fight(3, nokka="battle_smith")
-    nokka, blaze = pc(battle, "Nokka"), pc(battle, "Blaze")
-    smith = battle.feature(nokka, BattleSmith)
+    nokka, blaze = golem.tests.helpers.pc(battle, "Nokka"), golem.tests.helpers.pc(battle, "Blaze")
+    smith = battle.feature(nokka, golem.golem_sim.features.battle_smith.BattleSmith)
     assert smith.defender_hp == 2 + 3 + 15
     hits = []
     battle.weapon_attack = lambda pc, weapon, target, adv=0: hits.append(target)
@@ -121,8 +124,8 @@ def test_steel_defender_rends_and_deflects():
 
 def test_arcane_jolt():
     battle = fight(9, nokka="battle_smith")
-    nokka = pc(battle, "Nokka")
-    smith = battle.feature(nokka, BattleSmith)
+    nokka = golem.tests.helpers.pc(battle, "Nokka")
+    smith = battle.feature(nokka, golem.golem_sim.features.battle_smith.BattleSmith)
     jolts = smith.jolts
     _, magic = smith.on_hit(nokka.data["ranged"], "body", False)
     assert magic > 0 and smith.jolts == jolts - 1

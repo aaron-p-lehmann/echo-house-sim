@@ -15,12 +15,12 @@ Every open question in Open Questions (Mordent) is a setting in DEFAULTS. Overri
 or scenario: "mutation_settings": {"mist_mutation": {"belladonna": true, ...}}.
 """
 
-from .mutation import Mutation
-from ..dice import roll, attack, damage
-from ..settings import ZONES, SEAL_ZONE
+import golem.golem_sim.mutations.mutation
+import golem.golem_sim.dice
+import golem.golem_sim.settings
 
 
-class MistMutation(Mutation):
+class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
     """Mordent's mist mutation: ghostly, the wind and its chains, and the toss; every setting is in
     DEFAULTS."""
     DEFAULTS = {
@@ -123,14 +123,18 @@ class MistMutation(Mutation):
                     )
                     < 0
                 ):
-                    fight.hurt(pc, roll(fight.rng, self.settings["solid_gusts"]), "a solid gust")
+                    fight.hurt(
+                        pc,
+                        golem.golem_sim.dice.roll(fight.rng, self.settings["solid_gusts"]),
+                        "a solid gust",
+                    )
                     if pc.up:
                         pc.prone = True
                         fight.log(f"  {pc.name} is slammed out of the air, prone")
 
         if self.settings["cold"]:
             for pc in [pc for pc in fight.pcs if pc.up and not self.sheltered(pc)]:
-                amount = roll(fight.rng, self.settings["cold"])
+                amount = golem.golem_sim.dice.roll(fight.rng, self.settings["cold"])
                 if (
                     self.settings["cold_save"]
                     and fight.save(pc, ["con"], fight.st["dc"], "Con save vs the ghost-mist") >= 0
@@ -142,7 +146,11 @@ class MistMutation(Mutation):
 
     # ---------- the ghost-mist ----------
     def sheltered(self, pc):
-        return self.settings["from_crystal"] and pc.zone is not None and ZONES[pc.zone] != "Blade"
+        return (
+            self.settings["from_crystal"]
+            and pc.zone is not None
+            and golem.golem_sim.settings.ZONES[pc.zone] != "Blade"
+        )
 
     def obscures(self, pc, target):
         return (
@@ -241,7 +249,9 @@ class MistMutation(Mutation):
             self.blown(pc, "flying")
             return
         if self.settings["wind_damage"]:
-            fight.hurt(pc, roll(fight.rng, self.settings["wind_damage"]), "the wind")
+            fight.hurt(
+                pc, golem.golem_sim.dice.roll(fight.rng, self.settings["wind_damage"]), "the wind"
+            )
         if pc.zone is not None and pc.up and self.settings["wind_hits_climbers"]:
             fight.fall(pc, "blown off by the wind")
         elif pc.zone is None and self.settings["wind_moves_ground"]:
@@ -263,7 +273,7 @@ class MistMutation(Mutation):
                 break
             target = fight.rng.choice(loose)
             chain = self.settings["chain_attack"]
-            hit, crit, nat = attack(fight.rng, chain["hit"], fight.ac(target))
+            hit, crit, nat = golem.golem_sim.dice.attack(fight.rng, chain["hit"], fight.ac(target))
             fight.log(
                 f"  a loose chain swings at {target.name}: {nat}+{chain['hit']} ->"
                 f" {'hit' if hit else 'miss'}"
@@ -271,7 +281,7 @@ class MistMutation(Mutation):
             if hit:
                 fight.hurt(
                     target,
-                    damage(fight.rng, chain["dice"], chain["bonus"], crit),
+                    golem.golem_sim.dice.damage(fight.rng, chain["dice"], chain["bonus"], crit),
                     "a loose chain",
                 )
 
@@ -296,11 +306,12 @@ class MistMutation(Mutation):
     def at_a_seal(self, climber):
         return (
             any(
-                ZONES[climber.zone] == SEAL_ZONE[seal]
+                golem.golem_sim.settings.ZONES[climber.zone]
+                == golem.golem_sim.settings.SEAL_ZONE[seal]
                 for seal, hp in self.fight.seals.items()
                 if hp > 0
             )
-            or ZONES[climber.zone] == "Blade"
+            or golem.golem_sim.settings.ZONES[climber.zone] == "Blade"
         )
 
     def legendary(self):
@@ -368,7 +379,7 @@ class MistMutation(Mutation):
             if choice == "hold":
                 fight.hurt(
                     climber,
-                    roll(fight.rng, self.settings["stone_dice"]),
+                    golem.golem_sim.dice.roll(fight.rng, self.settings["stone_dice"]),
                     "dragged through the stone",
                 )
             else:
@@ -380,7 +391,11 @@ class MistMutation(Mutation):
         fight = self.fight
         pc.zone, pc.near, pc.covered, pc.prone = None, False, False, True
         fight.log(f"  the storm catches {pc.name} {how} and slams them across the cavern")
-        fight.hurt(pc, roll(fight.rng, self.settings["wind_blows_drifters"]), "the storm")
+        fight.hurt(
+            pc,
+            golem.golem_sim.dice.roll(fight.rng, self.settings["wind_blows_drifters"]),
+            "the storm",
+        )
         return True
 
     def drop(self, climber):

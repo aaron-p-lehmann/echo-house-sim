@@ -1,9 +1,9 @@
 """Helpers the tests share: small fights to test one rule in, and dice fixed to the rolls a test
 wants."""
 
-from lib import engine
-from lib import grid
-from lib import haunts
+import lib.engine
+import lib.grid
+import lib.haunts
 
 ZERO = {"str": 0, "dex": 0, "con": 0, "int": 0, "wis": 0, "cha": 0}
 
@@ -23,7 +23,7 @@ def foe(name="Foe", hp=30, ac=12, at=(5, 5), hit=4, dmg="1d6+2", reach=5, melee=
         },
         **d,
     }
-    unit = engine.Unit(name, "foes", hp, ac, init, dict(ZERO), data, engine.brute, {})
+    unit = lib.engine.Unit(name, "foes", hp, ac, init, dict(ZERO), data, lib.engine.brute, {})
     unit.pos = at
     return unit
 
@@ -44,7 +44,9 @@ def character(
         "speed_sq": speed_sq,
         **d,
     }
-    unit = engine.Unit(name, "party", hp, ac, 0, {**ZERO, **(saves or {})}, data, engine.brute, {})
+    unit = lib.engine.Unit(
+        name, "party", hp, ac, 0, {**ZERO, **(saves or {})}, data, lib.engine.brute, {}
+    )
     unit.pos = at
     return unit
 
@@ -60,20 +62,20 @@ def party(count=5, at=((0, 0),), **stats):
 
 def hero(name="Thun", at=(1, 1)):
     """A character from the level-2 party sheets."""
-    unit = engine.party_units(2, [name])[0]
+    unit = lib.engine.party_units(2, [name])[0]
     unit.pos = at
     return unit
 
 
 def room(width=10, height=10, furniture=()):
-    plan = haunts.box(width, height)
+    plan = lib.haunts.box(width, height)
     plan["furniture"] = [
         {"name": piece_name, "lo": lo, "hi": hi} for piece_name, lo, hi in furniture
     ]
-    return grid.Grid(plan)
+    return lib.grid.Grid(plan)
 
 
-def fight(*units, furniture=(), cls=engine.Fight, **tactics):
+def fight(*units, furniture=(), cls=lib.engine.Fight, **tactics):
     return cls(list(units), room(furniture=furniture), tactics, seed=1, log=True)
 
 

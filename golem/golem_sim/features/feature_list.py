@@ -2,39 +2,41 @@
 a character's plugins. The hooks a plugin can override are listed in this package's __init__.py."""
 
 
-from .common import Common
-from .monk import Monk
-from .sun_soul import SunSoul
-from .paladin import Paladin
-from .devotion import Devotion
-from .vengeance import Vengeance
-from .bard import Bard
-from .lore import Lore
-from .valor import Valor
-from .artificer import Artificer
-from .artillerist import Artillerist
-from .battle_smith import BattleSmith
-from .sorcerer import Sorcerer
+import golem.golem_sim.features.common
+import golem.golem_sim.features.monk
+import golem.golem_sim.features.sun_soul
+import golem.golem_sim.features.paladin
+import golem.golem_sim.features.devotion
+import golem.golem_sim.features.vengeance
+import golem.golem_sim.features.bard
+import golem.golem_sim.features.lore
+import golem.golem_sim.features.valor
+import golem.golem_sim.features.artificer
+import golem.golem_sim.features.artillerist
+import golem.golem_sim.features.battle_smith
+import golem.golem_sim.features.sorcerer
 
 # subclass plugins come before their class's, so a subclass's bonus action (Sun Bolts) wins the
 # choice
 FEATURES = {
-    "sun_soul": SunSoul,
-    "devotion": Devotion,
-    "vengeance": Vengeance,
-    "lore": Lore,
-    "valor": Valor,
-    "artillerist": Artillerist,
-    "battle_smith": BattleSmith,
-    "monk": Monk,
-    "paladin": Paladin,
-    "bard": Bard,
-    "artificer": Artificer,
-    "sorcerer": Sorcerer,
+    "sun_soul": golem.golem_sim.features.sun_soul.SunSoul,
+    "devotion": golem.golem_sim.features.devotion.Devotion,
+    "vengeance": golem.golem_sim.features.vengeance.Vengeance,
+    "lore": golem.golem_sim.features.lore.Lore,
+    "valor": golem.golem_sim.features.valor.Valor,
+    "artillerist": golem.golem_sim.features.artillerist.Artillerist,
+    "battle_smith": golem.golem_sim.features.battle_smith.BattleSmith,
+    "monk": golem.golem_sim.features.monk.Monk,
+    "paladin": golem.golem_sim.features.paladin.Paladin,
+    "bard": golem.golem_sim.features.bard.Bard,
+    "artificer": golem.golem_sim.features.artificer.Artificer,
+    "sorcerer": golem.golem_sim.features.sorcerer.Sorcerer,
 }
 
 
 def features_for(fight, pc):
     # pc -> their plugins: subclass, class, then common
     names = [pc.data.get("subclass"), pc.data.get("class")]
-    return [FEATURES[name](fight, pc) for name in names if name in FEATURES] + [Common(fight, pc)]
+    return [FEATURES[name](fight, pc) for name in names if name in FEATURES] + [
+        golem.golem_sim.features.common.Common(fight, pc)
+    ]

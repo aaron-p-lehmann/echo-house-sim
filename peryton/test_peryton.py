@@ -4,14 +4,14 @@ import random
 
 import pytest
 
-from peryton.peryton import Fight, scene
+import peryton.peryton
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
 
 def fight(**stats):
     random.seed(0)
-    battle = Fight({"peryton": stats})
+    battle = peryton.peryton.Fight({"peryton": stats})
     battle.p_turns = 1
     return battle
 
@@ -88,7 +88,7 @@ class TestRules:
 class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells come back)
     """Healing magic comes before potions."""
     def setup_method(self):
-        self.fight = Fight({})
+        self.fight = peryton.peryton.Fight({})
         self.by = {pc.name: pc for pc in self.fight.pcs}
 
     def test_no_potion_while_a_healer_has_magic(self):
@@ -127,7 +127,7 @@ class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells c
 class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumage
     """Iver's Control Flame snuffing the Searing Plumage, and how the plumage recharges."""
     def test_iver_snuffs_glowing_plumage_with_his_action(self):
-        battle = Fight({"tactics": {"iver_snuff": True}})
+        battle = peryton.peryton.Fight({"tactics": {"iver_snuff": True}})
         battle.plumage_left = 2
         iver = next(pc for pc in battle.pcs if pc.name == "Iver")
         slots = iver.res["slots"]
@@ -139,7 +139,7 @@ class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumag
     def test_recharges_on_a_5_or_6(self):
         """The Searing Plumage recharges on a 5 or 6."""
         random.seed(5)
-        battle = Fight({})
+        battle = peryton.peryton.Fight({})
         back = 0
         for _ in range(3000):
             battle.plumage_ready = False
@@ -158,7 +158,7 @@ class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumag
 class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drops it prone, unhurt
     """The barrier that keeps the peryton in the house: it drops the peryton prone, unhurt."""
     def test_two_tries_then_the_guest_room(self):
-        battle = Fight({"tactics": {"flee_to": "14-west"}})
+        battle = peryton.peryton.Fight({"tactics": {"flee_to": "14-west"}})
         battle.p_turns = 2
         battle.hp = 70
         battle.peryton_turn()
@@ -169,7 +169,7 @@ class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drop
         assert battle.result == "escaped"
 
     def test_laughter_in_the_foyer_does_no_fall_damage(self):
-        battle = Fight({"tactics": {"gnorma_table": True}})
+        battle = peryton.peryton.Fight({"tactics": {"gnorma_table": True}})
         gnorma = next(pc for pc in battle.pcs if pc.name == "G'Norma")
         gnorma.data = {**gnorma.data, "bane_dc": 99}
         battle.pc_turn(gnorma)
@@ -181,18 +181,24 @@ class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drop
 # pylint: disable-next=too-few-public-methods
 class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
     def test_scenes(self):
-        assert (scene("2")["airborne"], scene("2")["refuge"]) == (True, "Parlor")
-        assert (
-            (scene("5a")["height"], scene("14-west")["airborne"], scene("14-west")["refuge"])
-            == (40, False, None)
+        assert (peryton.peryton.scene("2")["airborne"], peryton.peryton.scene("2")["refuge"]) == (
+            True,
+            "Parlor",
         )
+        assert (
+            peryton.peryton.scene("5a")["height"],
+            peryton.peryton.scene("14-west")["airborne"],
+            peryton.peryton.scene("14-west")["refuge"],
+        ) == (40, False, None)
 
 
 # the real fight: it fled into the large guest room (14-west) and was cornered
 class TestGuestRoom:
     """The real fight: the peryton flees into the large guest room (14-west) and is cornered."""
     def room(self, **stats):
-        battle = Fight({"peryton": stats, "tactics": {"flee_to": "14-west", "barrier_tries": 0}})
+        battle = peryton.peryton.Fight(
+            {"peryton": stats, "tactics": {"flee_to": "14-west", "barrier_tries": 0}}
+        )
         battle.p_turns = 2
         return battle
 
@@ -245,7 +251,9 @@ class TestGuestRoom:
 
     def test_whole_fight_moves_to_the_room(self):
         random.seed(3)
-        battle = Fight({"tactics": {"flee_to": "14-west", "barrier_tries": 0}}, log=True).run()
+        battle = peryton.peryton.Fight(
+            {"tactics": {"flee_to": "14-west", "barrier_tries": 0}}, log=True
+        ).run()
         assert any("== The West guest bedroom" in line for line in battle.lines)
         assert not any("tower" in line.lower() for line in battle.lines if line.startswith("=="))
 
@@ -253,7 +261,7 @@ class TestGuestRoom:
 class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery
     """The Foyer fight and the tower fight, each run on its own."""
     def test_the_tower_fight_starts_in_the_tower_at_full_hp(self):
-        battle = Fight({"tactics": {"start": "tower"}}, log=True)
+        battle = peryton.peryton.Fight({"tactics": {"start": "tower"}}, log=True)
         random.seed(1)
         battle.loop = lambda order: None
         battle.run()
@@ -263,7 +271,7 @@ class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in
 
     def test_the_tower_fight_ends_in_the_tower(self):
         random.seed(2)
-        battle = Fight({"tactics": {"start": "tower"}}, log=True).run()
+        battle = peryton.peryton.Fight({"tactics": {"start": "tower"}}, log=True).run()
         assert battle.result in ("win", "loss", "timeout")
         assert battle.foyer_rounds is None
         assert not any("Foyer" in line or "flees" in line for line in battle.lines)
@@ -271,6 +279,6 @@ class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in
     def test_the_foyer_fight_ends_when_it_flees(self):
         for seed in range(1, 6):
             random.seed(seed)
-            battle = Fight({"tactics": {"tower": False}}, log=True).run()
+            battle = peryton.peryton.Fight({"tactics": {"tower": False}}, log=True).run()
             assert "== The tower" not in " ".join(battle.lines)
             assert battle.result in ("win", "escaped", "loss", "timeout")

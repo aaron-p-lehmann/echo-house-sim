@@ -4,12 +4,15 @@ and mechanics; a scenario can override anything.
 Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
 
 import json
-from pathlib import Path
+import pathlib
 
-from lib import statblock
+import lib.statblock
 
-SB = statblock.load(
-    Path(__file__).resolve().parents[2] / "lib" / "monsters" / "crystal_golem_first_smash.json"
+SB = lib.statblock.load(
+    pathlib.Path(__file__).resolve().parents[2]
+    / "lib"
+    / "monsters"
+    / "crystal_golem_first_smash.json"
 )
 
 # ---------- the golem's body ----------
@@ -59,12 +62,12 @@ DEFAULT_STATS = {
     "body_ac": SB["ac"],
     "seal_ac": 16,
     "crystal_ac": 14,
-    "initiative": statblock.save(SB, "dex"),
+    "initiative": lib.statblock.save(SB, "dex"),
     "legendary_pool": SB["legendary"]["count"],
-    "broadsword": statblock.weapon(SB, "Broadsword"),
+    "broadsword": lib.statblock.weapon(SB, "Broadsword"),
     "broadsword_attacks": 1,  # sword attacks a turn (the Heart golem makes several: the doc)
     "broadsword_two_handed": None,  # dice once the palm seal is broken (None = the same)
-    "bolt": statblock.weapon(SB, "Crystal Bolt"),  # null = no Crystal Bolt
+    "bolt": lib.statblock.weapon(SB, "Crystal Bolt"),  # null = no Crystal Bolt
     # the bolt only fires once every seal is broken (all but the first fight)
     "bolt_after_seals": True,
     "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
@@ -78,12 +81,12 @@ DEFAULT_STATS = {
     # on its next turn unless they break free (The Golem doc)
     "palm_throw_dc": None,  # that save's DC (None = the golem's usual DC)
     "swat_cant_reach": ["shoulder", "back"],  # seal spots the free hand can't reach (Joseph)
-    "con_save": statblock.save(SB, "con"),  # vs Stunning Strike (CON 20)
+    "con_save": lib.statblock.save(SB, "con"),  # vs Stunning Strike (CON 20)
     # Joseph (test): failed saves it turns into successes a fight (stuns, Slow, spells at the
     # crystal)
     "legendary_resistance": 0,
-    "dex_save": statblock.save(SB, "dex"),  # vs Searing Arc Strike (DEX 6)
-    "wis_save": statblock.save(SB, "wis"),  # vs Slow (WIS 7)
+    "dex_save": lib.statblock.save(SB, "dex"),  # vs Searing Arc Strike (DEX 6)
+    "wis_save": lib.statblock.save(SB, "wis"),  # vs Slow (WIS 7)
 }
 
 # ---------- per-character strategy (scenario "strategies") ----------
@@ -249,7 +252,9 @@ def load_stage(name):
     "<other stage>" to start from that one and change only what it lists."""
     if not name:
         return {}
-    stage = json.loads((Path(__file__).parent.parent / "golems" / f"{name}.json").read_text())
+    stage = json.loads(
+        (pathlib.Path(__file__).parent.parent / "golems" / f"{name}.json").read_text()
+    )
     if "extends" not in stage:
         return stage
     parent = load_stage(stage["extends"])

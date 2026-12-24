@@ -3,7 +3,8 @@ checked by settings.fight)"""
 
 import os
 import pytest
-from lib import settings, house
+import lib.settings
+import lib.house
 
 pytestmark = [pytest.mark.settings]
 
@@ -24,7 +25,7 @@ FIGHTS = [
 def test_every_fight_with_a_settings_file_is_listed_once():
     files = sorted(
         file_name[: -len(".schema.json")]
-        for file_name in os.listdir(os.path.join(settings.CONFIGS, "fights"))
+        for file_name in os.listdir(os.path.join(lib.settings.CONFIGS, "fights"))
         if file_name.endswith(".schema.json")
     )
     assert sorted(param.values[0] for param in FIGHTS) == files
@@ -34,26 +35,28 @@ def test_every_fight_with_a_settings_file_is_listed_once():
 class TestEachFight:
     """The checks every fight's settings file gets."""
     def test_the_defaults_pass(self, key):
-        assert all(group["monsters"] for group in settings.fight(key).groups)
+        assert all(group["monsters"] for group in lib.settings.fight(key).groups)
 
     def test_its_monsters_pass_their_own_schemas(self, key):
-        for group in settings.fight(key).groups:
+        for group in lib.settings.fight(key).groups:
             for entry in group["monsters"]:
-                settings.monster_of(entry["monster"])
+                lib.settings.monster_of(entry["monster"])
 
     def test_it_inherits_the_plain_fight(self, key):  # so it gets every fight setting
-        assert settings.lineage({"inherits": f"fights/{key}"})[1] == [f"fights/{key}", "fight"]
+        assert lib.settings.lineage({"inherits": f"fights/{key}"})[1] == [f"fights/{key}", "fight"]
 
     def test_its_room_is_a_room_file(self, key):
         assert os.path.exists(
             os.path.join(
-                os.path.dirname(settings.CONFIGS), "rooms", settings.fight(key).room + ".json"
+                os.path.dirname(lib.settings.CONFIGS),
+                "rooms",
+                lib.settings.fight(key).room + ".json",
             )
         )
 
     # Joseph, Dec 23: the party and its level are given when the fight is run
     def test_it_names_no_party(self, key):
-        assert not {"party", "level"} & set(settings.fight(key).as_dict())
+        assert not {"party", "level"} & set(lib.settings.fight(key).as_dict())
 
 
 # a monster kind with no settings file: the first of no_monster_1, no_monster_2... that isn't one,
@@ -61,7 +64,7 @@ class TestEachFight:
 NOT_A_MONSTER = next(
     name
     for name in (f"no_monster_{number}" for number in range(1, 1000))
-    if not os.path.exists(settings.monster_files(name)[0])
+    if not os.path.exists(lib.settings.monster_files(name)[0])
 )
 
 
@@ -154,14 +157,14 @@ AT = "groups[0].monsters[0]"
 )
 def test_a_bad_group(groups, message):
     """A groups setting that breaks a rule is refused with the given message."""
-    with pytest.raises(settings.SettingError) as raised:
-        settings.fight("spirits", {"groups": groups})
+    with pytest.raises(lib.settings.SettingError) as raised:
+        lib.settings.fight("spirits", {"groups": groups})
     assert str(raised.value).startswith(message), str(raised.value)
 
 
 def test_a_room_that_isnt_one():
-    with pytest.raises(settings.SettingError) as raised:
-        settings.fight("spirits", {"room": "99"})
+    with pytest.raises(lib.settings.SettingError) as raised:
+        lib.settings.fight("spirits", {"room": "99"})
     assert str(raised.value) == "room: '99' is not a room in lib/rooms"
 
 
@@ -169,15 +172,15 @@ def test_a_room_that_isnt_one():
 def test_a_monster_up_in_a_room_that_spans_floors():
     """In a room open to the floor above (the Foyer, 20 ft high) a monster can stand at a height (z)
     of up to 3, but not 4."""
-    assert house.height("2") == 20  # the Foyer, open to the floor above
+    assert lib.house.height("2") == 20  # the Foyer, open to the floor above
     assert (
-        settings.fight(
+        lib.settings.fight(
             "spirits", {"room": "2", "groups": one(position={"from": "room", "offset": [6, 4, 3]})}
         ).room
         == "2"
     )
-    with pytest.raises(settings.SettingError) as raised:
-        settings.fight(
+    with pytest.raises(lib.settings.SettingError) as raised:
+        lib.settings.fight(
             "spirits", {"room": "2", "groups": one(position={"from": "room", "offset": [6, 4, 4]})}
         )
     assert str(raised.value).endswith("should have a z from 0 to 3: Room 2 is 20 ft high")
@@ -191,7 +194,7 @@ def test_a_monster_from_the_party_or_the_room():
         {"from": "last", "offset": [-3, 0, 0]},
     ):
         assert (
-            settings.fight("spirits", {"groups": one(position=pos)}).groups[0]["monsters"][0][
+            lib.settings.fight("spirits", {"groups": one(position=pos)}).groups[0]["monsters"][0][
                 "position"
             ]
             == pos
@@ -199,6 +202,6 @@ def test_a_monster_from_the_party_or_the_room():
 
 
 def test_a_fight_setting_that_isnt_one():
-    with pytest.raises(settings.SettingError) as raised:
-        settings.fight("spirits", {"glare_first": True})
+    with pytest.raises(lib.settings.SettingError) as raised:
+        lib.settings.fight("spirits", {"glare_first": True})
     assert str(raised.value).startswith("glare_first: True is not a setting here")

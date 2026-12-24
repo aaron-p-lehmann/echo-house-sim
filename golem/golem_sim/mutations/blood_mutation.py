@@ -12,12 +12,12 @@ Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Overri
 or scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
 """
 
-from .mutation import Mutation
-from ..dice import roll
-from ..settings import HEIGHT, SEAL_ZONE, ZONES
+import golem.golem_sim.mutations.mutation
+import golem.golem_sim.dice
+import golem.golem_sim.settings
 
 
-class BloodMutation(Mutation):
+class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
     """Barovia's blood mutation; every setting is in DEFAULTS."""
     DEFAULTS = {
         # lair action rounds it spreads the blood: "even", "odd" or "every"
@@ -136,7 +136,9 @@ class BloodMutation(Mutation):
             return
         if not self.in_blood(actor) or (not actor.up and not self.settings["acid_hits_downed"]):
             return
-        fight.hurt(actor, roll(fight.rng, self.settings["acid"]), "acidic blood")
+        fight.hurt(
+            actor, golem.golem_sim.dice.roll(fight.rng, self.settings["acid"]), "acidic blood"
+        )
 
     # ---------- the seals hidden in the blood ----------
     def hidden(self, pc, target):
@@ -208,9 +210,12 @@ class BloodMutation(Mutation):
         up = self.hover.get(pc.name, 0)
         wanted = [fight.goal(climber)[1] for climber in fight.climbers()]
         target = next((seal for seal in wanted if seal in hidden), None) or min(
-            hidden, key=lambda seal: abs(HEIGHT[SEAL_ZONE[seal]] - up)
+            hidden,
+            key=lambda seal: abs(
+                golem.golem_sim.settings.HEIGHT[golem.golem_sim.settings.SEAL_ZONE[seal]] - up
+            ),
         )
-        height = HEIGHT[SEAL_ZONE[target]]
+        height = golem.golem_sim.settings.HEIGHT[golem.golem_sim.settings.SEAL_ZONE[target]]
         speed = pc.data["fly"]
         if abs(height - up) > speed:  # not there yet: fly up (or down) toward it
             self.hover[pc.name] = up + (speed if height > up else -speed)
@@ -241,7 +246,10 @@ class BloodMutation(Mutation):
                 or (
                     self.settings["keeps_found_seal"]
                     and pc.up
-                    and pc.zone == ZONES.index(SEAL_ZONE[seal])
+                    and pc.zone
+                    == golem.golem_sim.settings.ZONES.index(
+                        golem.golem_sim.settings.SEAL_ZONE[seal]
+                    )
                 )
             }
 
@@ -287,7 +295,7 @@ class BloodMutation(Mutation):
                 dice = self.settings["draw_ground_dice"]
             else:
                 continue
-            dmg = roll(fight.rng, dice)
+            dmg = golem.golem_sim.dice.roll(fight.rng, dice)
             before = pc.hp
             fight.hurt(pc, dmg, "blood draw")
             total += before - pc.hp

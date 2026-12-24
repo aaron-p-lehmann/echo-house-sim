@@ -8,10 +8,10 @@ gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunt
 
 import functools
 
-from lib import command_line
-from lib import engine
-from lib import grid
-from lib import haunts
+import lib.command_line
+import lib.engine
+import lib.grid
+import lib.haunts
 
 # on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
 SCENE = {
@@ -119,7 +119,7 @@ def stairs_room(steps):
     return cells
 
 
-class BansheeFight(haunts.EdgeFight):
+class BansheeFight(lib.haunts.EdgeFight):
     """Mara's banshee on the face-stairs: an EdgeFight with G'Norma's belladonna, Quake as a lair
     action, neighbours who can catch a faller, and a banshee who flies through people."""
     boss_name = "Mara's Banshee"
@@ -302,7 +302,7 @@ def wail_hook(fight):
 
     def hurt(target, amount, src, magic=False):
         if src == "the Wail" and fight.tactics.get("dampen_wail"):
-            damp = haunts.dampener(fight, target)
+            damp = lib.haunts.dampener(fight, target)
             if damp:
                 amount = int(amount * damp[0]) if amount >= target.hp else int(amount * damp[1])
         return real(target, amount, src, magic)
@@ -329,10 +329,10 @@ def patterned(fight, me):
     else:
         # with wail_at 1 (see setup), this is the Wail
         if not me.data.get("wailed"):
-            haunts.banshee(fight, me)
+            lib.haunts.banshee(fight, me)
             return
         hearing = [pc for pc in pcs if "deaf" not in pc.fx and fight.dist(me, pc) <= 6]
-        if fight.tactics.get("scream") and haunts.agonized_scream(fight, me, hearing):
+        if fight.tactics.get("scream") and lib.haunts.agonized_scream(fight, me, hearing):
             return
         # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee
         # fighters, and Blaze while he has javelins); her last target first, then lowest AC
@@ -385,7 +385,7 @@ def patterned(fight, me):
             ):
                 pc.reacted = True
                 fight.log(f"   {pc.name} swings as she pulls away")
-                fight.attack(pc, me, engine.make_weapon(pc.data["melee"], True))
+                fight.attack(pc, me, lib.engine.make_weapon(pc.data["melee"], True))
             me.pos = tuple(home)
 
 
@@ -612,7 +612,7 @@ def arrive(fight, me, goal):
 def units(cfg):
     """The fight's combatants and room, from its settings (cfg): the party single file down the
     face-stairs, the banshee (solid if the belladonna is out), and Iago when cfg says so."""
-    pcs = engine.party_units(cfg["level"], cfg["party"])
+    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
     for unit in pcs:
         unit.brain = going_down(descending(unit.brain))
         if unit.name in cfg["deaf"]:
@@ -622,7 +622,9 @@ def units(cfg):
         if unit.name in cfg["no_potion"]:
             unit.res["potion"] = 0
             unit.start["potion"] = 0
-    banshee = engine.monster("mara_banshee", brain=patterned if cfg["pattern"] else haunts.banshee)
+    banshee = lib.engine.monster(
+        "mara_banshee", brain=patterned if cfg["pattern"] else lib.haunts.banshee
+    )
     # incorporeal: she flies (40 ft) through people and the open shaft, and resists
     if not cfg["belladonna"]:
         # thunder; nobody here deals acid, fire or lightning to her
@@ -637,7 +639,7 @@ def units(cfg):
         banshee.hp = banshee.max = cfg["hp"]
     us = pcs + [banshee]
     if cfg["iago"]:
-        us.append(haunts.iago_ally(cfg["iago_at"]))
+        us.append(lib.haunts.iago_ally(cfg["iago_at"]))
     # single file down the face-stairs; she lies on the step below the first of them.
     # Joseph, Dec 23: she waits until the characters are all on the stairs (Nokka hanging in the
     # well counts), so the fight starts with every one of them in place; the docs' "more than one
@@ -645,7 +647,7 @@ def units(cfg):
     order = [
         name for name in cfg["file"] if name in [unit.name for unit in us] and name != cfg["flier"]
     ]
-    room = grid.Grid(haunts.box(1, 1, "the face-stairs"))
+    room = lib.grid.Grid(lib.haunts.box(1, 1, "the face-stairs"))
     room.cells = (
         {tuple(cell) for cell in stairs_room(len(order))}
         | {(column, 2) for column in range(-1, len(order) + 2)}
@@ -726,7 +728,7 @@ class Hooked(BansheeFight):
 
 def batch(over=None, runs=2000, seed=1):
     cfg, tactics = setup(over)
-    return engine.batch(lambda: units(cfg), tactics, runs, seed, fight=Hooked)
+    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=Hooked)
 
 
 def one_fight(over=None, seed=1):
@@ -741,7 +743,7 @@ def one_fight(over=None, seed=1):
 
 def main():
     """The command line (see the top of this file)."""
-    command_line.run(one_fight, batch)
+    lib.command_line.run(one_fight, batch)
 
 
 if __name__ == "__main__":

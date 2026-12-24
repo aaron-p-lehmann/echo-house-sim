@@ -12,12 +12,12 @@ Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Overrid
 scenario: "mutation_settings": {"wicker_mutation": {"cage_break_dc": 16, ...}}.
 """
 
-from .mutation import Mutation
-from ..dice import roll, attack
-from ..settings import ZONES
+import golem.golem_sim.mutations.mutation
+import golem.golem_sim.dice
+import golem.golem_sim.settings
 
 
-class WickerMutation(Mutation):
+class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
     """Tepest's wicker mutation, without the poppets: difficult terrain, burning and the cage; every
     setting is in DEFAULTS."""
     DEFAULTS = {
@@ -111,7 +111,7 @@ class WickerMutation(Mutation):
         dice = self.settings["sword_fire"]
         if crit:
             dice = "+".join([dice, dice])
-        dmg = roll(fight.rng, dice)
+        dmg = golem.golem_sim.dice.roll(fight.rng, dice)
         if saved:
             if not self.settings["fire_on_sweep"]:
                 return
@@ -227,7 +227,7 @@ class WickerMutation(Mutation):
             if self.settings["cage_hit"] is not None
             else fight.st["broadsword"]["hit"]
         )
-        hit, _, nat = attack(
+        hit, _, nat = golem.golem_sim.dice.attack(
             fight.rng, bonus, fight.ac(target), 1 if (target.prone or target.restrained) else 0
         )
         fight.log(
@@ -272,7 +272,9 @@ class WickerMutation(Mutation):
             return False
         if max(pc.data["athletics"], pc.data["str_mod"]) + 10.5 >= self.settings["cage_break_dc"]:
             return False  # strong enough: the engine's Strength check
-        dmg = max(0, roll(fight.rng, fight.rules["smash_dice"]) + pc.data["str_mod"])
+        dmg = max(
+            0, golem.golem_sim.dice.roll(fight.rng, fight.rules["smash_dice"]) + pc.data["str_mod"]
+        )
         self.caged[pc] += dmg
         fight.log(
             f"  {pc.name} smashes the cage from inside: {dmg}"
@@ -298,7 +300,7 @@ class WickerMutation(Mutation):
         pc.covered, pc.near = covered, near
         fight.log(f"  {pc.name} is free: {why}")
         if pc.up:
-            pc.zone = ZONES.index("Torso")
+            pc.zone = golem.golem_sim.settings.ZONES.index("Torso")
             pc.near, pc.covered = True, False
             if self.settings["freed_to"] == "drop":
                 fight.fall(pc, "dropping out of the cage", catch=False)

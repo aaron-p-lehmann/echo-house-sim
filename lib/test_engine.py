@@ -4,9 +4,9 @@
 import types
 
 import pytest
-from lib import engine
-from lib import grid
-from lib.testkit import foe, hero, room, fight, d20s, damage
+import lib.engine
+import lib.grid
+import lib.testkit
 
 pytestmark = [pytest.mark.engine]
 
@@ -14,19 +14,19 @@ pytestmark = [pytest.mark.engine]
 class TestDice:
     """How dice rolls add up, with crits, advantage and disadvantage."""
     def test_dice_and_modifiers_add_up(self):
-        battle = fight()
+        battle = lib.testkit.fight()
         battle.rng.randint = lambda lo, hi: hi
         assert battle.roll("2d6+3") == 15
         assert battle.roll("1d4-1") == 3
         assert battle.roll("7") == 7
 
     def test_a_crit_doubles_the_dice_not_the_modifier(self):
-        battle = fight()
+        battle = lib.testkit.fight()
         battle.rng.randint = lambda lo, hi: hi
         assert battle.roll("2d6+3", crit=True) == 27
 
     def test_advantage_takes_the_higher_d20_and_disadvantage_the_lower(self):
-        battle = fight()
+        battle = lib.testkit.fight()
         rolls = iter([5, 17] * 3)
         battle.rng.randint = lambda lo, hi: next(rolls)
         assert [battle.d20(1), battle.d20(-1), battle.d20(0)] == [17, 5, 5]
@@ -36,14 +36,14 @@ class TestAttacks:
     """Attack rolls: meeting the AC, natural 20s and 1s, and what gives advantage or
     disadvantage."""
     def setup_method(self):
-        self.thun = hero(at=(1, 1))
-        self.foe = foe(at=(2, 1), ac=15)
+        self.thun = lib.testkit.hero(at=(1, 1))
+        self.foe = lib.testkit.foe(at=(2, 1), ac=15)
         # +6
-        self.fight = fight(self.thun, self.foe)
-        self.staff = engine.make_weapon(self.thun.data["melee"], True)
+        self.fight = lib.testkit.fight(self.thun, self.foe)
+        self.staff = lib.engine.make_weapon(self.thun.data["melee"], True)
 
     def swing(self, roll, **kw):
-        seen = d20s(self.fight, roll)
+        seen = lib.testkit.d20s(self.fight, roll)
         hit = self.fight.attack(self.thun, self.foe, self.staff, **kw)
         return hit, seen[0]
 
@@ -53,7 +53,7 @@ class TestAttacks:
 
     def test_a_natural_20_always_hits_and_crits(self):
         self.foe.ac = 40
-        rolls = damage(self.fight, 3)
+        rolls = lib.testkit.damage(self.fight, 3)
         assert self.swing(20)[0]
         assert rolls[0] == ("1d6+4", True)
 
@@ -62,7 +62,7 @@ class TestAttacks:
         assert not self.swing(1)[0]
 
     def test_hit_damage_comes_off_hp(self):
-        damage(self.fight, 7)
+        lib.testkit.damage(self.fight, 7)
         self.swing(15)
         assert self.foe.hp == 23
 
@@ -73,9 +73,9 @@ class TestAttacks:
     def test_prone_target_gives_disadvantage_from_further_away(self):
         self.foe.fx.add("prone")
         self.foe.pos = (5, 1)
-        dart = engine.make_weapon(self.thun.data["ranged"], False)
-        d20s(self.fight, 10)
-        seen = d20s(self.fight, 10)
+        dart = lib.engine.make_weapon(self.thun.data["ranged"], False)
+        lib.testkit.d20s(self.fight, 10)
+        seen = lib.testkit.d20s(self.fight, 10)
         self.fight.attack(self.thun, self.foe, dart)
         assert seen[0] == -1
 
@@ -101,15 +101,15 @@ class TestAttacks:
     def test_a_ranged_attack_with_an_enemy_beside_you_has_disadvantage(self):
         """A ranged attack has disadvantage while an enemy stands beside the attacker, and not once
         that enemy is down."""
-        far = foe("Far", at=(6, 1))
+        far = lib.testkit.foe("Far", at=(6, 1))
         self.fight.units.append(far)
-        dart = engine.make_weapon(self.thun.data["ranged"], False)
-        seen = d20s(self.fight, 10)
+        dart = lib.engine.make_weapon(self.thun.data["ranged"], False)
+        seen = lib.testkit.d20s(self.fight, 10)
         self.fight.attack(self.thun, far, dart)
         assert seen[0] == -1
         # nobody beside him now
         self.foe.hp = 0
-        seen = d20s(self.fight, 10)
+        seen = lib.testkit.d20s(self.fight, 10)
         self.fight.attack(self.thun, far, dart)
         assert seen[0] == 0
 
@@ -122,12 +122,12 @@ class TestAttacks:
     def test_bane_takes_a_d4_off_the_roll(self):
         # 10 + 6 - 2 = 14
         self.thun.fx.add("bane")
-        damage(self.fight, 2)
+        lib.testkit.damage(self.fight, 2)
         assert not self.swing(10)[0]
 
     def test_bardic_inspiration_turns_a_close_miss_into_a_hit_and_is_used_up(self):
         self.thun.fx.add("inspired")
-        damage(self.fight, 4)
+        lib.testkit.damage(self.fight, 4)
         assert self.swing(7)[0]  # 13 + 4
         assert "inspired" not in self.thun.fx
 
@@ -139,7 +139,7 @@ class TestAttacks:
 
     def test_nobody_attacks_or_is_attacked_while_down(self):
         self.foe.hp = 0
-        d20s(self.fight, 20)
+        lib.testkit.d20s(self.fight, 20)
         assert not self.fight.attack(self.thun, self.foe, self.staff)
         self.foe.hp = 30
         self.thun.hp = 0
@@ -149,12 +149,12 @@ class TestAttacks:
 class TestDeathSaves:
     """Death saves for a downed character, and what damage does to them while they're down."""
     def setup_method(self):
-        self.blaze = hero("Blaze")
-        self.fight = fight(self.blaze, foe())
+        self.blaze = lib.testkit.hero("Blaze")
+        self.fight = lib.testkit.fight(self.blaze, lib.testkit.foe())
         self.blaze.hp = 0
 
     def roll(self, *rolls):
-        d20s(self.fight, *rolls)
+        lib.testkit.d20s(self.fight, *rolls)
         for _ in rolls:
             self.fight.turn(self.blaze)
 
@@ -200,7 +200,7 @@ class TestDeathSaves:
     def test_monsters_make_no_death_saves(self):
         monster = self.fight.units[1]
         monster.hp = 0
-        d20s(self.fight, 20)
+        lib.testkit.d20s(self.fight, 20)
         self.fight.turn(monster)
         assert (monster.hp, monster.ds) == (0, [0, 0])
 
@@ -208,9 +208,9 @@ class TestDeathSaves:
 class TestHealing:
     """How far healing goes, and who heals a downed or hurt character, and with what."""
     def setup_method(self):
-        self.thun, self.gn = hero("Thun", (1, 1)), hero("G'Norma", (2, 1))
-        self.foe = foe(at=(8, 8))
-        self.fight = fight(self.thun, self.gn, self.foe)
+        self.thun, self.gn = lib.testkit.hero("Thun", (1, 1)), lib.testkit.hero("G'Norma", (2, 1))
+        self.foe = lib.testkit.foe(at=(8, 8))
+        self.fight = lib.testkit.fight(self.thun, self.gn, self.foe)
 
     def test_healing_stops_at_the_maximum(self):
         self.thun.hp = 15
@@ -233,7 +233,7 @@ class TestHealing:
     def test_a_healer_with_a_slot_heals_a_downed_friend_by_touch(self):
         self.thun.hp = 0
         slots = self.gn.res["slots"]
-        damage(self.fight, 6)
+        lib.testkit.damage(self.fight, 6)
         self.fight.turn(self.gn)
         assert self.thun.hp == 6
         assert self.gn.res["slots"] == slots - 1
@@ -243,10 +243,10 @@ class TestHealing:
     def test_magic_before_potions(self):
         self.gn.res["slots"] = 0
         self.thun.hp = 0
-        nokka = hero("Nokka", (1, 2))
+        nokka = lib.testkit.hero("Nokka", (1, 2))
         self.fight.units.append(nokka)
         # G'Norma has no slot left, but Nokka still has Cure Wounds
-        d20s(self.fight, 15)
+        lib.testkit.d20s(self.fight, 15)
         self.fight.turn(self.gn)
         assert self.gn.res["potion"] == 1
         assert self.thun.hp == 0
@@ -254,20 +254,20 @@ class TestHealing:
     def test_with_no_healer_left_a_potion_goes_to_the_fallen(self):
         self.gn.res["slots"] = 0
         self.thun.hp = 0
-        damage(self.fight, 7)
+        lib.testkit.damage(self.fight, 7)
         self.fight.turn(self.gn)
         assert (self.gn.res["potion"], self.thun.hp) == (0, 7)
 
     def test_a_hurt_character_with_no_healer_drinks_their_potion(self):
         self.gn.res["slots"] = 0
         self.thun.hp = 5
-        damage(self.fight, 7)  # 5 is under 40% of 20
+        lib.testkit.damage(self.fight, 7)  # 5 is under 40% of 20
         self.fight.turn(self.thun)
         assert (self.thun.res["potion"], self.thun.hp) == (0, 12)
 
     # enough to get them up, keeping the rest of the pool
     def test_lay_on_hands_gives_a_downed_friend_5(self):
-        blaze = hero("Blaze", (1, 2))
+        blaze = lib.testkit.hero("Blaze", (1, 2))
         self.fight.units.append(blaze)
         self.thun.hp = 0
         self.fight.turn(blaze)
@@ -275,7 +275,7 @@ class TestHealing:
 
     def test_lay_on_hands_gives_a_standing_friend_what_they_are_missing_from_the_pool(self):
         # 14 missing, a pool of 10
-        blaze = hero("Blaze", (1, 2))
+        blaze = lib.testkit.hero("Blaze", (1, 2))
         self.fight.units.append(blaze)
         self.thun.hp = 6
         self.fight.turn(blaze)
@@ -285,9 +285,9 @@ class TestHealing:
 class TestConcentration:
     """Concentration saves, and what ends a concentration spell."""
     def setup_method(self):
-        self.gn = hero("G'Norma")
-        self.foe = foe(at=(3, 3))
-        self.fight = fight(self.gn, self.foe)
+        self.gn = lib.testkit.hero("G'Norma")
+        self.foe = lib.testkit.foe(at=(3, 3))
+        self.fight = lib.testkit.fight(self.gn, self.foe)
         self.fight.concentrate(self.gn, "laughing", self.foe)
         self.foe.laughed_dc = 13
 
@@ -328,25 +328,25 @@ class TestConcentration:
 class TestLaughter:
     """A creature held by the laughing spell loses its turns and gets saves to break free."""
     def setup_method(self):
-        self.gn = hero("G'Norma")
-        self.foe = foe(at=(3, 3))
-        self.fight = fight(self.gn, self.foe)
+        self.gn = lib.testkit.hero("G'Norma")
+        self.foe = lib.testkit.foe(at=(3, 3))
+        self.fight = lib.testkit.fight(self.gn, self.foe)
         self.fight.concentrate(self.gn, "laughing", self.foe)
         self.foe.laughed_dc = 13
 
     def test_a_laughing_creature_loses_its_turn_and_saves_at_the_end(self):
         pos = self.foe.pos
-        d20s(self.fight, 12)
+        lib.testkit.d20s(self.fight, 12)
         self.fight.turn(self.foe)
         assert self.foe.pos == pos
         assert "laughing" in self.foe.fx
-        d20s(self.fight, 13)
+        lib.testkit.d20s(self.fight, 13)
         self.fight.turn(self.foe)
         assert "laughing" not in self.foe.fx
         assert self.gn.conc is None
 
     def test_damage_gives_it_a_save_with_advantage(self):
-        seen = d20s(self.fight, 15)
+        seen = lib.testkit.d20s(self.fight, 15)
         self.fight.save = lambda target, ab, dc, adv=0: seen.append(("save", adv)) or True
         self.gn.saves["con"] = 99
         self.fight.hurt(self.foe, 2, "a dart")
@@ -357,9 +357,9 @@ class TestLaughter:
 class TestOpportunityAttacks:
     """When moving away draws an opportunity attack, and what stops one."""
     def setup_method(self):
-        self.thun = hero(at=(2, 2))
-        self.foe = foe(at=(3, 2))
-        self.fight = fight(self.thun, self.foe)
+        self.thun = lib.testkit.hero(at=(2, 2))
+        self.foe = lib.testkit.foe(at=(3, 2))
+        self.fight = lib.testkit.fight(self.thun, self.foe)
         self.thun.move = 6
         self.swings = []
         self.fight.attack = lambda attacker, target, weapon, adv=0, extra=None: (
@@ -389,7 +389,7 @@ class TestOpportunityAttacks:
         assert not self.swings
 
     def test_no_attack_without_a_clear_line(self):
-        battle = fight(self.thun, self.foe, furniture=[("table", (2.6, 0), (2.9, 5))])
+        battle = lib.testkit.fight(self.thun, self.foe, furniture=[("table", (2.6, 0), (2.9, 5))])
         battle.attack = self.fight.attack
         battle.walk(self.thun, [self.thun.pos, (1, 2)])
         assert not self.swings
@@ -401,9 +401,9 @@ class TestOpportunityAttacks:
         assert self.thun.pos == (2, 2)
 
     def test_booming_blade_hurts_the_marked_one_when_it_moves(self):
-        self.fight.attack = types.MethodType(engine.Fight.attack, self.fight)
+        self.fight.attack = types.MethodType(lib.engine.Fight.attack, self.fight)
         self.thun.fx.add("bb_mark")
-        damage(self.fight, 5)
+        lib.testkit.damage(self.fight, 5)
         self.thun.saves["con"] = 99
         self.foe.reacted = True
         self.walk((1, 2))
@@ -417,22 +417,22 @@ class TestSight:
     WALL = [("screen", (3.2, 0), (3.8, 10))]  # a screen from wall to wall between x=3 and x=4
 
     def test_furniture_blocks_the_line(self):
-        room_grid = room(furniture=self.WALL)
+        room_grid = lib.testkit.room(furniture=self.WALL)
         assert not room_grid.sees((2, 2), (5, 2))
         assert room_grid.sees((2, 2), (2, 7))
 
     def test_a_caster_steps_out_to_where_they_can_see(self):
-        iver = hero("Iver", (1, 1))
-        target = foe(at=(6, 1))
-        battle = fight(iver, target, furniture=[("pillar", (2.2, 0.6), (4.8, 1.8))])
+        iver = lib.testkit.hero("Iver", (1, 1))
+        target = lib.testkit.foe(at=(6, 1))
+        battle = lib.testkit.fight(iver, target, furniture=[("pillar", (2.2, 0.6), (4.8, 1.8))])
         iver.move = 6
         assert not battle.sees(iver, target)
         assert battle.step_to_see(iver, [target])
         assert battle.sees(iver, target)
 
     def test_within_needs_the_line_as_well_as_the_distance(self):
-        thun, monster = hero(at=(2, 2)), foe(at=(4, 2))
-        battle = fight(thun, monster, furniture=self.WALL)
+        thun, monster = lib.testkit.hero(at=(2, 2)), lib.testkit.foe(at=(4, 2))
+        battle = lib.testkit.fight(thun, monster, furniture=self.WALL)
         assert battle.dist(thun, monster) == 2
         assert not battle.within(thun, monster, 2)
 
@@ -443,26 +443,26 @@ class TestReactions:
         """Interception takes 1d10 plus proficiency off the damage of a hit on an ally, using the
         guard's reaction."""
         thun, guard, mara = (
-            hero(at=(1, 1)),
-            foe("Guard", at=(3, 1), interception=True, prof=2),
-            foe("Mara", at=(2, 1), ac=5),
+            lib.testkit.hero(at=(1, 1)),
+            lib.testkit.foe("Guard", at=(3, 1), interception=True, prof=2),
+            lib.testkit.foe("Mara", at=(2, 1), ac=5),
         )
-        battle = fight(thun, guard, mara)
-        d20s(battle, 15)
-        damage(battle, 6)  # the hit is 6; the cut 6 too
-        battle.attack(thun, mara, engine.make_weapon(thun.data["melee"], True))
+        battle = lib.testkit.fight(thun, guard, mara)
+        lib.testkit.d20s(battle, 15)
+        lib.testkit.damage(battle, 6)  # the hit is 6; the cut 6 too
+        battle.attack(thun, mara, lib.engine.make_weapon(thun.data["melee"], True))
         assert mara.hp == 30
         assert guard.reacted
 
     def test_riposte_answers_a_miss_with_a_superiority_die(self):
         """Riposte answers a miss with an attack, using a superiority die and the reaction."""
-        thun = hero(at=(1, 1))
-        mara = foe("Mara", at=(2, 1), ac=30, riposte=True)
+        thun = lib.testkit.hero(at=(1, 1))
+        mara = lib.testkit.foe("Mara", at=(2, 1), ac=30, riposte=True)
         mara.res["sup"] = 2
-        battle = fight(thun, mara)
-        d20s(battle, 15)
-        damage(battle, 3)
-        battle.attack(thun, mara, engine.make_weapon(thun.data["melee"], True))
+        battle = lib.testkit.fight(thun, mara)
+        lib.testkit.d20s(battle, 15)
+        lib.testkit.damage(battle, 3)
+        battle.attack(thun, mara, lib.engine.make_weapon(thun.data["melee"], True))
         assert mara.res["sup"] == 1
         assert mara.reacted
         assert thun.hp < thun.max
@@ -471,43 +471,43 @@ class TestReactions:
 class TestBrute:
     """The brute monster brain: how it moves, attacks and picks a target."""
     def test_walks_up_and_attacks(self):
-        thun = hero(at=(1, 1))
-        monster = foe(at=(6, 1))
-        battle = fight(thun, monster)
+        thun = lib.testkit.hero(at=(1, 1))
+        monster = lib.testkit.foe(at=(6, 1))
+        battle = lib.testkit.fight(thun, monster)
         monster.move = 6
-        seen = d20s(battle, 15)
-        engine.brute(battle, monster)
+        seen = lib.testkit.d20s(battle, 15)
+        lib.engine.brute(battle, monster)
         assert battle.dist(monster, thun) == 1
         assert len(seen) == 1
 
     def test_keeps_its_target_then_takes_the_lowest_ac_in_reach(self):
-        thun, gn = hero(at=(1, 1)), hero("G'Norma", (3, 1))
-        monster = foe(at=(2, 1))
-        battle = fight(thun, gn, monster)
-        assert engine.pick_target(battle, monster) is gn  # AC 14 before Thun's 17
+        thun, gn = lib.testkit.hero(at=(1, 1)), lib.testkit.hero("G'Norma", (3, 1))
+        monster = lib.testkit.foe(at=(2, 1))
+        battle = lib.testkit.fight(thun, gn, monster)
+        assert lib.engine.pick_target(battle, monster) is gn  # AC 14 before Thun's 17
         monster.target = thun
-        assert engine.pick_target(battle, monster) is thun
+        assert lib.engine.pick_target(battle, monster) is thun
 
     def test_never_picks_a_downed_character(self):
-        thun, gn = hero(at=(1, 1)), hero("G'Norma", (8, 8))
-        monster = foe(at=(2, 1))
-        battle = fight(thun, gn, monster)
+        thun, gn = lib.testkit.hero(at=(1, 1)), lib.testkit.hero("G'Norma", (8, 8))
+        monster = lib.testkit.foe(at=(2, 1))
+        battle = lib.testkit.fight(thun, gn, monster)
         thun.hp = 0
-        assert engine.pick_target(battle, monster) is gn
+        assert lib.engine.pick_target(battle, monster) is gn
 
 
 class TestLoading:
     """How a monster is loaded: its speed, its saves and its weapon."""
     def test_a_monster_moves_at_its_fastest_speed(self):
-        assert engine.monster("brass_peryton").data["speed_sq"] == 12  # flies 60 ft
-        assert engine.monster("mara_guard").data["speed_sq"] == 6
+        assert lib.engine.monster("brass_peryton").data["speed_sq"] == 12  # flies 60 ft
+        assert lib.engine.monster("mara_guard").data["speed_sq"] == 6
 
     def test_its_listed_saves_replace_its_ability_modifiers(self):
-        guard = engine.monster("mara_guard")
+        guard = lib.engine.monster("mara_guard")
         assert (guard.saves["str"], guard.saves["con"]) == (5, 2)
 
     def test_its_first_attack_with_a_bonus_is_its_weapon(self):
-        claws = engine.monster("ghoul_poison").data["weapon"]
+        claws = lib.engine.monster("ghoul_poison").data["weapon"]
         assert (claws["name"], claws["hit"], claws["dmg"], claws["melee"]) == (
             "Claws",
             4,
@@ -519,54 +519,63 @@ class TestLoading:
 class TestLoop:
     """The fight loop: how a fight ends, initiative order, and batches of fights."""
     def test_the_party_wins_when_every_foe_is_down(self):
-        battle = fight(hero(), foe())
+        battle = lib.testkit.fight(lib.testkit.hero(), lib.testkit.foe())
         battle.units[1].hp = 0
         battle.check()
         assert battle.result == "win"
 
     def test_the_party_loses_when_all_of_them_are_down(self):
-        battle = fight(hero(), foe())
+        battle = lib.testkit.fight(lib.testkit.hero(), lib.testkit.foe())
         battle.units[0].hp = 0
         battle.check()
         assert battle.result == "loss"
 
     def test_her_guards_give_up_when_the_leader_falls(self):
-        battle = fight(hero(), foe("Mara", leader=True), foe("Guard"))
+        battle = lib.testkit.fight(
+            lib.testkit.hero(), lib.testkit.foe("Mara", leader=True), lib.testkit.foe("Guard")
+        )
         battle.units[1].hp = 0
         battle.check()
         assert battle.result == "win"
 
     def test_withdraw_when_enough_are_down(self):
-        battle = fight(hero(), hero("Blaze"), foe(), withdraw_at=1)
+        battle = lib.testkit.fight(
+            lib.testkit.hero(), lib.testkit.hero("Blaze"), lib.testkit.foe(), withdraw_at=1
+        )
         battle.units[0].hp = 0
         battle.check()
         assert battle.result == "withdrew"
 
     def test_a_fight_past_the_round_cap_is_a_timeout(self):
-        monster = foe()
+        monster = lib.testkit.foe()
         monster.brain = lambda fight, me: None
-        thun = hero()
+        thun = lib.testkit.hero()
         thun.brain = lambda fight, me: None
-        battle = fight(thun, monster, max_rounds=3).run()
+        battle = lib.testkit.fight(thun, monster, max_rounds=3).run()
         assert (battle.result, battle.round) == ("timeout", 4)
 
     def test_initiative_goes_highest_first(self):
         """Turns go in initiative order, highest first."""
-        slow, quick = foe("Slow", init=0, at=(1, 1)), foe("Quick", init=5, at=(8, 8))
-        thun = hero()
+        slow, quick = lib.testkit.foe("Slow", init=0, at=(1, 1)), lib.testkit.foe(
+            "Quick", init=5, at=(8, 8)
+        )
+        thun = lib.testkit.hero()
         thun.init = 2
         order = []
         for unit in (slow, quick, thun):
             unit.brain = lambda fight, me: order.append(me.name)
-        battle = fight(thun, slow, quick, max_rounds=1)
-        d20s(battle, 10)
+        battle = lib.testkit.fight(thun, slow, quick, max_rounds=1)
+        lib.testkit.d20s(battle, 10)
         battle.run()
         assert order == ["Quick", "Thun", "Slow"]
 
     def test_batch_counts_every_fight_and_repeats(self):
         def mk():
-            return ([hero(at=(1, 1)), foe(at=(4, 4), hp=12)], room())
-        first, second = engine.batch(mk, runs=25, seed=3), engine.batch(mk, runs=25, seed=3)
+            return (
+                [lib.testkit.hero(at=(1, 1)), lib.testkit.foe(at=(4, 4), hp=12)],
+                lib.testkit.room(),
+            )
+        first, second = lib.engine.batch(mk, runs=25, seed=3), lib.engine.batch(mk, runs=25, seed=3)
         assert first == second
         assert (
             sum(first[result] for result in ("win", "loss", "escaped", "withdrew", "timeout")) == 25
@@ -578,8 +587,8 @@ class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching 
     pytestmark = [pytest.mark.grid]
 
     def test_rows_of_width_from_the_front(self):
-        room_grid = room()
-        assert grid.formation(room_grid, (2, 8), 2, (1, 0), (0, -1), 5) == [
+        room_grid = lib.testkit.room()
+        assert lib.grid.formation(room_grid, (2, 8), 2, (1, 0), (0, -1), 5) == [
             (2, 8),
             (3, 8),
             (2, 7),
@@ -588,9 +597,9 @@ class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching 
         ]
 
     def test_a_square_off_the_floor_moves_to_the_nearest_open_one(self):
-        room_grid = room(3, 3)  # squares 0 to 2
+        room_grid = lib.testkit.room(3, 3)  # squares 0 to 2
         # (3, 1) is off the floor
-        assert grid.formation(room_grid, (1, 1), 3, (1, 0), (0, -1), 4) == [
+        assert lib.grid.formation(room_grid, (1, 1), 3, (1, 0), (0, -1), 4) == [
             (1, 1),
             (2, 1),
             (2, 0),
@@ -598,11 +607,11 @@ class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching 
         ]
 
     def test_nearest_open_skips_taken_squares(self):
-        room_grid = room()
-        assert grid.nearest_open(room_grid, (4, 4), [(4, 4)]) != (4, 4)
-        assert grid.Grid.dist(grid.nearest_open(room_grid, (4, 4), [(4, 4)]), (4, 4)) == 1
+        room_grid = lib.testkit.room()
+        assert lib.grid.nearest_open(room_grid, (4, 4), [(4, 4)]) != (4, 4)
+        assert lib.grid.Grid.dist(lib.grid.nearest_open(room_grid, (4, 4), [(4, 4)]), (4, 4)) == 1
 
     def test_a_full_room(self):
-        room_grid = room(1, 1)
+        room_grid = lib.testkit.room(1, 1)
         with pytest.raises(ValueError):
-            grid.nearest_open(room_grid, (0, 0), [(0, 0)])
+            lib.grid.nearest_open(room_grid, (0, 0), [(0, 0)])

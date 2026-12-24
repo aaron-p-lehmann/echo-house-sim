@@ -5,12 +5,12 @@ rooms/build_rooms.py). house.room("2"), house.height("2") -> 20, house.exits("14
 import glob
 import json
 import os
-from pathlib import Path
+import pathlib
 
 ROOMS = {
     data["id"]: data
     for data in (
-        json.loads(Path(path).read_text(encoding="utf-8"))
+        json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
         for path in glob.glob(
             os.path.join(os.path.dirname(os.path.abspath(__file__)), "rooms", "*.json")
         )

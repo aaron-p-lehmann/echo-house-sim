@@ -15,7 +15,7 @@ Font of Magic: out of slots, a bonus action turns SP into a slot (2 SP a 1st, 3 
 keeping what the chosen Metamagic needs only when there's no slot left at all.
 """
 
-from .feature import Feature
+import golem.golem_sim.features.feature
 
 SLOT_COST = {1: 2, 2: 3, 3: 5}
 
@@ -44,7 +44,7 @@ def spell_dice(fight, pc, count, size):
     return sum(dice)
 
 
-class Sorcerer(Feature):
+class Sorcerer(golem.golem_sim.features.feature.Feature):
     """The sorcerer's Font of Magic and Metamagic, spending sorcery points when they help."""
     def turn_start(self):
         fight, pc = self.fight, self.pc

@@ -1,17 +1,17 @@
 """Every stage mutation by the name golems/*.json use for it (MUTATIONS)."""
 
 
-from .blood_mutation import BloodMutation
-from .mist_mutation import MistMutation
-from .heart_mutation import HeartMutation
-from .wicker_mutation import WickerMutation
-from .poppets import Poppets
+import golem.golem_sim.mutations.blood_mutation
+import golem.golem_sim.mutations.mist_mutation
+import golem.golem_sim.mutations.heart_mutation
+import golem.golem_sim.mutations.wicker_mutation
+import golem.golem_sim.mutations.poppets
 
 # name used in golems/*.json -> class
 MUTATIONS = {
-    "blood_mutation": BloodMutation,
-    "mist_mutation": MistMutation,
-    "heart_mutation": HeartMutation,
-    "wicker_mutation": WickerMutation,
-    "poppets": Poppets,
+    "blood_mutation": golem.golem_sim.mutations.blood_mutation.BloodMutation,
+    "mist_mutation": golem.golem_sim.mutations.mist_mutation.MistMutation,
+    "heart_mutation": golem.golem_sim.mutations.heart_mutation.HeartMutation,
+    "wicker_mutation": golem.golem_sim.mutations.wicker_mutation.WickerMutation,
+    "poppets": golem.golem_sim.mutations.poppets.Poppets,
 }

@@ -14,19 +14,19 @@ differences are the variant's.
 
 import argparse
 import json
-from multiprocessing import Pool
+import multiprocessing
 
-from pathlib import Path
+import pathlib
 
 # pylint finds another folder's api.py
-from golem.api import default_level, simulate  # pylint: disable=no-name-in-module
+import golem.api  # pylint: disable=no-name-in-module
 
-ROOT = Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent
 
 
 def run(job):
     label, req = job
-    result = simulate(req)
+    result = golem.api.simulate(req)
     return [
         label,
         result["win"],
@@ -57,7 +57,7 @@ def main():
     )
     args = ap.parse_args()
     base = json.loads((ROOT / "scenarios" / f"{args.scenario}.json").read_text())
-    level = args.level or default_level(base)
+    level = args.level or golem.api.default_level(base)
     subs = dict(choice.split("=") for choice in args.sub)
     items = dict(choice.split("=") for choice in args.item)
     req = {
@@ -72,7 +72,7 @@ def main():
         [("as it is", req)]
         + [(name, {**req, "overrides": json.loads(js)}) for name, js in args.vary]
     )
-    with Pool() as pool:
+    with multiprocessing.Pool() as pool:
         rows = pool.map(run, jobs)
     print(
         f"{args.scenario}, level {level}, {args.fights} fights each"

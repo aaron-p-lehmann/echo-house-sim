@@ -17,14 +17,14 @@ import collections
 import json
 import re
 import statistics
-from pathlib import Path
+import pathlib
 
-from golem import shared
-from golem.golem_sim.fight import campaign
-from golem.golem_sim.settings import load_stage
-from party.build_parties import party
+import golem.shared
+import golem.golem_sim.fight
+import golem.golem_sim.settings
+import party.build_parties
 
-ROOT = Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent
 
 
 def merge(base, extra):
@@ -69,7 +69,7 @@ def plus_one(data, item):
 
 
 def _load(kind, source):
-    base = shared.PARTY if kind == "plans" else ROOT
+    base = golem.shared.PARTY if kind == "plans" else ROOT
     return (
         json.loads((base / kind / f"{source}.json").read_text())
         if isinstance(source, str)
@@ -78,9 +78,9 @@ def _load(kind, source):
 
 
 def default_level(scenario):
-    pf = scenario.get("party_file") or load_stage(scenario.get("stage")).get(
-        "party_file", "parties/party_l2.json"
-    )
+    pf = scenario.get("party_file") or golem.golem_sim.settings.load_stage(
+        scenario.get("stage")
+    ).get("party_file", "parties/party_l2.json")
     return int(re.search(r"l(\d+)", pf).group(1))
 
 
@@ -94,15 +94,20 @@ def simulate(req):
         for character, choices in _load("plans", req.get("plan")).items()
         if not character.startswith("_")
     }
-    party_data = party(level, {**plan, **scenario.get("_plan", {})}, **req.get("subclasses", {}))
+    party_data = party.build_parties.party(
+        level, {**plan, **scenario.get("_plan", {})}, **req.get("subclasses", {})
+    )
     for name, item in req.get("items", {}).items():
         party_data[name] = plus_one(party_data[name], item)
     seed = req.get("seed", 0)
     if req.get("log"):
-        result, lines = campaign(party_data, scenario, seed, verbose=True)
+        result, lines = golem.golem_sim.fight.campaign(party_data, scenario, seed, verbose=True)
         return {"level": level, "result": result, "log": lines}
     fights = req.get("fights", 1000)
-    rs = [campaign(party_data, scenario, seed + offset)[0] for offset in range(fights)]
+    rs = [
+        golem.golem_sim.fight.campaign(party_data, scenario, seed + offset)[0]
+        for offset in range(fights)
+    ]
     outcomes = collections.Counter(result["outcome"] for result in rs)
 
     def pct(count):

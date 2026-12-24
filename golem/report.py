@@ -9,9 +9,9 @@ import argparse
 import csv
 import json
 import statistics
-from pathlib import Path
+import pathlib
 
-ROOT = Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent
 SEALS = ["knee", "shoulder", "palm", "forehead", "back", "chest"]  # columns shown only if used
 
 

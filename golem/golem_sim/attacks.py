@@ -1,10 +1,10 @@
 """Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight
 (fight.py)."""
 
-from .dice import roll, attack, damage
-from .settings import BB_TRIGGERS, HIDDEN_FROM_COVER, HIGH, SEAL_ZONE, ZONES
-from .moves import run_moves, tactic_moves
-from .spellbook import ROLE_TACTICS
+import golem.golem_sim.dice
+import golem.golem_sim.settings
+import golem.golem_sim.moves
+import golem.golem_sim.spellbook
 
 
 class AttackMixin:
@@ -17,7 +17,7 @@ class AttackMixin:
         for pc in self.pcs:
             if pc.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
                 pc.bb_mark = None
-                dmg = roll(self.rng, "1d8")
+                dmg = golem.golem_sim.dice.roll(self.rng, "1d8")
                 self.log(f"  Booming Blade thunder on the {part} ({pc.name}): {dmg}")
                 self.damage_target(pc, part, 0, magic=dmg)  # thunder: not physical
 
@@ -39,7 +39,11 @@ class AttackMixin:
                 # only the stake hurts seals and the crystal
                 return
             # the stake as a totem
-            totem, dmg, magic = True, roll(self.rng, self.rules["stake_ground_dice"]), 0
+            totem, dmg, magic = (
+                True,
+                golem.golem_sim.dice.roll(self.rng, self.rules["stake_ground_dice"]),
+                0,
+            )
         for mutation in self.mutations:
             dmg, magic = mutation.target_damage(pc, target, dmg, magic)
         dmg += magic
@@ -50,7 +54,7 @@ class AttackMixin:
             return
         if (
             pc.zone is None
-            and target in HIGH
+            and target in golem.golem_sim.settings.HIGH
             and self.rules["ground_high_damage"] != 1
             and not totem
             and not (self.seal_steps and target != "crystal")
@@ -111,7 +115,10 @@ class AttackMixin:
                 )
             # post-break shake-off (Q12)
             for climber in (self.climbers() if self.rules["post_break_shake"] else []):
-                if ZONES[climber.zone] == SEAL_ZONE[target]:
+                if (
+                    golem.golem_sim.settings.ZONES[climber.zone]
+                    == golem.golem_sim.settings.SEAL_ZONE[target]
+                ):
                     penalty = 2 if smashed and climber is pc else 0
                     if (
                         self.check(
@@ -133,7 +140,7 @@ class AttackMixin:
         ac -= self.golem_slowed(target)  # Slow: -2 AC
         sub_hit, adv = self.attack_modifiers(pc, weapon, target, adv)
         to_hit = weapon["hit"] + sub_hit + self.bless_die(pc)
-        hit, crit, nat = attack(self.rng, to_hit, ac, max(-1, min(1, adv)))
+        hit, crit, nat = golem.golem_sim.dice.attack(self.rng, to_hit, ac, max(-1, min(1, adv)))
         self.log(
             f"  {pc.name} attacks the {target} with {weapon['name']}: {nat}+{to_hit} vs AC {ac} ->"
             f" {'CRIT' if crit else 'hit' if hit else 'miss'}"
@@ -169,7 +176,7 @@ class AttackMixin:
         """Roll the damage of pc's hit with weapon on target -> (physical, magic): a spell attack's
         is all magic; features (e.g. Hunter's Mark, Arcane Jolt, Divine Smite) and Divine Favor add
         to it."""
-        dmg = damage(self.rng, *self.split(weapon["dmg"]), crit)
+        dmg = golem.golem_sim.dice.damage(self.rng, *self.split(weapon["dmg"]), crit)
         magic = 0
         if weapon.get("magic"):  # a spell attack: none of it is physical
             dmg, magic = 0, dmg
@@ -178,7 +185,7 @@ class AttackMixin:
             extra_physical, extra_magic = ft.on_hit(weapon, target, crit)
             dmg, magic = dmg + extra_physical, magic + extra_magic
         if pc.conc == "divine_favor" and not (weapon.get("magic") or weapon.get("cantrip")):
-            magic += damage(self.rng, "1d4", 0, crit)
+            magic += golem.golem_sim.dice.damage(self.rng, "1d4", 0, crit)
         return dmg, magic
 
     @staticmethod
@@ -207,7 +214,8 @@ class AttackMixin:
         # Joseph's option: Booming Blade rides on the smash
         bb_smash = pc.strategy["booming_blade"] == "smash"
         bb = pc.strategy["booming_blade"] is True or (
-            pc.strategy["booming_blade"] == "smart" and target in BB_TRIGGERS
+            pc.strategy["booming_blade"] == "smart"
+            and target in golem.golem_sim.settings.BB_TRIGGERS
         )
         if (
             climber
@@ -226,7 +234,8 @@ class AttackMixin:
         if weapon.get("cantrip"):
             self.spoke(pc)
         adv = -1 if not melee and not pc.near and weapon.get("range", 99) < 30 else 0
-        if pc.covered and target in HIGH:  # a partial view from under the ceiling
+        # a partial view from under the ceiling
+        if pc.covered and target in golem.golem_sim.settings.HIGH:
             adv = -1
         # e.g. Extra Attack
         attacks = 1 if bb else max(ft.attacks(weapon) or 1 for ft in pc.feats)
@@ -254,7 +263,9 @@ class AttackMixin:
 
     def two_handed_smash(self, pc, target, bb_smash):
         # a climber smashes target two-handed (with Booming Blade riding on it if bb_smash)
-        dmg = max(0, roll(self.rng, self.rules["smash_dice"]) + pc.data["str_mod"])
+        dmg = max(
+            0, golem.golem_sim.dice.roll(self.rng, self.rules["smash_dice"]) + pc.data["str_mod"]
+        )
         self.log(
             f"  {pc.name} smashes the {target} two-handed"
             + (" with Booming Blade" if bb_smash else "")
@@ -320,7 +331,11 @@ class AttackMixin:
         if not open_seals:
             return "body" if self.rules["ground_high_damage"] == 0 else "crystal"
         if pc.covered:
-            open_seals = [seal for seal in open_seals if seal not in HIDDEN_FROM_COVER]
+            open_seals = [
+                seal
+                for seal in open_seals
+                if seal not in golem.golem_sim.settings.HIDDEN_FROM_COVER
+            ]
             if not open_seals:
                 return "body"
         if pc.near and "knee" in open_seals:
@@ -331,10 +346,14 @@ class AttackMixin:
 
     def ground_turn(self, pc):
         # a ground character's whole turn by their role's moves (tests and older callers)
-        run_moves(
+        golem.golem_sim.moves.run_moves(
             self,
             pc,
-            tactic_moves(ROLE_TACTICS["attack"]) if pc.strategy["role"] == "climb" else None,
+            (
+                golem.golem_sim.moves.tactic_moves(golem.golem_sim.spellbook.ROLE_TACTICS["attack"])
+                if pc.strategy["role"] == "climb"
+                else None
+            ),
         )
 
     def avg_dmg(self, weapon):

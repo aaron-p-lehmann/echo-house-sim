@@ -8,15 +8,15 @@ import json
 
 import pytest
 
-from golem.tests.update_golden import GOLDEN, fingerprints
-from golem.tests.levels_golden import GOLDEN as LG, fingerprints as level_prints
+import golem.tests.update_golden
+import golem.tests.levels_golden
 
 pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
 
 
 def test_all_scenarios_unchanged():
-    expected = json.loads(GOLDEN.read_text())
-    actual = fingerprints()
+    expected = json.loads(golem.tests.update_golden.GOLDEN.read_text())
+    actual = golem.tests.update_golden.fingerprints()
     changed = sorted(
         key for key in expected.keys() | actual.keys() if expected.get(key) != actual.get(key)
     )
@@ -25,8 +25,8 @@ def test_all_scenarios_unchanged():
 
 def test_higher_levels_unchanged():
     # subclasses, spell loadouts and the blood options (tests/levels_golden.py)
-    expected = json.loads(LG.read_text())
-    actual = level_prints()
+    expected = json.loads(golem.tests.levels_golden.GOLDEN.read_text())
+    actual = golem.tests.levels_golden.fingerprints()
     changed = sorted(
         key for key in expected.keys() | actual.keys() if expected.get(key) != actual.get(key)
     )

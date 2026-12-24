@@ -4,15 +4,14 @@ python3 -m golem.stats_sheet [--fights 1000]
 """
 
 import argparse
-from multiprocessing import Pool
-from pathlib import Path
+import multiprocessing
+import pathlib
 
-from golem.compare import run
-from golem.golem_sim.fight import load_stage, at_level
-from golem.golem_sim.mutations.mutation_list import MUTATIONS
-from golem.golem_sim.settings import DEFAULT_RULES, DEFAULT_STATS, DEFAULT_GOLEM
+import golem.compare
+import golem.golem_sim.settings
+import golem.golem_sim.mutations.mutation_list
 
-ROOT = Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent
 FIGHTS = [
     ("first_smash", 2, ["first_smash_thun_duck9", "first_smash_no_climber"]),
     ("barovia", 5, ["barovia_thun_climbs", "barovia_no_thun"]),
@@ -40,15 +39,15 @@ def atk(attack):
 def block(name, level):
     """The STATS.md lines (Markdown) for the golem stage name at party level: its seals, crystal,
     DCs, attacks and legendary actions."""
-    stage = at_level(load_stage(name), level)
+    stage = golem.golem_sim.settings.at_level(golem.golem_sim.settings.load_stage(name), level)
     st, rules, golem_settings = (
-        {**DEFAULT_STATS, **stage.get("stats", {})},
-        {**DEFAULT_RULES, **stage.get("rules", {})},
-        {**DEFAULT_GOLEM, **stage.get("golem", {})},
+        {**golem.golem_sim.settings.DEFAULT_STATS, **stage.get("stats", {})},
+        {**golem.golem_sim.settings.DEFAULT_RULES, **stage.get("rules", {})},
+        {**golem.golem_sim.settings.DEFAULT_GOLEM, **stage.get("golem", {})},
     )
     ms = {
         mutation: {
-            **MUTATIONS[mutation].DEFAULTS,
+            **golem.golem_sim.mutations.mutation_list.MUTATIONS[mutation].DEFAULTS,
             **stage.get("mutation_settings", {}).get(mutation, {}),
         }
         for mutation in stage.get("mutations", [])
@@ -215,8 +214,8 @@ def main():
         for _, lvl, scs in FIGHTS
         for sc in scs
     ]
-    with Pool() as pool:
-        res = pool.map(run, jobs)
+    with multiprocessing.Pool() as pool:
+        res = pool.map(golem.compare.run, jobs)
     lines = [
         "# Golem stats (generated)",
         "",

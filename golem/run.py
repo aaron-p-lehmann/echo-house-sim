@@ -13,19 +13,20 @@ import argparse
 import hashlib
 import json
 import zlib
-from pathlib import Path
-from golem import shared
-from golem.golem_sim.fight import campaign, load_stage
+import pathlib
+import golem.shared
+import golem.golem_sim.fight
+import golem.golem_sim.settings
 
 BATCH = 100
-ROOT = Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent
 
 
 def version(scenario_text, stage, party_file):
     # scenario + stage + party + engine source -> short hash naming the results folder
     hasher = hashlib.sha256(scenario_text.encode())
     hasher.update(json.dumps(stage, sort_keys=True).encode())
-    hasher.update((shared.PARTY / party_file).read_bytes())
+    hasher.update((golem.shared.PARTY / party_file).read_bytes())
     for relative in sorted(
         str(path.relative_to(ROOT)) for path in (ROOT / "golem_sim").rglob("*.py")
     ):
@@ -41,11 +42,11 @@ def batch_seed(name, batch):
 def run(path, fights):
     """Runs `fights` fights of the scenario file at path, in batches saved under results/, skipping
     any batch already saved."""
-    text = Path(path).read_text(encoding="utf-8")
+    text = pathlib.Path(path).read_text(encoding="utf-8")
     scenario = json.loads(text)
-    stage = load_stage(scenario.get("stage"))
+    stage = golem.golem_sim.settings.load_stage(scenario.get("stage"))
     party_file = scenario.get("party_file", stage.get("party_file", "parties/party_l2.json"))
-    party = json.loads((shared.PARTY / party_file).read_text())
+    party = json.loads((golem.shared.PARTY / party_file).read_text())
     out = ROOT / "results" / scenario["name"] / version(text, stage, party_file)
     out.mkdir(parents=True, exist_ok=True)
     (out / "scenario.json").write_text(text)
@@ -65,7 +66,7 @@ def run_batch(party, scenario, batch, batch_file):
     seed = batch_seed(scenario["name"], batch)
     lines = []
     for index in range(BATCH):
-        result, _ = campaign(party, scenario, seed * 1000 + index)
+        result, _ = golem.golem_sim.fight.campaign(party, scenario, seed * 1000 + index)
         result["seed"] = seed * 1000 + index
         lines.append(json.dumps(result))
     tmp = batch_file.with_suffix(".tmp")

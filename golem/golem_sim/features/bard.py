@@ -1,10 +1,10 @@
 """Bard (2014): Countercharm. (Bardic Inspiration is given by the support moves; its die grows by
 level in the character file.)"""
 
-from .feature import Feature
+import golem.golem_sim.features.feature
 
 
-class Bard(Feature):
+class Bard(golem.golem_sim.features.feature.Feature):
     """The bard's Countercharm."""
     def ground_action(self):
         # Countercharm: the action, while an ally is frightened; lasts until the start of her next

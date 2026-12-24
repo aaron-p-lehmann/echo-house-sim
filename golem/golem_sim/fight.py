@@ -8,19 +8,19 @@ in mutations/.
 import copy
 import random
 
-from .dice import roll
-from .mutations.mutation_list import MUTATIONS
-from .settings import DEFAULT_GOLEM, DEFAULT_RULES, DEFAULT_STATS, ZONES, load_stage, at_level
-from .pc import PC
-from .characters import CharacterMixin
-from .climbing import ClimbingMixin
-from .attacks import AttackMixin
-from .golem import GolemMixin
-from .feature_hooks import FeatureMixin
-from .spellcasting import SpellMixin
-from .spellbook import loadout, ROLE_TACTICS
-from .moves import run_moves, check_moves
-from .healing import heal_low, rescue_possible, heals_left
+import golem.golem_sim.dice
+import golem.golem_sim.mutations.mutation_list
+import golem.golem_sim.settings
+import golem.golem_sim.pc
+import golem.golem_sim.characters
+import golem.golem_sim.climbing
+import golem.golem_sim.attacks
+import golem.golem_sim.golem
+import golem.golem_sim.feature_hooks
+import golem.golem_sim.spellcasting
+import golem.golem_sim.spellbook
+import golem.golem_sim.moves
+import golem.golem_sim.healing
 
 RESOURCES = {
     "ki": "ki",
@@ -71,9 +71,10 @@ def load_spells(pcs):
         ):
             pc.data = {
                 **pc.data,
-                "spells": loadout(
+                "spells": golem.golem_sim.spellbook.loadout(
                     pc.data,
-                    pc.strategy["tactics"] or ROLE_TACTICS.get(pc.strategy["role"], []),
+                    pc.strategy["tactics"]
+                    or golem.golem_sim.spellbook.ROLE_TACTICS.get(pc.strategy["role"], []),
                 ),
             }
 
@@ -90,7 +91,14 @@ def wear_off_stun(fight, pc):
 
 # Accepted until Joseph's refactor (PR #14): the golem fight's whole state
 # pylint: disable-next=too-many-instance-attributes
-class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin, SpellMixin):
+class Fight(
+    golem.golem_sim.characters.CharacterMixin,
+    golem.golem_sim.climbing.ClimbingMixin,
+    golem.golem_sim.attacks.AttackMixin,
+    golem.golem_sim.golem.GolemMixin,
+    golem.golem_sim.feature_hooks.FeatureMixin,
+    golem.golem_sim.spellcasting.SpellMixin,
+):
     """One fight against the crystal golem: party_data and scenario set up the party, stage and
     plans, seed makes the dice reproducible, and verbose keeps a log."""
     def __init__(self, party_data, scenario, seed, verbose=False):
@@ -98,19 +106,27 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.verbose = verbose
         self.log_lines = []
         # golems/<stage>.json; the scenario overrides it
-        stage = load_stage(scenario.get("stage"))
-        stage = at_level(stage, max(party_data[name].get("level", 0) for name in scenario["party"]))
+        stage = golem.golem_sim.settings.load_stage(scenario.get("stage"))
+        stage = golem.golem_sim.settings.at_level(
+            stage, max(party_data[name].get("level", 0) for name in scenario["party"])
+        )
 
         # a stage's default plan, then the scenario's
         def own(src, name):
             return src.get("strategies", {}).get(name, {})
         self.pcs = [
-            PC(name, party_data[name], {**own(stage, name), **own(scenario, name)})
+            golem.golem_sim.pc.PC(
+                name, party_data[name], {**own(stage, name), **own(scenario, name)}
+            )
             for name in scenario["party"]
         ]
         self.stage = stage.get("name", "built-in defaults")
         self.st = copy.deepcopy(
-            {**DEFAULT_STATS, **stage.get("stats", {}), **scenario.get("stats", {})}
+            {
+                **golem.golem_sim.settings.DEFAULT_STATS,
+                **stage.get("stats", {}),
+                **scenario.get("stats", {}),
+            }
         )
         # heart: the ground team can work coverings too (one step a turn)
         self.ground_steps = False
@@ -126,8 +142,16 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         self.countercharm_by = None
         self.turn_id = 0  # counts characters' turns (once-a-turn features)
         self.slowed = None  # the caster whose Slow is on the golem
-        self.golem = {**DEFAULT_GOLEM, **stage.get("golem", {}), **scenario.get("golem", {})}
-        self.rules = {**DEFAULT_RULES, **stage.get("rules", {}), **scenario.get("rules", {})}
+        self.golem = {
+            **golem.golem_sim.settings.DEFAULT_GOLEM,
+            **stage.get("golem", {}),
+            **scenario.get("golem", {}),
+        }
+        self.rules = {
+            **golem.golem_sim.settings.DEFAULT_RULES,
+            **stage.get("rules", {}),
+            **scenario.get("rules", {}),
+        }
         self.stake_on_ground = 0
         hand_out_gear(self.pcs, self.rules)
         self.cone = []
@@ -155,7 +179,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         def ms(src, mutation):
             return src.get("mutation_settings", {}).get(mutation, {})
         self.mutations = [
-            MUTATIONS[mutation](self, {**ms(stage, mutation), **ms(scenario, mutation)})
+            golem.golem_sim.mutations.mutation_list.MUTATIONS[mutation](
+                self, {**ms(stage, mutation), **ms(scenario, mutation)}
+            )
             for mutation in stage.get("mutations", [])
         ]
         self.bonus_used = False  # current PC has used their bonus action
@@ -164,7 +190,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         if self.rules["auto_loadout"]:
             load_spells(self.pcs)
         for pc in self.pcs:
-            check_moves(pc)
+            golem.golem_sim.moves.check_moves(pc)
         self.add_features()
         self.set_start(scenario.get("start", {}))
         # before any pre-fight buffs
@@ -320,7 +346,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         ):
             pc.strategy["role"], pc.near, pc.covered = "climb", True, False
             self.log(f"  {pc.name} heads up the golem for the crystal")
-        run_moves(self, pc)  # the role's moves (moves.py)
+        golem.golem_sim.moves.run_moves(self, pc)  # the role's moves (moves.py)
         self.features_turn_end(pc)
 
     def begin_turn(self, pc):
@@ -360,7 +386,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
                 pc.restrained = pc.palm_held = False
                 self.log(f"  the hand opens as the palm seal breaks: {pc.name} is free")
             return
-        if heal_low(self, pc):
+        if golem.golem_sim.healing.heal_low(self, pc):
             return
         bonus = max(pc.data["athletics"], pc.data["str_mod"])
         if self.check(pc, bonus, pc.restrain_dc, "check to break free") >= 0:
@@ -374,7 +400,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             if pc.palm_held:
                 pc.palm_held = False
                 if self.climb_check(pc, "climb off the palm to the Shoulders") >= 0:
-                    pc.zone = ZONES.index("Shoulders")
+                    pc.zone = golem.golem_sim.settings.ZONES.index("Shoulders")
 
     def features_turn_end(self, pc):
         # the bonus action's last chance: the cannon, the steel defender
@@ -410,9 +436,16 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         """Roll initiative for the party, the golem and mutation creatures, with the lair at 20
         (losing ties) -> the turn order, a list of (score, tiebreak, actor), and log it."""
         order = [
-            (roll(self.rng, "1d20") + pc.data["init"], self.rng.random(), pc) for pc in self.pcs
+            (golem.golem_sim.dice.roll(self.rng, "1d20") + pc.data["init"], self.rng.random(), pc)
+            for pc in self.pcs
         ]
-        order.append((roll(self.rng, "1d20") + self.st["initiative"], self.rng.random(), "golem"))
+        order.append(
+            (
+                golem.golem_sim.dice.roll(self.rng, "1d20") + self.st["initiative"],
+                self.rng.random(),
+                "golem",
+            )
+        )
         order.append((20, -1, "lair"))  # initiative 20, loses ties
         for mutation in self.mutations:
             order += [(unit.init, self.rng.random(), unit) for unit in mutation.actors()]
@@ -436,7 +469,7 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             elif actor == "golem":
                 self.golem_turn()
                 self.slow_save()
-            elif not isinstance(actor, PC):  # a mutation's creature
+            elif not isinstance(actor, golem.golem_sim.pc.PC):  # a mutation's creature
                 actor.turn()
                 if not self.end_check():
                     self.legendary()
@@ -466,8 +499,12 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         low = self.rules["retreat_heals_left"]
         # not enough heals left to bring every downed character back
         if low == "fewer_than_down":
-            return heals_left(self) < down
-        return not rescue_possible(self) if low is None else heals_left(self) <= low
+            return golem.golem_sim.healing.heals_left(self) < down
+        return (
+            not golem.golem_sim.healing.rescue_possible(self)
+            if low is None
+            else golem.golem_sim.healing.heals_left(self) <= low
+        )
 
     def summary(self):
         """The fight's result dict: win, rounds, who dropped or died, damage taken, resources at the

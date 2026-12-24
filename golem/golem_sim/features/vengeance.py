@@ -1,10 +1,10 @@
 """Oath of Vengeance: Vow of Enmity, Hunter's Mark."""
 
-from .feature import Feature, is_spell
-from ..dice import damage
+import golem.golem_sim.features.feature
+import golem.golem_sim.dice
 
 
-class Vengeance(Feature):
+class Vengeance(golem.golem_sim.features.feature.Feature):
     """The Oath of Vengeance's Vow of Enmity and Hunter's Mark."""
     vow = False
 
@@ -23,6 +23,6 @@ class Vengeance(Feature):
         return 0, (1 if self.vow and self.fight.golem_part(target) else 0)
 
     def on_hit(self, weapon, target, crit):
-        if self.pc.conc == "hunters_mark" and not is_spell(weapon):
-            return damage(self.fight.rng, "1d6", 0, crit), 0
+        if self.pc.conc == "hunters_mark" and not golem.golem_sim.features.feature.is_spell(weapon):
+            return golem.golem_sim.dice.damage(self.fight.rng, "1d6", 0, crit), 0
         return 0, 0

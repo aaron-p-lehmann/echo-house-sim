@@ -12,14 +12,14 @@ import random
 import sys
 import statistics as st
 import os
-from pathlib import Path
+import pathlib
 
-from lib import dice
-from lib import statblock
-from lib import house
-from party.load import load_party
+import lib.dice
+import lib.statblock
+import lib.house
+import party.load
 
-SB = statblock.load(
+SB = lib.statblock.load(
     os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "lib", "monsters", "brass_peryton.json"
     )
@@ -29,10 +29,10 @@ SB = statblock.load(
 PERYTON = {
     "hp": SB["hp"],
     "ac": SB["ac"],
-    "dex": statblock.mod(SB["abilities"]["dex"]),
-    "atk": statblock.attack(SB, "Gore")["to_hit"],
-    "gore": statblock.attack(SB, "Gore")["damage"],
-    "talons": statblock.attack(SB, "Talons")["damage"],
+    "dex": lib.statblock.mod(SB["abilities"]["dex"]),
+    "atk": lib.statblock.attack(SB, "Gore")["to_hit"],
+    "gore": lib.statblock.attack(SB, "Gore")["damage"],
+    "talons": lib.statblock.attack(SB, "Talons")["damage"],
     "dive": "1d8",
     "dive_ok": True,
     "resist_nonmagical": True,
@@ -41,9 +41,9 @@ PERYTON = {
     "plumage_rounds": 2,
     "plumage_recharge": 5,
     "legendary": 1,
-    "str_check": statblock.mod(SB["abilities"]["str"]),
-    "wis": statblock.mod(SB["abilities"]["wis"]),
-    "init": statblock.mod(SB["abilities"]["dex"]),
+    "str_check": lib.statblock.mod(SB["abilities"]["str"]),
+    "wis": lib.statblock.mod(SB["abilities"]["wis"]),
+    "init": lib.statblock.mod(SB["abilities"]["dex"]),
     "breath": "3d6",
     "breath_dc": 12,
     "breath_recharge": 5,
@@ -107,7 +107,7 @@ PARTY_OVERRIDES = {
 }
 PARTY = {
     name: {**from_sheet(sheet), **PARTY_OVERRIDES.get(name, {})}
-    for name, sheet in load_party(2).items()
+    for name, sheet in party.load.load_party(2).items()
     if name != "Fauna"
 }
 
@@ -151,17 +151,17 @@ PHASE_ROOM = {"air": "2", "fallen": "2", "tower": "5a"}
 
 
 def scene(rid):
-    height = house.height(rid)
+    height = lib.house.height(rid)
     return {
         "room": rid,
-        "name": house.room(rid)["name"],
+        "name": lib.house.room(rid)["name"],
         "height": height,
         "airborne": height >= 20,
         "refuge": next(
             (
-                house.room(exit_room)["name"]
-                for exit_room in sorted(house.exits(rid, indoor=True))
-                if house.warded(exit_room)
+                lib.house.room(exit_room)["name"]
+                for exit_room in sorted(lib.house.exits(rid, indoor=True))
+                if lib.house.warded(exit_room)
             ),
             None,
         ),
@@ -175,11 +175,11 @@ RNG = contextvars.ContextVar("rng", default=random)
 def roll(expr, crit=False):
     """Roll a dice expression like "2d6+3" with this run's random numbers; a crit doubles the
     dice."""
-    return dice.roll(RNG.get(), expr, crit)
+    return lib.dice.roll(RNG.get(), expr, crit)
 
 
 def d20(adv=0):
-    return dice.d20(RNG.get(), adv)
+    return lib.dice.d20(RNG.get(), adv)
 
 
 # Accepted until Joseph's refactor (PR #14): a record of one character
@@ -550,7 +550,7 @@ class Fight:
     def cornered(self):
         """It can't leave the house (Joseph, 2026-12-13), so outdoor doors are no way out; the
         indoor ones are blocked while Thun or Blaze stands in the room."""
-        ways = house.exits(self.tactics["flee_to"], indoor=True)
+        ways = lib.house.exits(self.tactics["flee_to"], indoor=True)
         return not ways or any(pc.name in ("Thun", "Blaze") for pc in self.up())
 
     def shove(self):
@@ -1035,7 +1035,7 @@ class Fight:
     def loop(self, order):
         """Run rounds in initiative order until the fight has a result: a loss when no one is
         standing, a timeout past max_rounds."""
-        while self.result is None and dice.next_round(self):
+        while self.result is None and lib.dice.next_round(self):
             for _, actor in order:
                 if self.result: break  # noqa: E701  # pylint: disable=multiple-statements
                 if actor is None:
@@ -1161,7 +1161,7 @@ def main():
     """The command line (see the top of this file)."""
     args = sys.argv[1:]
     cfg = (
-        json.loads(Path(args[0]).read_text(encoding="utf-8"))
+        json.loads(pathlib.Path(args[0]).read_text(encoding="utf-8"))
         if args and args[0].endswith(".json")
         else {}
     )

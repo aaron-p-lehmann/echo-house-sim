@@ -9,7 +9,7 @@ import json
 import os
 import shutil
 import pytest
-from lib import settings
+import lib.settings
 
 pytestmark = [pytest.mark.settings]
 
@@ -332,7 +332,7 @@ CASES = {
 def defaults(key):
     """The monster's defaults, read into a plain dict (as a fight or a page would), with what they
     inherit from monster.defaults.json."""
-    return settings.load_defaults(settings.monster_files(key)[0])
+    return lib.settings.load_defaults(lib.settings.monster_files(key)[0])
 
 
 # every monster follows monster.schema.json
@@ -340,16 +340,16 @@ def test_a_monster_schema_cant_loosen_a_stat_block_rule(tmp_path, monkeypatch):
     """A monster's own schema can't loosen a rule of the plain monster's: an AC of 0 is still
     refused."""
     folder = tmp_path / "configs"
-    shutil.copytree(settings.CONFIGS, folder)
-    monkeypatch.setattr(settings, "CONFIGS", str(folder))
+    shutil.copytree(lib.settings.CONFIGS, folder)
+    monkeypatch.setattr(lib.settings, "CONFIGS", str(folder))
     (folder / "monsters" / "blob.schema.json").write_text(
         json.dumps({"inherits": "monster", "properties": {"ac": {"type": "integer", "minimum": 0}}})
     )
     (folder / "monsters" / "blob.defaults.json").write_text(
         json.dumps({"inherits": "monster", "schema": "monsters/blob", "ac": 0})
     )
-    with pytest.raises(settings.SettingError) as raised:
-        settings.monster("blob")
+    with pytest.raises(lib.settings.SettingError) as raised:
+        lib.settings.monster("blob")
     assert str(raised.value) == "ac: 0 is under the minimum of 1"
 
 
@@ -357,9 +357,9 @@ def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):
     """A monster's defaults can be their own root, inheriting nothing, as long as they give every
     value."""
     folder = tmp_path / "configs"
-    shutil.copytree(settings.CONFIGS, folder)
-    monkeypatch.setattr(settings, "CONFIGS", str(folder))
-    whole = settings.load_defaults(settings.monster_files("carrionette")[0])
+    shutil.copytree(lib.settings.CONFIGS, folder)
+    monkeypatch.setattr(lib.settings, "CONFIGS", str(folder))
+    whole = lib.settings.load_defaults(lib.settings.monster_files("carrionette")[0])
     (folder / "monsters" / "blob.schema.json").write_text(
         json.dumps({"inherits": "monsters/carrionette"})
     )
@@ -367,12 +367,12 @@ def test_a_monster_need_not_start_from_the_plain_monster(tmp_path, monkeypatch):
     (folder / "monsters" / "blob.defaults.json").write_text(
         json.dumps(dict(whole, name="Blob", inherits="", schema="monsters/blob"))
     )
-    assert settings.monster("blob").name == "Blob"
+    assert lib.settings.monster("blob").name == "Blob"
 
 
 # every setting a plain monster has, with a sensible value (Joseph, Dec 24)
 def test_the_monster_defaults_pass_the_monster_schema():
-    plain = settings.load(settings.defaults_file("monster")).as_dict()
+    plain = lib.settings.load(lib.settings.defaults_file("monster")).as_dict()
     assert set(plain) == set(COMMON) and not plain["actions"] and not plain["legendary"]["actions"]
 
 
@@ -395,7 +395,7 @@ def test_every_monster_with_a_settings_file_is_listed_once():
     listed = [param.values[0] for param in MONSTERS]
     files = sorted(
         file_name[: -len(".schema.json")]
-        for file_name in os.listdir(os.path.join(settings.CONFIGS, "monsters"))
+        for file_name in os.listdir(os.path.join(lib.settings.CONFIGS, "monsters"))
         if file_name.endswith(".schema.json")
     )
     assert sorted(listed) == files and sorted(CASES) == files
@@ -407,30 +407,30 @@ class TestEachMonster:
     fight can change any setting, the stat block lives only in the settings, and it follows the
     monster schema."""
     def test_the_defaults_pass(self, key):
-        assert settings.monster(key).as_dict() == defaults(key)
+        assert lib.settings.monster(key).as_dict() == defaults(key)
 
     def test_every_setting_has_cases(self, key):
-        assert set(COMMON) | set(CASES[key]) == set(settings.monster_schema(key)["properties"])
+        assert set(COMMON) | set(CASES[key]) == set(lib.settings.monster_schema(key)["properties"])
 
     def test_a_fight_can_change_any_setting(self, key):
         for name, (good, _) in {**COMMON, **CASES[key]}.items():
-            assert settings.monster(key, {name: good[-1]})[name] == good[-1], name
+            assert lib.settings.monster(key, {name: good[-1]})[name] == good[-1], name
 
     # one home for each fact (Joseph, Dec 23)
     def test_its_stat_block_is_only_in_its_settings(self, key):
         assert not os.path.exists(
-            os.path.join(os.path.dirname(settings.CONFIGS), "monsters", key + ".json")
+            os.path.join(os.path.dirname(lib.settings.CONFIGS), "monsters", key + ".json")
         )
 
     # Joseph, Dec 24: whatever its defaults start from
     def test_it_follows_the_monster_schema(self, key):
-        common = settings.load_schema(settings.schema_file("monster"))
+        common = lib.settings.load_schema(lib.settings.schema_file("monster"))
         assert (
             set(common["properties"])
             == set(COMMON)
-            <= set(settings.monster_schema(key)["properties"])
+            <= set(lib.settings.monster_schema(key)["properties"])
         )
-        settings.check_all(
+        lib.settings.check_all(
             {setting: value for setting, value in defaults(key).items() if setting in COMMON},
             common,
         )
@@ -440,13 +440,13 @@ class TestEachMonster:
 def test_a_good_value(key, name, value):
     data = defaults(key)
     data[name] = value
-    assert settings.Settings(data, settings.monster_schema(key))[name] == value
+    assert lib.settings.Settings(data, lib.settings.monster_schema(key))[name] == value
 
 
 @pytest.mark.parametrize("key, name, value, message", each("bad"))
 def test_a_bad_value(key, name, value, message):
     data = defaults(key)
     data[name] = value
-    with pytest.raises(settings.SettingError) as raised:
-        settings.Settings(data, settings.monster_schema(key))
+    with pytest.raises(lib.settings.SettingError) as raised:
+        lib.settings.Settings(data, lib.settings.monster_schema(key))
     assert str(raised.value) == message

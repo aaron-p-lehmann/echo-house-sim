@@ -1,6 +1,6 @@
 """A player character in a fight."""
 
-from .settings import DEFAULT_STRATEGY, ZONES
+import golem.golem_sim.settings
 
 
 # Accepted until Joseph's refactor (PR #14): a whole character sheet and its state
@@ -11,7 +11,7 @@ class PC:
     def __init__(self, name, data, strategy):
         self.name, self.data = name, data
         # (flyers went highest first; Joseph: nearest, like anyone)
-        self.strategy = {**DEFAULT_STRATEGY, **strategy}
+        self.strategy = {**golem.golem_sim.settings.DEFAULT_STRATEGY, **strategy}
         self.max_hp = self.hp = data["hp"]
         self.temp = 0
         self.aid = 0  # max HP from Aid
@@ -102,7 +102,7 @@ class PC:
     @property
     def where(self):
         if self.zone is not None:
-            return ZONES[self.zone]
+            return golem.golem_sim.settings.ZONES[self.zone]
         if self.airborne:
             return "in the air"
         return "ground, " + ("near" if self.near else "under cover" if self.covered else "far")

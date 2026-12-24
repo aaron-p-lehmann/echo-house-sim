@@ -27,13 +27,12 @@ import random
 import re
 import sys
 import types
-from pathlib import Path
+import pathlib
 
-from lib import engine
-from party.load import hit_dice
-from party.load import PARTY  # party/load.py: Joseph's party, in marching order
-from party.build_parties import party as golem_party
-from golem.golem_sim.fight import campaign
+import lib.engine
+import party.load
+import party.build_parties
+import golem.golem_sim.fight
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -138,7 +137,7 @@ class Party:
 
     def __init__(self, level):
         self.level = level
-        self.dice = hit_dice()
+        self.dice = party.load.hit_dice()
         self.pcs = {
             unit.name: {
                 "hp": unit.hp,
@@ -149,11 +148,15 @@ class Party:
                 "dead": False,
                 "hd": level,
             }
-            for unit in engine.party_units(level, PARTY)
+            for unit in lib.engine.party_units(level, party.load.PARTY)
         }
 
     def ready(self):
-        return [name for name in PARTY if not self.pcs[name]["dead"] and self.pcs[name]["hp"] > 0]
+        return [
+            name
+            for name in party.load.PARTY
+            if not self.pcs[name]["dead"] and self.pcs[name]["hp"] > 0
+        ]
 
     def patch(self, units):
         for unit in units:
@@ -175,7 +178,7 @@ class Party:
     def patch_up(self):
         """*Between fights: Lay on Hands brings the fallen to 1 while Blaze is up with points."""
         blaze = self.pcs["Blaze"]
-        for name in PARTY:
+        for name in party.load.PARTY:
             pc = self.pcs[name]
             if (
                 not pc["dead"]
@@ -189,7 +192,7 @@ class Party:
 
     def rest(self, kind, rng):
         """A short rest, long rest or parlor rest for everyone alive (see the top of this file)."""
-        for name in PARTY:
+        for name in party.load.PARTY:
             pc = self.pcs[name]
             if pc["dead"]: continue  # noqa: E701  # pylint: disable=multiple-statements
             if kind == "short rest":
@@ -231,19 +234,27 @@ def set_up_fight(name, module, base, over, party_state):
     # a fight on the settings: the party is given when it's run, not in its settings
     if getattr(module, "FIGHT", None):
         cfg, tactics = module.setup({**base, **over})
-        made = module.units(cfg, engine.party_units(party_state.level, who))
+        made = module.units(cfg, lib.engine.party_units(party_state.level, who))
     else:
-        cfg, tactics = module.setup({
-            **base,
-            "party": who,
-            "level": party_state.level,
-            **(
-                {"file": [pc_name for pc_name in module.SCENE.get("file", PARTY) if pc_name in who]}
-                if "file" in getattr(module, "SCENE", {})
-                else {}
-            ),
-            **over,
-        })
+        cfg, tactics = module.setup(
+            {
+                **base,
+                "party": who,
+                "level": party_state.level,
+                **(
+                    {
+                        "file": [
+                            pc_name
+                            for pc_name in module.SCENE.get("file", party.load.PARTY)
+                            if pc_name in who
+                        ]
+                    }
+                    if "file" in getattr(module, "SCENE", {})
+                    else {}
+                ),
+                **over,
+            }
+        )
         made = module.units(cfg)
     if name == "ghouls":
         units, grid, reserves = made
@@ -257,7 +268,7 @@ def fight_class_for(module, cls):
     """The class a fight runs on: the engine's plain Fight ("-"), the fight module's own class (its
     name), or haunts' HauntFight (none given)."""
     if cls == "-":
-        return engine.Fight
+        return lib.engine.Fight
     return getattr(module, cls) if cls else load_module("lib", "haunts").HauntFight
 
 
@@ -323,7 +334,9 @@ def run_golem(party_state, rng):
     if party_state.level != 2:
         raise SystemExit("The golem sim only has the level-2 party.")
     scen = json.loads(
-        Path(HERE, "golem", "scenarios", "first_smash_thun_duck9.json").read_text(encoding="utf-8")
+        pathlib.Path(HERE, "golem", "scenarios", "first_smash_thun_duck9.json").read_text(
+            encoding="utf-8"
+        )
     )
     who = party_state.ready()
     start = {
@@ -338,8 +351,8 @@ def run_golem(party_state, rng):
         }
         for name in who
     }
-    result = campaign(
-        golem_party(2, {}),
+    result = golem.golem_sim.fight.campaign(
+        party.build_parties.party(2, {}),
         {**scen, "party": [member for member in scen["party"] if member in start], "start": start},
         rng.randint(0, 10**9),
     )[0]

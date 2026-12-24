@@ -1,8 +1,8 @@
 """Climbing the golem: falls, choosing the next seal, a climber's turn. Part of Fight (fight.py)."""
 
-from .dice import roll
-from .settings import CATCH, HEIGHT, SEAL_ZONE, ZONES, route
-from .healing import heal_low
+import golem.golem_sim.dice
+import golem.golem_sim.settings
+import golem.golem_sim.healing
 
 
 class ClimbingMixin:
@@ -13,7 +13,7 @@ class ClimbingMixin:
     def fall(self, pc, why, extra_d10=False, catch=True):
         """Character pc falls from their zone: a flyer flies down unhurt, others may make a Dex save
         to catch a lower zone (CATCH), else take 1d6 per 10 ft and land prone."""
-        zone = ZONES[pc.zone]
+        zone = golem.golem_sim.settings.ZONES[pc.zone]
         self.log(f"  {pc.name} falls from {zone} ({why})")
         if pc.palm_held:  # out of the closed hand
             pc.palm_held = pc.restrained = False
@@ -27,10 +27,10 @@ class ClimbingMixin:
         if (
             catch
             and pc.up
-            and CATCH[zone]
+            and golem.golem_sim.settings.CATCH[zone]
             and self.save(pc, ["dex"], self.st["climb_dc"], "Dex save to catch a lower zone") >= 0
         ):
-            pc.zone = ZONES.index(CATCH[zone][0])
+            pc.zone = golem.golem_sim.settings.ZONES.index(golem.golem_sim.settings.CATCH[zone][0])
             self.log(f"  {pc.name} catches hold at {pc.where}")
             return
         pc.zone, pc.near, pc.covered, pc.prone = None, True, False, True
@@ -38,8 +38,8 @@ class ClimbingMixin:
             pc.prone = False
             self.hook("blown", pc, "drifting down under Feather Fall")
             return
-        dice = f"{HEIGHT[zone] // 10}d6" + ("+1d10" if extra_d10 else "")
-        dmg = roll(self.rng, dice)
+        dice = f"{golem.golem_sim.settings.HEIGHT[zone] // 10}d6" + ("+1d10" if extra_d10 else "")
+        dmg = golem.golem_sim.dice.roll(self.rng, dice)
         for ft in pc.feats:  # e.g. Slow Fall
             cut = ft.fall_damage(dmg)
             if cut < dmg and self.hook("blown", pc, "slowing their fall"):
@@ -68,25 +68,44 @@ class ClimbingMixin:
         them, else the nearest above; "highest_first" goes for the highest seal; then the
         crystal."""
         seals = [
-            (ZONES.index(SEAL_ZONE[seal]), seal) for seal in self.seals if self.seals[seal] > 0
+            (golem.golem_sim.settings.ZONES.index(golem.golem_sim.settings.SEAL_ZONE[seal]), seal)
+            for seal in self.seals
+            if self.seals[seal] > 0
         ]
         if seals and all(self.hook("climber_skips", pc, seal) for _, seal in seals):
             # nothing left for this climber (Heart: no piece in hand)
             return pc.zone, "body"
         seals = [entry for entry in seals if not self.hook("climber_skips", pc, entry[1])]
         if not seals:
-            return ZONES.index("Blade"), "crystal"
+            return golem.golem_sim.settings.ZONES.index("Blade"), "crystal"
         if isinstance(pc.strategy["seal_order"], list):  # e.g. ["shoulder", "palm", "knee"]
             for name in pc.strategy["seal_order"]:
                 if self.seals.get(name, 0) > 0:
-                    return ZONES.index(SEAL_ZONE[name]), name
+                    return (
+                        golem.golem_sim.settings.ZONES.index(
+                            golem.golem_sim.settings.SEAL_ZONE[name]
+                        ),
+                        name,
+                    )
         if pc.strategy["seal_order"] == "highest_first":
-            return max(seals, key=lambda entry: HEIGHT[ZONES[entry[0]]])
-        here = 0 if pc.zone is None else HEIGHT[ZONES[pc.zone]]
+            return max(
+                seals,
+                key=lambda entry: golem.golem_sim.settings.HEIGHT[
+                    golem.golem_sim.settings.ZONES[entry[0]]
+                ],
+            )
+        here = (
+            0
+            if pc.zone is None
+            else golem.golem_sim.settings.HEIGHT[golem.golem_sim.settings.ZONES[pc.zone]]
+        )
         # nearest first (fewest zones to climb), going down before up (N)
         return min(
             seals,
-            key=lambda entry: (len(route(pc.zone, entry[0])), HEIGHT[ZONES[entry[0]]] > here),
+            key=lambda entry: (
+                len(golem.golem_sim.settings.route(pc.zone, entry[0])),
+                golem.golem_sim.settings.HEIGHT[golem.golem_sim.settings.ZONES[entry[0]]] > here,
+            ),
         )
 
     def climber_turn(self, pc, descend=False):
@@ -95,7 +114,7 @@ class ClimbingMixin:
         ground (to save a downed friend) and heal if the action is still free."""
         move = self.climbing_move(pc)
         target_zone, target = (None, None) if descend else self.goal(pc)
-        needed = len(route(pc.zone, target_zone))
+        needed = len(golem.golem_sim.settings.route(pc.zone, target_zone))
         base = move
         action_used = self.pick_up_stake(pc)
         if not action_used:  # e.g. Step of the Wind
@@ -143,17 +162,21 @@ class ClimbingMixin:
         target_zone, target = goal
         while zones and pc.zone != target_zone:
             zones -= 1
-            dest = route(pc.zone, target_zone)[0]
+            dest = golem.golem_sim.settings.route(pc.zone, target_zone)[0]
             # onto the seal (or the crystal)
             landing = dest == target_zone and target is not None
+            where = golem.golem_sim.settings.ZONES[dest] if dest is not None else "the ground"
             margin = self.climb_check(
-                pc, f"climb to {ZONES[dest] if dest is not None else 'the ground'}", 0, landing
+                pc,
+                f"climb to {where}",
+                0,
+                landing,
             )
             if margin >= 0 and dest is None:
                 pc.zone, pc.near = None, True
                 self.log(f"  {pc.name} climbs down to the ground")
                 if heal_at_bottom:
-                    heal_low(self, pc)
+                    golem.golem_sim.healing.heal_low(self, pc)
                 return None
             if margin < 0:
                 self.missed_climb(pc, margin)
@@ -179,7 +202,11 @@ class ClimbingMixin:
 
     def hop_off_palm(self, pc, zones):
         # hop: step back off the palm after smashing it, if there's movement left
-        on_palm = pc.strategy["palm"] == "hop" and pc.zone is not None and ZONES[pc.zone] == "Palm"
+        on_palm = (
+            pc.strategy["palm"] == "hop"
+            and pc.zone is not None
+            and golem.golem_sim.settings.ZONES[pc.zone] == "Palm"
+        )
         if on_palm and self.palm_up() and zones and pc.up:
             if self.climb_check(pc, "climb back to the Shoulders") >= 0:
-                pc.zone = ZONES.index("Shoulders")
+                pc.zone = golem.golem_sim.settings.ZONES.index("Shoulders")

@@ -16,8 +16,8 @@ The brains here: biter (a monster whose bite adds extra dice), warden, banshee, 
 side)."""
 
 
-from lib import dice
-from lib import engine
+import lib.dice
+import lib.engine
 
 SPELL_WORDS = (
     "Magic Missile",
@@ -33,7 +33,7 @@ SPELL_WORDS = (
 )
 
 
-class HauntFight(engine.Fight):
+class HauntFight(lib.engine.Fight):
     """An engine.Fight with what the house's haunts need (see the top of this file)."""
     # Accepted until Joseph's refactor (PR #14): the fight takes its units, grid and settings one by
     # one
@@ -153,7 +153,7 @@ class HauntFight(engine.Fight):
     def loop(self):
         """Plays rounds in the order already set, with lair actions at the start of each round,
         until there's a result or the round limit runs out; returns the fight."""
-        while self.result is None and dice.next_round(self):
+        while self.result is None and lib.dice.next_round(self):
             self.lair()
             self.check()
             index = 0
@@ -294,7 +294,7 @@ def in_range(fight, unit, target, sq):
 def biter(fight, me):
     """A monster with one attack whose damage expression already includes any extra dice (the
     death's heads)."""
-    engine.brute(fight, me)
+    lib.engine.brute(fight, me)
 
 
 def head(fight, me):
@@ -375,7 +375,7 @@ def banshee(fight, me):
     if tactics.get("visage") and not me.data.get("visaged"):
         horrifying_visage(fight, me, pcs)
         return
-    engine.brute(fight, me)
+    lib.engine.brute(fight, me)
 
 
 def banshee_wail(fight, me, hearing):
@@ -461,7 +461,7 @@ def gremlin(fight, me):
     A swarm at half HP or less bites for less (its half_damage)."""
     if me.data.get("half_damage") and me.hp <= me.max // 2:
         me.data["weapon"] = dict(me.data["weapon"], dmg=me.data["half_damage"])
-    engine.brute(fight, me)
+    lib.engine.brute(fight, me)
 
 
 def warlord(fight, me):
@@ -470,12 +470,12 @@ def warlord(fight, me):
     in reach, else shoots her light crossbow."""
     held = me.data.get("held_to")
     if not held:
-        return engine.fighter(fight, me)
+        return lib.engine.fighter(fight, me)
     foes = fight.foes_of(me)
     close = [foe for foe in foes if fight.within(me, foe, 1)]
     if close:
         me.move = 0
-        return engine.fighter(fight, me)
+        return lib.engine.fighter(fight, me)
     seen = [foe for foe in foes if fight.sees(me, foe)]
     if seen:
         target = min(seen, key=lambda foe: (foe.ac, foe.hp))
@@ -487,7 +487,7 @@ def warlord(fight, me):
 
 def blackguard(fight, me):
     """Iago (NPCs & Entities): one greataxe swing a turn, a smite on a hit while he has slots."""
-    me.target = engine.pick_target(fight, me)
+    me.target = lib.engine.pick_target(fight, me)
     if not me.target or not fight.approach(me, me.target, 1):
         return
     if fight.attack(me, me.target, me.data["weapon"]) and me.res["slots"] and me.target.up:
@@ -503,7 +503,7 @@ def ally(fight, me):
 def iago_ally(at):
     """Iago fighting beside the party at square at, with his slots and his Scream Dampener
     ready."""
-    iago = engine.monster("iago_drastrom", side="party", brain=ally)
+    iago = lib.engine.monster("iago_drastrom", side="party", brain=ally)
     iago.res["slots"] = iago.data["slots"]
     iago.data["dampener_ready"] = True
     iago.pos = tuple(at)

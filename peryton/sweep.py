@@ -3,11 +3,11 @@
 
 import json
 import sys
-from pathlib import Path
+import pathlib
 
-from peryton.peryton import batch
+import peryton.peryton
 
-variants = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+variants = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 fights = int(sys.argv[sys.argv.index("--fights") + 1]) if "--fights" in sys.argv else 2000
 cols = [
     "win",
@@ -36,7 +36,7 @@ cols = [
 print("| variant | " + " | ".join(cols) + " |")
 print("|---" * (len(cols) + 1) + "|")
 for name, cfg in variants.items():
-    counts = batch(cfg, fights)
+    counts = peryton.peryton.batch(cfg, fights)
     print(
         f"| {name} | "
         + " | ".join(

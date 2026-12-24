@@ -1,11 +1,11 @@
 """Artillerist: Eldritch Cannon (Force Ballista or Protector), Explosive Cannon. Shield is in
 common.py."""
 
-from .feature import Feature
-from ..dice import roll
+import golem.golem_sim.features.feature
+import golem.golem_sim.dice
 
 
-class Artillerist(Feature):
+class Artillerist(golem.golem_sim.features.feature.Feature):
     """The artillerist's Eldritch Cannon (Force Ballista or Protector) and Explosive Cannon."""
     cannon = None
 
@@ -29,7 +29,7 @@ class Artillerist(Feature):
         fight.bonus_used = True  # the bonus action fires it
         # temp HP to him and whoever stands with him
         if self.cannon == "protector":
-            amt = roll(fight.rng, "1d8") + pc.data["spell_mod"]
+            amt = golem.golem_sim.dice.roll(fight.rng, "1d8") + pc.data["spell_mod"]
             for ally in [
                 friend
                 for friend in fight.pcs
