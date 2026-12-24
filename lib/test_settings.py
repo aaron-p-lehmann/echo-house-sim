@@ -138,8 +138,7 @@ BAD_SCHEMAS = [
     ({"inherits": 5}, "schema: inherits should be the name of a schema file"),
     ({"inherits": ""}, "schema: inherits should be the name of a schema file"),
     ({"properties": {"ac": {"inherits": "monster"}}}, "schema.ac: inherits only goes at the top of a schema file"),
-    ({"required": "ac", "properties": {"ac": {}}}, "schema: required should be a list of setting names"),
-    ({"required": ["ac", "hp"], "properties": {"ac": {}}}, "schema: required names hp, which is not in properties"),
+    ({"required": ["ac"], "properties": {"ac": {}}}, "schema: unknown keyword(s) required"),   # Joseph, Dec 24: every setting is required
 ]
 
 
@@ -244,26 +243,12 @@ def test_a_change_to_a_group_changes_only_what_it_names():
     assert Settings({"speed": {"walk": 30, "fly": 1}}, schema, {"speed": {"fly": 50}}).speed == {"walk": 30, "fly": 50}
 
 
-class TestRequired:   # what may be left out: a fight's monster with no team, goes_for or at
-    SCHEMA = {"type": "object", "required": ["ac"], "properties": {"ac": WHOLE, "languages": {"type": "string"}}}
-    def test_an_optional_setting_may_be_left_out(self):
-        s = Settings({"ac": 11}, self.SCHEMA)
-        assert s.as_dict() == {"ac": 11}
-        with pytest.raises(AttributeError): s.languages
-    def test_an_optional_setting_given_is_checked(self):
-        assert Settings({"ac": 11, "languages": "Common"}, self.SCHEMA).languages == "Common"
-        with pytest.raises(SettingError) as e: Settings({"ac": 11, "languages": 5}, self.SCHEMA)
-        assert str(e.value) == "languages: 5 should be text"
-    def test_a_required_setting_left_out(self):
-        with pytest.raises(SettingError) as e: Settings({"languages": "Common"}, self.SCHEMA)
-        assert str(e.value) == "ac: is missing (the defaults file gives every setting a value)"
-    def test_inside_a_group(self):
-        schema = props(speed={"type": "object", "required": [], "properties": {"walk": WHOLE, "fly": WHOLE}})
-        assert Settings({"speed": {"walk": 30}}, schema).speed == {"walk": 30}
-    def test_inherited_each_file_keeps_its_own(self, write, tmp_path):
-        write("monster.schema.json", {"type": "object", "required": ["ac"], "properties": {"ac": WHOLE, "languages": {"type": "string"}}})
-        schema = load_schema(write("x.schema.json", dict(props(hidden={"type": "boolean"}), inherits="monster")), str(tmp_path))
-        assert schema["required"] == ["ac", "hidden"]   # its own settings are all required, as it has no list of its own
-        assert Settings({"ac": 11, "hidden": True}, schema).as_dict() == {"ac": 11, "hidden": True}
-        with pytest.raises(SettingError) as e: Settings({"ac": 11}, schema)
-        assert str(e.value) == "hidden: is missing (the defaults file gives every setting a value)"
+@pytest.mark.parametrize("data, message", [
+    ({"speed": {"walk": 30}}, "speed.fly: is missing (the defaults file gives every setting a value)"),
+    ({}, "speed: is missing (the defaults file gives every setting a value)"),
+])
+def test_every_setting_is_required_in_a_group_too(data, message):   # Joseph, Dec 24: every schema field is required
+    schema = props(speed={"type": "object", "properties": {"walk": WHOLE, "fly": WHOLE}})
+    assert Settings({"speed": {"walk": 30, "fly": 1}}, schema).speed == {"walk": 30, "fly": 1}
+    with pytest.raises(SettingError) as e: Settings(data, schema)
+    assert str(e.value) == message

@@ -124,7 +124,7 @@ class TestScarecrows:   # Joseph, Dec 22
     def setup_method(self):
         self.f, self.by = fight(); self.s = crow(self.by, "back"); self.front = self.by["Character 1"]
         self.front.pos = (11, 8)   # beside it
-        self.s.d["goes_for"] = None   # these are its own rules; the pincer's choice of target is tested below
+        self.s.d["goes_for"] = ""   # these are its own rules; the pincer's choice of target is tested below
     def test_glares_if_it_acts_before_every_character(self):
         self.f.save = lambda t, ab, dc, adv=0: False; spirits.scarecrow(self.f, self.s)
         scared = [x for x in self.f.units if x.d.get("scared_until") == self.s.name]
@@ -152,7 +152,7 @@ class TestScarecrows:   # Joseph, Dec 22
 
 class TestScarecrowSettings:   # each setting of the scarecrow's, as this fight plays it (lib/configs/monsters/scarecrow.*)
     def scarecrow(self, **changes):
-        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = crow(by, "back"); s.d["goes_for"] = None   # its own rules alone
+        f, by = fight({"monsters": monsters("scarecrow", **changes)}); s = crow(by, "back"); s.d["goes_for"] = ""   # its own rules alone
         f.save = lambda t, ab, dc, adv=0: False; swings = []
         f.attack = lambda a, t, w, adv=0, extra=None: swings.append(t.name)
         return f, by, s, swings

@@ -44,7 +44,7 @@ class SpiritFight(haunts.HauntFight):
         t.d = dict(t.d, scared_until=src.name, scared_on=s.round); s.log(f"   {t.name} is frightened ({why})")
         if paralyze: t.fx.add("paralyzed"); s.log(f"   {t.name} is paralyzed")
         if s.t.get("team_up") and src.d.get("scarecrow"):   # Joseph, Dec 22: the carrionette on its team goes for whoever it scared
-            mate = next((u for u in s.units if u.d.get("needle") and u.d.get("team") == src.d.get("team")), None)
+            mate = next((u for u in s.units if u.d.get("needle") and src.d.get("team") and u.d.get("team") == src.d.get("team")), None)
             if mate and mate.up: mate.d = dict(mate.d, mark=t.name)
     def turn(s, u):
         if "paralyzed" in u.fx: s.log(f"  {u.name} is paralyzed"); u.turns += 1; return
@@ -77,7 +77,7 @@ def fall_back(f, me):
 
 def goes_for(f, me):
     """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first character and one on the
-    last): its goes_for, "first" or "last", as a place in the marching order among those still standing. None: none."""
+    last): its goes_for, "first" or "last", as a place in the marching order among those still standing. "": none."""
     pcs = sorted((x for x in f.units if x.pc and x.up and "order" in x.d), key=lambda x: x.d["order"])
     if not pcs or not me.d.get("goes_for"): return None
     return pcs[0] if me.d["goes_for"] == "first" else pcs[-1]
@@ -175,7 +175,7 @@ def units(cfg, pcs):
             u = engine.monster(m, brain=scarecrow, name=p["name"])
             u.d.update(scarecrow=True, resist_nonmagical=True, vulnerable_words=("Fire Bolt", "Produce Flame"))
         else: raise ValueError(f"the bedroom fight has no brain for {p['monster']!r}")
-        u.d.update(team=p.get("team"), goes_for=p.get("goes_for")); placed.append((u, p))
+        u.d.update(team=p["team"], goes_for=p["goes_for"]); placed.append((u, p))
         if p["wakes"] > 1: u.d.update(wakes=p["wakes"]); late.append(u)
         else: foes.append(u)
     g = grid.Grid(house.room(cfg["room"])); g.late = late
@@ -184,7 +184,7 @@ def units(cfg, pcs):
     for i, (u, at) in enumerate(zip(pcs, squares)): u.pos = at; u.d = dict(u.d, order=i + 1)   # marching order
     taken = list(squares)
     for u, p in placed:   # a square, or offset from the start of the row of the first or last character
-        if "at" in p: want = tuple(p["at"])
+        if p["at"]: want = tuple(p["at"])
         else:
             r = 0 if p["near"] == "first" else (len(pcs) - 1) // pf["width"]
             start = (pf["front"][0] + r * pf["back"][0], pf["front"][1] + r * pf["back"][1])

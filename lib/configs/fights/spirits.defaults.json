@@ -23,6 +23,7 @@
       "monster": "carrionette",
       "name": "Danny the Dalmatian",
       "team": "back",
+      "at": [],
       "near": "last",
       "offset": [
         3,
@@ -38,6 +39,7 @@
       "monster": "carrionette",
       "name": "Thumbelina",
       "team": "front",
+      "at": [],
       "near": "first",
       "offset": [
         3,
@@ -53,6 +55,7 @@
       "monster": "scarecrow",
       "name": "Goliath",
       "team": "back",
+      "at": [],
       "near": "last",
       "offset": [
         2,
@@ -71,6 +74,7 @@
       "monster": "scarecrow",
       "name": "Coatstand",
       "team": "front",
+      "at": [],
       "near": "first",
       "offset": [
         2,

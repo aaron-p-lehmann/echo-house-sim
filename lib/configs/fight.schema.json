@@ -65,18 +65,21 @@
     "monsters": {
       "type": "array",
       "minItems": 1,
-      "description": "Each monster in the fight: which kind (a key in lib/configs/monsters) and its name; where it starts, either a square (at) or offset squares from the start of the row of the party's first or last character (near), so it stays where it should for any party size; its team (monsters on one team fight together); the character it goes for (goes_for: the first or the last in the marching order, null: none); the round it wakes and joins (1: there from the start); and this fight's changes to its settings, checked against that monster's schema.",
+      "description": "Each monster in the fight. Every one gives every field, with a value meaning none where it has none (Joseph, Dec 24); it starts either at a square or near the party's first or last character, not both.",
       "items": {
         "type": "object",
         "properties": {
           "monster": {
-            "type": "string"
+            "type": "string",
+            "description": "Which kind: a key in lib/configs/monsters."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Its name in the fight."
           },
           "team": {
-            "type": "string"
+            "type": "string",
+            "description": "Its team: monsters on one team fight together. Empty: no team."
           },
           "at": {
             "type": "array",
@@ -84,15 +87,17 @@
               "type": "integer",
               "minimum": 0
             },
-            "minItems": 2,
-            "maxItems": 2
+            "maxItems": 2,
+            "description": "The square it starts on, [x, y]. []: it starts near the party instead."
           },
           "near": {
             "type": "string",
             "enum": [
               "first",
-              "last"
-            ]
+              "last",
+              ""
+            ],
+            "description": "It starts offset from the start of the row of the party's first or last character, so it stays where it should for any party size. Empty: it starts at a square instead."
           },
           "offset": {
             "type": "array",
@@ -100,33 +105,28 @@
               "type": "integer"
             },
             "minItems": 2,
-            "maxItems": 2
+            "maxItems": 2,
+            "description": "How many squares from that start, [dx, dy]. [0, 0] when it starts at a square."
           },
           "goes_for": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
             "enum": [
               "first",
               "last",
-              null
-            ]
+              ""
+            ],
+            "description": "The character it goes for: the first or the last in the marching order. Empty: none."
           },
           "wakes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "The round it wakes and joins; 1: there from the start."
           },
           "changes": {
-            "type": "object"
+            "type": "object",
+            "description": "This fight's changes to its settings, checked against that monster's schema. {}: none."
           }
-        },
-        "required": [
-          "monster",
-          "name",
-          "wakes",
-          "changes"
-        ]
+        }
       }
     }
   }

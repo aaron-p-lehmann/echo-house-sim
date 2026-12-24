@@ -34,7 +34,7 @@ NOT_A_MONSTER = next(name for name in (f"no_monster_{i}" for i in range(1, 1000)
 
 
 def one(**placement):
-    return [dict(dict(monster="scarecrow", name="Scarecrow", at=[1, 1], wakes=1, changes={}), **placement)]
+    return [dict(dict(monster="scarecrow", name="Scarecrow", team="", at=[1, 1], near="", offset=[0, 0], goes_for="", wakes=1, changes={}), **placement)]
 
 
 @pytest.mark.parametrize("monsters, message", [
@@ -43,12 +43,16 @@ def one(**placement):
     (one(changes={"glare": "sometimes"}), "monsters[0].changes.glare: 'sometimes' should be one of: 'first turn and out of reach', 'first turn only', 'out of reach only', 'every turn', 'never'"),
     (one(changes={"acc": 13}), "monsters[0].changes.acc: 13 is not a setting here; the settings are: "),
     (one(wakes=0), "monsters[0].wakes: 0 is under the minimum of 1"),
-    (one(at=[1]), "monsters[0].at: [1] has fewer than 2 items"),
+    (one(at=[1]), "monsters[0].at: [1] should be a square, [x, y], or [] for none"),
+    (one(at=[1, 2, 3]), "monsters[0].at: [1, 2, 3] has more than 2 items"),
     ([], "monsters: [] has fewer than 1 items"),
-    (one(near="first"), "monsters[0]: needs either at (a square) or near and offset, not both"),
-    (one(near="middle", offset=[1, 1]), "monsters[0].near: 'middle' should be one of: 'first', 'last'"),
-    (one(goes_for="front"), "monsters[0].goes_for: 'front' should be one of: 'first', 'last', None"),
-    ([{k: v for k, v in one()[0].items() if k != "at"}], "monsters[0]: needs either at (a square) or near and offset, not both"),
+    (one(near="first"), "monsters[0]: needs either at (a square) or near (and its offset), not both"),
+    (one(at=[]), "monsters[0]: needs either at (a square) or near (and its offset), not both"),
+    (one(at=[], near="middle", offset=[1, 1]), "monsters[0].near: 'middle' should be one of: 'first', 'last', ''"),
+    (one(goes_for="front"), "monsters[0].goes_for: 'front' should be one of: 'first', 'last', ''"),
+    (one(goes_for=None), "monsters[0].goes_for: None should be text"),
+    (one(team=None), "monsters[0].team: None should be text"),
+    ([{k: v for k, v in one()[0].items() if k != "team"}], "monsters[0].team: is missing (the defaults file gives every setting a value)"),
 ])
 def test_a_bad_monster_placement(monsters, message):
     with pytest.raises(settings.SettingError) as e: settings.fight("spirits", {"monsters": monsters})
