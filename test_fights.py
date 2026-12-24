@@ -110,8 +110,8 @@ def one_fight(name, seed):
 
 def start(name, seed=1):
     """The fight as lineup.py sets it up on a fresh party, not yet run."""
-    party = lineup.Party(2)
-    return lineup.make_fight(name, {}, party, random.Random(seed))
+    party_state = lineup.Party(2)
+    return lineup.make_fight(name, {}, party_state, random.Random(seed))
 
 
 def everyone(fight):
@@ -228,19 +228,19 @@ class TestLineupChecks:
 
     def test_party_comes_out_within_bounds(self, fight):
         for seed in range(1, 7):
-            party = lineup.Party(2)
-            result = lineup.run_fight(fight, {}, party, random.Random(seed))[0]
+            party_state = lineup.Party(2)
+            result = lineup.run_fight(fight, {}, party_state, random.Random(seed))[0]
             assert result in LINEUP_RESULTS + RESULTS
-            for name, pc in party.pcs.items():
+            for name, pc in party_state.pcs.items():
                 assert 0 <= pc["hp"] <= pc["max"], f"seed {seed}: {name} at {pc['hp']}/{pc['max']}"
                 assert all(
                     amount >= 0 for amount in pc["res"].values()
                 ), f"seed {seed}: {name} {pc['res']}"
 
     def test_runs_with_one_character_missing(self, fight):
-        party = lineup.Party(2)
-        party.pcs["Iver"]["dead"] = True
-        result, battle, _ = lineup.run_fight(fight, {}, party, random.Random(2))
+        party_state = lineup.Party(2)
+        party_state.pcs["Iver"]["dead"] = True
+        result, battle, _ = lineup.run_fight(fight, {}, party_state, random.Random(2))
         assert result in LINEUP_RESULTS + RESULTS
         if battle is not None:
             assert "Iver" not in [unit.name for unit in battle.units if unit.pc]
@@ -321,7 +321,7 @@ class TestEngineChecks:
                 assert battle.round <= battle.tactics["max_rounds"]
 
     def test_api_matches_batch_and_one_fight(self, fight):
-        folder, modname = lineup.FIGHTS[fight][:2]
+        folder = lineup.FIGHTS[fight][0]
         if fight in API_SERVES_ANOTHER_MODULE:
             pytest.skip(API_SERVES_ANOTHER_MODULE[fight])
         api = lineup.load_module(folder, "api")

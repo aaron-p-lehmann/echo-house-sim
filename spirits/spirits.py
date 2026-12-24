@@ -473,13 +473,13 @@ def setup(changes=None):
     return cfg, {"surprise": cfg["surprise"], "team_up": cfg["team_up"]}
 
 
-def batch(party, level, over=None, runs=2000, seed=1):
+def batch(party_names, level, over=None, runs=2000, seed=1):
     """Counts over runs fights. party: the characters' names (party/), in marching order, at level
     (Joseph, Dec 23: the party and its level are given when the fight is run, not kept in its
     settings)."""
     cfg, tactics = setup(over)
     return lib.engine.batch(
-        lambda: units(cfg, lib.engine.party_units(level, party)),
+        lambda: units(cfg, lib.engine.party_units(level, party_names)),
         tactics,
         runs,
         seed,

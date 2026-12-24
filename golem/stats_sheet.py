@@ -105,11 +105,12 @@ def seals_at(seals, level):
     return seals
 
 
-def legendary_line(st, rules, golem):
+def legendary_line(st, rules, golem_settings):
     """The legendary actions line: Swat, Sweep, Bolt at a stake holder, and palm crush."""
     return (
         "- **Legendary (3 a round):** Swat (1)"
-        f" {atk(st['swat']) if golem['swat_damage'] else 'no damage'}, knock-off save; Sweep (2)"
+        f" {atk(st['swat']) if golem_settings['swat_damage'] else 'no damage'}, knock-off save;"
+        " Sweep (2)"
         f" {st['sweep_dice']}, {st['sweep_dice_two_handed']} two-handed"
         + ("; Bolt at a prone stake holder (2) when nobody climbs." if rules["stake"] else ".")
         + (
@@ -177,7 +178,7 @@ def coverings_line(seals, heart, st, rules):
     )
 
 
-def heart_line(heart, st, rules, golem):
+def heart_line(heart, st, rules, golem_settings):
     """The heart smash's own line: the climbing save, backlash, zap, and the crystal's flare."""
     return (
         f"- **Heart:** climbing is a {(rules['climb_save'] or 'climb').title()} save,"
@@ -187,7 +188,7 @@ def heart_line(heart, st, rules, golem):
         f" {int(heart['backlash_heals'] * 100)}% heals the crystal); +1 legendary per"
         f" {round(1 / heart['legendary_per_piece'])} pieces;"
         f" zap ({heart['zap_cost']}) DC {heart['zap_dc']}"
-        f" Con; Sweeps whenever it catches {golem['sweep_if_catches_more_than'] + 1}+."
+        f" Con; Sweeps whenever it catches {golem_settings['sweep_if_catches_more_than'] + 1}+."
         + (
             f" The crystal flares to {rules['crystal_after_seals']} HP"
             " when the last piece goes in."
