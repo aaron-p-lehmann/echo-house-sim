@@ -2,7 +2,7 @@
 
 import pytest
 
-from build_parties import ROOT, build, party  # noqa: F401  (party is used by other tests too)
+from build_parties import party
 from golem_sim.features import Artillerist, BattleSmith, Devotion, Vengeance
 from golem_sim.fight import Fight
 from golem_sim.settings import ZONES

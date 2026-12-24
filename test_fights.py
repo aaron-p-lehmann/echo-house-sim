@@ -21,7 +21,9 @@ The fights on lib/engine.py, as each sim runs on a fresh party:
 not targets)
 """
 
-import os, random, sys
+import os
+import random
+import sys
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))

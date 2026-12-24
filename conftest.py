@@ -6,7 +6,9 @@ on a test an
   error, and this file makes a misspelt one after -m an error too (pytest would just run nothing).
 """
 
-import os, re, sys
+import os
+import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 for d in ("party", "lib"):

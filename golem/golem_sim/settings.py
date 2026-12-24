@@ -3,7 +3,8 @@
 and mechanics; a scenario can override anything.
 Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
 
-import json, sys
+import json
+import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))

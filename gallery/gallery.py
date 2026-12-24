@@ -7,10 +7,15 @@ python3 gallery.py --fights 2000           counts over many fights
 python3 gallery.py '{"heads": 0}'          the warden alone
 Stat blocks: ../lib/monsters/first_warden.json, gnashing_deaths_head.json."""
 
-import json, os, sys
+import json
+import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, grid, haunts, house
+import engine
+import grid
+import haunts
+import house
 
 # Fauna out, as in the other sims
 SCENE = dict(
@@ -123,7 +128,9 @@ class GalleryFight(haunts.HauntFight):
     # False Object: a head or the warden still sitting still has advantage on initiative
     def run(self):
         sur = self.t.get("surprise")
-        adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
+
+        def adv(u):
+            return 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
         order = {id(u): -(self.d20(adv(u)) + u.init + u.init / 100) for u in self.units}
         self.units.sort(key=lambda u: order[id(u)])
         return self.run_sorted()
@@ -316,7 +323,9 @@ def one_fight(over=None, seed=1):
 if __name__ == "__main__":
     a = sys.argv[1:]
     over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+
+    def opt(k, d):
+        return int(a[a.index(k) + 1]) if k in a else d
     if "--log" in a:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:

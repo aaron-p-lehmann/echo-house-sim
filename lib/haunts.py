@@ -15,7 +15,8 @@ The brains here: biter (a monster whose bite adds extra dice), warden, banshee, 
 (Mara's physical form with her lair), blackguard (Iago), and ally (Iago fighting on the party's
 side)."""
 
-import os, sys
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine
@@ -271,11 +272,13 @@ def head(f, me):
     near = [x for x in f.foes_of(me) if f.within(me, x, 1)]
     if not near: return biter(f, me)  # noqa: E701  # pylint: disable=multiple-statements
     if f.t.get("caster_first"):  # any caster in reach beats a non-caster in its own square
-        rank = lambda x: (x.name not in casters, f.dist(me, x), x is not me.target, x.ac, x.hp)
+        def rank(x):
+            return (x.name not in casters, f.dist(me, x), x is not me.target, x.ac, x.hp)
     # whoever shares its square first, a caster among them first; then a caster beside it; then the
     # rest
     else:
-        rank = lambda x: (f.dist(me, x), x.name not in casters, x is not me.target, x.ac, x.hp)
+        def rank(x):
+            return (f.dist(me, x), x.name not in casters, x is not me.target, x.ac, x.hp)
     me.target = min(near, key=rank)
     f.attack(me, me.target, me.d["weapon"])
 

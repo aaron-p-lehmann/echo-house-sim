@@ -1,6 +1,7 @@
 """Run named variants and print a table. python3 sweep.py variants.json [--fights N]"""
 
-import json, sys
+import json
+import sys
 from peryton import batch
 
 v = json.load(open(sys.argv[1]))

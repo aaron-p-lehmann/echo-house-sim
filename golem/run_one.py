@@ -1,7 +1,8 @@
 """Run one fight with a blow-by-blow log: python3 run_one.py scenarios/first_smash_thun_duck9.json
 [seed]"""
 
-import json, sys
+import json
+import sys
 from pathlib import Path
 import shared
 from golem_sim.fight import campaign, load_stage

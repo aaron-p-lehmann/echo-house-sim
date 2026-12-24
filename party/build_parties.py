@@ -68,7 +68,9 @@ def apply_asi(d, char, asi, level):
                 else:
                     bump(d, path, delta)
     d["abilities"] = scores
-    mod = lambda ab: (scores.get(ab, 10) - 10) // 2
+
+    def mod(ab):
+        return (scores.get(ab, 10) - 10) // 2
     # Battle Smith: Int for weapons
     if d.get("features", {}).get("battle_ready") and mod("int") > mod("dex"):
         for w in ("ranged", "melee"):

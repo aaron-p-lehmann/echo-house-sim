@@ -1,8 +1,11 @@
 """python3 -m pytest lib/test_engine.py   (the rules lib/engine.py says it plays by, one at a time,
                                           with the dice fixed)"""
 
+import types
+
 import pytest
-import engine, grid
+import engine
+import grid
 from testkit import foe, hero, room, fight, d20s, damage
 
 pytestmark = [pytest.mark.engine]
@@ -388,9 +391,7 @@ class TestOpportunityAttacks:
         assert self.thun.pos == (2, 2)
 
     def test_booming_blade_hurts_the_marked_one_when_it_moves(self):
-        self.f.attack = engine.Fight.attack.__get__(
-            self.f
-        )  # pylint: disable=no-value-for-parameter  (binds it, doesn't call it)
+        self.f.attack = types.MethodType(engine.Fight.attack, self.f)
         self.thun.fx.add("bb_mark")
         damage(self.f, 5)
         self.thun.saves["con"] = 99
@@ -539,7 +540,8 @@ class TestLoop:
         assert order == ["Quick", "Thun", "Slow"]
 
     def test_batch_counts_every_fight_and_repeats(self):
-        mk = lambda: ([hero(at=(1, 1)), foe(at=(4, 4), hp=12)], room())
+        def mk():
+            return ([hero(at=(1, 1)), foe(at=(4, 4), hp=12)], room())
         a, b = engine.batch(mk, n=25, seed=3), engine.batch(mk, n=25, seed=3)
         assert a == b
         assert sum(a[k] for k in ("win", "loss", "escaped", "withdrew", "timeout")) == 25

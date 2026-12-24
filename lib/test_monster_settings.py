@@ -5,7 +5,9 @@ SettingError with the expected message. A monster type with a settings file gets
 MONSTERS, with its labels, and its settings in CASES; nothing else needs writing.
 """
 
-import json, os, shutil
+import json
+import os
+import shutil
 import pytest
 import settings
 

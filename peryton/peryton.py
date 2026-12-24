@@ -3,11 +3,17 @@ python3 peryton.py scenario.json --fights 2000      batch summary
 python3 peryton.py scenario.json --seed 7 --log     one fight, blow by blow
 Settings: defaults below; a scenario JSON overrides any of them ("peryton", "party", "tactics")."""
 
-import contextvars, json, random, re, sys, statistics as st
+import contextvars
+import json
+import random
+import re
+import sys
+import statistics as st
 import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import statblock, house
+import statblock
+import house
 
 SB = statblock.load(
     os.path.join(
@@ -919,8 +925,12 @@ def batch(cfg, n, seed=1):
             )
         )
     w = [o for o in out if o["result"] in ("win", "escaped")]  # fleeing counts as a party win
-    pct = lambda xs: 100 * len(xs) / n
-    m = lambda k: 100 * statistics_mean([o[k] for o in out])
+
+    def pct(xs):
+        return 100 * len(xs) / n
+
+    def m(k):
+        return 100 * statistics_mean([o[k] for o in out])
     catpct = {
         k: 100 * sum(o["cat"][k][0] for o in out) / max(1, sum(o["cat"][k][1] for o in out))
         for k in out[0]["cat"]

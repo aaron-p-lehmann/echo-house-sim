@@ -5,7 +5,10 @@ reports/report.md, reports/summary.csv and reports/chart.svg. By default only sc
 first_smash stage (the current rules) are included; --all includes every stage.
 """
 
-import argparse, csv, json, statistics
+import argparse
+import csv
+import json
+import statistics
 from pathlib import Path
 
 ROOT = Path(__file__).parent

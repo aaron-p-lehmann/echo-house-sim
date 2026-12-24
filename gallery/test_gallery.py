@@ -1,7 +1,8 @@
 """python3 -m pytest test_gallery.py  (Joseph's rulings for the Gallery fight, Room 4)"""
 
 import pytest
-import gallery, haunts
+import gallery
+import haunts
 from testkit import d20s
 
 pytestmark = [pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]
@@ -98,7 +99,7 @@ class TestFirstHit:  # Joseph, Dec 22 and 23
         f.turn(blaze)
         assert blaze.res["slots"] + blaze.res["free_smite"] == slots - 1
         assert [p["hp"] for p in w.d["parts_left"]] == [12, 12, 17]
-        assert any("Blaze's smite deals" in l and "warden's body" in l for l in f.lines)
+        assert any("Blaze's smite deals" in line and "warden's body" in line for line in f.lines)
 
 
 class TestStagger:  # Joseph, Dec 23 (The Golem: 10 to its body in a round)

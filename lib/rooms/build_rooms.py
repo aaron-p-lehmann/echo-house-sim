@@ -3,7 +3,12 @@ python3 lib/rooms/build_rooms.py [map folder, default map/ in this repo]
 Geometry and doors come from the map; names, hearths and the links the map doesn't draw
 (stairs between floors, the open tower shaft) come from the Room Directory (Present Day) doc."""
 
-import json, os, re, subprocess, sys, tempfile
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
 
 FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
 # map name -> (id, name in the Room Directory, hearth stack)
@@ -81,13 +86,12 @@ def dump(folder):
         out = os.path.join(t, "x.echo")
         subprocess.run(["openscad", "-o", out, scad], check=True, capture_output=True, cwd=folder)
         lines = open(out).read().split("ECHO: ")
-    val = lambda key: json.loads(
-        re.sub(
-            r"\b(nan|undef|-?inf)\b",
-            "null",
-            next(l for l in lines if l.startswith(key + " = ")).split(" = ", 1)[1].strip(),
-        )
-    )
+
+    def val(key):
+        found = next(line for line in lines if line.startswith(key + " = "))
+        value = found.split(" = ", 1)[1].strip()
+        return json.loads(re.sub(r"\b(nan|undef|-?inf)\b", "null", value))
+
     return val("DUMP"), val("FURNITURE")
 
 

@@ -41,8 +41,10 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
         # golems/<stage>.json; the scenario overrides it
         stage = load_stage(scenario.get("stage"))
         stage = at_level(stage, max(party_data[n].get("level", 0) for n in scenario["party"]))
+
         # a stage's default plan, then the scenario's
-        own = lambda src, n: src.get("strategies", {}).get(n, {})
+        def own(src, n):
+            return src.get("strategies", {}).get(n, {})
         self.pcs = [
             PC(n, party_data[n], {**own(stage, n), **own(scenario, n)}) for n in scenario["party"]
         ]
@@ -105,7 +107,9 @@ class Fight(CharacterMixin, ClimbingMixin, AttackMixin, GolemMixin, FeatureMixin
             "swats": 0,
         }
         self.over = None  # "win", or a loss: "wipe", "retreat", "timeout"
-        ms = lambda src, m: src.get("mutation_settings", {}).get(m, {})
+
+        def ms(src, m):
+            return src.get("mutation_settings", {}).get(m, {})
         self.mutations = [
             MUTATIONS[m](self, {**ms(stage, m), **ms(scenario, m)})
             for m in stage.get("mutations", [])

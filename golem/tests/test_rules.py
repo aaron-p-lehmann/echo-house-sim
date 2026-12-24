@@ -322,7 +322,7 @@ def test_no_bolt_swings_at_someone_in_reach():
     thun.total_dmg = 50
     f.verbose = True
     f.golem_action()
-    assert any("Broadsword at Blaze" in l for l in f.log_lines)
+    assert any("Broadsword at Blaze" in line for line in f.log_lines)
 
 
 @pytest.mark.parametrize("seals_left, uses_bolt", [(1, False), (0, True)])
@@ -337,7 +337,7 @@ def test_bolt_after_seals(seals_left, uses_bolt):
     thun.total_dmg = 50
     f.verbose = True
     f.golem_action()
-    assert any("Crystal Bolt" in l for l in f.log_lines) == uses_bolt
+    assert any("Crystal Bolt" in line for line in f.log_lines) == uses_bolt
 
 
 # ---------- the wicker ----------

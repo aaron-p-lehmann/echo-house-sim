@@ -10,10 +10,15 @@ python3 ghouls.py '{"effect": "frightened"}'  their claws frighten instead of po
 paralysis: Joseph)
 """
 
-import json, os, sys
+import json
+import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, grid, haunts, house
+import engine
+import grid
+import haunts
+import house
 
 # Fauna out, as in the other sims
 SCENE = dict(
@@ -131,7 +136,9 @@ class _Batch:
 def batch(over=None, n=2000, seed=1):
     cfg, t = setup(over)
     mk = _Batch(cfg)
-    fight = lambda us, g, tac, rng=None: GhoulFight(us, g, tac, rng=rng, reserves=mk.res)
+
+    def fight(us, g, tac, rng=None):
+        return GhoulFight(us, g, tac, rng=rng, reserves=mk.res)
     return engine.batch(mk, t, n, seed, fight=fight)
 
 
@@ -145,7 +152,9 @@ def one_fight(over=None, seed=1):
 if __name__ == "__main__":
     a = sys.argv[1:]
     over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+
+    def opt(k, d):
+        return int(a[a.index(k) + 1]) if k in a else d
     if "--log" in a:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:

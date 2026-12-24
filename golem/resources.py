@@ -112,7 +112,8 @@ def main():
             )
         print(f"  {name}: " + "; ".join(rows))
     if a.out:
-        med = lambda xs: statistics.median_low(sorted(xs))
+        def median_low(xs):
+            return statistics.median_low(sorted(xs))
         out = {
             "_result": {
                 "fights": n,
@@ -128,16 +129,17 @@ def main():
         }
         for name, s0 in start.items():
             # leave out what they never have
-            has = lambda k: s0[k] or full[name][k]
+            def has(k):
+                return s0[k] or full[name][k]
             left = {
-                k: med(r[3][name][k] for r in rs)
+                k: median_low(r[3][name][k] for r in rs)
                 for k in s0
                 if k not in ("slots", "buffs") and has(k)
             }
             ups = collections.Counter(b for r in rs for b in r[3][name]["buffs"])
             buffs = {
                 b: (
-                    med(r[3][name]["buffs"][b] for r in rs if b in r[3][name]["buffs"])
+                    median_low(r[3][name]["buffs"][b] for r in rs if b in r[3][name]["buffs"])
                     if b == "aid"
                     else True
                 )
@@ -154,7 +156,8 @@ def main():
             }
             if slots:
                 left["slots"] = {
-                    str(lvl): med(r[3][name]["slots"][lvl] for r in rs) for lvl in sorted(slots)
+                    str(lvl): median_low(r[3][name]["slots"][lvl] for r in rs)
+                    for lvl in sorted(slots)
                 }
             out[name] = left
         Path(a.out).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")

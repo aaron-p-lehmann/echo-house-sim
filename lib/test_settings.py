@@ -274,7 +274,9 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
     def test_the_inherited_rules_are_checked(self, write, tmp_path):
         write("monster.schema.json", dict(props(ac=WHOLE), inherits=""))
         write("x.schema.json", dict(props(hidden={"type": "boolean"}), inherits="monster"))
-        data = lambda **d: write("d.defaults.json", dict(d, inherits="", schema="x"))
+
+        def data(**d):
+            return write("d.defaults.json", dict(d, inherits="", schema="x"))
         assert load(data(ac=3, hidden=True), folder=str(tmp_path)).ac == 3
         with pytest.raises(SettingError) as e:
             load(data(ac=0, hidden=True), folder=str(tmp_path))
@@ -313,7 +315,9 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
         )
         # in the inherited place
         assert list(load_schema(schema, str(tmp_path))["properties"]) == ["ac", "hp", "hidden"]
-        data = lambda **d: write("d.defaults.json", dict(d, inherits="", schema="x"))
+
+        def data(**d):
+            return write("d.defaults.json", dict(d, inherits="", schema="x"))
         assert load(data(ac=25, hp=5, hidden=True), folder=str(tmp_path)).ac == 25
         with pytest.raises(SettingError) as e:
             load(data(ac=5, hp=5, hidden=True), folder=str(tmp_path))

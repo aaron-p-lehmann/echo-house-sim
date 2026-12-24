@@ -1,8 +1,11 @@
 """python3 -m pytest lib/test_statblock.py"""
 
-import json, os, re
+import json
+import os
+import re
 import pytest
-import settings, statblock
+import settings
+import statblock
 
 pytestmark = [pytest.mark.statblock]
 

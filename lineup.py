@@ -20,7 +20,13 @@ and Blaze gives them 1 point of Lay on Hands while he has points, so they can fi
 fight the party loses. A fight's own settings can follow its name in braces, e.g. "ghouls {"effect":
 "frightened"}"."""
 
-import importlib.util, json, os, random, re, sys, types
+import importlib.util
+import json
+import os
+import random
+import re
+import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "lib"))
@@ -236,7 +242,9 @@ def make_fight(name, over, party, rng, log=False):
         made = m.units(cfg)
     if name == "ghouls":
         us, g, res = made
-        mk = lambda: m.GhoulFight(us, g, t, rng=rng, reserves=res, log=log)
+
+        def mk():
+            return m.GhoulFight(us, g, t, rng=rng, reserves=res, log=log)
     else:
         us, g = made
         F = (
@@ -244,7 +252,9 @@ def make_fight(name, over, party, rng, log=False):
             if cls == "-"
             else getattr(m, cls) if cls else _mod("lib", "haunts").HauntFight
         )
-        mk = lambda: F(us, g, t, rng=rng, log=log)
+
+        def mk():
+            return F(us, g, t, rng=rng, log=log)
     party.patch(us)
     return mk()
 
@@ -460,7 +470,9 @@ if __name__ == "__main__":
         print(__doc__)
         raise SystemExit
     text = a.pop(0)
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+
+    def opt(k, d):
+        return int(a[a.index(k) + 1]) if k in a else d
     if "--log" in a:
         print(one_log(text, opt("--level", 2), opt("--seed", 1)))
     else:

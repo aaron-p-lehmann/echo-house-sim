@@ -12,7 +12,11 @@ clear line (furniture blocks it); a ranged attack while an enemy stands next to 
 disadvantage. No Dash, no Disengage, no flanking.
 """
 
-import os, random, re, sys, types
+import os
+import random
+import re
+import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -696,15 +700,19 @@ def pc_brain(f, me):
     rescuers = [x for x in f.friends_of(me) if cap and x.name in cap.d["rescuers"]]
     # screening: everyone hits whoever is nearest the rescuer
     screen = t.get("screen") and cap and not cap.d["freed"] and rescuers
+
     # else whoever is nearest him
-    near_cap = lambda x: (
-        (min(f.dist(x, r) for r in rescuers) if screen else f.grid.dist(x.pos, cap.pos))
-        if cap
-        else 0
-    )
-    choose = lambda pool: next((x for x in pool if x.name == t.get("focus")), None) or min(
-        pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x))
-    )
+    def near_cap(x):
+        return (
+            (min(f.dist(x, r) for r in rescuers) if screen else f.grid.dist(x.pos, cap.pos))
+            if cap
+            else 0
+        )
+
+    def choose(pool):
+        return next((x for x in pool if x.name == t.get("focus")), None) or min(
+            pool, key=lambda x: (near_cap(x), x.hp, f.dist(me, x))
+        )
     down = f.downed(me)
     # get Chamas on his feet
     if not down and cap and cap.d["freed"] and (not cap.up or "restored" not in cap.fx):
@@ -778,7 +786,9 @@ def pc_brain(f, me):
     # together, dragging out anyone who falls (dragging halves speed)
     if f.out and t.get("fight_out"):
         open_ = [c for c in f.grid.exits.values() if c not in {x.pos for x in foes}]
-        near = lambda u: any(f.grid.dist(u.pos, c) <= 1 for c in open_)
+
+        def near(u):
+            return any(f.grid.dist(u.pos, c) <= 1 for c in open_)
         down = f.downed(me)
         # someone can drag each fallen friend
         carried = all(any(f.grid.dist(x.pos, y.pos) <= 1 for y in f.friends_of(me)) for x in down)
@@ -819,10 +829,12 @@ def pc_brain(f, me):
         blockers = [x for x in foes if x.pos in f.grid.exits.values()]
         if not open_ and blockers:
             t = dict(t, focus=min(blockers, key=lambda x: (f.dist(me, x), x.hp)).name)
+
     # melee characters walk to their foe (around the screen if they must)
     # melee_throw: with nobody in reach and no way to get there, a melee character throws (darts,
     # javelins) instead
-    in_reach = lambda: any(f.within(me, x, f.reach(me)) for x in foes)
+    def in_reach():
+        return any(f.within(me, x, f.reach(me)) for x in foes)
     throw = (
         t.get("melee_throw")
         and me.melee_class
@@ -968,7 +980,9 @@ def batch(make_units, tactics=None, n=2000, seed=1, fight=None):
     default."""
     rng = random.Random(seed)
     out = {"fights": n}
-    tally = lambda k, v=1: out.__setitem__(k, out.get(k, 0) + v)
+
+    def tally(k, v=1):
+        return out.__setitem__(k, out.get(k, 0) + v)
     rounds = []
     for _ in range(n):
         units, grid = make_units()

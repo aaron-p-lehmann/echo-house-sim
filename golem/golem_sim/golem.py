@@ -124,7 +124,9 @@ class GolemMixin:
         caster_first = self.g["target"] == "casters"
         # stuck or prone: its sword has advantage on them
         helpless_first = self.g["target"] == "helpless"
-        reachable_now = lambda p: p.zone is None and (p.near or self.g["moves"])
+
+        def reachable_now(p):
+            return p.zone is None and (p.near or self.g["moves"])
         top = max(
             up,
             key=lambda p: (
@@ -147,7 +149,9 @@ class GolemMixin:
         )
         # Joseph (Mordent): flyers always in reach, fallback by output
         new = self.rules["sword_hunts"]
-        reach = lambda p: (new and p.airborne) or (p.zone is None and (p.near or self.g["moves"]))
+
+        def reach(p):
+            return (new and p.airborne) or (p.zone is None and (p.near or self.g["moves"]))
         bolt = self.st["bolt"] is not None and not (
             self.st["bolt_after_seals"]
             and any(

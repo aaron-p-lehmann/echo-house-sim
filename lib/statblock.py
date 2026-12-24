@@ -6,7 +6,10 @@ find() reads a monster's checked settings (lib/configs/monsters, settings.py) wh
 lib/monsters/<key>.json when it doesn't yet.
 """
 
-import json, os, re, sys
+import json
+import os
+import re
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import settings

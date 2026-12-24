@@ -87,7 +87,9 @@ def simulate(req):
     fights = req.get("fights", 1000)
     rs = [campaign(P, scenario, seed + i)[0] for i in range(fights)]
     c = collections.Counter(r["outcome"] for r in rs)
-    pct = lambda x: 100 * x / fights
+
+    def pct(x):
+        return 100 * x / fights
     return {
         "level": level,
         "fights": fights,

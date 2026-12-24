@@ -2,7 +2,8 @@
                                           time, with the dice fixed)"""
 
 import pytest
-import engine, haunts
+import engine
+import haunts
 from testkit import foe, hero, room, d20s, damage
 
 pytestmark = [pytest.mark.haunts, pytest.mark.engine]

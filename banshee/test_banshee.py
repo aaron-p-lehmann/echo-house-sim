@@ -2,10 +2,13 @@
                                       as lineup.py runs it)"""
 
 import pytest
-import os, sys
+import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import banshee, haunts, lineup
+import banshee
+import haunts
+import lineup
 
 pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
 
@@ -64,14 +67,14 @@ class TestNumbers:  # NPCs & Entities, Mara's banshee (Joseph, Dec 21 and 22)
     def test_wail_is_once_a_day(self):
         assert not STAIRS.get("wail_recharge", banshee.SCENE["wail_recharge"])
         for log in logs():
-            assert sum("she WAILS" in l for l in log) <= 1
+            assert sum("she WAILS" in line for line in log) <= 1
         f, by, b = fight()
         b.turns = 3
         b.d["wailed"] = True
         f.t["wail_at"] = 1
         banshee.patterned(f, b)
         # with everyone in earshot, she still doesn't wail again
-        assert not any("WAILS" in l for l in f.lines)
+        assert not any("WAILS" in line for line in f.lines)
 
 
 class TestScream:  # Joseph, Dec 21 and 22: recharge 6, held until it would roll 3d10
@@ -84,12 +87,13 @@ class TestScream:  # Joseph, Dec 21 and 22: recharge 6, held until it would roll
         assert not haunts.agonized_scream(self.f, self.b, self.hearing)
         self.b.hp = 20
         assert haunts.agonized_scream(self.f, self.b, self.hearing)
-        assert any("AGONIZED SCREAM (3d10)" in l for l in self.f.lines)
+        assert any("AGONIZED SCREAM (3d10)" in line for line in self.f.lines)
 
     # at 80 HP she's gone before she has lost 80
     def test_never_more_than_3d10_in_this_fight(self):
         for log in logs():
-            assert all(l.strip() == "AGONIZED SCREAM (3d10)" for l in log if "AGONIZED SCREAM" in l)
+            screams = [line for line in log if "AGONIZED SCREAM" in line]
+            assert all(line.strip() == "AGONIZED SCREAM (3d10)" for line in screams)
 
     def test_recharges_on_a_6(self):
         back = 0
@@ -165,7 +169,7 @@ class TestFallen:  # Joseph, Dec 22
         thun.pos = (0, 3)
         hp = blaze.hp
         blaze.brain(f, blaze)
-        assert any("Blaze jumps off the last flight" in l for l in f.lines)
+        assert any("Blaze jumps off the last flight" in line for line in f.lines)
         assert blaze.hp == hp
         assert blaze.d["in_well"]
         assert thun.hp > 0  # and heals him

@@ -1,7 +1,9 @@
 """Helpers the tests share: small fights to test one rule in, and dice fixed to the rolls a test
 wants."""
 
-import engine, grid, haunts
+import engine
+import grid
+import haunts
 
 ZERO = dict(str=0, dex=0, con=0, int=0, wis=0, cha=0)
 

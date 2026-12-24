@@ -8,7 +8,9 @@ import lineup
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+
+    def opt(k, d):
+        return int(a[a.index(k) + 1]) if k in a else d
     for name in lineup.FIGHTS:
         if name == "golem": continue  # noqa: E701  # pylint: disable=multiple-statements
         print(lineup.report(name, opt("--runs", 3000), opt("--level", 2)).splitlines()[1].strip())

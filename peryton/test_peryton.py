@@ -28,7 +28,7 @@ class TestRules:
             for c in f.pcs:
                 c.hp = c.max
             f.peryton_turn()
-            back += any("breathes" in l for l in f.lines)  # recharged on 5-6
+            back += any("breathes" in line for line in f.lines)  # recharged on 5-6
         assert abs(back / 3000 - 1 / 3) <= 0.04
 
     def test_plumage_lasts_two_turns(self):
@@ -200,7 +200,7 @@ class TestGuestRoom:
         f.melee_on_it = {c.name}
         f.p_turn()
         assert c.hp == 999
-        assert not any("flies back up" in l for l in f.lines)
+        assert not any("flies back up" in line for line in f.lines)
 
     def test_cornered_while_thun_or_blaze_stands(self):
         f = self.room(breath=None)
@@ -229,8 +229,8 @@ class TestGuestRoom:
     def test_whole_fight_moves_to_the_room(self):
         random.seed(3)
         f = Fight({"tactics": {"flee_to": "14-west", "barrier_tries": 0}}, log=True).run()
-        assert any("== The West guest bedroom" in l for l in f.lines)
-        assert not any("tower" in l.lower() for l in f.lines if l.startswith("=="))
+        assert any("== The West guest bedroom" in line for line in f.lines)
+        assert not any("tower" in line.lower() for line in f.lines if line.startswith("=="))
 
 
 class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery
@@ -248,7 +248,7 @@ class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in
         f = Fight({"tactics": {"start": "tower"}}, log=True).run()
         assert f.result in ("win", "loss", "timeout")
         assert f.foyer_rounds is None
-        assert not any("Foyer" in l or "flees" in l for l in f.lines)
+        assert not any("Foyer" in line or "flees" in line for line in f.lines)
 
     def test_the_foyer_fight_ends_when_it_flees(self):
         for seed in range(1, 6):

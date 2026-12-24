@@ -19,10 +19,17 @@ Each monster in a group is its kind and what this fight changes: {"inherits": "m
 schema. A monster built on a scarecrow or a carrionette (say, a teddy bear that inherits the
 scarecrow) plays like one."""
 
-import json, os, re, sys
+import json
+import os
+import re
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, grid, haunts, house, settings
+import engine
+import grid
+import haunts
+import house
+import settings
 
 
 class SpiritFight(haunts.HauntFight):
@@ -118,7 +125,9 @@ def fall_back(f, me):
     if not pcs: return  # noqa: E701  # pylint: disable=multiple-statements
     prev = f.grid.paths(me.pos, f.walls(me))
     taken = f.taken(me)
-    near = lambda c: min(f.grid.dist(c, x.pos) for x in pcs)
+
+    def near(c):
+        return min(f.grid.dist(c, x.pos) for x in pcs)
     cells = (
         [me.pos]
         + [c for c in prev if c not in taken and len(f.grid.route(prev, c)) - 1 <= me.move]
@@ -365,8 +374,10 @@ class _Fight(SpiritFight):
         roll = self.d20
         self.d20 = lambda adv=0: roll(adv)
         sur = self.t["surprise"]
+
         # 2024 rules: surprised means disadvantage on initiative
-        adv = lambda u: 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
+        def adv(u):
+            return 1 if u.d.get("hidden") else (-1 if sur == "2024" and u.pc else 0)
         order = {id(u): -(roll(adv(u)) + u.init + u.init / 100) for u in self.units}
         self.d20 = roll
         self.units.sort(key=lambda u: order[id(u)])
@@ -434,7 +445,9 @@ if __name__ == "__main__":
 
     a = sys.argv[1:]
     over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+
+    def opt(k, d):
+        return int(a[a.index(k) + 1]) if k in a else d
     # a party in parties.json, or names with commas
     who = a[a.index("--party") + 1] if "--party" in a else None
     names = PARTY if who is None else who.split(",") if "," in who else members(who)

@@ -4,7 +4,9 @@ The party here is plain test characters (testkit.party), "Character 1" at the fr
 order, so no test depends on who is in Joseph's party."""
 
 import pytest
-import spirits, haunts, testkit
+import spirits
+import haunts
+import testkit
 from testkit import d20s
 
 pytestmark = [
@@ -62,7 +64,8 @@ def fight(over=None, seed=1, n=5):
 
 def logs(over=None, seeds=range(1, 31)):
     cfg, _ = spirits.setup(over)
-    return "\n".join(l for s in seeds for l in spirits.one_fight(party(cfg), over, seed=s)["log"])
+    fights = (spirits.one_fight(party(cfg), over, seed=s) for s in seeds)
+    return "\n".join(line for result in fights for line in result["log"])
 
 
 class TestScene:  # Joseph, Dec 22
@@ -147,7 +150,7 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         self.front.pos = (11, 9)
         d20s(self.f, 15)
         spirits.carrionette(self.f, self.c)
-        assert any(f"{self.c.name}'s Silver Needle" in l for l in self.f.lines)
+        assert any(f"{self.c.name}'s Silver Needle" in line for line in self.f.lines)
         pcs = [x for x in self.f.units if x.pc]
         assert all(self.f.dist(self.c, x) >= 2 for x in pcs)  # never left on the front line
 
@@ -158,7 +161,7 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         self.c.move = 5
         spirits.fall_back(self.f, self.c)
         assert not self.front.reacted
-        assert not any("opportunity attack" in l for l in self.f.lines)
+        assert not any("opportunity attack" in line for line in self.f.lines)
 
     def test_without_it_falling_back_draws_one(self):
         f, by = fight({"groups": monsters("carrionette", nimble_escape=False)})
@@ -170,7 +173,7 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
         c.move = 5
         d20s(f, 1)
         spirits.fall_back(f, c)
-        assert any("Character 1: opportunity attack" in l for l in f.lines)
+        assert any("Character 1: opportunity attack" in line for line in f.lines)
 
     def test_carrionette_goes_for_whoever_its_scarecrow_scared(self):
         # the front team's
@@ -214,7 +217,9 @@ class TestCurse:
         self.front.fx.add("cursed")
         scarecrow = crow(self.by, "back")
         hits = []
-        rec = lambda s, a, t, w, adv=0, extra=None: hits.append(w["hit"]) or False
+
+        def rec(s, a, t, w, adv=0, extra=None):
+            return hits.append(w["hit"]) or False
         monkeypatch.setattr(haunts.HauntFight, "attack", rec)
         for _ in range(200):
             self.f.attack(

@@ -8,13 +8,17 @@ out. rest short (the default): an hour's rest first; everyone alive spends Hit D
 The dead stay dead. Banshee settings: Joseph's Dec 22 version (see ../banshee/README.md).
 """
 
-import json, os, random, sys
+import json
+import os
+import random
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "banshee"))
 sys.path.insert(0, os.path.join(HERE, "..", "golem"))
 import banshee
-import shared  # noqa: F401  pylint: disable=unused-import  (puts ../party and ../lib on the path)
+# puts ../party and ../lib on the path
+import shared  # noqa: F401  # pylint: disable=unused-import
 from build_parties import party
 from golem_sim.fight import campaign
 

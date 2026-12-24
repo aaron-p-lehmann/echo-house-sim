@@ -5,10 +5,16 @@ python3 scullery.py --fights 2000            counts over many fights
 python3 scullery.py '{"flee_at": null}'      she never leaves (by default she ducks up the chimney
 at half HP, counted as "fled") Stat block: ../lib/monsters/mother_scullery.json."""
 
-import json, math, os, sys
+import json
+import math
+import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, grid, haunts, house
+import engine
+import grid
+import haunts
+import house
 
 # Fauna out, as in the other sims
 SCENE = dict(
@@ -157,7 +163,9 @@ def one_fight(over=None, seed=1):
 if __name__ == "__main__":
     a = sys.argv[1:]
     over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+
+    def opt(k, d):
+        return int(a[a.index(k) + 1]) if k in a else d
     if "--log" in a:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:

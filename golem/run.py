@@ -9,7 +9,10 @@ of them starts a fresh folder and never overwrites old results. Rerunning the sa
 skips batches that already exist.
 """
 
-import argparse, hashlib, json, zlib
+import argparse
+import hashlib
+import json
+import zlib
 from pathlib import Path
 import shared
 from golem_sim.fight import campaign, load_stage

@@ -2,7 +2,9 @@
 rooms/build_rooms.py). house.room("2"), house.height("2") -> 20, house.exits("14-west") -> {"13",
 "19"}"""
 
-import glob, json, os
+import glob
+import json
+import os
 
 ROOMS = {
     r["id"]: r

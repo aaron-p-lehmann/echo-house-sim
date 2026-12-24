@@ -70,7 +70,8 @@ def fingerprints():
     out = {}
     for name, (lv, subs, stage, extra) in CASES.items():
         P = party(lv, **subs)
-        # pylint: disable=no-member  (pylint mixes up the case tuples)
+        # pylint mixes up the case tuples
+        # pylint: disable=no-member
         sc = {
             **base,
             "stage": stage,

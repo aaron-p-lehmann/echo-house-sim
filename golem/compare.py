@@ -18,10 +18,8 @@ from multiprocessing import Pool
 
 from pathlib import Path
 
-from api import (
-    default_level,
-    simulate,
-)  # pylint: disable=no-name-in-module  (pylint finds another folder's api.py)
+# pylint finds another folder's api.py
+from api import default_level, simulate  # pylint: disable=no-name-in-module
 
 ROOT = Path(__file__).parent
 

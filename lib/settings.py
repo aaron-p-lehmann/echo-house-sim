@@ -44,7 +44,9 @@ file, with what it inherits. A schema that uses anything else, or a file that is
 SchemaError, which names the file and where in it.
 """
 
-import functools, json, os
+import functools
+import json
+import os
 
 # the defaults and schema files
 CONFIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")

@@ -1,8 +1,11 @@
 """python3 -m pytest test_mara.py"""
 
 import pytest
-import importlib.util, json, os
-import mara, engine
+import importlib.util
+import json
+import os
+import mara
+import engine
 
 pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]
 
@@ -36,16 +39,16 @@ class TestMara:
         assert mara.batch({"haste": "always"}, 300)["loss"] > mara.batch({}, 300)["loss"]
 
     def test_trip_and_riposte_happen(self):
-        log = "\n".join(l for s in range(1, 30) for l in mara.one_fight(seed=s)["log"])
+        log = "\n".join(line for s in range(1, 30) for line in mara.one_fight(seed=s)["log"])
         assert "Trip Attack" in log
         assert "ripostes" in log
 
     # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
     def test_guards(self):
         log = "\n".join(
-            l
+            line
             for s in range(1, 30)
-            for l in mara.one_fight({"tactics": {"focus": "Lady Mara Silva"}}, seed=s)["log"]
+            for line in mara.one_fight({"tactics": {"focus": "Lady Mara Silva"}}, seed=s)["log"]
         )
         assert "intercepts" in log
         assert "is stopped (Sentinel)" in log
@@ -61,7 +64,7 @@ class TestMara:
         r = mara.batch(n=100)
         assert r["captive_out"] > 0
         assert "captive_out" not in mara.batch({"rescue": None}, 100)
-        log = "\n".join(l for sd in range(1, 30) for l in mara.one_fight(seed=sd)["log"])
+        log = "\n".join(line for sd in range(1, 30) for line in mara.one_fight(seed=sd)["log"])
         assert "Chamas gets out of the room" in log
         assert "Guards, the doors!" in log
         assert mara.batch({"tactics": {"fight_out": True}}, 200)["pcs_got_out"] > 0
@@ -76,9 +79,9 @@ class TestMara:
         g.furniture.pop("screen")
         assert g.sees(at["Iver"], at["Lady Mara Silva"])
         log = "\n".join(
-            l
+            line
             for s in range(1, 10)
-            for l in mara.one_fight({"tactics": {"wait_behind_screen": True}}, seed=s)["log"]
+            for line in mara.one_fight({"tactics": {"wait_behind_screen": True}}, seed=s)["log"]
         )
         assert "waits behind the screen" in log
 

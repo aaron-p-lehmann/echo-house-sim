@@ -5,10 +5,14 @@ gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunt
 one fight, blow by blow python3 banshee.py --fights 2000                                    counts
 over many fights python3 banshee.py '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
 
-import json, os, sys
+import json
+import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-import engine, grid, haunts
+import engine
+import grid
+import haunts
 
 # on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
 SCENE = dict(
@@ -621,7 +625,9 @@ def one_fight(over=None, seed=1):
 if __name__ == "__main__":
     a = sys.argv[1:]
     over = json.loads(a.pop(0)) if a and a[0].startswith("{") else {}
-    opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+
+    def opt(k, d):
+        return int(a[a.index(k) + 1]) if k in a else d
     if "--log" in a:
         print("\n".join(one_fight(over, opt("--seed", 1))["log"]))
     else:
