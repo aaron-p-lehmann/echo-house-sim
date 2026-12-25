@@ -2,7 +2,7 @@
 
 The kitten-meowing gremlins in the Wine Cellar (Room 27) vs the party. Runs on `../lib/engine.py` through `../lib/haunts.py`, which has their brain (`gremlin`). Joseph calls the gremishkas gremlins.
 
-- `python3 -m gremlins.gremlins --log --seed 7`, `python3 -m gremlins.gremlins '{"hold_spells": true}' --fights 2000 --party Thun,Nokka,Iver --level 3`
+- `python3 -m gremlins.gremlins --log --seed 7`, `python3 -m gremlins.gremlins '{"hold_spells": "from_start"}' --fights 2000 --party Thun,Nokka,Iver --level 3`
 - Settings: the fight in `../lib/configs/fights/gremlins.*`; the gremlins in `../lib/configs/monsters/cellar_gremlin.*`, which inherits the plain gremishka (`gremishka.*`); the swarm a gremlin can explode into in `gremishka_swarm.*`. Each schema says what its settings do.
 - Tests: `test_gremlins.py` (`./run_tests.sh gremlins` from the top folder)
 

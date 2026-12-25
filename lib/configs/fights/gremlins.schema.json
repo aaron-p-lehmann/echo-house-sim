@@ -4,8 +4,13 @@
   "type": "object",
   "properties": {
     "hold_spells": {
-      "type": "boolean",
-      "description": "The party's casters cast nothing (no cantrips or Cure Wounds either) and throw or swing their dagger or spear, so the Magic Allergy never fires. A party tactic, kept here until party tactics have settings (issue #41)."
+      "type": "string",
+      "enum": [
+        "never",
+        "from_start",
+        "after_first_reaction"
+      ],
+      "description": "When the party's casters stop casting, so the Magic Allergy can't fire (Joseph, Dec 25): never (the default), from_start, or after_first_reaction (once any gremlin's Magic Allergy has gone off, for the rest of the fight). Holding, they cast nothing (no cantrips or Cure Wounds either) and throw or swing their dagger or spear. A party tactic, kept here until party tactics have settings (issue #41)."
     }
   }
 }

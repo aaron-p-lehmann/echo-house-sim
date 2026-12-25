@@ -10,7 +10,8 @@ they default to Joseph's party (party/load.py PARTY) at level 2. From the repo's
     python3 -m gremlins.gremlins --log --seed 7             one fight, blow by blow
     python3 -m gremlins.gremlins --fights 2000 --level 3    counts over many fights, at level 3
     python3 -m gremlins.gremlins --party Thun,Nokka,Iver    another party, in marching order
-    python3 -m gremlins.gremlins '{"hold_spells": true}'    any of the fight's settings changed:
+    python3 -m gremlins.gremlins '{"hold_spells": "from_start"}'
+                                                            any of the fight's settings changed:
                                                             here the casters cast nothing
 A gremlin in the fight's group is its kind and what this fight changes, such as
 {"inherits": "monsters/cellar_gremlin", "name": "Gremlin 1", "allergy": false}."""
@@ -28,6 +29,21 @@ KIND = "monsters/gremishka"
 
 # the party's spell attack rolls
 SPELL_ATTACKS = ("Starry Wisp", "Sorcerous Burst", "Fire Bolt", "Produce Flame")
+# the party's spells that aren't slot spells or cantrip attacks: off while it holds its spells
+HOLD_TACTICS: lib.settings.JsonObject = {
+    "booming_blade": False,
+    "gnorma_table": False,
+    "faerie_fire": False,
+}
+
+
+def hold_spells(pcs: list[lib.engine.Unit]) -> None:
+    """The casters cast nothing more (no Cure Wounds either) and throw or swing their dagger or
+    spear: nothing magical to set the gremlins off."""
+    for unit in pcs:
+        unit.res["slots"] = unit.res["sp"] = 0
+        if unit.data["ranged"].get("cantrip"):
+            unit.data = dict(unit.data, ranged=dict(unit.data["melee"], range=20))
 
 
 class CellarFight(lib.haunts.HauntFight):
@@ -35,13 +51,16 @@ class CellarFight(lib.haunts.HauntFight):
     can make, which take half damage from weapons and turn spell attacks aside."""
     def on_cast(self, caster: lib.engine.Unit) -> None:
         """Magic Allergy (VRGtR): right after a spell within 30 ft, each gremlin that hasn't reacted
-        yet today rolls a d6."""
+        yet today rolls a d6. With hold_spells "after_first_reaction", the party casts nothing more
+        once one has."""
+        reacted = False
         for gremlin in [
             unit
             for unit in self.units
             if unit.data.get("allergy_left") and unit.up and self.dist(unit, caster) <= 6
         ]:
             gremlin.data["allergy_left"] = False
+            reacted = True
             roll = self.rng.randint(1, 6)
             if roll <= 2:
                 self.log(f"   {gremlin.name} sparks: a burst of raw magic")
@@ -61,6 +80,10 @@ class CellarFight(lib.haunts.HauntFight):
                 sw = swarm_unit(gremlin.data["swarm"], f"Swarm from {gremlin.name}")
                 sw.pos = gremlin.pos
                 self.join(sw, gremlin)
+        if reacted and self.tactics.get("hold_after_reaction"):
+            self.tactics.update(HOLD_TACTICS, hold_after_reaction=False)
+            hold_spells([unit for unit in self.units if unit.side == "party"])
+            self.log("   The party stops casting")
 
     def attack(
         self,
@@ -149,15 +172,10 @@ def units(
 ) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     """The fight's combatants and room, from its settings (cfg: settings.fight("gremlins")
     .as_dict()). pcs: the party's units, in marching order, given when the fight is run; with
-    hold_spells, they fight with weapons only."""
+    hold_spells "from_start", they fight with weapons only."""
     room = lib.grid.Grid(lib.house.room(cfg["room"]))
-    # nothing magical to set the gremlins off: weapons only, no Cure Wounds either
-    if cfg["hold_spells"]:
-        for unit in pcs:
-            unit.res["slots"] = unit.res["sp"] = 0
-            # throw the dagger or spear
-            if unit.data["ranged"].get("cantrip"):
-                unit.data = dict(unit.data, ranged=dict(unit.data["melee"], range=20))
+    if cfg["hold_spells"] == "from_start":
+        hold_spells(pcs)
     formation = cfg["party_formation"]
     squares = lib.grid.party_squares(room, formation, len(pcs))
     for unit, at in zip(pcs, squares):
@@ -178,11 +196,13 @@ def setup(
     changes: lib.settings.JsonObject | None = None,
 ) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight
-    plays by: with hold_spells, nobody casts Booming Blade, Faerie Fire or G'Norma's table."""
+    plays by: with hold_spells "from_start", nobody casts Booming Blade, Faerie Fire or G'Norma's
+    table, and with "after_first_reaction", nobody does once a gremlin's Magic Allergy goes off."""
     cfg = lib.settings.fight(FIGHT, changes).as_dict()
     tactics: lib.settings.JsonObject = {}
-    if cfg["hold_spells"]:
-        tactics.update(booming_blade=False, gnorma_table=False, faerie_fire=False)
+    if cfg["hold_spells"] == "from_start":
+        tactics.update(HOLD_TACTICS)
+    tactics["hold_after_reaction"] = cfg["hold_spells"] == "after_first_reaction"
     return cfg, tactics
 
 

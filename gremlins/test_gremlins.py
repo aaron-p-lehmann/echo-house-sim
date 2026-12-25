@@ -67,14 +67,35 @@ def test_the_fight_takes_only_gremishkas() -> None:
         gremlins.gremlins.gremlin_unit({"monster": {"inherits": "monsters/scarecrow"}})
 
 
-def test_hold_spells_takes_away_slots_and_cantrips() -> None:
-    cfg, tactics = gremlins.gremlins.setup({"hold_spells": True})
+def caster_with_slots() -> lib.engine.Unit:
     dagger = {"name": "dagger", "hit": 4, "dmg": "1d4+2", "magic": False}
     caster = lib.testkit.character(ranged={"name": "Fire Bolt", "cantrip": True}, melee=dagger)
     caster.res["slots"] = 2
+    return caster
+
+
+def test_holding_spells_from_the_start_takes_away_slots_and_cantrips() -> None:
+    cfg, tactics = gremlins.gremlins.setup({"hold_spells": "from_start"})
+    caster = caster_with_slots()
     gremlins.gremlins.units(cfg, [caster])
     assert caster.res["slots"] == 0 and caster.data["ranged"]["name"] == "dagger"
     assert not tactics["faerie_fire"]
+
+
+@pytest.mark.parametrize(("hold", "slots_after"), [("never", 2), ("after_first_reaction", 0)])
+def test_holding_spells_after_the_first_reaction(hold: str, slots_after: int) -> None:
+    """The caster keeps their slots through setup either way, and loses them once a gremlin's
+    Magic Allergy goes off only if the party holds its spells after the first reaction."""
+    cfg, tactics = gremlins.gremlins.setup({"hold_spells": hold})
+    caster = caster_with_slots()
+    gremlins.gremlins.units(cfg, [caster])
+    assert caster.res["slots"] == 2
+    caster.pos = (5, 3)
+    battle = fight(caster, gremlin(), d6=3)
+    battle.tactics.update(tactics)
+    battle.on_cast(caster)
+    assert caster.res["slots"] == slots_after
+    assert battle.tactics["faerie_fire"] == (hold == "never")
 
 
 @pytest.mark.parametrize(

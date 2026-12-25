@@ -54,5 +54,5 @@
       ]
     }
   ],
-  "hold_spells": false
+  "hold_spells": "never"
 }
