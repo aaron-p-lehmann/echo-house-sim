@@ -79,18 +79,7 @@ def units(
     else:
         ground = lib.grid.Grid(lib.house.room(cfg["room"]))
     formation = cfg["party_formation"]
-    squares = lib.grid.formation(
-        ground,
-        formation["front"],
-        formation["width"],
-        formation["row"],
-        formation["back"],
-        len(pcs),
-    )
-    for index, (unit, at) in enumerate(zip(pcs, squares)):
-        unit.pos = at
-        unit.data = dict(unit.data, order=index + 1)  # marching order, for goes_for
-    taken = list(squares)
+    taken = lib.engine.place_party(ground, formation, pcs)
     foes = []
     for group in cfg["groups"]:
         for entry in group["monsters"]:
