@@ -3,6 +3,7 @@
 import collections.abc
 import json
 import pathlib
+import re
 
 import pytest
 import lib.settings
@@ -59,6 +60,11 @@ PASS = [
     ({"format": "uri"}, "https://www.dndbeyond.com/monsters/x"),
     ({"format": "uri"}, ""),
     ({"description": "anything"}, object()),
+    # a keyword for one kind of value leaves other kinds alone (lib/README.md's table)
+    ({"minimum": 5, "maximum": 1}, "text"),
+    ({"minItems": 3, "items": {"type": "integer"}}, "ab"),
+    ({"format": "uri"}, 5),
+    ({"properties": {"y": {"type": "integer"}}}, [1]),
 ]
 FAIL = [
     ({"type": "integer"}, 2.5, "x: 2.5 should be a whole number"),
@@ -228,39 +234,121 @@ class TestFiles:
         assert str(raised.value).startswith(f"{path}: schema.ac: unknown type 'int'")
 
 
-# Schemas this checker can't use, and the start of what it says (the file's name comes first when
-# it's from a file).
+# Each keyword of lib/README.md's "Schema keywords" table: schemas that use it rightly, and schemas
+# that use it wrongly with the start of what check_schema says (the file's name comes first when
+# it's from a file). What each keyword does to the data is in PASS and FAIL above.
+GOOD_SCHEMAS = [
+    pytest.param({"inherits": "monster"}, id="inherits-a-name"),
+    pytest.param({"inherits": ""}, id="inherits-the-root"),
+    pytest.param({"type": "integer"}, id="type-a-name"),
+    pytest.param({"type": ["integer", "null"]}, id="type-a-list"),
+    pytest.param({"enum": ["a", 1, None]}, id="enum"),
+    pytest.param({"minimum": 0, "maximum": 2.5}, id="minimum-maximum"),
+    pytest.param({"items": {"type": "integer"}}, id="items"),
+    pytest.param({"minItems": 0, "maxItems": 3}, id="minItems-maxItems"),
+    pytest.param({"format": "uri"}, id="format"),
+    pytest.param({"properties": {"ac": {"type": "integer"}}}, id="properties"),
+    pytest.param({"properties": {"ac": {"description": "AC", "title": "AC"}}}, id="description"),
+    pytest.param({"title": "Scarecrow"}, id="title"),
+    pytest.param({"$schema": "https://json-schema.org/draft/2020-12/schema"}, id="$schema"),
+]
 BAD_SCHEMAS = [
-    ([], "schema: should be a JSON object"),
-    ({"pattern": "^a"}, "schema: unknown keyword(s) pattern; known: "),
-    ({"type": "int"}, "schema: unknown type 'int'"),
-    ({"type": ["integer", "decimal"]}, "schema: unknown type 'decimal'"),
-    ({"enum": "a"}, "schema: enum should be a list"),
-    ({"minimum": "1"}, "schema: minimum should be a number"),
-    ({"maxItems": 1.5}, "schema: maxItems should be a whole number"),
-    ({"format": "email"}, "schema: the only format is 'uri'"),
-    ({"items": {"type": "x"}}, "schema.items: unknown type 'x'"),
-    ({"properties": []}, "schema: properties should be a JSON object"),
-    ({"properties": {"ac": {"minimum": "a"}}}, "schema.ac: minimum should be a number"),
-    ({"inherits": 5}, "schema: inherits should be the name of a schema file"),
-    (
+    pytest.param([], "schema: should be a JSON object", id="not-an-object"),
+    pytest.param({"pattern": "^a"}, "schema: unknown keyword(s) pattern; known: ", id="unknown"),
+    # Joseph, Dec 24: every setting is required
+    pytest.param(
+        {"required": ["ac"], "properties": {"ac": {}}},
+        "schema: unknown keyword(s) required",
+        id="required",
+    ),
+    pytest.param(
+        {"inherits": 5}, "schema: inherits should be the name of a schema file", id="inherits-type"
+    ),
+    pytest.param(
         {"properties": {"ac": {"inherits": "monster"}}},
         "schema.ac: inherits only goes at the top of a schema file",
+        id="inherits-place",
     ),
-    # Joseph, Dec 24: every setting is required
-    ({"required": ["ac"], "properties": {"ac": {}}}, "schema: unknown keyword(s) required"),
+    pytest.param({"type": "int"}, "schema: unknown type 'int'", id="type-unknown"),
+    pytest.param(
+        {"type": ["integer", "decimal"]}, "schema: unknown type 'decimal'", id="type-in-a-list"
+    ),
+    pytest.param(
+        {"type": 5}, "schema: type should be a type's name, or a list of them", id="type-a-number"
+    ),
+    pytest.param(
+        {"type": []}, "schema: type should be a type's name, or a list of them", id="type-empty"
+    ),
+    pytest.param(
+        {"type": [{"a": 1}]},
+        "schema: type should be a type's name, or a list of them",
+        id="type-an-object",
+    ),
+    pytest.param(
+        {"enum": "a"}, "schema: enum should be a list with at least one value", id="enum-type"
+    ),
+    pytest.param(
+        {"enum": []}, "schema: enum should be a list with at least one value", id="enum-empty"
+    ),
+    pytest.param({"minimum": "1"}, "schema: minimum should be a number", id="minimum"),
+    pytest.param({"maximum": True}, "schema: maximum should be a number", id="maximum"),
+    pytest.param({"items": 5}, "schema.items: should be a JSON object", id="items-type"),
+    pytest.param({"items": {"type": "x"}}, "schema.items: unknown type 'x'", id="items-rule"),
+    pytest.param(
+        {"minItems": -1}, "schema: minItems should be a whole number, 0 or more", id="minItems"
+    ),
+    pytest.param(
+        {"maxItems": 1.5}, "schema: maxItems should be a whole number, 0 or more", id="maxItems"
+    ),
+    pytest.param({"format": "email"}, "schema: the only format is 'uri'", id="format"),
+    pytest.param(
+        {"properties": []}, "schema: properties should be a JSON object", id="properties-type"
+    ),
+    pytest.param(
+        {"properties": {"ac": 5}}, "schema.ac: should be a JSON object", id="properties-rule"
+    ),
+    pytest.param(
+        {"properties": {"ac": {"minimum": "a"}}},
+        "schema.ac: minimum should be a number",
+        id="properties-rule-checked",
+    ),
+    pytest.param(
+        {"properties": {"ac": {"description": 5}}},
+        "schema.ac: description should be text",
+        id="description",
+    ),
+    pytest.param({"title": None}, "schema: title should be text", id="title"),
+    pytest.param({"$schema": 7}, "schema: $schema should be text", id="$schema-type"),
+    pytest.param(
+        {"properties": {"ac": {"$schema": "x"}}},
+        "schema.ac: $schema only goes at the top of a schema file",
+        id="$schema-place",
+    ),
 ]
 
 
-class TestSchemaChecks:
-    def test_the_test_schema_is_fine(self) -> None:
-        assert lib.settings.check_schema(SCHEMA) is SCHEMA
+class TestSchemaKeywords:
+    """check_schema: each keyword in its place with a good value passes; anything else raises
+    SchemaError saying what's wrong."""
+
+    @pytest.mark.parametrize("schema", GOOD_SCHEMAS)
+    def test_a_good_use_passes(self, schema: lib.settings.JsonObject) -> None:
+        assert lib.settings.check_schema(schema) is schema
 
     @pytest.mark.parametrize("schema, start", BAD_SCHEMAS)
-    def test_a_bad_schema(self, schema: lib.settings.JsonValue, start: str) -> None:
+    def test_a_bad_use_raises_schema_error(
+        self, schema: lib.settings.JsonValue, start: str
+    ) -> None:
         with pytest.raises(lib.settings.SchemaError) as raised:
             lib.settings.check_schema(schema)
         assert str(raised.value).startswith(start), str(raised.value)
+
+    def test_every_keyword_is_in_the_writeup(self) -> None:
+        """The keywords check_schema knows are the ones lib/README.md's table lists."""
+        readme = pathlib.Path(lib.settings.__file__).with_name("README.md").read_text("utf-8")
+        table = readme[readme.index("### Schema keywords"):]
+        written = set(re.findall(r"^\| `([^`]+)`(?:, `([^`]+)`)?", table, re.MULTILINE))
+        assert {name for pair in written for name in pair if name} == lib.settings.KEYWORDS
 
 
 def props(**rules: lib.settings.JsonObject) -> lib.settings.JsonObject:

@@ -277,12 +277,15 @@ def check_schema(schema: JsonValue, where: str = "schema") -> JsonObject:
         )
     if "inherits" in schema:
         check_inherits(schema, where)
-    kinds = schema.get("type")
-    for kind in ([kinds] if isinstance(kinds, str) else kinds or []):
-        if kind not in TYPES:
-            raise SchemaError(f"{where}: unknown type {kind!r}; known: {', '.join(TYPES)}")
-    if "enum" in schema and not isinstance(schema["enum"], list):
-        raise SchemaError(f"{where}: enum should be a list")
+    if "$schema" in schema and where != "schema":
+        raise SchemaError(f"{where}: $schema only goes at the top of a schema file")
+    for key in ("title", "description", "$schema"):
+        if key in schema and not has_type(schema[key], "string"):
+            raise SchemaError(f"{where}: {key} should be text")
+    if "type" in schema:
+        check_types(schema["type"], where)
+    if "enum" in schema and not (isinstance(schema["enum"], list) and schema["enum"]):
+        raise SchemaError(f"{where}: enum should be a list with at least one value")
     check_limits(schema, where)
     if "format" in schema and schema["format"] != "uri":
         raise SchemaError(f"{where}: the only format is 'uri'")
@@ -296,6 +299,16 @@ def check_schema(schema: JsonValue, where: str = "schema") -> JsonObject:
     return schema
 
 
+def check_types(kinds: JsonValue, where: str) -> None:
+    """Raises SchemaError if kinds isn't a type's name or a list of them (TYPES)."""
+    names = [kinds] if has_type(kinds, "string") else kinds
+    if not (isinstance(names, list) and names and all(has_type(kind, "string") for kind in names)):
+        raise SchemaError(f"{where}: type should be a type's name, or a list of them")
+    for kind in names:
+        if kind not in TYPES:
+            raise SchemaError(f"{where}: unknown type {kind!r}; known: {', '.join(TYPES)}")
+
+
 def check_inherits(schema: JsonObject, where: str) -> None:
     """Raises SchemaError if inherits is anywhere but the top of a schema file, or isn't a name."""
     if where != "schema":
@@ -306,13 +319,13 @@ def check_inherits(schema: JsonObject, where: str) -> None:
 
 def check_limits(schema: JsonObject, where: str) -> None:
     """Raises SchemaError if minimum or maximum isn't a number, or minItems or maxItems isn't a
-    whole number."""
+    whole number of 0 or more."""
     for key in ("minimum", "maximum"):
         if key in schema and not has_type(schema[key], "number"):
             raise SchemaError(f"{where}: {key} should be a number")
     for key in ("minItems", "maxItems"):
-        if key in schema and not has_type(schema[key], "integer"):
-            raise SchemaError(f"{where}: {key} should be a whole number")
+        if key in schema and not (has_type(schema[key], "integer") and schema[key] >= 0):
+            raise SchemaError(f"{where}: {key} should be a whole number, 0 or more")
 
 
 def schema_file(name: str, folder: str | None = None) -> str:
