@@ -1,67 +1,29 @@
-"""Iago Drastrom vs the level-2 party, the night he climbs out of the grave they dug for Loren.
-Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. His numbers:
-../lib/monsters/iago_drastrom.json (partly a guess).
-python3 -m iago.iago --log --seed 7             one fight, blow by blow
-python3 -m iago.iago --fights 2000              counts over many fights
-python3 -m iago.iago '{"gasping": true}'        he's still half-suffocated: he starts at half HP
-python3 -m iago.iago '{"version": "level5"}'    a bigger Iago (see VERSIONS)
-python3 -m iago.iago '{"goes_for": "casters"}'  he goes for the nearest spellcaster
-
-VERSIONS (Dec 23, for Joseph to pick "a big deal, not boss-level"); every number past the
-doc's stat block is a guess:
-  standard  the default, Joseph's pick (Dec 25): level5 at 90 HP, without Dreadful Aspect
-  sheet   the stat block in NPCs & Entities as it is: level 3, 39 HP, one axe swing, a smite on
-          a hit (3 first-level slots)
-  kit     the same level 3, plus what a level 3 Oathbreaker has that the sim left out: Dreadful
-          Aspect (Channel Divinity, his action: everyone within 30 ft makes a DC 12 Wisdom save or
-          is frightened of him for a minute; a frightened character can't move closer to him and
-          gets a new save only when it ends its turn more than 30 ft away) and Lay on Hands (15 HP
-          on himself, his action, once he's at 40% HP or less)
-  level4  kit at level 4: 52 HP, Str 18 (his level 4 increase), axe +6 for 1d12+4, Lay on
-          Hands 20
-  level5  kit at level 5: 65 HP, Str 18, Extra Attack (two swings), axe +7 for 1d12+4, 4 first-
-          and 2 second-level slots (a second-level smite is 3d8, used first), Dreadful Aspect
-          DC 13, Lay on Hands 25"""
+"""Iago Drastrom vs the party, the night he climbs out of the grave they dug for Loren. Runs on
+../lib/engine.py through ../lib/haunts.py, which has his brain (blackguard). Its settings:
+../lib/configs/fights/iago.defaults.json (open ground outdoors, where the party starts, and Iago
+at the grave), inheriting fight.defaults.json and checked against iago.schema.json. Iago's own
+settings, his stat block and class resources among them, are in
+../lib/configs/monsters/iago_drastrom.*: level 5 at 90 HP, without Dreadful Aspect (Joseph, Dec 25).
+The party and its level aren't in its settings: they're given when it's run. On the command line
+they default to Joseph's party (party/load.py PARTY) at level 2. From the repo's top folder:
+    python3 -m iago.iago --log --seed 7             one fight, blow by blow
+    python3 -m iago.iago --fights 2000 --level 3    counts over many fights, the party at level 3
+    python3 -m iago.iago --party Thun,Nokka,Iver    another party, in marching order
+    python3 -m iago.iago '{"gasping": true}'        any of the fight's settings changed: here he's
+                                                    still half-suffocated and starts at half HP
+Iago in the fight's group is his kind and what this fight changes, such as
+{"inherits": "monsters/iago_drastrom", "aspect_dc": 13}; his entry's goes_for can be "casters"."""
 
 import lib.command_line
 import lib.engine
 import lib.grid
 import lib.haunts
+import lib.house
 import lib.settings
 
-SCENE: lib.settings.JsonObject = {
-    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    "level": 2,
-    "gasping": False,
-    "version": "standard",
-    "goes_for": "",
-    # on the grounds, a few steps from the grave
-    "party_at": [[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]],
-    "iago_at": [3, 5],
-}
-
-KIT: lib.settings.JsonObject = {"aspect_dc": 12, "lay_on_hands": 15}
-VERSIONS: dict[str, lib.settings.JsonObject] = {
-    "sheet": {},
-    "kit": dict(KIT),
-    "level4": {**KIT, "hp": 52, "hit": 6, "dmg": "1d12+4", "lay_on_hands": 20},
-    "level5": {
-        **KIT,
-        "hp": 65,
-        "hit": 7,
-        "dmg": "1d12+4",
-        "lay_on_hands": 25,
-        "attacks": 2,
-        "slots": 4,
-        "second_level_slots": 2,
-        "aspect_dc": 13,
-    },
-}
-# Joseph's pick (Dec 25): level 5 at 90 HP, without Dreadful Aspect (it costs him his action)
-VERSIONS["standard"] = {**VERSIONS["level5"], "hp": 90, "aspect_dc": 0}
-
-ASPECT_RANGE = 6  # squares: Dreadful Aspect reaches 30 ft, and its fear lets go beyond 30 ft
-FEAR_ROUNDS = 10  # a minute
+# its settings: ../lib/configs/fights/iago.*. lineup.py gives it the party when it runs it
+FIGHT = "iago"
+KIND = "monsters/iago_drastrom"
 
 
 class IagoFight(lib.haunts.HauntFight):
@@ -73,13 +35,13 @@ class IagoFight(lib.haunts.HauntFight):
 
     def approach(self, mover: lib.engine.Unit, goal: lib.engine.Placed, sq: int = 1) -> bool:
         iago = self.iago()
-        near_iago = iago is not None and iago.up and self.dist(mover, iago) <= ASPECT_RANGE
-        if mover.data.get("iago_fear") and iago is not None and near_iago:
-            if self.within(mover, goal, sq):
-                return True
-            # every useful step toward a goal nearer Iago is a step closer to him
-            if goal is iago or self.dist(goal, iago) < self.dist(mover, iago):
-                return False
+        if mover.data.get("iago_fear") and iago is not None and iago.up:
+            if self.dist(mover, iago) <= lib.haunts.ASPECT_RANGE:
+                if self.within(mover, goal, sq):
+                    return True
+                # every useful step toward a goal nearer Iago is a step closer to him
+                if goal is iago or self.dist(goal, iago) < self.dist(mover, iago):
+                    return False
         return super().approach(mover, goal, sq)
 
     def turn(self, actor: lib.engine.Unit) -> None:
@@ -88,131 +50,95 @@ class IagoFight(lib.haunts.HauntFight):
         if not fear or not actor.up:
             return
         iago = self.iago()
-        far = iago is not None and self.dist(actor, iago) > ASPECT_RANGE
+        far = iago is not None and self.dist(actor, iago) > lib.haunts.ASPECT_RANGE
         if self.round >= fear["until"] or (far and self.save(actor, "wis", fear["dc"])):
             actor.data["iago_fear"] = None
             actor.fx.discard("frightened")
             self.log(f"  {actor.name} is no longer frightened of Iago")
 
 
-def dreadful_aspect(fight: lib.engine.Fight, me: lib.engine.Unit) -> bool:
-    """His Channel Divinity, on his first turn with two or more of the party within 30 ft. True
-    if he used it (his action)."""
-    if not me.data.get("aspect_dc") or not me.res.get("aspect", 0):
-        return False
-    near = [foe for foe in fight.foes_of(me) if fight.within(me, foe, ASPECT_RANGE)]
-    if len(near) < 2:
-        return False
-    me.res["aspect"] = 0
-    fight.log(f"   Iago's Dreadful Aspect (DC {me.data['aspect_dc']})")
-    for foe in near:
-        if not fight.save(foe, "wis", me.data["aspect_dc"]):
-            foe.fx.add("frightened")
-            foe.data["fear_dc"] = 99  # haunts' every-turn save doesn't apply to this fear
-            foe.data["iago_fear"] = {"dc": me.data["aspect_dc"], "until": fight.round + FEAR_ROUNDS}
-            fight.log(f"   {foe.name} is frightened of Iago")
-    return True
+def iago_unit(entry: lib.settings.JsonObject) -> lib.engine.Unit:
+    """Iago from a group entry of the fight: his settings with this fight's changes, his class
+    resources ready, and who he goes for."""
+    settings, kinds = lib.settings.monster_of(entry["monster"])
+    if KIND not in kinds:
+        raise ValueError(f"the Iago fight has no brain for {settings.name!r} ({kinds[0]})")
+    unit = lib.haunts.paladin(lib.engine.monster(settings.as_dict(), brain=lib.haunts.blackguard))
+    unit.data.update(is_iago=True, goes_for=entry["goes_for"])
+    return unit
 
 
-def lay_on_hands(fight: lib.engine.Fight, me: lib.engine.Unit) -> bool:
-    """Lay on Hands on himself, his action (2014 rules), once he's at 40% HP or less. True if he
-    used it."""
-    if not me.res.get("lay", 0) or me.hp > 0.4 * me.max:
-        return False
-    amount = min(me.res["lay"], me.max - me.hp)
-    me.res["lay"] -= amount
-    fight.heal(me, amount, "Iago's Lay on Hands")
-    return True
-
-
-def smite(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit) -> None:
-    """A smite on a hit while he has slots, second-level ones (3d8) first."""
-    if me.res.get("second_level_slots", 0):
-        me.res["second_level_slots"] -= 1
-        fight.hurt(target, fight.roll("3d8"), "Iago's smite", magic=True)
-    elif me.res["slots"]:
-        me.res["slots"] -= 1
-        fight.hurt(target, fight.roll("2d8"), "Iago's smite", magic=True)
-
-
-def blackguard(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
-    """Iago as a foe: Dreadful Aspect, then Lay on Hands when he needs it, otherwise his axe, as
-    many swings as he has (at his goes_for, else whoever's in reach), a smite on every hit while he
-    has slots."""
-    if dreadful_aspect(fight, me) or lay_on_hands(fight, me):
-        return
-    for _ in range(me.data.get("attacks", 1)):
-        me.target = lib.engine.goes_for(fight, me) or lib.engine.pick_target(fight, me)
-        if not me.target or not fight.approach(me, me.target, 1):
-            return
-        if fight.attack(me, me.target, me.data["weapon"]) and me.target.up:
-            smite(fight, me, me.target)
-
-
-def version(cfg: lib.settings.JsonObject) -> lib.settings.JsonObject:
-    """The version's numbers, with any "iago" changes on top."""
-    if cfg["version"] not in VERSIONS:
-        raise ValueError(f"version: {cfg['version']!r} is not one of {sorted(VERSIONS)}")
-    return {**VERSIONS[cfg["version"]], **cfg.get("iago", {})}
-
-
-def make_iago(numbers: lib.settings.JsonObject) -> lib.engine.Unit:
-    """Iago from his stat block, with a version's numbers on top."""
-    iago = lib.engine.monster("iago_drastrom", brain=blackguard)
-    iago.data["is_iago"] = True
-    if "hp" in numbers:
-        iago.hp = iago.max = numbers["hp"]
-    weapon = iago.data["weapon"]
-    iago.data["weapon"] = {
-        **weapon,
-        "hit": numbers.get("hit", weapon["hit"]),
-        "dmg": numbers.get("dmg", weapon["dmg"]),
-    }
-    for key in ("attacks", "aspect_dc"):
-        if key in numbers:
-            iago.data[key] = numbers[key]
-    iago.res["slots"] = numbers["slots"] if "slots" in numbers else iago.data["slots"]
-    iago.res["second_level_slots"] = numbers.get("second_level_slots") or 0
-    iago.res["aspect"] = 1
-    iago.res["lay"] = numbers.get("lay_on_hands") or 0
-    return iago
-
-
-def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
-    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
-    iago = make_iago(version(cfg))
-    iago.data["goes_for"] = cfg["goes_for"]
-    if cfg["gasping"]:
-        iago.hp = iago.max // 2
-    for unit, at in zip(pcs, cfg["party_at"]):
-        unit.pos = tuple(at)
-    iago.pos = tuple(cfg["iago_at"])
-    return pcs + [iago], lib.grid.Grid(lib.haunts.box(8, 8, "the grounds"))
+def units(
+    cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]
+) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
+    """The fight's combatants and ground, from its settings (cfg: settings.fight("iago")
+    .as_dict()). pcs: the party's units, in marching order, given when the fight is run."""
+    if cfg["room"] == lib.settings.OUTDOORS:
+        width, depth = cfg["area"]
+        ground = lib.grid.Grid(lib.haunts.box(width, depth, "the grounds"))
+    else:
+        ground = lib.grid.Grid(lib.house.room(cfg["room"]))
+    formation = cfg["party_formation"]
+    squares = lib.grid.formation(
+        ground,
+        formation["front"],
+        formation["width"],
+        formation["row"],
+        formation["back"],
+        len(pcs),
+    )
+    for index, (unit, at) in enumerate(zip(pcs, squares)):
+        unit.pos = at
+        unit.data = dict(unit.data, order=index + 1)  # marching order, for goes_for
+    taken = list(squares)
+    foes = []
+    for group in cfg["groups"]:
+        for entry in group["monsters"]:
+            unit = iago_unit(entry)
+            if cfg["gasping"]:
+                unit.hp = unit.max // 2
+            want = lib.grid.start_square(entry["position"], formation, len(pcs))
+            unit.pos = lib.grid.nearest_open(ground, want, taken)
+            taken.append(unit.pos)
+            foes.append(unit)
+    return pcs + foes, ground
 
 
 def setup(
-    over: lib.settings.JsonObject | None = None,
+    changes: lib.settings.JsonObject | None = None,
 ) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
-    cfg = {**SCENE, **(over or {})}
-    tactics = dict(cfg.get("tactics", {}))
-    if version(cfg).get("aspect_dc"):
-        # a frightened melee character who can't close in throws instead
-        tactics.setdefault("melee_throw", True)
+    """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight
+    plays by: with Dreadful Aspect, a frightened melee character who can't close in throws
+    instead."""
+    cfg = lib.settings.fight(FIGHT, changes).as_dict()
+    aspect = any(
+        lib.settings.monster_of(entry["monster"])[0].aspect_dc
+        for group in cfg["groups"]
+        for entry in group["monsters"]
+    )
+    tactics: lib.settings.JsonObject = {"melee_throw": True} if aspect else {}
     return cfg, tactics
 
 
 def batch(
-    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+    party_names: list[str],
+    level: int,
+    over: lib.settings.JsonObject | None = None,
+    runs: int = 2000,
+    seed: int = 1,
 ) -> lib.settings.JsonObject:
-    cfg, tactics = setup(over)
-    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=IagoFight)
+    """Counts over runs fights. party_names: the characters (party/), in marching order, at
+    level."""
+    return lib.engine.party_batch(setup, units, IagoFight, party_names, level, over, runs, seed)
 
 
 def one_fight(
-    over: lib.settings.JsonObject | None = None, seed: int = 1
+    pcs: list[lib.engine.Unit], over: lib.settings.JsonObject | None = None, seed: int = 1
 ) -> lib.settings.JsonObject:
+    """One fight with its log. pcs: the party's units, in marching order (engine.party_units(level,
+    names), or test characters)."""
     cfg, tactics = setup(over)
-    fight = IagoFight(*units(cfg), tactics, seed=seed, log=True).run()
+    fight = IagoFight(*units(cfg, pcs), tactics, seed=seed, log=True).run()
     return {
         "result": fight.result,
         "rounds": fight.round,
@@ -222,7 +148,7 @@ def one_fight(
 
 def main() -> None:
     """The command line (see the top of this file)."""
-    lib.command_line.run(one_fight, batch)
+    lib.command_line.run_with_party(one_fight, batch)
 
 
 if __name__ == "__main__":

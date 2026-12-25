@@ -1,0 +1,11 @@
+{
+  "title": "Iago Drastrom on the grounds, the night he climbs out of the grave the party dug for Loren: his fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "gasping": {
+      "type": "boolean",
+      "description": "Freshly dug up at moonrise and still half-suffocated: he starts at half HP (NPCs & Entities)."
+    }
+  }
+}

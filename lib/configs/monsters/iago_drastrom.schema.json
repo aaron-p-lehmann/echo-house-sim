@@ -1,0 +1,39 @@
+{
+  "title": "Iago Drastrom's settings, his stat block among them (NPCs & Entities). His class resources live here until there's a paladin class file (Joseph, Dec 25; issue #9).",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "paladin_level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "His paladin (Blackguard) level."
+    },
+    "attacks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Weapon attacks a turn: 2 with Extra Attack (level 5)."
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "First-level spell slots, spent on smites (2d8)."
+    },
+    "second_level_slots": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Second-level spell slots, spent on smites (3d8) before the first-level ones."
+    },
+    "lay_on_hands": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "His Lay on Hands pool in HP; he uses it on himself, as his action, at 40% HP or less. 0: none."
+    },
+    "aspect_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Dreadful Aspect's Wisdom save DC (Channel Divinity). 0: he doesn't use it (Joseph's pick, Dec 25: it costs him his action)."
+    }
+  }
+}

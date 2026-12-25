@@ -12,8 +12,7 @@ HauntFight is an engine.Fight that also knows about
   via join().
 
 The brains here: biter (a monster whose bite adds extra dice), warden, banshee, gremlin, warlord
-(Mara's physical form with her lair), blackguard (Iago), and ally (Iago fighting on the party's
-side)."""
+(Mara's physical form with her lair), and blackguard (Iago, fighting for either side)."""
 
 
 import random
@@ -514,26 +513,79 @@ def warlord(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     return None
 
 
-def blackguard(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
-    """Iago (NPCs & Entities): one greataxe swing a turn, a smite on a hit while he has slots."""
-    me.target = lib.engine.pick_target(fight, me)
-    if not me.target or not fight.approach(me, me.target, 1):
-        return
-    if fight.attack(me, me.target, me.data["weapon"]) and me.res["slots"] and me.target.up:
+ASPECT_RANGE = 6  # squares: Dreadful Aspect reaches 30 ft, and its fear lets go beyond 30 ft
+FEAR_ROUNDS = 10  # a minute
+
+
+def paladin(iago: lib.engine.Unit) -> lib.engine.Unit:
+    """Iago's class resources, from his settings (lib/configs/monsters/iago_drastrom.*), ready to
+    spend: his smite slots, his Lay on Hands pool and his Channel Divinity."""
+    iago.res["slots"] = iago.data["slots"]
+    iago.res["second_level_slots"] = iago.data["second_level_slots"]
+    iago.res["lay"] = iago.data["lay_on_hands"]
+    iago.res["aspect"] = 1 if iago.data["aspect_dc"] else 0
+    return iago
+
+
+def dreadful_aspect(fight: lib.engine.Fight, me: lib.engine.Unit) -> bool:
+    """His Channel Divinity, on his first turn with two or more foes within 30 ft: each makes a
+    Wisdom save or is frightened of him for a minute (the fight's rules say how it lets go). True
+    if he used it (his action)."""
+    if not me.res.get("aspect", 0):
+        return False
+    near = [foe for foe in fight.foes_of(me) if fight.within(me, foe, ASPECT_RANGE)]
+    if len(near) < 2:
+        return False
+    me.res["aspect"] = 0
+    fight.log(f"   Iago's Dreadful Aspect (DC {me.data['aspect_dc']})")
+    for foe in near:
+        if not fight.save(foe, "wis", me.data["aspect_dc"]):
+            foe.fx.add("frightened")
+            foe.data["fear_dc"] = 99  # the every-turn save doesn't apply to this fear
+            foe.data["iago_fear"] = {"dc": me.data["aspect_dc"], "until": fight.round + FEAR_ROUNDS}
+            fight.log(f"   {foe.name} is frightened of Iago")
+    return True
+
+
+def lay_on_hands(fight: lib.engine.Fight, me: lib.engine.Unit) -> bool:
+    """Lay on Hands on himself, his action (2014 rules), once he's at 40% HP or less. True if he
+    used it."""
+    if not me.res.get("lay", 0) or me.hp > 0.4 * me.max:
+        return False
+    amount = min(me.res["lay"], me.max - me.hp)
+    me.res["lay"] -= amount
+    fight.heal(me, amount, "Iago's Lay on Hands")
+    return True
+
+
+def smite(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit) -> None:
+    """A smite on a hit while he has slots, second-level ones (3d8) first."""
+    if me.res.get("second_level_slots", 0):
+        me.res["second_level_slots"] -= 1
+        fight.hurt(target, fight.roll("3d8"), "Iago's smite", magic=True)
+    elif me.res.get("slots", 0):
         me.res["slots"] -= 1
-        fight.hurt(me.target, fight.roll("2d8"), "Iago's smite", magic=True)
+        fight.hurt(target, fight.roll("2d8"), "Iago's smite", magic=True)
 
 
-def ally(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
-    """Iago on the party's side: the same axe and smites, at the party's foes."""
-    blackguard(fight, me)
+def blackguard(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
+    """Iago (NPCs & Entities), on either side: Dreadful Aspect if he has it, then Lay on Hands when
+    he needs it, otherwise his greataxe, as many swings as he has (at his goes_for, else whoever's
+    in reach), a smite on every hit while he has slots."""
+    if dreadful_aspect(fight, me) or lay_on_hands(fight, me):
+        return
+    for _ in range(me.data["attacks"]):
+        me.target = lib.engine.goes_for(fight, me) or lib.engine.pick_target(fight, me)
+        if not me.target or not fight.approach(me, me.target, 1):
+            return
+        if fight.attack(me, me.target, me.data["weapon"]) and me.target.up:
+            smite(fight, me, me.target)
 
 
 def iago_ally(at: lib.settings.JsonValue) -> lib.engine.Unit:
-    """Iago fighting beside the party at square at, with his slots and his Scream Dampener
-    ready."""
-    iago = lib.engine.monster("iago_drastrom", side="party", brain=ally)
-    iago.res["slots"] = iago.data["slots"]
+    """Iago fighting beside the party at square at, with his class resources and his Scream
+    Dampener ready."""
+    iago = paladin(lib.engine.monster("iago_drastrom", side="party", brain=blackguard))
     iago.data["dampener_ready"] = True
     iago.pos = tuple(at)
     return iago

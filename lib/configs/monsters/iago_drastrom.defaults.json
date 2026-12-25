@@ -1,0 +1,91 @@
+{
+  "inherits": "monster",
+  "schema": "monsters/iago_drastrom",
+  "source": "",
+  "name": "Iago Drastrom",
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral Evil",
+  "ac": 18,
+  "ac_type": "Full Plate",
+  "hp": 90,
+  "hit_dice": "5d10 + 15",
+  "speed": {
+    "walk": 30,
+    "fly": 0,
+    "climb": 0,
+    "swim": 0,
+    "burrow": 0
+  },
+  "cr": "",
+  "abilities": {
+    "str": 18,
+    "dex": 10,
+    "con": 16,
+    "int": 10,
+    "wis": 10,
+    "cha": 14
+  },
+  "saves": "Wis +3, Cha +5",
+  "languages": "Common",
+  "passive": 10,
+  "traits": [
+    {
+      "name": "Scream Dampener (reaction, recharges on a 1 on a d6 at the start of his turn)",
+      "text": "When Mara uses Agonized Scream on a target within 30 ft. of Iago, he absorbs part of the shockwave with his dark aura. The target takes half damage, or none on a successful save."
+    },
+    {
+      "name": "Unerring Bond",
+      "text": "He can always point unerringly at Mara. Obstacles don't block it, and it works across other planes of existence and into other Domains."
+    },
+    {
+      "name": "Lay on Hands",
+      "text": "A pool of 25 HP."
+    },
+    {
+      "name": "Divine Smite",
+      "text": "When he hits with a melee weapon attack, he can spend a spell slot for 2d8 extra radiant damage, plus 1d8 for each slot level above 1st."
+    }
+  ],
+  "actions": [
+    {
+      "name": "Extra Attack",
+      "text": "He attacks twice when he takes the Attack action.",
+      "kind": "",
+      "to_hit": 0,
+      "reach": 0,
+      "range": 0,
+      "damage": "",
+      "type": "",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    },
+    {
+      "name": "Cursed Greataxe",
+      "text": "",
+      "kind": "Melee Weapon",
+      "to_hit": 7,
+      "reach": 5,
+      "range": 0,
+      "damage": "1d12+4",
+      "type": "slashing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    }
+  ],
+  "notes": "NPCs & Entities: Iago Drastrom. Fights: Iago on the grounds (iago/), and Iago beside the party against Mara's armor (mara/armor.py).",
+  "paladin_level": 5,
+  "attacks": 2,
+  "slots": 4,
+  "second_level_slots": 2,
+  "lay_on_hands": 25,
+  "aspect_dc": 0
+}

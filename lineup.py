@@ -122,7 +122,9 @@ FIGHTS: dict[str, LineupFight] = {
         ),
         spirits.spirits.BedroomFight,
     ),
-    "iago": LineupFight(iago.iago, {}, "The grounds: Iago", lib.haunts.HauntFight),
+    "iago": LineupFight(
+        iago.iago, {}, "The grounds: Iago, level 5 at 90 HP", iago.iago.IagoFight
+    ),
     "banshee stairs": LineupFight(
         banshee.banshee,
         {},  # the tuned stairs fight (Dec 22) is banshee.SCENE's defaults
