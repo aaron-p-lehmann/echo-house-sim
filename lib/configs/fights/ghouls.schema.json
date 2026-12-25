@@ -1,0 +1,15 @@
+{
+  "title": "The four ghouls in the Family Room (Room 22): the ghouls fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "next_group": {
+      "type": "string",
+      "enum": [
+        "once the group before is down",
+        "one for each that drops"
+      ],
+      "description": "When the ghouls of the groups after the first come in. 'once the group before is down': the whole next group, once every ghoul of the one before has dropped (Joseph, Dec 22: two at a time). 'one for each that drops': the next ghoul, in group order, each time one drops, so as many are up as the first group had until the rest have all come. A newcomer comes in at its own position, or the nearest open square, and acts right after the ghoul it replaces."
+    }
+  }
+}

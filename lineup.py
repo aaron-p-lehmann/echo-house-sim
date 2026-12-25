@@ -17,8 +17,8 @@ Rests (Estate Metaphysics, Rest and safe places):
 Between fights (my choice, marked * in the report): the dead stay dead; anyone at 0 HP is stable,
 and Blaze gives them 1 point of Lay on Hands while he has points, so they can fight; anyone still at
 0 sits out the next fight. Potions (one each to start) don't come back. A run stops at the first
-fight the party loses. A fight's own settings can follow its name in braces, e.g. "ghouls {"effect":
-"frightened"}"."""
+fight the party loses. A fight's own settings can follow its name in braces, e.g. "ghouls
+{"next_group": "one for each that drops"}"."""
 
 import collections.abc
 import dataclasses
@@ -305,40 +305,27 @@ def make_fight(
     assert module is not None, "the golem runs on its own engine"
     if entry.fight_class is None:
         return PerytonFight(name, {**base, **over}, party_state, rng, log)
-    tactics, units, grid, reserves = set_up_fight(name, module, base, over, party_state)
+    tactics, units, grid = set_up_fight(module, base, over, party_state)
     party_state.patch(units)
-    if name == "ghouls":
-        assert reserves is not None, "the ghouls come with reserves"
-        return typing.cast(
-            lib.engine.Fight,
-            ghouls.ghouls.GhoulFight(units, grid, tactics, rng=rng, reserves=reserves, log=log),
-        )
     return entry.fight_class(units, grid, tactics, rng=rng, log=log)
 
 
 def set_up_fight(
-    name: str,
     module: types.ModuleType,
     base: lib.settings.JsonObject,
     over: lib.settings.JsonObject,
     party_state: Party,
-) -> tuple[lib.engine.Tactics, list[lib.engine.Unit], lib.grid.Grid, list[lib.engine.Unit] | None]:
-    """The fight module's tactics and units for the characters ready to fight: (tactics, units,
-    grid, reserves); reserves is None but for the ghouls."""
+) -> tuple[lib.engine.Tactics, list[lib.engine.Unit], lib.grid.Grid]:
+    """The fight module's tactics, units and grid for the characters ready to fight."""
     who = party_state.ready()
     # a fight on the settings: the party is given when it's run, not in its settings
     if getattr(module, "FIGHT", None):
         cfg, tactics = module.setup({**base, **over})
-        made = module.units(cfg, lib.engine.party_units(party_state.level, who))
+        units, grid = module.units(cfg, lib.engine.party_units(party_state.level, who))
     else:
         cfg, tactics = module.setup({**base, "party": who, "level": party_state.level, **over})
-        made = module.units(cfg)
-    if name == "ghouls":
-        units, grid, reserves = made
-    else:
-        units, grid = made
-        reserves = None
-    return tactics, units, grid, reserves
+        units, grid = module.units(cfg)
+    return tactics, units, grid
 
 
 def run_fight(
