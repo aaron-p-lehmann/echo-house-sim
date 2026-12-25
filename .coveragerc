@@ -18,7 +18,6 @@ omit =
     golem/run_one.py
     golem/stats_sheet.py
     lib/rooms/build_rooms.py
-    peryton/api.py
     peryton/sweep.py
 
 [report]

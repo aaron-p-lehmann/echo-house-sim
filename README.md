@@ -14,8 +14,8 @@ Every code folder is a Python package (it has an `__init__.py`), and everything 
 - `gremlins/`, `banshee/`, `iago/` and `mara/armor.py`: the Wine Cellar gremlins, Mara's banshee, Iago, and Mara's physical form. They run on `lib/engine.py` through `lib/haunts.py` (resistances, parts, Magic Allergy, fear, deafness, lair actions).
 - `gallery/`, `ghouls/`, `scullery/`, `spirits/`: the Gallery warden and death's heads (Room 4), Joseph's poison ghouls in the Family Room (Room 22), Mother Scullery in the Kitchen (Room 10), and the angry spirits from the nursery ward in the Children's Bedroom (Room 23), on `lib/engine.py`. Tests that check Joseph's rulings for the tuned fights: `./run_tests.sh gallery`, likewise `spirits` and `banshee` (the face-stairs fight as `lineup.py` runs it).
 - `lineup.py`: fights in any order, back to back or with rests, carrying HP, slots, Lay on Hands, potions and deaths from one to the next: `python3 lineup.py "gallery, gremlins, short rest, ghouls" --runs 2000` (run it with no arguments for the fight and rest names). `house_fights.py` runs each lineup fight on its own.
-- Each sim has an `api.py` with one function, `simulate(request) -> dict`: a JSON-style request in, JSON-style results out, no printing or file writes, each run on its own random generator. The command-line scripts are thin wrappers around it, so a web page or REST API can call it directly later.
-- A new monster gets its own folder next to these, its stat block in `lib/monsters/`, and an `api.py` the same way.
+- Each sim on `lib/engine.py` has `batch(settings, runs, seed)` (counts over many fights) and `one_fight(settings, seed)` (one fight with its log); its command line calls them.
+- A new monster gets its own folder next to these and its stat block in `lib/monsters/`.
 
 Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
 
@@ -26,7 +26,7 @@ The linters: `./lint.sh` checks that every JSON file is in `lib/jsonfmt.py`'s la
 ## Tests
 
 - `lib/test_engine.py` and `lib/test_haunts.py`: the engine's rules one at a time, with the dice fixed: advantage, crits, death saves, opportunity attacks, line of sight, healing and potions, concentration, resistances, parts, fear, falls and legendary actions.
-- `test_fights.py` (end-to-end): the checks every fight in `lineup.py` gets. Every fight, the golem and peryton included, is run through `lineup.py` (repeatable, one result each, the log, the party within bounds, one character missing). The fights on `lib/engine.py` also get: `api.py` giving the same as `batch` and `one_fight`, and the tuned fights' results staying near what Joseph's picks gave when he chose them (`STANDARDS`; results to catch accidental changes, not targets he set). A new fight gets all of them by being added to `lineup.FIGHTS` and a line with its labels to `FIGHTS` in `test_fights.py`.
+- `test_fights.py` (end-to-end): the checks every fight in `lineup.py` gets. Every fight, the golem and peryton included, is run through `lineup.py` (repeatable, one result each, the log, the party within bounds, one character missing). The tuned fights' results are also checked to stay near what Joseph's picks gave when he chose them (`STANDARDS`; results to catch accidental changes, not targets he set). A new fight gets all of them by being added to `lineup.FIGHTS` and a line with its labels to `FIGHTS` in `test_fights.py`.
 - Each fight's folder keeps only the tests of Joseph's rulings for that fight.
 - `lib/testkit.py`: what the tests share: small fights to test one rule in (`foe`, `hero`, `room`, `fight`) and fixed dice (`d20s`, `damage`). Tests that only differ by their values are parametrized (`@pytest.mark.parametrize`), and pytest's own fixtures (`monkeypatch`, `tmp_path`) do the setting up.
 

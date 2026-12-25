@@ -31,30 +31,22 @@ import types
 import typing
 import pathlib
 
-import banshee.api
 import banshee.banshee
-import gallery.api
 import gallery.gallery
-import ghouls.api
 import ghouls.ghouls
 import golem.golem_sim.fight
-import gremlins.api
 import gremlins.gremlins
-import iago.api
 import iago.iago
 import lib.engine
 import lib.grid
 import lib.haunts
 import lib.settings
-import mara.api
 import mara.armor
 import mara.mara
 import party.build_parties
 import party.load
 import peryton.peryton
-import scullery.api
 import scullery.scullery
-import spirits.api
 import spirits.spirits
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -77,15 +69,12 @@ class LineupFight:
     title: what the report and the log call it.
     fight_class: the class it runs on, for a fight on lib/engine.py; None for the peryton and the
         golem.
-    api: its folder's api.py, whose simulate runs this fight; None where it runs another (the
-        tower: mara/api.py runs the breakfast fight) or the fight is on its own engine.
     """
 
     module: types.ModuleType | None
     settings: lib.settings.JsonObject
     title: str
     fight_class: type[lib.engine.Fight] | None
-    api: types.ModuleType | None
 
     @property
     def own_engine(self) -> bool:
@@ -99,35 +88,30 @@ FIGHTS: dict[str, LineupFight] = {
         {},
         "Gallery: the warden and 3 death's heads, G'Norma at the harp, party surprised",
         gallery.gallery.GalleryFight,
-        gallery.api,
     ),
     "gremlins": LineupFight(
         gremlins.gremlins,
         {"returns": 0},
         "Wine Cellar: 3 gremlins",
         gremlins.gremlins.CellarFight,
-        gremlins.api,
     ),
     "gremlins stronger": LineupFight(
         gremlins.gremlins,
         {"returns": 1},
         "Wine Cellar: 3 gremlins, back stronger once",
         gremlins.gremlins.CellarFight,
-        gremlins.api,
     ),
     "ghouls": LineupFight(
         ghouls.ghouls,
         {},
         "Family Room: 4 ghouls, two at a time",
         ghouls.ghouls.GhoulFight,
-        ghouls.api,
     ),
     "scullery": LineupFight(
         scullery.scullery,
         {},
         "Kitchen: Mother Scullery",
         scullery.scullery.KitchenFight,
-        scullery.api,
     ),
     "spirits": LineupFight(
         spirits.spirits,
@@ -137,9 +121,8 @@ FIGHTS: dict[str, LineupFight] = {
             " at each end, party surprised"
         ),
         spirits.spirits.BedroomFight,
-        spirits.api,
     ),
-    "iago": LineupFight(iago.iago, {}, "The grounds: Iago", lib.haunts.HauntFight, iago.api),
+    "iago": LineupFight(iago.iago, {}, "The grounds: Iago", lib.haunts.HauntFight),
     "banshee stairs": LineupFight(
         banshee.banshee,
         {},  # the tuned stairs fight (Dec 22) is banshee.SCENE's defaults
@@ -148,17 +131,15 @@ FIGHTS: dict[str, LineupFight] = {
             " drops)"
         ),
         banshee.banshee.Hooked,
-        banshee.api,
     ),
     "breakfast": LineupFight(
         mara.mara,
         {},
         "Master's Library: Mara's echo and her guards",
         lib.engine.Fight,
-        mara.api,
     ),
-    "tower": LineupFight(mara.armor, {}, "Tower Chamber: Mara's body", mara.armor.TowerFight, None),
-    "golem": LineupFight(None, {}, "Amethyst Cavity: the golem's first smash", None, None),
+    "tower": LineupFight(mara.armor, {}, "Tower Chamber: Mara's body", mara.armor.TowerFight),
+    "golem": LineupFight(None, {}, "Amethyst Cavity: the golem's first smash", None),
     # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower
     # fight, none in the Gallery
     "peryton foyer": LineupFight(
@@ -166,13 +147,11 @@ FIGHTS: dict[str, LineupFight] = {
         {"tower": False},
         "Foyer: the brass peryton (it flees at half HP)",
         None,
-        None,
     ),
     "peryton tower": LineupFight(
         peryton.peryton,
         {"start": "tower"},
         "Tower shaft: the brass peryton at full HP",
-        None,
         None,
     ),
 }

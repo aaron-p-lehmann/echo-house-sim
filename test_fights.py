@@ -10,7 +10,6 @@ Every fight, through lineup.py (so the golem and the peryton too, on their own e
 
 The fights on lib/engine.py (the engine's own rules are tested once, in lib/test_engine.py, on a
 small fight: Joseph, PR #21):
-- each sim's api.simulate gives the same answers as its batch and one_fight
 - the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS:
   results, not targets)
 """
@@ -229,19 +228,6 @@ class TestLineupChecks:
         assert result in LINEUP_RESULTS + RESULTS
         if battle is not None:
             assert "Iver" not in [unit.name for unit in battle.units if unit.pc]
-
-
-# whole fights run, so it runs after the other tests (Joseph, issue #12)
-@pytest.mark.end_to_end
-@pytest.mark.parametrize("fight", each([name for name in RUNS if lineup.FIGHTS[name].api]))
-def test_api_matches_batch_and_one_fight(fight: str) -> None:
-    """A fight's own api.simulate gives the same counts as its batch, and the same fight as its
-    one_fight. (The engine's own rules are tested once, in lib/test_engine.py: Joseph, PR #21.)"""
-    api = lineup.FIGHTS[fight].api
-    assert api is not None
-    over = settings(fight)
-    assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
-    assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)
 
 
 # whole fights run, so it runs after the other tests (Joseph, issue #12)
