@@ -11,8 +11,6 @@ Every fight, through lineup.py (so the golem and the peryton too, on their own e
 The fights on lib/engine.py, as each sim runs on a fresh party:
 - seeded runs repeat, and every fight is counted under exactly one result
 - the log starts at round 1 and ends with the result
-- monsters start at full HP, and full means the stat block's maximum, unless Joseph said otherwise
-  (HP_RULINGS)
 - the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources
   below 0
 - no fight runs past the round cap without being called a timeout
@@ -44,18 +42,8 @@ LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
 ALL = list(lineup.FIGHTS)
 RUNS = [name for name in ALL if name not in lineup.OWN_ENGINE]  # on lib/engine.py
 
-# Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full
-# HP, unless I say otherwise." A fight on the settings keeps its own in its monsters' changes (the
-# bedroom's scarecrows at 48: Joseph, Dec 22), and its monsters' HP already come with them.
 # Fights whose folder's api.py runs another of the folder's sims, so the api check doesn't apply
 API_SERVES_ANOTHER_MODULE = {"tower": "mara/api.py serves mara.py, not armor.py"}
-HP_RULINGS = {
-    ("gremlins stronger", "Gremlin"): (21, "back stronger once: +5 HP for each return"),
-    ("gallery", "the warden"): (
-        41,
-        "its life is its seals and crystal: 12, 12 and 17 (Joseph, Dec 23)",
-    ),
-}
 
 
 class Standard(typing.TypedDict):
@@ -301,23 +289,9 @@ class TestEngineChecks:
         assert api.simulate({"overrides": over, "fights": 30, "seed": 3}) == counts
         assert api.simulate({"overrides": over, "seed": 2, "log": True}) == outcome
 
-    def test_everyone_starts_fresh(self, fight: str, ready: lib.engine.Fight) -> None:
-        """Every monster starts at full HP, and its maximum is its stat block's HP unless HP_RULINGS
-        gives another; every character starts at full HP and resources, with no death saves."""
-        for unit in everyone(ready):
-            if unit.pc or unit.side == "captive":
-                continue
-            assert unit.hp == unit.max, f"{unit.name} starts hurt"
-            ruling = next(
-                (
-                    value
-                    for (where, who), value in HP_RULINGS.items()
-                    if where == fight and unit.name.startswith(who)
-                ),
-                None,
-            )
-            want, why = ruling if ruling else (unit.data["hp"], "its stat block's HP")
-            assert unit.max == want, f"{unit.name}: {why}"
+    def test_party_starts_fresh(self, ready: lib.engine.Fight) -> None:
+        """Every character starts at full HP and resources, with no death saves. (Monster HP isn't
+        tested: Joseph, PR #21, a monster's HP comes from its settings.)"""
         for unit in ready.units:
             if not unit.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
             assert unit.hp == unit.max, unit.name
@@ -369,6 +343,5 @@ class TestRegistry:
         names = [str(param.values[0]) for param in FIGHTS]
         assert sorted(names) == sorted(lineup.FIGHTS)
 
-    def test_rulings_and_standards_name_real_fights(self) -> None:
-        assert not {name for name, _ in HP_RULINGS} - set(RUNS)
+    def test_standards_name_real_fights(self) -> None:
         assert not set(STANDARDS) - set(RUNS)
