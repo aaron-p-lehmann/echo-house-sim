@@ -35,7 +35,6 @@
   "visage": false,
   "visage_start": true,
   "hover": true,
-  "chase_fallen": false,
   "quake_dc": 13,
   "catch": true,
   "catch_check_dc": 12,

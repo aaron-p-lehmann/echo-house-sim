@@ -263,13 +263,9 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee
         # fighters, and a melee fighter while they have javelins); her last target first, then
         # lowest AC
-        # Joseph, Dec 22: she leaves the fallen alone (the DM's choice, so the game isn't wrecked);
-        # chase_fallen turns it off
-        alive = [
-            pc
-            for pc in pcs
-            if pc.up and (fight.tactics.get("chase_fallen") or not pc.data.get("fallen"))
-        ]
+        # Joseph, Dec 25: a character who falls off the stairs is still a target while they're up;
+        # she leaves anyone at 0 HP alone
+        alive = [pc for pc in pcs if pc.up]
         ranged = [
             pc for pc in alive if not pc.melee_class or pc.res["javelins"]
         ]
@@ -284,9 +280,7 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         alive = [
             pc
             for pc in pcs
-            if pc.up
-            and (fight.tactics.get("chase_fallen") or not pc.data.get("fallen"))
-            and fight.within(me, pc, fight.reach(me))
+            if pc.up and fight.within(me, pc, fight.reach(me))
         ]
         ranged = [
             pc for pc in alive if not pc.melee_class or pc.res["javelins"]
@@ -676,7 +670,6 @@ def setup(
         "scream_once": her.scream_once,
         "wail_dc": her.wail_dc,
         "scream_min_dice": her.scream_min_dice,
-        "chase_fallen": cfg["chase_fallen"],
         "descend": cfg["descend"],
         "last_flight": cfg["last_flight"],
         "catch_dc": CATCH_DC,

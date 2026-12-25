@@ -178,9 +178,9 @@ class TestWax:  # Joseph, Dec 22: wax in the ears gives advantage on the save, n
         assert (self.pcs[1].name, "wis", 0) in self.calls
 
 
-class TestFallen:  # Joseph, Dec 22
-    """Characters who fall off the stairs: the banshee leaves them alone, and the last flight is a
-    safe drop."""
+class TestFallen:  # Joseph, Dec 22 and 25
+    """Characters who fall off the stairs: the banshee still goes after them while they're up,
+    leaves them alone at 0 HP, and the last flight is a safe drop."""
     def setup_method(self) -> None:
         self.fight, self.pcs, self.banshee = fight()
         self.banshee.turns = 2
@@ -195,17 +195,18 @@ class TestFallen:  # Joseph, Dec 22
             unit.data = dict(unit.data, fallen=True)
             unit.pos = (0, 3)
 
-    def test_she_leaves_the_fallen_alone(self) -> None:
+    def test_she_goes_after_the_fallen_while_they_are_up(self) -> None:
         self.drop_all_but_the_first()
         banshee.banshee.patterned(self.fight, self.banshee)
-        # the one still on the steps, though she'd rather hit one who attacks from range
-        assert self.banshee.target is self.pcs[0]
+        # one who attacks from range, though they fell, before the melee fighter on the steps
+        assert self.banshee.target in self.pcs[1:]
 
-    def test_unless_told_to_chase_them(self) -> None:
-        self.fight.tactics["chase_fallen"] = True
+    def test_she_leaves_the_fallen_at_0_hp_alone(self) -> None:
         self.drop_all_but_the_first()
+        for unit in self.pcs[1:]:
+            unit.hp = 0
         banshee.banshee.patterned(self.fight, self.banshee)
-        assert self.banshee.target is not self.pcs[0]
+        assert self.banshee.target is self.pcs[0]
 
     def test_a_fall_from_the_last_flight_does_no_damage(self) -> None:
         for step, hurt in ((1, False), (2, False), (3, True)):
@@ -343,9 +344,9 @@ class TestDropRulings:
         assert hp == [unit.hp for unit in pcs]
         assert her.target is None
 
-    def test_she_leaves_the_fallen_alone_and_touches_who_came_down(self) -> None:
-        """At the base of the stairs she leaves a fallen character alone and touches one who came
-        down into the well."""
+    def test_she_leaves_the_fallen_at_0_hp_alone_and_touches_who_came_down(self) -> None:
+        """At the base of the stairs she leaves a fallen character at 0 HP alone and touches one
+        who came down into the well."""
         battle, her, pcs = self.fight(drop_fall="0")
         battle.drop(her, self.in_reach(pcs))
         her.turns = 3
@@ -354,6 +355,7 @@ class TestDropRulings:
         fell, came = pcs[4], pcs[0]
         fell.pos, came.pos = (her.pos[0] - 1, 3), (her.pos[0] + 1, 3)
         fell.data = dict(fell.data, fallen=True)
+        fell.hp = 0
         came.data = dict(came.data, in_well=True)
         banshee.banshee.patterned(battle, her)
         assert her.target is came

@@ -24,10 +24,6 @@
       "type": "boolean",
       "description": "She hangs in the middle of the well, 10 ft off the steps, flies in to touch and back out; a melee target who can react swings as she goes, and melee characters with nobody in reach throw instead."
     },
-    "chase_fallen": {
-      "type": "boolean",
-      "description": "She also goes after characters who fell into the well. Off: she leaves the fallen alone (Joseph, Dec 22)."
-    },
     "quake_dc": {
       "type": "integer",
       "minimum": 1,
