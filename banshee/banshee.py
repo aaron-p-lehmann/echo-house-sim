@@ -1,10 +1,19 @@
-"""Mara's banshee vs the level-2 party on the face-stairs (Room 30). She haunts the Amethyst Cavity
-(Room 31) but comes up to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is
-gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunts.py. Her numbers:
-../lib/monsters/mara_banshee.json. From the repo's top folder:
-    python3 -m banshee.banshee --log --seed 7      one fight, blow by blow
-    python3 -m banshee.banshee --fights 2000       counts over many fights
-    python3 -m banshee.banshee '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
+"""Mara's banshee vs the party on the face-stairs (Room 30). She haunts the Amethyst Cavity (Room
+31) but comes up to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is gone.
+Runs on ../lib/engine.py through ../lib/haunts.py. Its settings:
+../lib/configs/fights/mara_banshee.* (the banshee in one group, and the stairs' rules and her
+tactics), inheriting fight.defaults.json and checked against mara_banshee.schema.json. Her own
+settings, her stat block and her Wail and Agonized Scream among them, are in
+../lib/configs/monsters/mara_banshee.*, which inherits the plain banshee's (monsters/banshee.*). The
+party and its level aren't in its settings: they're given when it's run, single file down the stairs
+in marching order. On the command line they default to Joseph's party (party/load.py PARTY) at level
+2. From the repo's top folder:
+    python3 -m banshee.banshee --log --seed 7          one fight, blow by blow
+    python3 -m banshee.banshee --fights 2000           counts over many fights
+    python3 -m banshee.banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
+                                                       the first and fourth in line are deaf
+With "belladonna_holder" set, the character at that place in the marching order carries the flower:
+when it's time, they pull it out at the start of their turn if she's within their 10 ft."""
 
 import collections.abc
 import functools
@@ -16,93 +25,10 @@ import lib.grid
 import lib.haunts
 import lib.settings
 
-# on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
-SCENE: lib.settings.JsonObject = {
-    # The defaults are Joseph's Dec 22 version (lineup.py's "banshee stairs")
-    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    "level": 2,
-    # True: G'Norma's flower is out from the start, so she's solid and loses her
-    # resistances
-    "belladonna": False,
-    # Joseph, Dec 20: solid, she can't move at all (her legs are horribly broken); False =
-    # the old 30 ft
-    "immobile": True,
-    # who has stopped their ears (Branz's clue in Room 28): the Wail can't touch them
-    "deaf": [],
-    # she also uses Horrifying Visage once (off: she wails, then touches)
-    "visage": False,
-    # she wails once this many characters who can hear her are within 30 ft
-    "wail_at": 2,
-    # Iago fights beside the party (if he climbed out of his grave and threw in with them)
-    "iago": False,
-    # his Scream Dampener works on her Wail too (the docs only give it for Agonized Scream)
-    "dampen_wail": False,
-    # who has wax in their ears: advantage on the Wail's save (a stricter ruling than deaf)
-    "muffled": [],
-    # her Wail recharges on a 5-6 at the start of her turn (Joseph, Dec 21: once a day, so
-    # off)
-    "wail_recharge": False,
-    # Agonized Scream, recharge 6 (Joseph, Dec 21); 30 ft, 1d10 per 20 HP lost, up to 5d10
-    "scream": True,
-    # softer option: her Agonized Scream never recharges (once a fight)
-    "scream_once": False,
-    "wail_dc": 13,  # softer option: a lower DC for the Wail's Con save
-    # Joseph, Dec 22: someone who can heal goes down the steps to a friend who fell into
-    # the well
-    "descend": True,
-    # (their whole turn, with the descent check: DC 12, a failure falls the rest of the way, 2d6)
-    # Joseph, Dec 22 (asked): this many places at the front of the line are on the last
-    # flight;
-    "last_flight": 2,
-    # from there a jump or a fall into the well does no damage, and a healer jumps down in no time
-    # she also goes after characters who fell into the well (off: Joseph, Dec 22)
-    "chase_fallen": False,
-    # she holds the Scream until it would roll this many d10 (3 = 60 HP lost; NPCs &
-    # Entities, Dec 22)
-    "scream_min_dice": 3,
-    # her hit points (Joseph's Dec 22 pick, as in the stat block)
-    "hp": 80,
-    # Joseph, Dec 22: round 1 she touches the front character and Quakes; round 2 she
-    # wails;
-    "pattern": True,
-    # after that she touches, screams when it's ready, and Quakes when three or more still stand
-    "quake_dc": 13,  # the Quake's Dex save (NPCs & Entities, tower Mara's Quake)
-    # Joseph, Dec 22: when someone falls, the characters above and below get an Athletics
-    # check to catch them
-    "catch": True,
-    "catch_check_dc": 12,  # *my pick: the descent check's DC (Puzzles & Secrets)
-    # Joseph, Dec 22: Nokka flies down first and hangs in the well, off the steps
-    "flier": "Nokka",
-    # she hangs in the middle of the well, out of reach, flies in to touch and back out
-    "hover": True,
-    # (her target gets an opportunity attack as she leaves)
-    # Joseph, Dec 22: coming down, everyone beholds her Horrifying Visage (DC 13 Wis or
-    "visage_start": True,
-    # frightened for 10 rounds, a save at the end of each of their turns)
-    # legendary actions a round (Kick, Quake): Joseph gave these to Mara in the tower, not
-    # the banshee
-    "legendary": 0,
-    "fortitude": False,  # Undead Fortitude: likewise Mara in the tower's
-    # Joseph, Dec 23: on the stairs, when G'Norma pulls out her belladonna: "first turn",
-    "belladonna_when": "after drop",
-    # "after wail", "after drop" (on her first turn after any character has dropped to 0)
-    # or "never". It's a free object interaction on her turn, if the banshee is within its
-    # 10 ft: she turns solid, falls to the base of the stairs, takes the fall and fights
-    # there (still Room 30)
-    # *the docs' fall into the well (Puzzles & Secrets, The descent check)
-    "drop_fall": "2d6",
-    # *the stairs still quake as her lair action once she lies at the base
-    "quake_after_drop": True,
-    # *after the drop, who goes down to fight her at the base: "melee" (Thun, Blaze),
-    "go_down": "melee",
-    # "all", or "none" (healers still go down to a fallen friend, as before)
-    # Thun drank his potion in the peryton fight (Joseph, Dec 20)
-    "no_potion": ["Thun"],
-    # on the face-stairs, single file, front to back (Joseph: nobody can move around on the trapped
-    # stairs)
-    "file": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    "iago_at": [3, 2],
-}
+# its settings: ../lib/configs/fights/mara_banshee.*. lineup.py gives it the party when it runs it
+FIGHT = "mara_banshee"
+# any banshee: Mara's (monsters/mara_banshee) inherits the plain one
+KIND = "monsters/banshee"
 
 # Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
 CATCH_DC = None
@@ -123,9 +49,8 @@ def stairs_room(steps: int) -> list[list[int]]:
 
 
 class BansheeFight(lib.haunts.EdgeFight):
-    """Mara's banshee on the face-stairs: an EdgeFight with G'Norma's belladonna, Quake as a lair
+    """Mara's banshee on the face-stairs: an EdgeFight with the party's belladonna, Quake as a lair
     action, neighbours who can catch a faller, and a banshee who flies through people."""
-    boss_name = "Mara's Banshee"
 
     # Accepted until Joseph's refactor (PR #14): the fight takes its fighters, grid and settings one
     # by one
@@ -140,12 +65,14 @@ class BansheeFight(lib.haunts.EdgeFight):
         rng: random.Random | None = None,
     ) -> None:
         super().__init__(fighters, grid, tactics, seed, log, rng)
+        # the banshee, by whatever name her settings give her
+        self.boss_name = next(unit.name for unit in fighters if unit.data.get("is_banshee"))
         self.someone_dropped = False  # for belladonna_when "after drop"
         self.going: set[str] = set()  # who is going over the edge this turn
 
     def turn(self, actor: lib.engine.Unit) -> None:
         when = self.tactics.get("belladonna_when") or "never"
-        if actor.name == "G'Norma" and when != "never" and self.able(actor):
+        if actor.data.get("has_belladonna") and when != "never" and self.able(actor):
             banshee = self.boss()
             ready = {
                 "first turn": True,
@@ -174,12 +101,12 @@ class BansheeFight(lib.haunts.EdgeFight):
             self.someone_dropped = True  # for belladonna_when "after drop"
 
     def drop(self, banshee: lib.engine.Unit, by: lib.engine.Unit) -> None:
-        """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid
-        and loses her resistances (Estate Metaphysics), falls to the base of the stairs and takes
-        the fall; there she can't move at all, her legs horribly broken (NPCs & Entities), but she
-        can still touch whoever is beside her, wail and scream.
+        """Joseph, Dec 23: a character pulls out the belladonna on the stairs. The banshee
+        turns solid and loses her resistances (Estate Metaphysics), falls to the base of the stairs
+        and takes the fall; there she can't move at all, her legs horribly broken (NPCs & Entities),
+        but she can still touch whoever is beside her, wail and scream.
         """
-        self.log(f"  {by.name} pulls out her belladonna: Mara's Banshee turns solid and falls")
+        self.log(f"  {by.name} pulls out the belladonna: {banshee.name} turns solid and falls")
         banshee.data.update(
             incorporeal=False, resist_nonmagical=False, resist_words=(), speed_sq=0, solid=True
         )
@@ -336,16 +263,13 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         if fight.tactics.get("scream") and lib.haunts.agonized_scream(fight, me, hearing):
             return
         # Joseph, Dec 22: she prefers characters who can attack from range (everyone but the melee
-        # fighters, and Blaze while he has javelins); her last target first, then lowest AC
-        # Joseph, Dec 22: she leaves the fallen alone (the DM's choice, so the game isn't wrecked);
-        # chase_fallen turns it off
-        alive = [
-            pc
-            for pc in pcs
-            if pc.up and (fight.tactics.get("chase_fallen") or not pc.data.get("fallen"))
-        ]
+        # fighters, and a melee fighter while they have javelins); her last target first, then
+        # lowest AC
+        # Joseph, Dec 25: a character who falls off the stairs is still a target while they're up;
+        # she leaves anyone at 0 HP alone
+        alive = [pc for pc in pcs if pc.up]
         ranged = [
-            pc for pc in alive if not pc.melee_class or (pc.name == "Blaze" and pc.res["javelins"])
+            pc for pc in alive if not pc.melee_class or pc.res["javelins"]
         ]
         pool = ranged or alive
         me.target = (
@@ -358,12 +282,10 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         alive = [
             pc
             for pc in pcs
-            if pc.up
-            and (fight.tactics.get("chase_fallen") or not pc.data.get("fallen"))
-            and fight.within(me, pc, fight.reach(me))
+            if pc.up and fight.within(me, pc, fight.reach(me))
         ]
         ranged = [
-            pc for pc in alive if not pc.melee_class or (pc.name == "Blaze" and pc.res["javelins"])
+            pc for pc in alive if not pc.melee_class or pc.res["javelins"]
         ]
         pool = ranged or alive
         me.target = (
@@ -373,7 +295,7 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         )
     if me.target and fight.approach(me, me.target, fight.reach(me)):
         fight.attack(me, me.target, me.data["weapon"])
-        home = None if me.data.get("solid") else fight.tactics.get("home")
+        home = None if me.data.get("solid") else me.data.get("home")
         # back out over the well; a melee target who can react takes a swing as she goes
         if home and me.up:
             pc = me.target
@@ -569,7 +491,7 @@ def going_down(orig: lib.engine.Brain) -> lib.engine.Brain:
             (
                 unit
                 for unit in fight.units
-                if unit.name == "Mara's Banshee" and unit.up and unit.data.get("solid")
+                if unit.data.get("is_banshee") and unit.up and unit.data.get("solid")
             ),
             None,
         )
@@ -627,116 +549,149 @@ def arrive(fight: lib.engine.Fight, me: lib.engine.Unit, goal: lib.engine.Unit) 
     fight.log(f"  {me.name} reaches the bottom beside {goal.name}")
 
 
-def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
-    """The fight's combatants and room, from its settings (cfg): the party single file down the
-    face-stairs, the banshee (solid if the belladonna is out), and Iago when cfg says so."""
-    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
+def at_places(pcs: list[lib.engine.Unit], places: list[int]) -> list[lib.engine.Unit]:
+    """The characters at those places in the marching order (1 is the first); a place past the end
+    of the line, as in a lineup where some sit out, is nobody."""
+    return [pcs[place - 1] for place in places if place <= len(pcs)]
+
+
+def can_fly(unit: lib.engine.Unit) -> bool:
+    return bool(unit.data.get("fly"))
+
+
+def banshee_unit(cfg: lib.settings.JsonObject) -> tuple[lib.engine.Unit, lib.settings.Settings]:
+    """The banshee from the fight's one group: her settings with this fight's changes, played by
+    Joseph's pattern (or as any banshee), and her settings for the tactics she plays by."""
+    entries = [entry for group in cfg["groups"] for entry in group["monsters"]]
+    if len(entries) != 1:
+        raise ValueError(f"the stairs fight has one banshee, not {len(entries)} monsters")
+    settings, kinds = lib.settings.monster_of(entries[0]["monster"])
+    if KIND not in kinds:
+        raise ValueError(f"the stairs fight has no brain for {settings.name!r} ({kinds[0]})")
+    unit = lib.engine.monster(
+        settings.as_dict(), brain=patterned if cfg["pattern"] else lib.haunts.banshee
+    )
+    unit.data["is_banshee"] = True
+    # incorporeal: she flies (40 ft) through people and the open shaft, and resists thunder;
+    # nobody here deals acid, fire or lightning to her
+    if not cfg["belladonna_start"]:
+        unit.data["resist_nonmagical"] = True
+        unit.data["resist_words"] = ("Booming Blade",)
+        unit.data["incorporeal"] = True
+        unit.data["speed_sq"] = 8
+    else:
+        unit.data["speed_sq"] = 0 if cfg["immobile"] else 6
+    unit.data["immune_words"] = ()
+    return unit, settings
+
+
+def step_line(cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]) -> list[lib.engine.Unit]:
+    """The characters standing single file on the steps, in marching order: all but those who fly
+    down and hang in the well (fliers_hang)."""
+    return [pc for pc in pcs if not (cfg["fliers_hang"] and can_fly(pc))]
+
+
+def units(
+    cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]
+) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
+    """The fight's combatants and the face-stairs, from its settings (cfg:
+    settings.fight("mara_banshee").as_dict()). pcs: the party's units, in marching order, given when
+    the fight is run: single file down the stairs, with the banshee (solid if the belladonna is out
+    from the start), and Iago when cfg says so."""
     for unit in pcs:
         unit.brain = going_down(descending(unit.brain))
-        if unit.name in cfg["deaf"]:
-            unit.fx.add("deaf")
-        if unit.name in cfg["muffled"]:
-            unit.fx.add("muffled")
-        if unit.name in cfg["no_potion"]:
-            unit.res["potion"] = 0
-            unit.start["potion"] = 0
-    banshee = lib.engine.monster(
-        "mara_banshee", brain=patterned if cfg["pattern"] else lib.haunts.banshee
-    )
-    # incorporeal: she flies (40 ft) through people and the open shaft, and resists
-    if not cfg["belladonna"]:
-        # thunder; nobody here deals acid, fire or lightning to her
-        banshee.data["resist_nonmagical"] = True
-        banshee.data["resist_words"] = ("Booming Blade",)
-        banshee.data["incorporeal"] = True
-        banshee.data["speed_sq"] = 8
-    else:
-        banshee.data["speed_sq"] = 0 if cfg["immobile"] else 6
-    banshee.data["immune_words"] = ()
-    if cfg["hp"]:
-        banshee.hp = banshee.max = cfg["hp"]
+    for unit in at_places(pcs, cfg["deaf"]):
+        unit.fx.add("deaf")
+    for unit in at_places(pcs, cfg["muffled"]):
+        unit.fx.add("muffled")
+    # those at the places in cfg["no_potion"] start without a healing potion (until characters
+    # have items: issue #42)
+    # Joseph, Dec 25: one character carries the belladonna, whoever is at that place (0: nobody);
+    # everyone else's mark is cleared, since a lineup carries the party from fight to fight
+    holders = at_places(pcs, [cfg["belladonna_holder"]]) if cfg["belladonna_holder"] else []
+    for unit in pcs:
+        unit.data = dict(unit.data, has_belladonna=unit in holders)
+    for unit in at_places(pcs, cfg["no_potion"]):
+        unit.res["potion"] = 0
+        unit.start["potion"] = 0
+    banshee, _ = banshee_unit(cfg)
     us = pcs + [banshee]
     if cfg["iago"]:
         us.append(lib.haunts.iago_ally(cfg["iago_at"]))
-    # single file down the face-stairs; she lies on the step below the first of them.
-    # Joseph, Dec 23: she waits until the characters are all on the stairs (Nokka hanging in the
+    # Joseph, Dec 23: she waits until the characters are all on the stairs (a flier hanging in the
     # well counts), so the fight starts with every one of them in place; the docs' "more than one
-    # creature" is out of date
-    order = [
-        name for name in cfg["file"] if name in [unit.name for unit in us] and name != cfg["flier"]
-    ]
+    # creature" is out of date. Single file, the first of them on the step above hers.
+    line = step_line(cfg, pcs)
     room = lib.grid.Grid(lib.haunts.box(1, 1, "the face-stairs"))
     room.cells = (
-        {(cell[0], cell[1]) for cell in stairs_room(len(order))}
-        | {(column, 2) for column in range(-1, len(order) + 2)}
+        {(cell[0], cell[1]) for cell in stairs_room(len(line))}
+        | {(column, 2) for column in range(-1, len(line) + 2)}
     )
-    for unit in us:
+    formation = cfg["party_formation"]
+    squares = lib.grid.formation(
+        room, formation["front"], formation["width"], formation["row"], formation["back"], len(line)
+    )
+    taken = list(squares)
+    for unit, at in zip(line, squares):
         # Joseph: no mobility at all
-        if unit.name in order:
-            unit.pos = (order.index(unit.name) + 1, 0)
-            unit.data = dict(unit.data, speed_sq=0)
+        unit.pos = at
+        unit.data = dict(unit.data, speed_sq=0)
+    for unit in pcs:
         # hangs in the well
-        if unit.name == cfg["flier"]:
-            unit.pos = (-1, 2)
+        if unit not in line:
+            unit.pos = lib.grid.nearest_open(room, (-1, 2), taken)
+            taken.append(unit.pos)
             unit.data = dict(unit.data, speed_sq=0, flying=True)
-    # solid, she lies on the step below; else she hangs in the shaft below them
-    banshee.pos = (0, 0) if cfg["belladonna"] else (0, 1)
-    # the middle of the well, 10 ft off the steps
-    if cfg["hover"] and not cfg["belladonna"]:
-        banshee.pos = ((len(order) + 1) // 2, 2)
+    # solid, she lies on the step below; else she starts where the fight puts her (in the shaft
+    # below them), or with hover in the middle of the well, 10 ft off the steps
+    entry = cfg["groups"][0]["monsters"][0]
+    banshee.pos = tuple(entry["position"]["offset"][:2])
+    if cfg["belladonna_start"]:
+        banshee.pos = (0, 0)
+    elif cfg["hover"]:
+        # she flies back out here after each touch
+        banshee.pos = banshee.data["home"] = well_middle(cfg, pcs)
     return us, room
 
 
+def well_middle(cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]) -> tuple[int, int]:
+    """The middle of the well, 10 ft off the steps, where she hangs (hover)."""
+    return ((len(step_line(cfg, pcs)) + 1) // 2, 2)
+
+
 def setup(
-    over: lib.settings.JsonObject | None = None,
+    changes: lib.settings.JsonObject | None = None,
 ) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
-    cfg = {**SCENE, **(over or {})}
+    """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight
+    plays by: the stairs' rules, her tactics, and her Wail and Scream from her own settings."""
+    cfg = lib.settings.fight(FIGHT, changes).as_dict()
+    _, her = banshee_unit(cfg)
+    her_values = her.as_dict()
     return cfg, {
-        **cfg.get("tactics", {}),
         "on_stairs": True,
         "visage": cfg["visage"],
         "wail_at": 1 if cfg["pattern"] else cfg["wail_at"],
         "dampen_wail": cfg["dampen_wail"],
-        "legendary": cfg["legendary"],
-        "wail_recharge": cfg["wail_recharge"],
-        "scream": cfg["scream"],
-        "scream_once": cfg["scream_once"],
-        "wail_dc": cfg["wail_dc"],
-        "scream_min_dice": cfg["scream_min_dice"],
-        "chase_fallen": cfg["chase_fallen"],
+        "wail_recharge": her.wail_recharge,
+        "wail_dc": her.wail_dc,
+        # Agonized Scream is Mara's banshee's own (monsters/mara_banshee); a plain banshee has none
+        "scream": her_values.get("scream", False),
+        "scream_once": her_values.get("scream_once", False),
+        "scream_min_dice": her_values.get("scream_min_dice", 1),
         "descend": cfg["descend"],
         "last_flight": cfg["last_flight"],
         "catch_dc": CATCH_DC,
         "landing": LANDING,
-        "fortitude": cfg["fortitude"],
         "pattern": cfg["pattern"],
         "quake_dc": cfg["quake_dc"],
         "catch": cfg["catch"],
         "catch_check_dc": cfg["catch_check_dc"],
-        "belladonna_when": cfg["belladonna_when"] if not cfg["belladonna"] else "never",
+        "belladonna_when": cfg["belladonna_when"] if not cfg["belladonna_start"] else "never",
         "drop_fall": cfg["drop_fall"],
         "quake_after_drop": cfg["quake_after_drop"],
         "go_down": cfg["go_down"],
         "visage_start": cfg["visage_start"],
         "melee_throw": cfg["hover"],
-        "home": (
-            (
-                (
-                    len(
-                        [
-                            name
-                            for name in cfg["file"]
-                            if name in cfg["party"] and name != cfg["flier"]
-                        ]
-                    )
-                    + 1
-                )
-                // 2,
-                2,
-            )
-            if cfg["hover"] and not cfg["belladonna"]
-            else None
-        ),
     }
 
 
@@ -752,17 +707,24 @@ class Hooked(BansheeFight):
 
 
 def batch(
-    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+    party_names: list[str],
+    level: int,
+    over: lib.settings.JsonObject | None = None,
+    runs: int = 2000,
+    seed: int = 1,
 ) -> lib.settings.JsonObject:
-    cfg, tactics = setup(over)
-    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=Hooked)
+    """Counts over runs fights. party_names: the characters (party/), in marching order, at
+    level."""
+    return lib.engine.party_batch(setup, units, Hooked, party_names, level, over, runs, seed)
 
 
 def one_fight(
-    over: lib.settings.JsonObject | None = None, seed: int = 1
+    pcs: list[lib.engine.Unit], over: lib.settings.JsonObject | None = None, seed: int = 1
 ) -> lib.settings.JsonObject:
+    """One fight with its log. pcs: the party's units, in marching order (engine.party_units(level,
+    names), or test characters)."""
     cfg, tactics = setup(over)
-    fight = Hooked(*units(cfg), tactics, seed=seed, log=True).run()
+    fight = Hooked(*units(cfg, pcs), tactics, seed=seed, log=True).run()
     return {
         "result": fight.result,
         "rounds": fight.round,
@@ -772,7 +734,7 @@ def one_fight(
 
 def main() -> None:
     """The command line (see the top of this file)."""
-    lib.command_line.run(one_fight, batch)
+    lib.command_line.run_with_party(one_fight, batch)
 
 
 if __name__ == "__main__":

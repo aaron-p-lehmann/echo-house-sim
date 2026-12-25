@@ -92,7 +92,8 @@ def run_chain(fights: int, rest: str) -> ChainResults:
         "went": [],
     }
     for index in range(fights):
-        fight = banshee.banshee.Hooked(*banshee.banshee.units(cfg), tactics, rng=rng).run()
+        pcs_in = lib.engine.party_units(2, party.load.PARTY)
+        fight = banshee.banshee.Hooked(*banshee.banshee.units(cfg, pcs_in), tactics, rng=rng).run()
         pcs = [unit for unit in fight.units if unit.pc]
         results["banshee_deaths"] += sum(unit.dead for unit in pcs)
         if fight.result != "win":
