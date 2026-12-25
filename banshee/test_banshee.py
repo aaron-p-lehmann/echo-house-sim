@@ -190,30 +190,29 @@ class TestFallen:  # Joseph, Dec 22 and 25
     def every_touch_misses(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(self.fight, "d20", lambda adv=0: 1)
 
-    def drop_all_but_the_first(self) -> None:
-        for unit in self.pcs[1:]:
-            unit.data = dict(unit.data, fallen=True)
-            unit.pos = (0, 3)
-
-    def test_everyone_up_she_goes_after_the_fallen_too(self) -> None:
-        self.drop_all_but_the_first()
+    @pytest.mark.parametrize(
+        ("fallen", "down", "expected"),
+        [
+            ([], [], 0),
+            ([0], [], 0),  # fallen into the well but up: still her pick
+            ([], [0], 1),
+            ([], [1], 0),
+            ([0], [0], 1),  # fallen and at 0 HP: left alone
+        ],
+    )
+    def test_who_she_goes_for(self, fallen: list[int], down: list[int], expected: int) -> None:
+        """Everyone attacks from range, with ACs from 10 up, so she'd pick the first unless they're
+        at 0 HP; falling off the stairs doesn't spare anyone who's still up."""
+        for index, unit in enumerate(self.pcs):
+            unit.data = dict(unit.data, **{"class": "sorcerer"})
+            unit.ac = 10 + index
+        for index in fallen:
+            self.pcs[index].data = dict(self.pcs[index].data, fallen=True)
+            self.pcs[index].pos = (0, 3)
+        for index in down:
+            self.pcs[index].hp = 0
         banshee.banshee.patterned(self.fight, self.banshee)
-        # one who attacks from range, though they fell, before the melee fighter on the steps
-        assert self.banshee.target in self.pcs[1:]
-
-    def test_the_first_character_down(self) -> None:
-        """The first in line is the one she'd pick (the only one throwing, with the lowest AC)
-        until they're at 0 HP."""
-        first = self.pcs[0]
-        first.res["javelins"] = 3
-        first.ac = 10
-        for unit in self.pcs[1:]:
-            unit.data = dict(unit.data, **{"class": "monk"})
-        banshee.banshee.patterned(self.fight, self.banshee)
-        assert self.banshee.target is first
-        first.hp = 0
-        banshee.banshee.patterned(self.fight, self.banshee)
-        assert self.banshee.target is not None and self.banshee.target is not first
+        assert self.banshee.target is self.pcs[expected]
 
     def test_a_fall_from_the_last_flight_does_no_damage(self) -> None:
         for step, hurt in ((1, False), (2, False), (3, True)):
