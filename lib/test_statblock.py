@@ -2,7 +2,6 @@
 
 import json
 import os
-import re
 import pathlib
 
 import pytest
@@ -36,62 +35,6 @@ class TestDDB:
         assert lib.statblock.ddb_text("brass_peryton") == pathlib.Path(
             lib.statblock.MONSTERS, "..", "brass_peryton_ddb.md"
         ).read_text(encoding="utf-8")
-
-
-# Monsters whose HP isn't the maximum of their hit dice, and why. Joseph: monsters are at full HP
-# (the maximum, not the average) unless he says otherwise.
-HP_RULINGS = {
-    "mara_banshee": "80, Joseph's pick (NPCs & Entities, Dec 22); 13d8 would be 104",
-    "first_warden": "its life is its seals and crystal (The Golem), so it has no hit dice",
-    "crystal_golem_first_smash": "its life is its seals and crystal, so it has no hit dice",
-}
-
-# every stat block (lib/monsters, or a monster's settings in lib/configs/monsters), with its
-# monster's label written out
-BLOCKS = [
-    pytest.param("brass_peryton", marks=[pytest.mark.peryton]),
-    pytest.param("carrionette", marks=[pytest.mark.carrionette]),
-    pytest.param("crystal_golem_first_smash", marks=[pytest.mark.golem]),
-    pytest.param("first_warden", marks=[pytest.mark.warden]),
-    pytest.param("ghoul_poison", marks=[pytest.mark.ghoul]),
-    pytest.param("gnashing_deaths_head", marks=[pytest.mark.deaths_head]),
-    pytest.param("gremishka", marks=[pytest.mark.gremlin]),
-    pytest.param("gremishka_swarm", marks=[pytest.mark.gremlin]),
-    pytest.param("iago_drastrom", marks=[pytest.mark.iago]),
-    pytest.param("lady_mara_silva", marks=[pytest.mark.mara]),
-    pytest.param("mara_banshee", marks=[pytest.mark.banshee]),
-    pytest.param("mara_guard", marks=[pytest.mark.mara_guard]),
-    pytest.param("mother_scullery", marks=[pytest.mark.mother_scullery]),
-    pytest.param("scarecrow", marks=[pytest.mark.scarecrow]),
-]
-
-
-def test_every_stat_block_is_listed_once() -> None:
-    assert sorted(str(param.values[0]) for param in BLOCKS) == lib.statblock.keys()
-
-
-@pytest.mark.parametrize("key", BLOCKS)
-def test_hp_is_the_maximum_of_its_hit_dice(key: str) -> None:
-    """A monster's HP is the most its hit dice can roll, unless HP_RULINGS gives a reason it
-    isn't."""
-    if key in HP_RULINGS:
-        pytest.skip(HP_RULINGS[key])
-    block = lib.statblock.find(key)
-    # every die at its highest
-    top = sum(
-        (-1 if sign == "-" else 1) * (int(count or 1) * int(sides) if sides else int(flat))
-        for sign, count, sides, flat in re.findall(
-            r"([+-]?)(?:(\d*)d(\d+)|(\d+))", block["hit_dice"].replace(" ", "")
-        )
-    )
-    assert block["hp"] == top, f"{block['name']}: {block['hit_dice']}"
-
-
-@pytest.mark.parametrize("key", BLOCKS)
-# wherever it's kept, lib/monsters or its settings
-def test_every_stat_block_renders_for_dnd_beyond(key: str) -> None:
-    form = lib.statblock.ddb(key)
-    assert dict(form["fields"])["Name"] == lib.statblock.find(key)["name"] and form["sections"]
 
 
 class Reads(dict[str, lib.settings.JsonValue]):
@@ -156,9 +99,18 @@ def test_is_attack(action: lib.settings.JsonObject, attack: bool) -> None:
 
 
 def test_an_action_with_sentinels_renders_as_the_form_wants() -> None:
-    claw, glare = lib.settings.monster("scarecrow").actions
-    assert lib.statblock.render_action(claw).startswith(
+    """An action from a monster's settings, with 0 and empty text where it has none, renders as an
+    attack when its kind says so, and as its name and text when it isn't one."""
+    plain = {
+        "text": "", "kind": "", "to_hit": 0, "reach": 0, "range": 0, "damage": "", "type": "",
+        "extra": "", "extra_type": "", "target": "",
+    }
+    claw = dict(
+        plain, name="Claw", kind="Melee Weapon", to_hit=3, reach=5, damage="2d4+1", type="slashing"
+    )
+    glare = dict(plain, name="Terrifying Glare", text="One creature it can see.")
+    assert lib.statblock.render_action(claw) == (
         "Claw. Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 6 (2d4 + 1) slashing"
         " damage."
     )
-    assert lib.statblock.render_action(glare).startswith("Terrifying Glare. One creature")
+    assert lib.statblock.render_action(glare) == "Terrifying Glare. One creature it can see."

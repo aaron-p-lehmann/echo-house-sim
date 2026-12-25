@@ -2,7 +2,7 @@
 belladonna out. Plain Python 3, stdlib only.
 python3 -m mara.mara --log --seed 7              one fight, blow by blow
 python3 -m mara.mara --fights 2000               counts over many fights
-python3 -m mara.mara '{"guards": 0, "haste": "always"}' --fights 2000
+python3 -m mara.mara '{"guards": 0}' --fights 2000
 Fresh belladonna makes her echo solid (Estate Metaphysics). Her numbers:
 lib/monsters/lady_mara_silva.json.
 """
@@ -23,8 +23,6 @@ SCENE: lib.settings.JsonObject = {
     "guards": 2,
     # Joseph, 2026-12-13: a screen hides her table from the hall door until knocked over
     "screen": True,
-    # a ring of haste (Joseph left it off): None, "always", or "concentration"
-    "haste": None,
     # Joseph, 2026-12-13: the party fights to save Chamas, Mara's table, not to kill guards. Freeing
     # him from the copper frame is an action next to him (d20 + Str or Dex + proficiency vs dc).
     # Joseph, 2026-12-19: the melee fighters cover whoever frees him (Nokka did best of the
@@ -111,7 +109,7 @@ def setup(
 ) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     # Joseph: echoes can't be charmed or controlled
-    return cfg, {"mindless": True, **cfg.get("tactics", {}), "haste": cfg["haste"]}
+    return cfg, {"mindless": True, **cfg.get("tactics", {})}
 
 
 def batch(

@@ -11,7 +11,7 @@ import pytest
 import golem.tests.update_golden
 import golem.tests.levels_golden
 
-pytestmark = [pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
+pytestmark = [pytest.mark.end_to_end, pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]
 
 
 def test_all_scenarios_unchanged() -> None:

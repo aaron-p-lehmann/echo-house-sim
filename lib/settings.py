@@ -8,16 +8,10 @@ setting, the value and what's allowed.
 A schema uses a small part of JSON Schema, so the real JSON Schema tools could read it later:
     {"type": "object", "properties": {"ac": {"type": "integer", "minimum": 1, "description": "..."},
     ...}}
+The keywords, where each goes and what values it takes are in lib/README.md, "Schema keywords".
 Every setting listed in "properties" must be given (the defaults file gives them all), and no others
 (Joseph, Dec 24: every schema field is required; what a thing lacks gets a value that means none,
-like 0 or empty text). For one setting:
-    type          "boolean", "integer", "number", "string", "array", "object" or "null", or a list
-                  of them
-    enum          the only values allowed
-    minimum, maximum               for numbers
-    items, minItems, maxItems      for arrays: what each item must be, and how many
-    format "uri"  a web address (http:// or https://); an empty string means none
-    description   what it's for, and Joseph's ruling (not checked)
+like 0 or empty text).
 
 A schema file can start from another (Joseph, Dec 23): "inherits": "monster" at its top gives it
 every setting of lib/configs/monster.schema.json, and its own "properties" add to them ("inherits":
@@ -283,12 +277,15 @@ def check_schema(schema: JsonValue, where: str = "schema") -> JsonObject:
         )
     if "inherits" in schema:
         check_inherits(schema, where)
-    kinds = schema.get("type")
-    for kind in ([kinds] if isinstance(kinds, str) else kinds or []):
-        if kind not in TYPES:
-            raise SchemaError(f"{where}: unknown type {kind!r}; known: {', '.join(TYPES)}")
-    if "enum" in schema and not isinstance(schema["enum"], list):
-        raise SchemaError(f"{where}: enum should be a list")
+    if "$schema" in schema and where != "schema":
+        raise SchemaError(f"{where}: $schema only goes at the top of a schema file")
+    for key in ("title", "description", "$schema"):
+        if key in schema and not has_type(schema[key], "string"):
+            raise SchemaError(f"{where}: {key} should be text")
+    if "type" in schema:
+        check_types(schema["type"], where)
+    if "enum" in schema and not (isinstance(schema["enum"], list) and schema["enum"]):
+        raise SchemaError(f"{where}: enum should be a list with at least one value")
     check_limits(schema, where)
     if "format" in schema and schema["format"] != "uri":
         raise SchemaError(f"{where}: the only format is 'uri'")
@@ -302,6 +299,16 @@ def check_schema(schema: JsonValue, where: str = "schema") -> JsonObject:
     return schema
 
 
+def check_types(kinds: JsonValue, where: str) -> None:
+    """Raises SchemaError if kinds isn't a type's name or a list of them (TYPES)."""
+    names = [kinds] if has_type(kinds, "string") else kinds
+    if not (isinstance(names, list) and names and all(has_type(kind, "string") for kind in names)):
+        raise SchemaError(f"{where}: type should be a type's name, or a list of them")
+    for kind in names:
+        if kind not in TYPES:
+            raise SchemaError(f"{where}: unknown type {kind!r}; known: {', '.join(TYPES)}")
+
+
 def check_inherits(schema: JsonObject, where: str) -> None:
     """Raises SchemaError if inherits is anywhere but the top of a schema file, or isn't a name."""
     if where != "schema":
@@ -312,13 +319,13 @@ def check_inherits(schema: JsonObject, where: str) -> None:
 
 def check_limits(schema: JsonObject, where: str) -> None:
     """Raises SchemaError if minimum or maximum isn't a number, or minItems or maxItems isn't a
-    whole number."""
+    whole number of 0 or more."""
     for key in ("minimum", "maximum"):
         if key in schema and not has_type(schema[key], "number"):
             raise SchemaError(f"{where}: {key} should be a number")
     for key in ("minItems", "maxItems"):
-        if key in schema and not has_type(schema[key], "integer"):
-            raise SchemaError(f"{where}: {key} should be a whole number")
+        if key in schema and not (has_type(schema[key], "integer") and schema[key] >= 0):
+            raise SchemaError(f"{where}: {key} should be a whole number, 0 or more")
 
 
 def schema_file(name: str, folder: str | None = None) -> str:

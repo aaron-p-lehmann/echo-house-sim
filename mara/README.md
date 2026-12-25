@@ -4,7 +4,7 @@ Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph mo
 (Estate Metaphysics). Plain Python 3, stdlib only. Runs on the general engine in `../lib/engine.py`.
 
 - `python3 -m mara.mara --log --seed 7`: one fight, blow by blow
-- `python3 -m mara.mara '{"guards": 3, "haste": "always"}' --fights 2000`: counts over many fights
+- `python3 -m mara.mara '{"guards": 3}' --fights 2000`: counts over many fights
 - Tests: `./run_tests.sh breakfast` and `./run_tests.sh tower` from the top folder (or `python3 -m pytest mara`)
 
 ## Model (assumptions marked *)
@@ -23,7 +23,7 @@ Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph mo
 - Option `tactics.screen` (Joseph's what-if, 2026-12-19): until Chamas is free, the rescuer skips healing and goes straight for him, and everyone else attacks whoever is nearest the rescuer.
 - Option `tactics.focus`: a foe the whole party attacks first (`"Lady Mara Silva"`); by default each PC hits the weakest foe, which means the guards.
 - The door between Room 15 and the east guest bedroom is gone (Joseph, 2026-12-13; removed from the map). Room 15's other door leads to the Master Bedroom (16).
-- Options: `guards`, `haste` (a ring Joseph left off: "always" = +2 AC and one more attack every turn; "concentration" = like the spell: a Con save when hit, and a lost turn of lethargy if it drops).
+- Options: `guards`.
 - Echoes have hit points and can die (Joseph, 2026-12-13; Estate Metaphysics), but like owners they come back: the echo restarts the next time someone enters the room. Her guards give up when she falls.
 - Party: the shared sheets (`../party`), played by the table tactics in `engine.pc_brain`: Thun's Booming Blade + Martial Arts + Flurry, Blaze's javelins until she's on him (then smites), G'Norma's Laughter, Mockery and inspiration, Nokka's Faerie Fire then rifle, Iver's Magic Missile. Healing magic before potions; one potion each.
 - Positions (`../lib/grid.py`): Room 15 as 5-ft squares from the map; distance counts diagonals as 5 ft. Everyone moves 6 squares (30 ft); standing up from prone costs half. Opportunity attacks only when leaving a foe's reach (rules as written, so walking from 10 ft to 5 ft of a halberd doesn't provoke). Nobody ends in a friend's square. A ranged attack with a foe next to you has disadvantage; a prone target gives melee attackers advantage.

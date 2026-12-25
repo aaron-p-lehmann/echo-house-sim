@@ -1,12 +1,14 @@
 """python3 -m pytest lib/test_engine.py   (the rules lib/engine.py says it plays by, one at a time,
                                           with the dice fixed)"""
 
+import json
 import types
 
 import pytest
 import lib.engine
 import lib.grid
 import lib.testkit
+import party.load
 
 pytestmark = [pytest.mark.engine]
 
@@ -500,6 +502,44 @@ class TestReactions:
         assert thun.hp < thun.max
 
 
+class TestTripAttack:
+    """Trip Attack (engine.try_trip_attack): a Str save against the maneuver DC or prone."""
+
+    # the target's d20 (it has +0 Str saves) against DC 15, whether it's down or already prone,
+    # and whether it ends prone
+    @pytest.mark.parametrize(
+        "roll, down, prone_before, prone_after",
+        [
+            (14, False, False, True),  # failed save
+            (15, False, False, False),  # made save
+            (1, True, False, False),  # a downed target isn't tripped
+            (1, False, True, True),  # already prone: stays prone, no second trip
+        ],
+        ids=["failed-save", "made-save", "down", "already-prone"],
+    )
+    def test_trip(self, roll: int, down: bool, prone_before: bool, prone_after: bool) -> None:
+        """A standing target that fails the save falls prone, and only then is it logged."""
+        target = lib.testkit.character(at=(1, 1))
+        mara = lib.testkit.foe("Mara", at=(2, 1), trip=True, maneuver_dc=15)
+        if down:
+            target.hp = 0
+        if prone_before:
+            target.fx.add("prone")
+        battle = lib.testkit.fight(target, mara)
+        lib.testkit.d20s(battle, roll)
+        lib.engine.try_trip_attack(battle, mara, target)
+        assert ("prone" in target.fx) is prone_after
+        assert ("Trip Attack" in " ".join(battle.lines)) is (roll == 14)
+
+    def test_no_trip_without_the_maneuver(self) -> None:
+        target = lib.testkit.character(at=(1, 1))
+        mara = lib.testkit.foe("Mara", at=(2, 1), maneuver_dc=15)
+        battle = lib.testkit.fight(target, mara)
+        lib.testkit.d20s(battle, 1)
+        lib.engine.try_trip_attack(battle, mara, target)
+        assert "prone" not in target.fx
+
+
 class TestBrute:
     """The brute monster brain: how it moves, attacks and picks a target."""
     def test_walks_up_and_attacks(self) -> None:
@@ -601,14 +641,33 @@ class TestLoop:
         battle.run()
         assert order == ["Quick", "Thun", "Slow"]
 
-    def test_batch_counts_every_fight_and_repeats(self) -> None:
+    def test_a_run_logs_from_round_1_to_the_result(self) -> None:
+        battle = lib.testkit.fight(
+            lib.testkit.hero(), lib.testkit.foe(hp=8, at=(2, 2)), max_rounds=6
+        ).run()
+        assert battle.result is not None and "-- Round 1" in battle.lines
+        assert battle.lines[-1] == f"== {battle.result} after {battle.round} rounds"
+
+    @pytest.mark.parametrize("amount", [1, 29, 30, 31, 500])
+    def test_damage_never_takes_hp_below_0(self, amount: int) -> None:
+        """However big the hit, a monster's HP ends at 0 or more, and at 0 once it's down."""
+        monster = lib.testkit.foe(hp=30)
+        lib.testkit.fight(lib.testkit.hero(), monster).hurt(monster, amount, "a hit")
+        assert monster.hp == max(0, 30 - amount)
+
+    def test_a_party_starts_fresh(self) -> None:
+        """party_units gives every character full hit points and resources, with no death saves."""
+        for unit in lib.engine.party_units(2, party.load.PARTY):
+            assert (unit.hp, unit.res, unit.ds, unit.dead) == (unit.max, unit.start, [0, 0], False)
+
+    def test_batch_counts_every_fight_repeats_and_is_json(self) -> None:
         def mk() -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
             return (
                 [lib.testkit.hero(at=(1, 1)), lib.testkit.foe(at=(4, 4), hp=12)],
                 lib.testkit.room(),
             )
         first, second = lib.engine.batch(mk, runs=25, seed=3), lib.engine.batch(mk, runs=25, seed=3)
-        assert first == second
+        assert first == second and json.dumps(first)  # JSON-ready, for an API
         assert (
             sum(first[result] for result in ("win", "loss", "escaped", "withdrew", "timeout")) == 25
         )
