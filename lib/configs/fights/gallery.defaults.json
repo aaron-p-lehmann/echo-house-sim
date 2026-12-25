@@ -89,7 +89,7 @@
     }
   ],
   "harp": {
-    "harper_class": "bard",
+    "harper": 3,
     "at": [3, 5],
     "save_dc": 14,
     "perform_dc": 16,

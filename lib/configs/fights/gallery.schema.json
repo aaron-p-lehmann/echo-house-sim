@@ -7,9 +7,10 @@
       "type": "object",
       "description": "The tower ward's harp, a rule of this fight (Items, the cursed harp; Joseph, Dec 22 and 23). The party has come to play it, so its harper starts beside it. As the fight starts the harper makes a Wis save; on a failure they play it for the next minute (10 of their turns) and make a Performance check with advantage; if that fails too, the strings cut them for 1d2 slashing each of those turns. Playing isn't casting a spell, and dropping to 0 HP stops the song.",
       "properties": {
-        "harper_class": {
-          "type": "string",
-          "description": "Who plays it: the first character of this class in the marching order (\"bard\"). Empty, or nobody of that class: nobody plays it."
+        "harper": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Who plays it: the character at this place in the marching order (3: the third). 0, or a party shorter than that: nobody plays it. Once characters have skills it becomes whoever has the highest Performance (Joseph, Dec 25; issue #9)."
         },
         "at": {
           "type": "array",
@@ -35,7 +36,7 @@
         },
         "perform_bonus": {
           "type": "integer",
-          "description": "The harper's Performance bonus (+7 for the bard in Joseph's party), until characters carry their skills (issue #9)."
+          "description": "The harper's Performance bonus (+7 for the harper in Joseph's party), until characters carry their skills (issue #9)."
         },
         "pull_dc": {
           "type": "integer",

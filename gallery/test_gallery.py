@@ -11,19 +11,18 @@ import party.load
 
 pytestmark = [pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]
 
-HARPER = "Character 3"  # the bard: the harper, third in marching order
+HARPER = "Character 3"  # the harper: third in marching order
 STRONG = "Character 2"  # beside the harper at the start, and the strongest there
 
 
-def plain_party(count: int = 5, bard: int | None = 3) -> list[lib.engine.Unit]:
-    """count plain characters in marching order, with ability scores; Character bard is a bard with
-    advantage on Wis saves (None: no bard), and Character 2 has Str 16."""
+def plain_party(count: int = 5) -> list[lib.engine.Unit]:
+    """count plain characters in marching order, with ability scores: Character 2 has Str 16, and
+    Character 3 has advantage on Wis saves (Gnome Cunning)."""
     pcs = lib.testkit.party(count)
     for index, unit in enumerate(pcs):
         unit.data["abilities"] = {**lib.testkit.ZERO, "str": 16 if index == 1 else 10}
-        unit.data["class"] = "bard" if bard == index + 1 else "fighter"
-        if bard == index + 1:
-            unit.data["save_adv"] = ["wis"]
+    if count >= 3:
+        pcs[2].data["save_adv"] = ["wis"]
     return pcs
 
 
@@ -50,13 +49,13 @@ class TestScene:  # Joseph, Dec 22 and 23
         us, _ = gallery.gallery.units(cfg, plain_party())
         assert [unit.pos for unit in us if unit.pc] == [(4, 4), (4, 5), (3, 5), (5, 5), (5, 6)]
 
-    def test_the_harper_is_the_first_of_the_harps_class(self) -> None:
-        pcs = plain_party(bard=2)
-        pcs[3].data["class"] = "bard"
-        assert gallery.gallery.harper_of(pcs, {"harper_class": "bard"}) is pcs[1]
+    def test_the_harper_is_at_the_harps_place_in_marching_order(self) -> None:
+        pcs = plain_party()
+        assert gallery.gallery.harper_of(pcs, {"harper": 2}) is pcs[1]
 
-    def test_with_no_one_of_that_class_nobody_plays(self) -> None:
-        battle, by = fight(pcs=plain_party(4, bard=None))
+    @pytest.mark.parametrize("place, count", [(0, 5), (3, 2)])
+    def test_with_no_one_at_that_place_nobody_plays(self, place: int, count: int) -> None:
+        battle, by = fight({"harp": {"harper": place}}, pcs=plain_party(count))
         assert battle.harper() is None
         battle.harp_start()
         assert not any(unit.data.get("harping") for unit in by.values())

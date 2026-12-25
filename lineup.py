@@ -86,7 +86,7 @@ FIGHTS: dict[str, LineupFight] = {
     "gallery": LineupFight(
         gallery.gallery,
         {},
-        "Gallery: the warden and 3 death's heads, the bard at the harp, party surprised",
+        "Gallery: the warden and 3 death's heads, the third in line at the harp, party surprised",
         gallery.gallery.GalleryFight,
     ),
     "gremlins": LineupFight(

@@ -102,10 +102,10 @@ def foe_unit(entry: lib.settings.JsonObject, body_first: bool) -> lib.engine.Uni
 
 
 def harper_of(pcs: list[lib.engine.Unit], harp: lib.settings.JsonObject) -> lib.engine.Unit | None:
-    """Who plays the harp: the first character of the harp's harper_class in marching order, or
-    None."""
-    wanted = harp["harper_class"]
-    return next((unit for unit in pcs if wanted and unit.data.get("class") == wanted), None)
+    """Who plays the harp: the character at the harp's harper place in marching order (1 is the
+    first), or None for 0 or a party shorter than that."""
+    place = harp["harper"]
+    return pcs[place - 1] if 0 < place <= len(pcs) else None
 
 
 def units(
