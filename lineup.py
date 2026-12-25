@@ -128,10 +128,7 @@ FIGHTS: dict[str, LineupFight] = {
     "banshee stairs": LineupFight(
         banshee.banshee,
         {},  # the tuned stairs fight (Dec 22) is its settings' defaults
-        (
-            "Face-stairs: the banshee (Dec 22 version; the party pulls out its belladonna once"
-            " someone drops, and she turns solid)"
-        ),
+        lib.settings.fight(banshee.banshee.FIGHT).description,
         banshee.banshee.Hooked,
     ),
     "breakfast": LineupFight(
