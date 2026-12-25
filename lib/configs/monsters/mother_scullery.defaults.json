@@ -132,6 +132,5 @@
       "text": "Teleports between active hearths."
     }
   ],
-  "notes": "NPCs & Entities. Fight: the Kitchen (scullery/scullery.py).",
-  "flee_at": 0.5
+  "notes": "NPCs & Entities. Fight: the Kitchen (scullery/scullery.py)."
 }

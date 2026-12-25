@@ -1,0 +1,23 @@
+{
+  "title": "Mother Scullery in the Kitchen (Room 10), her home hearth, with the First-Floor Hall (Room 9) outside it: the Kitchen fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "hearth": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The square of the kitchen hearth (the chimney stack in the room's hearth_stack). She never strays more than a step from it, so she can duck out whenever she wants (Joseph, Dec 22)."
+    },
+    "flee_at": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "The share of her HP at or under which she steps into the hearth and rides the smoke away, counted as fled (Joseph, Dec 22: she never fights to the end). 0: she fights on."
+    }
+  }
+}

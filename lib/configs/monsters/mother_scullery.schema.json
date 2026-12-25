@@ -2,12 +2,5 @@
   "title": "Mother Scullery's settings, her stat block among them (NPCs & Entities): the fallen brownie who keeps the house's hearths.",
   "inherits": "monster",
   "type": "object",
-  "properties": {
-    "flee_at": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 1,
-      "description": "The share of her HP at or under which she steps into the hearth and rides the smoke away (Joseph, Dec 22: she never fights to the end). 0: she fights on."
-    }
-  }
+  "properties": {}
 }

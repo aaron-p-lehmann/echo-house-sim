@@ -1,10 +1,17 @@
-"""Mother Scullery (the fallen brownie, NPCs & Entities) vs the level-2 party, in the Kitchen (Room
-10, her home hearth) and the First-Floor Hall (Room 9) outside it*. Runs on ../lib/engine.py through
-../lib/haunts.py. Stat block: ../lib/monsters/mother_scullery.json. From the repo's top folder:
-    python3 -m scullery.scullery --log --seed 7       one fight, blow by blow
-    python3 -m scullery.scullery --fights 2000        counts over many fights
-    python3 -m scullery.scullery '{"flee_at": null}'  she never leaves (by default she ducks up the
-                                                      chimney at half HP, counted as "fled")"""
+"""Mother Scullery (the fallen brownie, NPCs & Entities) vs the party, in the Kitchen (Room 10, her
+home hearth) and the First-Floor Hall (Room 9) outside it*. Runs on ../lib/engine.py through
+../lib/haunts.py. Its settings: ../lib/configs/fights/scullery.defaults.json (the Kitchen, where the
+party starts, her hearth, when she leaves, and Mother Scullery beside the hearth), inheriting
+fight.defaults.json and checked against scullery.schema.json. Her stat block is in her own settings,
+../lib/configs/monsters/mother_scullery.*. The party and its level aren't in its settings: they're
+given when it's run. On the command line they default to Joseph's party (party/load.py PARTY) at
+level 2. From the repo's top folder:
+    python3 -m scullery.scullery --log --seed 7          one fight, blow by blow
+    python3 -m scullery.scullery --fights 2000           counts over many fights
+    python3 -m scullery.scullery --party Thun,Nokka,Iver another party, in marching order
+    python3 -m scullery.scullery '{"flee_at": 0}'        she never leaves (by default she ducks up
+                                                         the chimney at half HP, counted as "fled")
+"""
 
 import math
 
@@ -15,29 +22,20 @@ import lib.haunts
 import lib.house
 import lib.settings
 
-# Fauna out, as in the other sims
-SCENE: lib.settings.JsonObject = {
-    "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
-    "level": 2,
-    # Joseph, 2026-12-22: she doesn't fight to the end. At this fraction of her HP she
-    # steps into the
-    "flee_at": 0.5,
-    # hearth and smoke-rides away (Smoke Ride needs no recharge); None = she fights on*
-    # the kitchen hearth on stack 6 (the map's f1_stacks); she never strays more than a
-    # step from it
-    "hearth": [12, 12],
-    # she comes out of the kitchen hearth (stack 6)*; the party comes from the hall
-    "scullery_at": [12, 11],
-    "party_at": [[10, 12], [10, 11], [9, 12], [9, 11], [9, 10]],
-}
+# its settings: ../lib/configs/fights/scullery.*. lineup.py gives it the party when it runs it
+FIGHT = "scullery"
+KIND = "monsters/mother_scullery"
+# the room outside the kitchen door, where the party comes from*
+HALL = "9"
 
 FIRE = ("skillet's fire", "Cinders", "Grease", "Soot")
 
 
 class KitchenFight(lib.haunts.HauntFight):
     """Mother Scullery's fight: a blinded attacker has disadvantage and a blinded target gives
-    advantage, Blaze resists her fire (Hellish Resistance), and her escape counts as fled, not a
-    win."""
+    advantage, a character whose sheet resists fire (Blaze: Hellish Resistance) takes half her
+    fire, and her escape counts as fled, not a win."""
+
     def attack(
         self,
         attacker: lib.engine.Unit,
@@ -51,16 +49,20 @@ class KitchenFight(lib.haunts.HauntFight):
         return super().attack(attacker, target, weapon, adv, extra)
 
     def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        # tiefling: Hellish Resistance
-        if target.name == "Blaze" and any(word in src for word in FIRE):
+        if resists_fire(target) and any(word in src for word in FIRE):
             amount //= 2
         super().hurt(target, amount, src, magic)
 
     def check(self) -> None:
         super().check()
-        mother = next((unit for unit in self.units if unit.name == "Mother Scullery"), None)
+        mother = next((unit for unit in self.units if unit.data.get("is_scullery")), None)
         if mother and mother.gone and self.result == "win":
             self.result = "fled"
+
+
+def resists_fire(unit: lib.engine.Unit) -> bool:
+    """Whether a character's sheet says it resists fire (party/characters: "resist")."""
+    return unit.pc and "fire" in unit.data.get("resist", ())
 
 
 def cone(
@@ -173,11 +175,13 @@ def cone_hits(
             fight.log(f"   {foe.name} is {fx}")
 
 
-def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
-    """The fight's combatants and room, from its settings (cfg): the party and Mother Scullery with
-    her Scorching Cinders, in the Kitchen and the hall outside it."""
-    pcs = lib.engine.party_units(cfg["level"], cfg["party"])
-    mother = lib.engine.monster("mother_scullery", brain=scullery)
+def scullery_unit(entry: lib.settings.JsonObject) -> lib.engine.Unit:
+    """Mother Scullery from a group entry of the fight: her settings with this fight's changes and
+    her Scorching Cinders ready as a second weapon."""
+    settings, kinds = lib.settings.monster_of(entry["monster"])
+    if KIND not in kinds:
+        raise ValueError(f"the Kitchen fight has no brain for {settings.name!r} ({kinds[0]})")
+    mother = lib.engine.monster(settings.as_dict(), brain=scullery)
     cinders = next(
         action for action in mother.data["actions"] if action["name"] == "Scorching Cinders"
     )
@@ -188,41 +192,83 @@ def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid
         "melee": False,
         "magic": True,
         "reach": 5,
-        "range": 30,
+        "range": cinders["range"],
     }
-    mother.pos = tuple(cfg["scullery_at"])
-    for unit, at in zip(pcs, cfg["party_at"]):
-        unit.pos = tuple(at)
-    room = lib.grid.Grid(lib.house.room("10"))
-    room.cells |= lib.grid.Grid(lib.house.room("9")).cells
-    return pcs + [mother], room
+    mother.data.update(is_scullery=True, goes_for=entry["goes_for"])
+    return mother
+
+
+def kitchen(number: str) -> lib.grid.Grid:
+    """The Kitchen (room number) and the hall outside its door*."""
+    ground = lib.grid.Grid(lib.house.room(number))
+    ground.cells |= lib.grid.Grid(lib.house.room(HALL)).cells
+    return ground
+
+
+def units(
+    cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]
+) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
+    """The fight's combatants and ground, from its settings (cfg: settings.fight("scullery")
+    .as_dict()). pcs: the party's units, in marching order, given when the fight is run."""
+    ground = kitchen(cfg["room"])
+    formation = cfg["party_formation"]
+    squares = lib.grid.formation(
+        ground,
+        formation["front"],
+        formation["width"],
+        formation["row"],
+        formation["back"],
+        len(pcs),
+    )
+    for index, (unit, at) in enumerate(zip(pcs, squares)):
+        unit.pos = at
+        unit.data = dict(unit.data, order=index + 1)  # marching order, for goes_for
+    taken = list(squares)
+    foes = []
+    for group in cfg["groups"]:
+        for entry in group["monsters"]:
+            unit = scullery_unit(entry)
+            want = lib.grid.start_square(entry["position"], formation, len(pcs))
+            unit.pos = lib.grid.nearest_open(ground, want, taken)
+            taken.append(unit.pos)
+            foes.append(unit)
+    return pcs + foes, ground
 
 
 def setup(
-    over: lib.settings.JsonObject | None = None,
+    changes: lib.settings.JsonObject | None = None,
 ) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
-    cfg = {**SCENE, **(over or {})}
-    return cfg, {**cfg.get("tactics", {}), "flee_at": cfg["flee_at"], "hearth": cfg["hearth"]}
+    """The fight's settings with changes (a plain dict) on top, checked, and the tactics her brain
+    plays by: her hearth and when she leaves."""
+    cfg = lib.settings.fight(FIGHT, changes).as_dict()
+    return cfg, {"flee_at": cfg["flee_at"], "hearth": cfg["hearth"]}
 
 
 def batch(
-    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+    party_names: list[str],
+    level: int,
+    over: lib.settings.JsonObject | None = None,
+    runs: int = 2000,
+    seed: int = 1,
 ) -> lib.settings.JsonObject:
-    cfg, tactics = setup(over)
-    return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=KitchenFight)
+    """Counts over runs fights. party_names: the characters (party/), in marching order, at
+    level."""
+    return lib.engine.party_batch(setup, units, KitchenFight, party_names, level, over, runs, seed)
 
 
 def one_fight(
-    over: lib.settings.JsonObject | None = None, seed: int = 1
+    pcs: list[lib.engine.Unit], over: lib.settings.JsonObject | None = None, seed: int = 1
 ) -> lib.settings.JsonObject:
+    """One fight with its log. pcs: the party's units, in marching order (engine.party_units(level,
+    names), or test characters)."""
     cfg, tactics = setup(over)
-    fight = KitchenFight(*units(cfg), tactics, seed=seed, log=True).run()
+    fight = KitchenFight(*units(cfg, pcs), tactics, seed=seed, log=True).run()
     return {"result": fight.result, "rounds": fight.round, "log": ["In the Kitchen"] + fight.lines}
 
 
 def main() -> None:
     """The command line (see the top of this file)."""
-    lib.command_line.run(one_fight, batch)
+    lib.command_line.run_with_party(one_fight, batch)
 
 
 if __name__ == "__main__":
