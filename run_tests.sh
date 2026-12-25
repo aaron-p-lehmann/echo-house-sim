@@ -24,7 +24,8 @@ if [ "$COVERAGE" = 1 ]; then
     rm -f .coverage .coverage.* coverage.xml
     floor=$(sed -n 's/^fail_under *= *//p' .coveragerc)
     if [ -n "$marks" ]; then floor=0; echo "Some tests only, so no coverage floor."; fi
-    first="--cov=. --cov-config=.coveragerc --cov-report="
+    # the floor (also in .coveragerc) is checked once both stages have run
+    first="--cov=. --cov-config=.coveragerc --cov-report= --cov-fail-under=0"
     second="--cov=. --cov-config=.coveragerc --cov-append --cov-report=xml:coverage.xml --cov-report=term"
     second="$second --cov-fail-under=$floor"
 fi
