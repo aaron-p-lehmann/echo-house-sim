@@ -1,0 +1,19 @@
+{
+  "title": "Mara's guards' settings, their stat block among them (Joseph, 2026-12-13: human fighters with chain mail, halberds and longswords, Interception and Sentinel). Their fighter features live here until there's a fighter class file (issue #9).",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "fighter_level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Its fighter level: Second Wind heals 1d10 + it."
+    },
+    "prof": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 6,
+      "description": "Its proficiency bonus: Interception cuts the damage by 1d10 + it."
+    }
+  }
+}

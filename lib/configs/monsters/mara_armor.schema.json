@@ -1,0 +1,22 @@
+{
+  "title": "Mara's physical form, back in her body in the Tower Chamber: her settings with what only her body has (NPCs & Entities, Joseph's powers for her, Dec 20)",
+  "inherits": "monsters/lady_mara_silva",
+  "type": "object",
+  "properties": {
+    "legendary_actions": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Legendary actions a round: Kick costs 1 (the character beside her, a Str save against her maneuver DC or over the edge), Quake costs 2 (everyone on the platform, a Dex save or prone; failing by 5 or more goes over the edge). 0: none."
+    },
+    "quake_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The Dex save DC against Quake."
+    },
+    "undead_fortitude": {
+      "type": "boolean",
+      "description": "Dropped to 0, she makes a Con save (DC 5 + the damage) to drop to 1 instead; radiant damage stops it."
+    }
+  }
+}
