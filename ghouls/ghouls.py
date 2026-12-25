@@ -116,11 +116,11 @@ class GhoulFight(lib.haunts.HauntFight):
     # ---------- the ghouls' tactics (Joseph, Dec 25) ----------
     def ghoul_turn(self, me: lib.engine.Unit) -> None:
         """A ghoul drags the character it holds toward the painting; else grabs a helpless one it
-        can reach this turn (with the painting's shove on); else claws its target."""
+        can reach this turn (with the painting's shove on: no roll, Joseph, Dec 25); else claws its
+        target. Its catch stays held until they break free (escape) or it drops."""
         held = self.holds.get(id(me))
-        if held and not self.helpless(held):
+        if held and (held.dead or held.gone):
             del self.holds[id(me)]
-            self.log(f"   {held.name} is free of {me.name}")
             held = None
         if held:
             self.drag(me, held)
@@ -174,9 +174,43 @@ class GhoulFight(lib.haunts.HauntFight):
             return min(close, key=lambda foe: (foe.ac, foe.hp))
         return min(foes, key=lambda foe: (self.dist(me, foe), foe.hp), default=None)
 
+    def contest(self, attacker: lib.engine.Unit, defender: lib.engine.Unit) -> bool:
+        """A contested check: attacker's Str (a ghoul has no Athletics) against defender's
+        Athletics, or their Acrobatics if better; the attacker wins only by rolling higher."""
+        mine = self.d20() + attacker.saves.get("str", 0)
+        skill: int = max(defender.data.get("athletics", 0), defender.data.get("acrobatics", 0))
+        return mine > self.d20() + skill
+
+    def shoves_through(self, me: lib.engine.Unit, held: lib.engine.Unit) -> bool:
+        """Whether me's shove gets held through the painting: no roll while they're helpless; else
+        a contest of me's Str against their Athletics or Acrobatics*."""
+        if self.helpless(held) or self.contest(me, held):
+            return True
+        self.log(f"   {held.name} braces against {me.name}'s shove")
+        return False
+
+    def escape(self, actor: lib.engine.Unit) -> bool:
+        """If actor is held, up and not paralyzed, they spend their turn trying to break free: their
+        Athletics (or Str) against the ghoul's Str (Joseph, Dec 25), winning ties*. True if they
+        tried."""
+        holder = next((key for key, unit in self.holds.items() if unit is actor), None)
+        if holder is None or not actor.up or "paralyzed" in actor.fx:
+            return False
+        ghoul = next(unit for unit in self.units if id(unit) == holder)
+        if self.d20() + actor.data.get("athletics", actor.saves.get("str", 0)) >= (
+            self.d20() + ghoul.saves.get("str", 0)
+        ):
+            del self.holds[holder]
+            self.log(f"   {actor.name} breaks free of {ghoul.name}")
+        else:
+            self.log(f"   {actor.name} struggles in {ghoul.name}'s grip")
+        actor.turns += 1
+        return True
+
     def drag(self, me: lib.engine.Unit, held: lib.engine.Unit) -> None:
         """me drags held toward the painting at half speed, held following into each square me
-        leaves, and shoves them through as its action once it stands in front of it."""
+        leaves, and shoves them through as its action once it stands in front of it (the
+        fireplace's square: the painting hangs over it, Joseph, Dec 25)."""
         painting = tuple(self.tactics["painting"]["at"])
         me.move //= 2
         prev = self.grid.paths(me.pos, self.walls(me))
@@ -187,7 +221,7 @@ class GhoulFight(lib.haunts.HauntFight):
                 if me.pos == before:
                     break
                 held.pos = before
-        if me.up and me.pos == painting:
+        if me.up and me.pos == painting and self.shoves_through(me, held):
             del self.holds[id(me)]
             held.dead = True
             held.data = dict(held.data, in_painting=True)
@@ -239,7 +273,7 @@ class GhoulFight(lib.haunts.HauntFight):
             self.log(f"  {actor.name} is paralyzed")
             actor.turns += 1
             actor.reacted = True
-        else:
+        elif not self.escape(actor):
             super().turn(actor)
         for effect in ("poisoned", "paralyzed"):  # the save at the end of each of its turns
             if effect in actor.fx and actor.up and self.save(actor, "con", actor.data["claw_dc"]):
@@ -262,6 +296,11 @@ class GhoulFight(lib.haunts.HauntFight):
         super().lair()
 
     def check(self) -> None:
+        for holder, held in list(self.holds.items()):  # a ghoul that drops lets go
+            ghoul = next(unit for unit in self.units if id(unit) == holder)
+            if not ghoul.up:
+                del self.holds[holder]
+                self.log(f"   {held.name} is free of {ghoul.name}")
         super().check()
         if self.result == "loss" or not self.reserves:
             return

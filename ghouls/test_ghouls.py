@@ -244,10 +244,24 @@ class TestTactics:  # Joseph, Dec 25
         battle.turn(ghoul)
         assert victim.dead and victim.data["in_painting"] and battle.in_painting == 1
 
-    def test_a_character_up_again_is_free_of_the_grab(self) -> None:
-        battle, by = fight({"painting": {"shove": True, "at": [8, 4]}})
+    @pytest.mark.parametrize("rolls, free", [((10, 10), True), ((9, 10), False)])
+    def test_a_character_up_again_spends_its_turn_trying_to_break_free(
+        self, rolls: tuple[int, int], free: bool
+    ) -> None:
+        """Up again, a held character spends its turn on its Athletics against the ghoul's Str,
+        winning ties (Joseph, Dec 25)."""
+        battle, by = fight({"painting": {"shove": True}})
         ghoul, victim = by["Ghoul 1"], by["Character 1"]
+        victim.data["athletics"] = 1  # +1, against the ghoul's +1
         battle.holds[id(ghoul)] = victim
-        victim.hp = 5
-        battle.turn(ghoul)
-        assert id(ghoul) not in battle.holds
+        pos = victim.pos
+        lib.testkit.d20s(battle, *rolls)
+        battle.turn(victim)
+        assert (id(ghoul) not in battle.holds) == free and victim.pos == pos
+
+    def test_a_ghoul_that_drops_lets_go(self) -> None:
+        battle, by = fight({"painting": {"shove": True}})
+        battle.holds[id(by["Ghoul 1"])] = by["Character 1"]
+        by["Ghoul 1"].hp = 0
+        battle.check()
+        assert not battle.holds

@@ -74,7 +74,7 @@
   "next_group": "once the group before is down",
   "avoid_elves": false,
   "painting": {
-    "at": [8, 4],
+    "at": [11, 6],
     "shove": false
   }
 }
