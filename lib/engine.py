@@ -288,6 +288,16 @@ class Fight:
     def friends_of(self, unit: Unit) -> list[Unit]:
         return [other for other in self.units if other.side == unit.side and other.up]
 
+    def targets_of(self, who: Unit) -> list[Unit]:
+        """Whoever who can attack: its foes still standing, and, if its attacks_downed setting is
+        on (issue #43), characters on the other side at 0 HP who are still alive."""
+        downed = [
+            unit
+            for unit in self.units
+            if not unit.up and unit.side not in (who.side, "captive") and attackable(who, unit)
+        ]
+        return self.foes_of(who) + downed
+
     def downed(self, unit: Unit) -> list[Unit]:
         return [
             other
@@ -428,7 +438,7 @@ class Fight:
     ) -> bool:
         """One attack roll (the attacker must already be within reach, or see the target for a
         ranged attack). True on a hit. extra(crit) -> bonus damage dice on a hit."""
-        if not target.up or not attacker.up:
+        if not attacker.up or not attackable(attacker, target):
             return False
         adv = self.attack_advantage(attacker, target, weapon["melee"], adv)
         die_roll = self.d20((adv > 0) - (adv < 0))
@@ -717,10 +727,20 @@ def brute(fight: Fight, me: Unit) -> None:
         fight.attack(me, me.target, me.data["weapon"])
 
 
+def attackable(attacker: Unit, target: Unit) -> bool:
+    """Whether attacker may attack target: anyone standing, and a character at 0 HP who is still
+    alive only if the attacker's attacks_downed setting is on (issue #43; off by default)."""
+    if target.up:
+        return True
+    downed = (target.pc or target.side == "captive") and not target.dead and not target.gone
+    return downed and bool(attacker.data.get("attacks_downed"))
+
+
 def pick_target(fight: Fight, me: Unit) -> Unit | None:
     """Whoever it can already reach (its last target first, then lowest AC: Joseph likes monsters to
-    hit the melee screeners), else the nearest standing enemy. Never a downed character."""
-    foes = fight.foes_of(me)
+    hit the melee screeners), else the nearest enemy, from those it may attack (fight.targets_of: a
+    character at 0 HP only with its attacks_downed setting on)."""
+    foes = fight.targets_of(me)
     if not foes: return None  # noqa: E701  # pylint: disable=multiple-statements
     close = [foe for foe in foes if fight.within(me, foe, fight.reach(me))]
     if me.target in close: return me.target  # noqa: E701  # pylint: disable=multiple-statements
@@ -732,13 +752,15 @@ def pick_target(fight: Fight, me: Unit) -> Unit | None:
 
 
 def goes_for(fight: Fight, me: Unit) -> Unit | None:
-    """The character this monster goes for, by its goes_for setting, among those still standing:
+    """The character this monster goes for, by its goes_for setting, among those it may attack:
     "first" or "last" in the marching order (Joseph, Dec 23: the bedroom's pincer), or "casters",
     the nearest spellcaster, keeping the one it's already beside (Joseph, Dec 25). "": none."""
     choice = me.data.get("goes_for", "")
     if choice == "casters":
         casters = [
-            foe for foe in fight.foes_of(me) if foe.pc and foe.data.get("class") in CASTER_CLASSES
+            foe
+            for foe in fight.targets_of(me)
+            if foe.pc and foe.data.get("class") in CASTER_CLASSES
         ]
         beside = [caster for caster in casters if fight.within(me, caster, 1)]
         if me.target in beside:
@@ -747,7 +769,7 @@ def goes_for(fight: Fight, me: Unit) -> Unit | None:
             beside or casters, key=lambda caster: (fight.dist(me, caster), caster.hp), default=None
         )
     pcs = sorted(
-        (unit for unit in fight.units if unit.pc and unit.up and "order" in unit.data),
+        (unit for unit in fight.targets_of(me) if unit.pc and "order" in unit.data),
         key=lambda unit: unit.data["order"],
     )
     if not pcs or choice not in ("first", "last"):

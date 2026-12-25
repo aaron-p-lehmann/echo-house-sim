@@ -12,6 +12,10 @@
       "format": "uri",
       "description": "A web address of the source monster, if there is one (Joseph, Dec 23). Empty: none given."
     },
+    "attacks_downed": {
+      "type": "boolean",
+      "description": "Whether it goes after characters at 0 HP, who are still alive and making death saves; each hit is a failed death save (Joseph, Dec 25, issue #43: a monster setting, so it can be changed for every monster here, for one kind in its own file, or for one monster in a fight's group). Off: it leaves them alone."
+    },
     "name": {
       "type": "string",
       "description": "Its name in the stat block."

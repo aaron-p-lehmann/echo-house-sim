@@ -2,10 +2,10 @@
 
 Mara's banshee vs the party on the face-stairs (Room 30). She haunts the Amethyst Cavity (Room 31) but comes up to the tower to fight them (Joseph, Dec 23), so the old fight in the cavity is gone. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
-- `python3 -m banshee.banshee --log --seed 7`: one fight, blow by blow
-- `python3 -m banshee.banshee '{"deaf": [1, 4]}' --fights 2000`: counts over many fights, with any of the fight's settings changed
+- `python3 -m mara_banshee.mara_banshee --log --seed 7`: one fight, blow by blow
+- `python3 -m mara_banshee.mara_banshee '{"deaf": [1, 4]}' --fights 2000`: counts over many fights, with any of the fight's settings changed
 - `--party Thun,Nokka,Iver` and `--level 3`: another party, in marching order, or another level (Joseph's party at level 2 by default)
-- Tests: `./run_tests.sh banshee` from the top folder
+- Tests: `./run_tests.sh mara_banshee` from the top folder
 
 ## Settings
 
