@@ -1,6 +1,7 @@
 """python3 -m pytest lib/test_engine.py   (the rules lib/engine.py says it plays by, one at a time,
                                           with the dice fixed)"""
 
+import json
 import types
 
 import pytest
@@ -621,14 +622,14 @@ class TestLoop:
         for unit in lib.engine.party_units(2, party.load.PARTY):
             assert (unit.hp, unit.res, unit.ds, unit.dead) == (unit.max, unit.start, [0, 0], False)
 
-    def test_batch_counts_every_fight_and_repeats(self) -> None:
+    def test_batch_counts_every_fight_repeats_and_is_json(self) -> None:
         def mk() -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
             return (
                 [lib.testkit.hero(at=(1, 1)), lib.testkit.foe(at=(4, 4), hp=12)],
                 lib.testkit.room(),
             )
         first, second = lib.engine.batch(mk, runs=25, seed=3), lib.engine.batch(mk, runs=25, seed=3)
-        assert first == second
+        assert first == second and json.dumps(first)  # JSON-ready, for an API
         assert (
             sum(first[result] for result in ("win", "loss", "escaped", "withdrew", "timeout")) == 25
         )

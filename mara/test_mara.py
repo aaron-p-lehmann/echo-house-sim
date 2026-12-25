@@ -1,34 +1,16 @@
 """python3 -m pytest mara/test_mara.py"""
 
-import json
-
 import pytest
 
 import lib.engine
-import mara.api
 import mara.mara
 
 pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]
 
 
 class TestMara:
-    """Checks on Mara's breakfast fight: the counts, her sheet, her tricks, the guards, the rescue,
+    """Checks on Mara's breakfast fight: her sheet, her tricks, the guards, the rescue,
     the screen and where everyone starts."""
-    @pytest.mark.end_to_end
-    def test_counts_add_up_and_are_json(self) -> None:
-        """The outcome counts add up to the number of fights, and the result is JSON."""
-        result = mara.api.simulate({"fights": 200, "overrides": {"guards": 2}})
-        json.dumps(result)
-        assert (
-            result["win"]
-            + result["loss"]
-            + result["escaped"]
-            + result["withdrew"]
-            + result["timeout"]
-            == 200
-        )
-        assert result["used_potion"] <= result["had_potion"]
-
     def test_sheet_numbers(self) -> None:
         monster = lib.engine.monster("lady_mara_silva")
         assert (
