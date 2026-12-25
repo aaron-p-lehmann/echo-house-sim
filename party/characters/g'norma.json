@@ -73,10 +73,7 @@
       "cha"
     ],
     "edition": "2014",
-    "inspiration_die": "1d6",
-    "carries": [
-      "belladonna"
-    ]
+    "inspiration_die": "1d6"
   },
   "by_level": {
     "3": {

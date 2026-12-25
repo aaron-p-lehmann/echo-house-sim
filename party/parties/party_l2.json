@@ -252,9 +252,6 @@
     ],
     "edition": "2014",
     "inspiration_die": "1d6",
-    "carries": [
-      "belladonna"
-    ],
     "level": 2,
     "class": "bard",
     "subclass": null,
