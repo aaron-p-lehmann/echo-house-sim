@@ -46,6 +46,12 @@ ENTRY = props(monster={"type": "object"}, position=POSITION)
 FIGHT_SCHEMA = dict(
     props(
         room=TEXT,
+        area={
+            "type": "array",
+            "items": {"type": "integer", "minimum": 0},
+            "minItems": 2,
+            "maxItems": 2,
+        },
         groups={
             "type": "array",
             "items": props(name=TEXT, monsters={"type": "array", "items": ENTRY}),
@@ -90,7 +96,10 @@ def make_fixture(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> Mak
         {"inherits": "monster", "schema": "monsters/toy", "name": "Toy", "squeak": True},
     )
     make("fight.schema", FIGHT_SCHEMA)
-    make("fight.defaults", {"inherits": "", "schema": "fight", "room": "23", "groups": groups()})
+    make(
+        "fight.defaults",
+        {"inherits": "", "schema": "fight", "room": "23", "area": [0, 0], "groups": groups()},
+    )
     make("fights/test.defaults", {"inherits": "fight"})
     return make
 
@@ -161,10 +170,26 @@ class TestFight:
         assert lib.house.height("2") == 20
         assert lib.settings.fight("test", {"room": "2", "groups": groups(entry(offset=(6, 4, 3)))})
 
+    # Joseph, Dec 25: Iago's grave is outdoors, not placed on the map
+    def test_an_outdoor_fight_has_an_area_and_no_ceiling(self) -> None:
+        outdoors = {"room": "outdoors", "area": [8, 8], "groups": groups(entry(offset=(3, 5, 9)))}
+        assert lib.settings.fight("test", outdoors).area == [8, 8]
+
     @pytest.mark.parametrize(
         "changes, message",
         [
-            ({"room": "99"}, "room: '99' is not a room in lib/rooms"),
+            ({"room": "99"}, "room: '99' is not a room in lib/rooms or 'outdoors'"),
+            ({"room": "outdoors"}, "area: [0, 0] should be at least 1 square each way outdoors"),
+            ({"area": [8, 8]}, "area: [8, 8] is only for 'outdoors': [0, 0] in a room"),
+            (
+                {
+                    "room": "outdoors",
+                    "area": [8, 8],
+                    "groups": groups(entry(offset=(1, 1, -1))),
+                },
+                "groups[0].monsters[0].position.offset: [1, 1, -1] should have a z of 0 or more:"
+                " outdoors has no ceiling",
+            ),
             (
                 {"groups": groups(entry(offset=(-1, 1, 0)))},
                 "groups[0].monsters[0].position.offset: [-1, 1, 0] should be a square in the"

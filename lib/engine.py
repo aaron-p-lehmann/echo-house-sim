@@ -32,6 +32,8 @@ import party.load
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 MELEE_CLASSES = ("monk", "paladin", "fighter", "barbarian", "rogue", "ranger")
+# classes whose spellcasting is their main way of fighting (a monster's goes_for "casters")
+CASTER_CLASSES = ("artificer", "bard", "cleric", "druid", "sorcerer", "warlock", "wizard")
 RES = (
     "slots",
     "ki",
@@ -727,6 +729,30 @@ def pick_target(fight: Fight, me: Unit) -> Unit | None:
         if close
         else min(foes, key=lambda foe: (fight.dist(me, foe), foe.hp))
     )
+
+
+def goes_for(fight: Fight, me: Unit) -> Unit | None:
+    """The character this monster goes for, by its goes_for setting, among those still standing:
+    "first" or "last" in the marching order (Joseph, Dec 23: the bedroom's pincer), or "casters",
+    the nearest spellcaster, keeping the one it's already beside (Joseph, Dec 25). "": none."""
+    choice = me.data.get("goes_for", "")
+    if choice == "casters":
+        casters = [
+            foe for foe in fight.foes_of(me) if foe.pc and foe.data.get("class") in CASTER_CLASSES
+        ]
+        beside = [caster for caster in casters if fight.within(me, caster, 1)]
+        if me.target in beside:
+            return me.target
+        return min(
+            beside or casters, key=lambda caster: (fight.dist(me, caster), caster.hp), default=None
+        )
+    pcs = sorted(
+        (unit for unit in fight.units if unit.pc and unit.up and "order" in unit.data),
+        key=lambda unit: unit.data["order"],
+    )
+    if not pcs or choice not in ("first", "last"):
+        return None
+    return pcs[0] if choice == "first" else pcs[-1]
 
 
 def sup_die(me: Unit) -> str:
@@ -1515,3 +1541,28 @@ def batch(
     out["win_rounds"] = {length: rounds.count(length) for length in sorted(set(rounds))}
     out["avg_pc_hp_lost"] = round(out.pop("pc_hp_lost") / runs, 1)
     return out
+
+
+# Accepted until Joseph's refactor (PR #14): a fight's pieces passed in one by one
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def party_batch(
+    setup: collections.abc.Callable[
+        [lib.settings.JsonObject | None], tuple[lib.settings.JsonObject, Tactics]
+    ],
+    units: collections.abc.Callable[
+        [lib.settings.JsonObject, list[Unit]], tuple[list[Unit], lib.grid.Grid]
+    ],
+    fight: collections.abc.Callable[..., Fight],
+    party_names: list[str],
+    level: int,
+    over: lib.settings.JsonObject | None = None,
+    runs: int = 2000,
+    seed: int = 1,
+) -> lib.settings.JsonObject:
+    """batch for a fight on the settings, which is given its party when it's run (Joseph, Dec 23):
+    setup(changes) -> (its settings, tactics), units(settings, pcs) -> (units, grid); a fresh party
+    of party_names at level each fight."""
+    cfg, tactics = setup(over)
+    return batch(
+        lambda: units(cfg, party_units(level, party_names)), tactics, runs, seed, fight=fight
+    )

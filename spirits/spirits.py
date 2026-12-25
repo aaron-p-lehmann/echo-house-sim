@@ -21,17 +21,15 @@ Each monster in a group is its kind and what this fight changes: {"inherits": "m
 schema. A monster built on a scarecrow or a carrionette (say, a teddy bear that inherits the
 scarecrow) plays like one."""
 
-import json
 import re
-import sys
 import typing
 
+import lib.command_line
 import lib.engine
 import lib.grid
 import lib.haunts
 import lib.house
 import lib.settings
-import party.load  # the parties in parties.json; Joseph's is the default
 
 
 class SpiritFight(lib.haunts.HauntFight):
@@ -183,20 +181,6 @@ def fall_back(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         fight.walk(me, fight.grid.route(prev, best))
 
 
-def goes_for(fight: lib.engine.Fight, me: lib.engine.Unit) -> lib.engine.Unit | None:
-    """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first
-    character and one on the last): its goes_for, "first" or "last", as a place in the marching
-    order among those still standing. "": none.
-    """
-    pcs = sorted(
-        (unit for unit in fight.units if unit.pc and unit.up and "order" in unit.data),
-        key=lambda unit: unit.data["order"],
-    )
-    if not pcs or not me.data["goes_for"]:
-        return None
-    return pcs[0] if me.data["goes_for"] == "first" else pcs[-1]
-
-
 def reach_this_turn(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit) -> bool:
     if fight.within(me, target, 1): return True  # noqa: E701  # pylint: disable=multiple-statements
     prev = fight.grid.paths(me.pos, fight.walls(me))
@@ -266,7 +250,7 @@ def carrionette(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         and not getattr(mate, "gone", False)
     ]
     claimed = {mate.data.get("claim") for mate in mates}
-    mine = [pc for pc in calm if pc is goes_for(fight, me)]
+    mine = [pc for pc in calm if pc is lib.engine.goes_for(fight, me)]
     free = (
         [pc for pc in calm if pc.name not in claimed and pc not in mine]
         or [pc for pc in calm if pc.name not in claimed]
@@ -338,8 +322,9 @@ def scarecrow(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     if (glare == "every turn" or first) and glare_at(fight, me):
         return
     # its end of the pincer first (Joseph, Dec 23)
-    me.target = goes_for(fight, me) or lib.engine.pick_target(fight, me)
-    if me.data["claw_target"] == "nearest not yet frightened" and not goes_for(fight, me):
+    chosen = lib.engine.goes_for(fight, me)
+    me.target = chosen or lib.engine.pick_target(fight, me)
+    if me.data["claw_target"] == "nearest not yet frightened" and not chosen:
         calm = [foe for foe in fight.foes_of(me) if foe.up and foe.data.get("scared_until") is None]
         if calm:
             me.target = min(calm, key=lambda foe: fight.dist(me, foe))
@@ -378,7 +363,7 @@ def units(
         unit.data = dict(unit.data, order=index + 1)
     taken = list(squares)
     for unit, pos in placed:
-        unit.pos = lib.grid.nearest_open(room, monster_square(pos, pf, len(pcs)), taken)
+        unit.pos = lib.grid.nearest_open(room, lib.grid.start_square(pos, pf, len(pcs)), taken)
         taken.append(unit.pos)
     if cfg["start_cursed"]:
         for unit in pcs:
@@ -432,21 +417,6 @@ def spirit_monster(name: lib.settings.JsonObject) -> lib.engine.Unit:
     else:
         raise ValueError(f"the bedroom fight has no brain for {monster['name']!r} ({kinds[0]})")
     return unit
-
-
-def monster_square(
-    pos: lib.settings.JsonObject, pf: lib.settings.JsonObject, party_size: int
-) -> lib.grid.Square:
-    """Where a monster wants to start: a square in the room, or offset from the start of the row of
-    the first or last character (pf: the party's formation)."""
-    dx, dy, _ = pos["offset"]  # z: the room's own level for now (issue #10)
-    if pos["from"] == "room":
-        return (dx, dy)
-    row = 0 if pos["from"] == "first" else (party_size - 1) // pf["width"]
-    return (
-        pf["front"][0] + row * pf["back"][0] + dx,
-        pf["front"][1] + row * pf["back"][1] + dy,
-    )
 
 
 class BedroomFight(SpiritFight):
@@ -519,14 +489,7 @@ def batch(
     """Counts over runs fights. party: the characters' names (party/), in marching order, at level
     (Joseph, Dec 23: the party and its level are given when the fight is run, not kept in its
     settings)."""
-    cfg, tactics = setup(over)
-    return lib.engine.batch(
-        lambda: units(cfg, lib.engine.party_units(level, party_names)),
-        tactics,
-        runs,
-        seed,
-        fight=BedroomFight,
-    )
+    return lib.engine.party_batch(setup, units, BedroomFight, party_names, level, over, runs, seed)
 
 
 def one_fight(
@@ -545,34 +508,7 @@ def one_fight(
 
 def main() -> None:
     """The command line (see the top of this file)."""
-    args = sys.argv[1:]
-    over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
-
-    def opt(flag: str, default: int) -> int:
-
-        return int(args[args.index(flag) + 1]) if flag in args else default
-    # a party in parties.json, or names with commas
-    who = args[args.index("--party") + 1] if "--party" in args else None
-    names = (
-        party.load.PARTY
-        if who is None
-        else who.split(",") if "," in who else party.load.members(who)
-    )
-    if "--log" in args:
-        print(
-            "\n".join(
-                one_fight(
-                    lib.engine.party_units(opt("--level", 2), names), over, opt("--seed", 1)
-                )["log"]
-            )
-        )
-    else:
-        print(
-            json.dumps(
-                batch(names, opt("--level", 2), over, opt("--fights", 2000), opt("--seed", 1)),
-                indent=1,
-            )
-        )
+    lib.command_line.run_with_party(one_fight, batch)
 
 
 if __name__ == "__main__":

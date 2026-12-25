@@ -1,0 +1,34 @@
+{
+  "inherits": "fight",
+  "schema": "fights/iago",
+  "description": "Iago climbs out of his grave at moonrise and fights the party on the grounds (NPCs & Entities: the grave is wherever the party buries Loren, not placed yet).",
+  "room": "outdoors",
+  "area": [8, 8],
+  "era": "present",
+  "party_formation": {
+    "front": [2, 2],
+    "width": 2,
+    "row": [1, 0],
+    "back": [0, -1]
+  },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "grave",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/iago_drastrom"
+          },
+          "position": {
+            "from": "room",
+            "offset": [3, 5, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "gasping": false
+}
