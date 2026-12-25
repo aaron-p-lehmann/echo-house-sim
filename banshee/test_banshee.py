@@ -70,6 +70,7 @@ class TestSettings:
             banshee.banshee.banshee_unit(cfg)
 
     def test_a_monster_that_is_no_banshee(self) -> None:
+        """A fight whose group holds another kind of monster is refused when it's set up."""
         group = {
             "name": "banshee",
             "monsters": [

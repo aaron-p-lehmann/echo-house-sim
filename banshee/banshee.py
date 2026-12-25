@@ -1,8 +1,8 @@
-"""Mara's banshee vs the party on the face-stairs (Room 30). She haunts the Amethyst Cavity (Room 31)
-but comes up to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is gone. Runs
-on ../lib/engine.py through ../lib/haunts.py. Its settings: ../lib/configs/fights/banshee.* (the
-banshee in one group, and the stairs' rules and her tactics), inheriting fight.defaults.json and
-checked against banshee.schema.json. Her own settings, her stat block and her Wail and Agonized
+"""Mara's banshee vs the party on the face-stairs (Room 30). She haunts the Amethyst Cavity (Room
+31) but comes up to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is gone.
+Runs on ../lib/engine.py through ../lib/haunts.py. Its settings: ../lib/configs/fights/banshee.*
+(the banshee in one group, and the stairs' rules and her tactics), inheriting fight.defaults.json
+and checked against banshee.schema.json. Her own settings, her stat block and her Wail and Agonized
 Scream among them, are in ../lib/configs/monsters/mara_banshee.*. The party and its level aren't in
 its settings: they're given when it's run, single file down the stairs in marching order. On the
 command line they default to Joseph's party (party/load.py PARTY) at level 2. From the repo's top
@@ -100,10 +100,10 @@ class BansheeFight(lib.haunts.EdgeFight):
             self.someone_dropped = True  # for belladonna_when "after drop"
 
     def drop(self, banshee: lib.engine.Unit, by: lib.engine.Unit) -> None:
-        """Joseph, Dec 23: whoever carries it pulls out the belladonna on the stairs. The banshee turns solid
-        and loses her resistances (Estate Metaphysics), falls to the base of the stairs and takes
-        the fall; there she can't move at all, her legs horribly broken (NPCs & Entities), but she
-        can still touch whoever is beside her, wail and scream.
+        """Joseph, Dec 23: whoever carries it pulls out the belladonna on the stairs. The banshee
+        turns solid and loses her resistances (Estate Metaphysics), falls to the base of the stairs
+        and takes the fall; there she can't move at all, her legs horribly broken (NPCs & Entities),
+        but she can still touch whoever is beside her, wail and scream.
         """
         self.log(f"  {by.name} pulls out the belladonna: {banshee.name} turns solid and falls")
         banshee.data.update(
@@ -595,7 +595,7 @@ def banshee_unit(cfg: lib.settings.JsonObject) -> tuple[lib.engine.Unit, lib.set
     return unit, settings
 
 
-def on_steps(cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]) -> list[lib.engine.Unit]:
+def step_line(cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]) -> list[lib.engine.Unit]:
     """The characters standing single file on the steps, in marching order: all but those who fly
     down and hang in the well (fliers_hang)."""
     return [pc for pc in pcs if not (cfg["fliers_hang"] and can_fly(pc))]
@@ -624,7 +624,7 @@ def units(
     # Joseph, Dec 23: she waits until the characters are all on the stairs (a flier hanging in the
     # well counts), so the fight starts with every one of them in place; the docs' "more than one
     # creature" is out of date. Single file, the first of them on the step above hers.
-    line = on_steps(cfg, pcs)
+    line = step_line(cfg, pcs)
     room = lib.grid.Grid(lib.haunts.box(1, 1, "the face-stairs"))
     room.cells = (
         {(cell[0], cell[1]) for cell in stairs_room(len(line))}
@@ -653,13 +653,13 @@ def units(
         banshee.pos = (0, 0)
     elif cfg["hover"]:
         # she flies back out here after each touch
-        banshee.pos = banshee.data["home"] = home(cfg, pcs)
+        banshee.pos = banshee.data["home"] = well_middle(cfg, pcs)
     return us, room
 
 
-def home(cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]) -> tuple[int, int]:
+def well_middle(cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]) -> tuple[int, int]:
     """The middle of the well, 10 ft off the steps, where she hangs (hover)."""
-    return ((len(on_steps(cfg, pcs)) + 1) // 2, 2)
+    return ((len(step_line(cfg, pcs)) + 1) // 2, 2)
 
 
 def setup(
