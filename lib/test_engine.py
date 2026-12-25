@@ -502,6 +502,44 @@ class TestReactions:
         assert thun.hp < thun.max
 
 
+class TestTripAttack:
+    """Trip Attack (engine.try_trip_attack): a Str save against the maneuver DC or prone."""
+
+    # the target's d20 (it has +0 Str saves) against DC 15, whether it's down or already prone,
+    # and whether it ends prone
+    @pytest.mark.parametrize(
+        "roll, down, prone_before, prone_after",
+        [
+            (14, False, False, True),  # failed save
+            (15, False, False, False),  # made save
+            (1, True, False, False),  # a downed target isn't tripped
+            (1, False, True, True),  # already prone: stays prone, no second trip
+        ],
+        ids=["failed-save", "made-save", "down", "already-prone"],
+    )
+    def test_trip(self, roll: int, down: bool, prone_before: bool, prone_after: bool) -> None:
+        """A standing target that fails the save falls prone, and only then is it logged."""
+        target = lib.testkit.character(at=(1, 1))
+        mara = lib.testkit.foe("Mara", at=(2, 1), trip=True, maneuver_dc=15)
+        if down:
+            target.hp = 0
+        if prone_before:
+            target.fx.add("prone")
+        battle = lib.testkit.fight(target, mara)
+        lib.testkit.d20s(battle, roll)
+        lib.engine.try_trip_attack(battle, mara, target)
+        assert ("prone" in target.fx) is prone_after
+        assert ("Trip Attack" in " ".join(battle.lines)) is (roll == 14)
+
+    def test_no_trip_without_the_maneuver(self) -> None:
+        target = lib.testkit.character(at=(1, 1))
+        mara = lib.testkit.foe("Mara", at=(2, 1), maneuver_dc=15)
+        battle = lib.testkit.fight(target, mara)
+        lib.testkit.d20s(battle, 1)
+        lib.engine.try_trip_attack(battle, mara, target)
+        assert "prone" not in target.fx
+
+
 class TestBrute:
     """The brute monster brain: how it moves, attacks and picks a target."""
     def test_walks_up_and_attacks(self) -> None:

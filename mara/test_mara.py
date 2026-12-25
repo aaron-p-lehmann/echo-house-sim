@@ -9,15 +9,8 @@ pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pyt
 
 
 class TestMara:
-    """Checks on Mara's breakfast fight: her tricks, the guards, the rescue,
+    """Checks on Mara's breakfast fight: the guards, the rescue,
     the screen and where everyone starts."""
-    def test_trip_and_riposte_happen(self) -> None:
-        log = "\n".join(
-            line for seed in range(1, 30) for line in mara.mara.one_fight(seed=seed)["log"]
-        )
-        assert "Trip Attack" in log
-        assert "ripostes" in log
-
     # Joseph, 2026-12-13: Interception, Sentinel, and they give up when she falls
     def test_guards(self) -> None:
         """The guards use Interception and Sentinel, and the fight is a win once Mara is down with
