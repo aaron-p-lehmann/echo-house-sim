@@ -142,8 +142,11 @@ def swarm_unit(kind: str, name: str) -> lib.engine.Unit:
     unit.data["resist_physical"] = all(
         word in resist for word in ("bludgeoning", "piercing", "slashing")
     )
-    # 1d6+2 piercing (plus the force) at half HP or less
-    unit.data["half_damage"] = unit.data["actions"][0]["half_damage"]
+    # Bites: 3d6+2 piercing (1d6+2 at half HP or less) plus 2d6 force; the engine ignores an
+    # action's extra damage, so it's joined on here (issue #54)
+    bites = unit.data["actions"][0]
+    unit.data["weapon"] = dict(unit.data["weapon"], dmg=f"{bites['damage']}+{bites['extra']}")
+    unit.data["half_damage"] = f"{bites['half_damage']}+{bites['extra']}"
     if settings.limited_spell_immunity:
         # it passes saves against spells (the party's spells ask for these)
         for ability in ("wis", "dex", "cha"):
@@ -158,7 +161,8 @@ def gremlin_unit(entry: lib.settings.JsonObject) -> lib.engine.Unit:
     if KIND not in kinds:
         raise ValueError(f"the gremlins fight has no brain for {settings.name!r} ({kinds[0]})")
     unit = lib.engine.monster(settings.as_dict(), brain=lib.haunts.gremlin)
-    # Bite: 1d4+2 piercing plus 1d6 force
+    # Bite: 1d4+2 piercing plus 1d6 force; the engine ignores an action's extra damage, so it's
+    # joined on here (issue #54)
     bite = unit.data["actions"][0]
     unit.data["weapon"] = dict(
         unit.data["weapon"], dmg=f"{unit.data['weapon']['dmg']}+{bite['extra']}"
