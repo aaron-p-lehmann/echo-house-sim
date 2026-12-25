@@ -14,6 +14,7 @@ pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pyt
 class TestMara:
     """Checks on Mara's breakfast fight: the counts, her sheet, her tricks, the guards, the rescue,
     the screen and where everyone starts."""
+    @pytest.mark.end_to_end
     def test_counts_add_up_and_are_json(self) -> None:
         """The outcome counts add up to the number of fights, and the result is JSON."""
         result = mara.api.simulate({"fights": 200, "overrides": {"guards": 2}})

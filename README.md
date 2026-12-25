@@ -19,7 +19,7 @@ Every code folder is a Python package (it has an `__init__.py`), and everything 
 
 Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
 
-All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder (`pytest.ini` puts this folder on the import path for the tests, `pythonpath = .`). Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
+All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder (`pytest.ini` puts this folder on the import path for the tests, `pythonpath = .`). Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`). It runs in two stages (Joseph, issue #12): every test but the end-to-end ones first, and then, only if they all pass, the tests labelled `end_to_end`, which run whole fights and check their results (seeded runs, win rates, the golem's and the peryton's golden files).
 
 The linters: `./lint.sh` checks that every JSON file is in `lib/jsonfmt.py`'s layout (two-space indents, a coordinate such as `[4, 6]` on one line, since it's one value) and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one; settings in `.flake8` and `.pylintrc`). They aren't tests, but GitHub runs them in the same `tests` check, after the tests. The coding style itself is in `STYLE.md`.
 

@@ -12,7 +12,13 @@ import pytest
 import lib.jsonfmt
 import peryton.peryton
 
-pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
+pytestmark = [
+    pytest.mark.end_to_end,
+    pytest.mark.peryton,
+    pytest.mark.room_2,
+    pytest.mark.room_5a,
+    pytest.mark.present,
+]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")

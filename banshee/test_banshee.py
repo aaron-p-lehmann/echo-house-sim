@@ -41,7 +41,7 @@ def logs(
 # the stairs fight as lineup.py runs it gets the shared checks (../test_fights.py); this is the
 # older default
 # Accepted until Joseph's refactor (PR #14): one test in this class
-# pylint: disable-next=too-few-public-methods
+@pytest.mark.end_to_end  # pylint: disable-next=too-few-public-methods
 class TestSmoke:
     def test_the_default_settings_still_run(self) -> None:
         result = banshee.banshee.one_fight(seed=2)
@@ -209,7 +209,7 @@ class TestFallen:  # Joseph, Dec 22
 
 
 # Accepted until Joseph's refactor (PR #14): one test in this class
-# pylint: disable-next=too-few-public-methods
+@pytest.mark.end_to_end  # pylint: disable-next=too-few-public-methods
 class TestStandard:  # the Dec 23 standard itself is checked in ../test_fights.py (STANDARDS)
     # about 61% in about 6 rounds
     def test_without_the_belladonna_it_is_the_dec_22_fight(self) -> None:
@@ -228,6 +228,7 @@ class TestBelladonnaDrop:
         assert "pulls out her belladonna" in log
         assert "reaches the base of the stairs" in log
 
+    @pytest.mark.end_to_end
     def test_drop_helps(self) -> None:
         off = {**self.STAIRS, "belladonna_when": "never"}
         assert (

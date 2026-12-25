@@ -34,6 +34,9 @@ import lib.settings
 import lineup
 import party.load
 
+# whole fights, so they run after the other tests (Joseph, issue #12)
+pytestmark = [pytest.mark.end_to_end]
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 RESULTS = ("win", "loss", "escaped", "withdrew", "timeout", "fled")

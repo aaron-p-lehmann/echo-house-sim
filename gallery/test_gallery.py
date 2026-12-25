@@ -343,7 +343,7 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
 
 # Joseph, Dec 23 (the standard itself is checked in ../test_fights.py, STANDARDS)
 # Accepted until Joseph's refactor (PR #14): one test in this class
-# pylint: disable-next=too-few-public-methods
+@pytest.mark.end_to_end  # pylint: disable-next=too-few-public-methods
 class TestStandard:
     def test_four_heads_is_much_deadlier(self) -> None:
         assert gallery.gallery.batch({"heads": 4}, runs=500, seed=11)["win"] < 450
