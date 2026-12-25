@@ -9,7 +9,31 @@
         "once the group before is down",
         "one for each that drops"
       ],
-      "description": "When the ghouls of the groups after the first come in. 'once the group before is down': the whole next group, once every ghoul of the one before has dropped (Joseph, Dec 22: two at a time). 'one for each that drops': the next ghoul, in group order, each time one drops, so as many are up as the first group had until the rest have all come. A newcomer comes in at its own position, or the nearest open square, and acts right after the ghoul it replaces."
+      "description": "When the ghouls of the groups after the first come in. 'once the group before is down': the whole next group, once every ghoul of the one before has dropped (Joseph, Dec 22: two at a time). 'one for each that drops': the next ghoul, in group order, each time one drops, so as many are up as the first group had until the rest have all come. A newcomer comes in at its own position, or the nearest open square, and acts right after the ghoul it replaces. A ghoul whose wakes is above 1 doesn't wait for this: it comes in at the start of that round, acting last (Joseph, Dec 25: groups of three, the second on round 2)."
+    },
+    "avoid_elves": {
+      "type": "boolean",
+      "description": "The ghouls go for anyone but an elf, while anyone else is left standing (Joseph, Dec 25: elves are immune to their paralysis)."
+    },
+    "painting": {
+      "type": "object",
+      "description": "The painting on its hidden hinge (Room Directory, Room 22). With shove on, a ghoul grabs a character at 0 HP or paralyzed (no roll), drags them at half speed to at, the floor square in front of the painting, and shoves them through as its action: they can't be revived, and their potion is lost with them (Joseph, Dec 25). A character who is up again, or no longer paralyzed, is free of the grab.",
+      "properties": {
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The floor square in front of the painting."
+        },
+        "shove": {
+          "type": "boolean",
+          "description": "Whether the ghouls shove their catch through the painting."
+        }
+      }
     }
   }
 }

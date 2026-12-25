@@ -29,30 +29,25 @@ ONE_FOR_ONE = "one for each that drops"
 
 
 def ghoul_brain(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
-    """A ghoul: goes for its goes_for character if it has one, else as every monster picks
-    (engine.pick_target); walks up and claws."""
-    me.target = lib.engine.goes_for(fight, me) or lib.engine.pick_target(fight, me)
-    if me.target and fight.approach(me, me.target, fight.reach(me)):
-        fight.attack(me, me.target, me.data["weapon"])
+    """A ghoul's turn: GhoulFight.ghoul_turn (it needs the fight's tactics and who it's holding)."""
+    assert isinstance(fight, GhoulFight), "a ghoul fights only in the ghouls fight"
+    fight.ghoul_turn(me)
 
 
 def ghoul_unit(entry: lib.settings.JsonObject) -> lib.engine.Unit:
     """A ghoul from a fight's monster entry: its own settings with this fight's changes, its claws'
     effect and DC, and its goes_for. Raises ValueError for a monster that isn't a ghoul, and
-    SettingError for a wakes other than 1 (newcomers come in by the fight's next_group)."""
+    SettingError for a bad setting."""
     settings, kinds = lib.settings.monster_of(entry["monster"])
     if GHOUL not in kinds:
         raise ValueError(f"the ghouls fight has no brain for {settings.name!r} ({kinds[0]})")
-    if entry["wakes"] != 1:
-        raise lib.settings.SettingError(
-            "wakes", entry["wakes"], "should be 1: later ghouls come in by next_group"
-        )
     unit = lib.engine.monster(settings.as_dict(), brain=ghoul_brain)
     unit.data.update(
         ghoul=True,
         claw_effect=settings.claw_effect,
         claw_dc=settings.claw_dc,
         goes_for=entry["goes_for"],
+        wakes=entry["wakes"],
     )
     return unit
 
@@ -85,7 +80,7 @@ def units(
             unit = ghoul_unit(entry)
             unit.data["group"] = group["name"]
             want = lib.grid.start_square(entry["position"], pf, len(pcs))
-            if group_index == 0:
+            if group_index == 0 and entry["wakes"] == 1:
                 unit.pos = lib.grid.nearest_open(room, want, taken)
                 taken.append(unit.pos)
                 first.append(unit)
@@ -115,6 +110,89 @@ class GhoulFight(lib.haunts.HauntFight):
         super().__init__(fighters, grid, tactics, seed, log, rng)
         self.reserves = list(grid.reserves)
         self.replaced: set[int] = set()  # ids of the dropped ghouls already replaced
+        self.holds: dict[int, lib.engine.Unit] = {}  # each ghoul's catch, by the ghoul's id
+        self.in_painting = 0  # characters shoved through the painting this fight
+
+    # ---------- the ghouls' tactics (Joseph, Dec 25) ----------
+    def ghoul_turn(self, me: lib.engine.Unit) -> None:
+        """A ghoul drags the character it holds toward the painting; else grabs a helpless one it
+        can reach this turn (with the painting's shove on); else claws its target."""
+        held = self.holds.get(id(me))
+        if held and not self.helpless(held):
+            del self.holds[id(me)]
+            self.log(f"   {held.name} is free of {me.name}")
+            held = None
+        if held:
+            self.drag(me, held)
+            return
+        prey = self.prey_for(me)
+        if prey:
+            if self.approach(me, prey, 1):
+                self.holds[id(me)] = prey
+                self.log(f"   {me.name} grabs {prey.name}")
+            return
+        me.target = self.ghoul_target(me)
+        if me.target and self.approach(me, me.target, self.reach(me)):
+            self.attack(me, me.target, me.data["weapon"])
+
+    @staticmethod
+    def helpless(unit: lib.engine.Unit) -> bool:
+        """Whether a ghoul can grab unit: a character still alive at 0 HP, or paralyzed."""
+        alive = unit.pc and not unit.dead and not unit.gone
+        return alive and (unit.hp <= 0 or "paralyzed" in unit.fx)
+
+    def prey_for(self, me: lib.engine.Unit) -> lib.engine.Unit | None:
+        """The nearest helpless character no ghoul holds yet, if the painting's shove is on and me
+        can get beside them this turn."""
+        if not self.tactics["painting"]["shove"]:
+            return None
+        held = {id(unit) for unit in self.holds.values()}
+        reach = me.data.get("speed_sq", 6) + 1
+        prey = [
+            unit
+            for unit in self.units
+            if self.helpless(unit) and id(unit) not in held and self.dist(me, unit) <= reach
+        ]
+        return min(prey, key=lambda unit: self.dist(me, unit), default=None)
+
+    def ghoul_target(self, me: lib.engine.Unit) -> lib.engine.Unit | None:
+        """Who a ghoul claws: with avoid_elves, anyone but an elf while anyone else stands; then its
+        goes_for character, if any; else as every monster picks (engine.pick_target)."""
+        foes = self.targets_of(me)
+        if self.tactics["avoid_elves"]:
+            foes = [foe for foe in foes if not foe.data.get("elf")] or foes
+        chosen = lib.engine.goes_for(self, me)
+        if chosen in foes:
+            return chosen
+        if me.data.get("goes_for") == "casters":
+            casters = [foe for foe in foes if foe.data.get("class") in lib.engine.CASTER_CLASSES]
+            foes = casters or foes
+        close = [foe for foe in foes if self.within(me, foe, self.reach(me))]
+        if me.target in close:
+            return me.target
+        if close:
+            return min(close, key=lambda foe: (foe.ac, foe.hp))
+        return min(foes, key=lambda foe: (self.dist(me, foe), foe.hp), default=None)
+
+    def drag(self, me: lib.engine.Unit, held: lib.engine.Unit) -> None:
+        """me drags held toward the painting at half speed, held following into each square me
+        leaves, and shoves them through as its action once it stands in front of it."""
+        painting = tuple(self.tactics["painting"]["at"])
+        me.move //= 2
+        prev = self.grid.paths(me.pos, self.walls(me))
+        if me.pos != painting and painting in prev:
+            for square in self.grid.route(prev, painting)[1:]:
+                before = me.pos
+                self.walk(me, [before, square])
+                if me.pos == before:
+                    break
+                held.pos = before
+        if me.up and me.pos == painting:
+            del self.holds[id(me)]
+            held.dead = True
+            held.data = dict(held.data, in_painting=True)
+            self.in_painting += 1
+            self.log(f"   {me.name} shoves {held.name} through the painting")
 
     def attack(
         self,
@@ -126,60 +204,88 @@ class GhoulFight(lib.haunts.HauntFight):
     ) -> bool:
         if "poisoned" in attacker.fx:
             adv -= 1  # poisoned: disadvantage on attack rolls
+        if "paralyzed" in target.fx:
+            adv += 1  # attacks on a paralyzed creature have advantage
         hit = super().attack(attacker, target, weapon, adv, extra)
+        if hit and target.up and "paralyzed" in target.fx and weapon.get("melee"):
+            if self.dist(attacker, target) <= 1:  # and a hit from within 5 ft is a critical
+                lib.haunts.critical_extra(self, attacker, target, weapon, "paralyzed")
         if hit and attacker.data.get("ghoul") and target.up:
             self.claw_effect(attacker, target)
         return hit
 
+    def save(self, target: lib.engine.Unit, ab: str, dc: int, adv: int = 0) -> bool:
+        """A paralyzed creature fails Str and Dex saves."""
+        if "paralyzed" in target.fx and ab in ("str", "dex"):
+            return False
+        return super().save(target, ab, dc, adv)
+
     def claw_effect(self, ghoul: lib.engine.Unit, target: lib.engine.Unit) -> None:
-        """A ghoul's hit: target saves (Con against poison, Wis against fear) or gets its effect."""
+        """A ghoul's hit: target saves (Wis against fear, else Con) or gets its effect."""
         effect, dc = ghoul.data["claw_effect"], ghoul.data["claw_dc"]
-        if effect in target.fx or self.save(target, "con" if effect == "poisoned" else "wis", dc):
+        if effect == "paralyzed" and target.data.get("elf"):
+            return  # elves are immune to a ghoul's paralysis
+        if effect in target.fx or self.save(target, "wis" if effect == "frightened" else "con", dc):
             return
         target.fx.add(effect)
-        if effect == "poisoned":
-            target.data = dict(target.data, poison_dc=dc)
-        else:
+        if effect == "frightened":
             target.data = dict(target.data, fear_dc=dc)  # haunts gives the save each turn
+        else:
+            target.data = dict(target.data, claw_dc=dc)
         self.log(f"   {target.name} is {effect}")
 
     def turn(self, actor: lib.engine.Unit) -> None:
-        super().turn(actor)
-        if (
-            "poisoned" in actor.fx
-            and actor.up
-            and self.save(actor, "con", actor.data["poison_dc"])
-        ):
-            actor.fx.discard("poisoned")
-            self.log(f"  {actor.name} shakes off the poison")
+        if "paralyzed" in actor.fx:
+            self.log(f"  {actor.name} is paralyzed")
+            actor.turns += 1
+            actor.reacted = True
+        else:
+            super().turn(actor)
+        for effect in ("poisoned", "paralyzed"):  # the save at the end of each of its turns
+            if effect in actor.fx and actor.up and self.save(actor, "con", actor.data["claw_dc"]):
+                actor.fx.discard(effect)
+                self.log(f"  {actor.name} is no longer {effect}")
 
-    def come_in(self, after: lib.engine.Unit) -> None:
-        """The next reserve ghoul comes in on its square (or the nearest open one) and acts right
-        after `after`."""
-        ghoul = self.reserves.pop(0)
+    def come_in(self, ghoul: lib.engine.Unit, after: lib.engine.Unit) -> None:
+        """A reserve ghoul comes in on its square (or the nearest open one) and acts right after
+        `after`."""
+        self.reserves.remove(ghoul)
         ghoul.pos = lib.grid.nearest_open(self.grid, ghoul.data["enters_at"], self.taken(ghoul))
         self.log(f"   {ghoul.name} comes in")
         self.join(ghoul, after)
+
+    def lair(self) -> None:
+        """A ghoul that wakes on a later round comes in at the start of that round, acting last."""
+        for ghoul in list(self.reserves):
+            if 1 < ghoul.data["wakes"] <= self.round:
+                self.come_in(ghoul, self.order[-1])
+        super().lair()
 
     def check(self) -> None:
         super().check()
         if self.result == "loss" or not self.reserves:
             return
+        waiting = [unit for unit in self.reserves if unit.data["wakes"] == 1]  # by next_group
         ghouls = [unit for unit in self.units if unit.data.get("ghoul")]
         down = [unit for unit in ghouls if not unit.up and id(unit) not in self.replaced]
-        if self.tactics["next_group"] == ONE_FOR_ONE:
+        if not waiting:
+            arrivals = []
+        elif self.tactics["next_group"] == ONE_FOR_ONE:
             arrivals = down
         elif any(unit.up for unit in ghouls):
             arrivals = []
         else:  # the whole next group, each after one that dropped (or after the last to drop)
-            group = self.reserves[0].data["group"]
-            size = sum(1 for unit in self.reserves if unit.data["group"] == group)
+            group = waiting[0].data["group"]
+            size = sum(1 for unit in waiting if unit.data["group"] == group)
             arrivals = (down * size)[:size]
-        for ghoul in arrivals:
-            if self.reserves:
-                self.replaced.add(id(ghoul))
-                self.come_in(ghoul)
-        if self.result == "win" and any(unit.up for unit in self.units if unit.side == "foes"):
+        for dropped in arrivals:
+            waiting = [unit for unit in self.reserves if unit.data["wakes"] == 1]
+            if waiting:
+                self.replaced.add(id(dropped))
+                self.come_in(waiting[0], dropped)
+        if self.result == "win" and (
+            self.reserves or any(unit.up for unit in self.units if unit.side == "foes")
+        ):
             self.result = None
 
 
@@ -189,7 +295,7 @@ def setup(
     """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight
     plays by."""
     cfg = lib.settings.fight(FIGHT, changes).as_dict()
-    return cfg, {"next_group": cfg["next_group"]}
+    return cfg, {key: cfg[key] for key in ("next_group", "avoid_elves", "painting")}
 
 
 def batch(

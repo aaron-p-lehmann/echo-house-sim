@@ -71,5 +71,10 @@
       ]
     }
   ],
-  "next_group": "once the group before is down"
+  "next_group": "once the group before is down",
+  "avoid_elves": false,
+  "painting": {
+    "at": [8, 4],
+    "shove": false
+  }
 }
