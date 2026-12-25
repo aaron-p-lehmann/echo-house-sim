@@ -73,6 +73,13 @@ class TestScene:  # Joseph, Dec 22 and 23
         with pytest.raises(ValueError, match="no brain"):
             gallery.gallery.foe_unit(entry, True)
 
+    def test_a_warden_with_no_ray_is_refused(self) -> None:
+        """The warden always has its Crystal Ray (Joseph, Dec 25)."""
+        swords = lib.settings.monster("first_warden").actions[:2]
+        entry = {"monster": {"inherits": "monsters/first_warden", "actions": swords}}
+        with pytest.raises(ValueError, match="Crystal Ray"):
+            gallery.gallery.foe_unit(entry, True)
+
     def test_everyone_on_their_side_passes_for_a_statue_or_bust(self) -> None:
         battle, by = fight()
         assert all(unit.data.get("hidden") for unit in battle.units if not unit.pc)

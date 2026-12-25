@@ -30,17 +30,37 @@ WARDEN = "monsters/first_warden"
 HEAD = "monsters/gnashing_deaths_head"
 
 
+# The Gallery's south wall, between it and the hallway (Joseph's map): the line y = 6, from x = 3 to
+# x = 6, with the door in it from x = 4.5 to 5.5 (the 5 ft around x = 5)*
+SOUTH_WALL_Y = 6
+SOUTH_WALL_ENDS = (3, 6)  # its west and east ends
+DOOR_ENDS = (4.5, 5.5)  # the door's west and east edges
+WALL_HALF_THICKNESS = 0.01  # a wall is a thin box around its line, in squares
+
+
+def wall_piece(name: str, west_x: float, east_x: float) -> lib.settings.JsonObject:
+    """A stretch of the south wall from west_x to east_x, as a piece of furniture: a thin box given
+    by its lower-left ("lo") and upper-right ("hi") corners. It blocks sight and movement across
+    it."""
+    return {
+        "name": name,
+        "lo": (west_x, SOUTH_WALL_Y - WALL_HALF_THICKNESS),
+        "hi": (east_x, SOUTH_WALL_Y + WALL_HALF_THICKNESS),
+    }
+
+
 def room(number: str) -> lib.grid.Grid:
-    """The Gallery and the hallway, with the wall between them: the door is the 5 ft around x = 5 on
-    the Gallery's south wall (y = 6)*, so from the hallway you see into the room only through it."""
+    """The Gallery and the hallway, with the south wall between them on both sides of the door, so
+    from the hallway you see into the room only through the door."""
     layout = lib.grid.Grid(lib.house.room(number))
     layout.cells |= lib.grid.Grid(lib.house.room("hallway")).cells
-    layout.furniture["wall west of the door"] = {
-        "name": "wall west of the door", "lo": (3, 5.99), "hi": (4.49, 6.01)
-    }
-    layout.furniture["wall east of the door"] = {
-        "name": "wall east of the door", "lo": (5.51, 5.99), "hi": (6, 6.01)
-    }
+    wall_west, wall_east = SOUTH_WALL_ENDS
+    door_west, door_east = DOOR_ENDS
+    for piece in (
+        wall_piece("wall west of the door", wall_west, door_west - WALL_HALF_THICKNESS),
+        wall_piece("wall east of the door", door_east + WALL_HALF_THICKNESS, wall_east),
+    ):
+        layout.furniture[piece["name"]] = piece
     return layout
 
 
@@ -51,8 +71,9 @@ def is_warden(unit: lib.engine.Unit) -> bool:
 
 def warden_unit(block: lib.settings.JsonObject, body_first: bool) -> lib.engine.Unit:
     """The warden from its settings with this fight's changes (block): its seals and crystal, its
-    sword one- and two-handed, its Crystal Ray if it has one, and, with body_first, the party
-    swinging at its body until the first hit lands."""
+    sword one- and two-handed, its Crystal Ray, and, with body_first, the party swinging at its
+    body until the first hit lands. Raises ValueError if its settings have no ranged attack for the
+    ray."""
     warden = lib.engine.monster(block, brain=lib.haunts.warden)
     data = warden.data
     data["parts_left"] = [dict(part) for part in data["parts"]]  # palm, forehead, crystal
@@ -66,15 +87,18 @@ def warden_unit(block: lib.settings.JsonObject, body_first: bool) -> lib.engine.
         data["immune_words"] = ("Vicious Mockery",)
     # Joseph, Dec 22: its crystal fires, scaled from the first golem's bolt against its sword
     ray = next((action for action in attacks if action["kind"].startswith("Ranged")), None)
-    if ray is not None:
-        data["ray"] = {
-            "name": ray["name"],
-            "hit": ray["to_hit"],
-            "dmg": ray["damage"],
-            "melee": False,
-            "magic": ray["magic"],
-            "reach": 5,
-        }
+    if ray is None:
+        raise ValueError(
+            f"the warden {data['name']!r} needs a ranged attack in its actions for its Crystal Ray"
+        )
+    data["ray"] = {
+        "name": ray["name"],
+        "hit": ray["to_hit"],
+        "dmg": ray["damage"],
+        "melee": False,
+        "magic": ray["magic"],
+        "reach": 5,
+    }
     # AC 11 until the first hit shows them it's no use
     if body_first:
         warden.ac = data["ac"]
