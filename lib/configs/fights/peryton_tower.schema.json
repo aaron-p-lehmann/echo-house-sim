@@ -1,0 +1,6 @@
+{
+  "title": "The brass peryton in the tower shaft: its fight's settings are the Foyer fight's (peryton_foyer.schema.json)",
+  "inherits": "fights/peryton_foyer",
+  "type": "object",
+  "properties": {}
+}
