@@ -127,7 +127,7 @@ FIGHTS: dict[str, LineupFight] = {
     ),
     "banshee stairs": LineupFight(
         banshee.banshee,
-        {},  # the tuned stairs fight (Dec 22) is banshee.SCENE's defaults
+        {},  # the tuned stairs fight (Dec 22) is its settings' defaults
         (
             "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone"
             " drops)"
@@ -339,25 +339,7 @@ def set_up_fight(
         cfg, tactics = module.setup({**base, **over})
         made = module.units(cfg, lib.engine.party_units(party_state.level, who))
     else:
-        cfg, tactics = module.setup(
-            {
-                **base,
-                "party": who,
-                "level": party_state.level,
-                **(
-                    {
-                        "file": [
-                            pc_name
-                            for pc_name in module.SCENE.get("file", party.load.PARTY)
-                            if pc_name in who
-                        ]
-                    }
-                    if "file" in getattr(module, "SCENE", {})
-                    else {}
-                ),
-                **over,
-            }
-        )
+        cfg, tactics = module.setup({**base, "party": who, "level": party_state.level, **over})
         made = module.units(cfg)
     if name == "ghouls":
         units, grid, reserves = made
