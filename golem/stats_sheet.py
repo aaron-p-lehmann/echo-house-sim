@@ -9,7 +9,6 @@ import pathlib
 
 import golem.compare
 import golem.golem_sim.settings
-import golem.golem_sim.mutations.mutation_list
 import lib.settings
 
 ROOT = pathlib.Path(__file__).parent
@@ -23,8 +22,8 @@ FIGHTS = [
     ("mordent", 8, ["mordent_thun_climbs", "mordent_no_thun"]),
     ("heart", 9, ["heart_thun_climbs", "heart_no_thun"]),
 ]
-# One table of a stage's settings with its defaults filled in: its stats, rules or golem table,
-# or one mutation's settings
+# One group of a fight's settings: the golem's numbers, its rules or tactics, or one mutation's
+# settings
 type Settings = lib.settings.JsonObject
 NAMES = {
     "first_smash": "First smash",
@@ -41,22 +40,16 @@ def atk(attack: lib.settings.JsonObject) -> str:
 
 
 def block(name: str, level: int) -> list[str]:
-    """The STATS.md lines (Markdown) for the golem stage name at party level: its seals, crystal,
-    DCs, attacks and legendary actions."""
-    stage = golem.golem_sim.settings.at_level(golem.golem_sim.settings.load_stage(name), level)
+    """The STATS.md lines (Markdown) for the golem fight golem_<name> at party level: its seals,
+    crystal, DCs, attacks and legendary actions."""
+    settings = golem.golem_sim.settings.fight(f"golem_{name}", level=level)
     st, rules, golem_settings = (
-        {**golem.golem_sim.settings.DEFAULT_STATS, **stage.get("stats", {})},
-        {**golem.golem_sim.settings.DEFAULT_RULES, **stage.get("rules", {})},
-        {**golem.golem_sim.settings.DEFAULT_GOLEM, **stage.get("golem", {})},
+        golem.golem_sim.settings.golem_numbers(settings["golem"]),
+        settings["rules"],
+        settings["golem_tactics"],
     )
-    ms = {
-        mutation: {
-            **golem.golem_sim.mutations.mutation_list.MUTATIONS[mutation].DEFAULTS,
-            **stage.get("mutation_settings", {}).get(mutation, {}),
-        }
-        for mutation in stage.get("mutations", [])
-    }
-    seals = seals_at(rules["seals"], level)
+    ms = {mutation: settings["mutation_settings"][mutation] for mutation in settings["mutations"]}
+    seals = rules["seals"]
     swat_dc = st["swat_dc"] or st["dc"]
     shake = f", shake-off {st['shake_dc']}" if st["shake_dc"] and st["shake_dc"] != swat_dc else ""
     out = [
@@ -98,15 +91,6 @@ def block(name: str, level: int) -> list[str]:
         out[0] = coverings_line(seals, heart, st, rules)
         out.append(heart_line(heart, st, rules, golem_settings))
     return out
-
-
-def seals_at(seals: list[str] | dict[str, list[str]], level: int) -> list[str]:
-    """The seals at party level: seals is a list, or lists by the level they start at."""
-    if isinstance(seals, dict):
-        seals = seals[
-            max((from_level for from_level in seals if int(from_level) <= level), key=int)
-        ]
-    return seals
 
 
 def legendary_line(st: Settings, rules: Settings, golem_settings: Settings) -> str:

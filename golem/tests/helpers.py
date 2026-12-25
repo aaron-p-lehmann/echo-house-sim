@@ -33,32 +33,43 @@ class ScriptedRng(random.Random):
 def make_fight(
     party: collections.abc.Iterable[str] = ("Thun", "Blaze", "G'Norma", "Nokka"),
     strategies: lib.settings.JsonObject | None = None,
-    stage: str = "first_smash",
+    fight: str = "golem_first_smash",
     rules: lib.settings.JsonObject | None = None,
     golem_settings: lib.settings.JsonObject | None = None,
     stats: lib.settings.JsonObject | None = None,
     dice: collections.abc.Iterable[int] = (),
     level: int = 2,
 ) -> golem.golem_sim.fight.Fight:
-    """A fresh Fight on round 1 whose next dice rolls are `dice`."""
+    """A fresh Fight on round 1 whose next dice rolls are `dice`: the fight (lib/configs/fights)
+    with rules, golem_settings (its golem_tactics) and stats (changes to its golem, a monster) on
+    top."""
     sc = {
         "name": "test",
-        "stage": stage,
+        "fight": fight,
+        "level": level,
         "party": list(party),
         "strategies": strategies or {},
-        "rules": rules or {},
-        "golem": golem_settings or {},
-        "stats": stats or {},
+        "changes": {
+            "rules": rules or {},
+            "golem_tactics": golem_settings or {},
+            "golem": stats or {},
+        },
     }
     party_data = (
         PARTY
         if level == 2
         else json.loads((golem.shared.PARTY / "parties" / f"party_l{level}.json").read_text())
     )
-    fight = golem.golem_sim.fight.Fight(party_data, sc, 0)
-    fight.rng = ScriptedRng(*dice)
-    fight.round = 1
-    return fight
+    battle = golem.golem_sim.fight.Fight(party_data, sc, 0)
+    battle.rng = ScriptedRng(*dice)
+    battle.round = 1
+    return battle
+
+
+def golem_actions(*names: str) -> list[lib.settings.JsonObject]:
+    """The golem's actions with these names, from its stat block (monsters/crystal_golem)."""
+    block = lib.settings.monster("crystal_golem").as_dict()
+    return [action for action in block["actions"] if action["name"] in names]
 
 
 def pc(fight: golem.golem_sim.fight.Fight, name: str) -> golem.golem_sim.pc.PC:

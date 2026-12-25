@@ -11,8 +11,8 @@ with an Acrobatics check (DC 16); anyone else falls. If it passes through stone,
 on chooses: be dragged through (6d6) or let go and fall. Belladonna doesn't stop the toss, but while
 it keeps the golem corporeal, climbers aren't dislodged.
 
-Every open question in Open Questions (Mordent) is a setting in DEFAULTS. Override them in a stage
-or scenario: "mutation_settings": {"mist_mutation": {"belladonna": true, ...}}.
+Every open question in Open Questions (Mordent) is a setting: mutation_settings.mist_mutation in
+a fight's settings (lib/configs/fights/golem.schema.json), which a smash or a scenario can change.
 """
 
 import typing
@@ -29,69 +29,10 @@ if typing.TYPE_CHECKING:
 
 
 class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
-    """Mordent's mist mutation: ghostly, the wind and its chains, and the toss; every setting is in
-    DEFAULTS."""
-    DEFAULTS = {
-        # ghostly
-        "ghostly": True,  # resists physical damage to seals, crystal and stagger
-        "belladonna": False,  # True: corporeal all fight, whoever has it (a quick switch)
-        # where a belladonna carrier (strategy "belladonna") must be:
-        "belladonna_where": "anywhere",
-        # "climber" (on the golem), "open_or_climber" (not under the
-        # ceiling), or "anywhere"
-        # the wind (lair action)
-        "wind": True,
-        "wind_rounds": "even",  # "even", "odd" or "every" (the Quake keeps the other rounds)
-        "wind_dc": None,  # Str save to keep your place (None = the golem's DC)
-        "wind_moves_ground": True,  # a ground character who fails is blown out of position:
-        # out of cover, or between in and out of sword reach
-        "wind_hits_climbers": True,  # a climber who fails is blown off (falls)
-        "wind_damage": None,  # dice for anyone who fails, e.g. "1d6" (None = no damage)
-        # dice (Joseph): anyone drifting through the storm (flying, Feather Fall,
-        "wind_blows_drifters": None,
-        # Slow Fall) is blown across the cavern: this damage, prone, out of reach;
-        # flyers can't hold the chains and save against the wind at disadvantage
-        # dice: while belladonna keeps the golem solid, the storm's gusts turn solid too;
-        "solid_gusts": None,
-        # at each round's start every flyer in the air makes a Str save at disadvantage
-        # or is slammed (this damage) and knocked prone (test, 2026-12-06)
-        # the ghost-mist itself (Joseph 2026-12-06, tests)
-        "cold": None,  # dice: at each round's start the mist chills every conscious character
-        "cold_save": True,  # Con save (golem's DC) for half
-        # the storm blows out from the crystal on the sword's tip (Joseph): the cold and
-        "from_crystal": False,
-        # the wind miss climbers until they're at the crystal itself ("cold": only the cold)
-        # the seals and crystal are hidden in the mist: ground attacks at disadvantage,
-        "obscure_seals": False,
-        # a climber finds a seal with a Perception check (bonus action; on a failure
-        # the action finds it); the wind swirls the mist and hides them again
-        "obscure_crystal": True,  # the crystal hides in the mist too
-        "damp_healing": None,  # fraction healing is cut to, e.g. 0.5 ("reverse turning")
-        "damp_save": None,  # e.g. "wis": the healer saves (golem's DC) to heal in full
-        # the chains
-        "chains": True,  # appear the first time the wind blows, and stay
-        # chains hang from the golem too (Joseph, test): climbers have advantage on
-        "climber_chains": False,
-        # the wind's save and on holding on through the toss
-        "hold_chain_cost": "bonus",  # what holding one takes each turn: "bonus", "action" or "free"
-        "holders_auto_save": True,  # holding a chain means the wind can't move you
-        "loose_chain_attacks": 1,  # loose chains swinging into ground characters each wind
-        "chain_attack": {"hit": 5, "dice": "1d8", "bonus": 0},
-        # the incorporeal toss (legendary)
-        "toss": True,
-        "toss_cost": 2,
-        "tosses_per_round": 1,
-        "toss_when": "climbers",  # "climbers": only with a climber on it; "always"
-        "stagger_blocks_toss": True,  # a staggered golem can't turn incorporeal (Joseph)
-        "toss_hold_dc": 16,  # Acrobatics to hold on at a seal
-        "toss_others_catch": False,  # climbers not at a seal get the usual catch save as they fall
-        "stone_chance": 0.5,  # chance the toss passes through stone
-        "stone_dice": "6d6",  # being dragged through it
-        "stone_choice": "smart",  # "hold", "let_go", or "smart" (let go if the drag could drop you)
-    }
-
+    """Mordent's mist mutation: ghostly, the wind and its chains, and the toss; its settings are a
+    fight's mutation_settings."""
     def __init__(
-        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject
     ) -> None:
         super().__init__(fight, settings)
         self.chains_out = False
@@ -303,7 +244,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
         # ground characters grab a chain once they're out (their strategy "hold_chain", default yes)
         fight = self.fight
         pc.holding_chain = False
-        if not (self.chains_out and pc.zone is None and pc.strategy.get("hold_chain", True)) or (
+        if not (self.chains_out and pc.zone is None and pc.strategy["hold_chain"]) or (
             self.settings["wind_blows_drifters"] and pc.airborne
         ):  # nothing to brace against in the air
             return
@@ -314,7 +255,7 @@ class MistMutation(golem.golem_sim.mutations.mutation.Mutation):
         elif cost == "free":
             pc.holding_chain = True
         elif cost == "action":
-            pc.holding_chain = pc.strategy.get("hold_chain_with_action", False)
+            pc.holding_chain = pc.strategy["hold_chain_with_action"]
 
     # ---------- the incorporeal toss ----------
     def at_a_seal(self, climber: golem.golem_sim.pc.PC) -> bool:

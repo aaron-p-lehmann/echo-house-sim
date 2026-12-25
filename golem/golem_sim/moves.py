@@ -26,7 +26,7 @@ if typing.TYPE_CHECKING:
 def duck(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     """Free: duck under the ceiling at cover_at HP or below, and come back out once healed above
     it."""
-    if pc.strategy["cover_at"] is not None and pc.zone is None:
+    if pc.strategy["cover_at"] and pc.zone is None:  # cover_at 0: they don't duck
         hide = pc.hp <= pc.strategy["cover_at"]
         if hide != pc.covered:
             pc.covered = hide

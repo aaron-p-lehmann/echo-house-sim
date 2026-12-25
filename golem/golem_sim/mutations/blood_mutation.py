@@ -8,8 +8,8 @@ Legendary action (2): the golem draws the blood into itself, hurting everyone in
 crystal (up to a cap per draw; Joseph: only the crystal). The seals are uncovered until the
 blood spreads again.
 
-Every open question in Open Questions (Barovia) is a setting in DEFAULTS. Override them in a stage
-or scenario: "mutation_settings": {"blood_mutation": {"web_dc": 14, ...}}.
+Every open question in Open Questions (Barovia) is a setting: mutation_settings.blood_mutation in
+a fight's settings (lib/configs/fights/golem.schema.json), which a smash or a scenario can change.
 """
 
 import typing
@@ -26,62 +26,9 @@ if typing.TYPE_CHECKING:
 
 
 class BloodMutation(golem.golem_sim.mutations.mutation.Mutation):
-    """Barovia's blood mutation; every setting is in DEFAULTS."""
-    DEFAULTS = {
-        # lair action rounds it spreads the blood: "even", "odd" or "every"
-        "spread_rounds": "even",
-        # (the Quake keeps the other rounds; a lair action can't repeat)
-        "obscures_seals": True,  # spread blood hides the seals
-        # ground attacks on hidden seals and the crystal at disadvantage
-        "ground_disadvantage": True,
-        # a climber finding a hidden seal: "action", "bonus", "check" (a bonus action
-        "find_seal_cost": "action",
-        # and a Perception check; on a failure the action finds it), or "none"
-        "find_dc": None,  # that check's DC (None = the golem's DC)
-        # a seal a spotter marked stays visible until "broken", or until the blood "spread"s
-        "marks_last": "broken",
-        # the seal Faerie Fire outlines is visible through the blood (option, Joseph to decide)
-        "faerie_fire_reveals": False,
-        "web": True,  # the blood works like web on characters
-        "web_dc": None,  # its save and escape DC (None = the golem's DC)
-        "web_hits_climbers": False,  # climbers on the golem are caught too
-        "web_reaches_cover": True,  # the blood reaches characters under the ceiling
-        # acidic blood: dice each character in it takes at the end of their turn (Joseph's idea)
-        "acid": None,
-        "acid_hits_downed": True,  # ...the downed too (a hit at 0 HP is a failed death save)
-        # a character lying in the blood is stuck in it, no save (Joseph: it's a web)
-        "prone_stuck": True,
-        # the blood is deep enough to cover a prone character: no spells (Joseph's idea)
-        "deep": False,
-        # a submerged character: "no" spells, or "drown" (cast, but start drowning:
-        "submerged_casting": "no",
-        # still under after Con-mod rounds (at least 1) = 0 HP)
-        # a character who can fly hovers over the blood on the ground (Joseph)
-        "flyers_above": True,
-        "draw": True,  # the blood-draw legendary action
-        "draw_cost": 2,
-        "draw_ground_dice": "1d6",  # to each conscious character in the blood
-        "draw_climber_dice": "2d6",  # to each climber
-        "draw_heal_cap": 0.5,  # max crystal healing per draw, as a share of its max HP
-        # leftover healing goes to damaged seals too (Joseph: only the crystal)
-        "draw_heals_seals": False,
-        # new blood doesn't cover a seal a climber found and is still at (Joseph);
-        "keeps_found_seal": True,
-        # "always": found seals stay found; False: new blood covers them all
-        # after a draw the seals are visible until the blood spreads again (the doc)
-        "draw_uncovers": True,
-        # ...or the drawn blood covers the seals again (Joseph: it doesn't)
-        "draw_covers": False,
-        "draw_clears_web": True,  # drawing the blood in frees anyone it restrained (Joseph)
-        # the sweep throws blood: everyone it hits on the ground saves vs the web
-        "sweep_splash": False,
-        # "damaged": only if the crystal (or a seal, if draws heal them) is hurt; "always"
-        "draw_when": "damaged",
-        "draws_per_round": 1,
-    }
-
+    """Barovia's blood mutation; its settings are mutation_settings in a fight's settings."""
     def __init__(
-        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject
     ) -> None:
         super().__init__(fight, settings)
         self.blood_up = False

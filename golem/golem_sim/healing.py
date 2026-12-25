@@ -28,7 +28,7 @@ def wounded(pc: golem.golem_sim.pc.PC) -> bool:
     # at or below the HP that sends them under the ceiling (cover_at), else heal_at HP (Joseph: 9);
     # downed counts
     line = (
-        pc.strategy["cover_at"] if pc.strategy["cover_at"] is not None else pc.strategy["heal_at"]
+        pc.strategy["cover_at"] or pc.strategy["heal_at"]
     )
     return not pc.dead and pc.hp <= line
 

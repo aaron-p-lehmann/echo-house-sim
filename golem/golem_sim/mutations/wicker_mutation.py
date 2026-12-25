@@ -8,8 +8,8 @@ The cage (legendary, 2): an attack roll to grab a character and put them in the 
 They're restrained until they deal 20 damage to the cage (which doesn't count toward staggering) or
 pass a DC 17 Strength check. While the golem burns, a caged character takes its fire damage.
 
-Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Override them in a stage or
-scenario: "mutation_settings": {"wicker_mutation": {"cage_break_dc": 16, ...}}.
+Every open question in Open Questions (Tepest) is a setting: mutation_settings.wicker_mutation in
+a fight's settings (lib/configs/fights/golem.schema.json), which a smash or a scenario can change.
 """
 
 import typing
@@ -27,56 +27,9 @@ if typing.TYPE_CHECKING:
 
 class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
     """Tepest's wicker mutation, without the poppets: difficult terrain, burning and the cage; every
-    setting is in DEFAULTS."""
-    DEFAULTS = {
-        # difficult terrain
-        # the wicker is hard to climb: climb checks are harder (Joseph)...
-        "difficult_terrain": True,
-        "terrain_dc": 2,  # ...by this much
-        # burning
-        "burn": True,
-        # lair rounds it lights itself: "even", "odd" or "every" (Quake keeps the rest)
-        "burn_rounds": "even",
-        "burn_duration": 1,  # rounds it stays alight once lit
-        "climber_fire": "1d4",  # fire on each climber...
-        # ..."every_turn" in the initiative order, or "golem_turn" only
-        "fire_tick": "every_turn",
-        "sword_fire": "2d6",  # added to the sword (and sweep) while burning
-        "fire_on_sweep": True,
-        "fire_on_bolt": False,
-        # escalation (2026-12-05): from this round the fire never goes out and spreads
-        "spread_round": None,
-        # to the wicker on the floor...
-        # ...burning each character on the ground (not under the ceiling) at the end of
-        "floor_fire": "1d6",
-        # their own turn, so a long fight gets deadly instead of just long
-        # the cage
-        "cage": True,
-        "cage_cost": 2,
-        "cages_per_round": 1,
-        "cage_capacity": 1,  # characters it can hold at once
-        "cage_hit": None,  # grab attack bonus (None = the broadsword's)
-        # who it can grab: "near" (on the ground in its reach; Joseph), "climber",
-        "cage_targets": "near",
-        # or "near_or_climber"
-        # a climber swatted off onto the floor is picked up for the cage at once if it
-        "swat_then_cage": True,
-        # has the points (Joseph: a strategy it likes)
-        # a prisoner smashes their way out as if the cage were a seal (Joseph)
-        "prisoner_smashes": True,
-        # damage to the cage that frees its prisoner (not toward stagger)
-        "cage_hp": 20,
-        "cage_ac": 15,
-        "cage_break_dc": 17,  # Strength check from inside (their action)
-        "cage_fire": True,  # a caged character burns while the golem does
-        "free_caged": True,  # ground allies attack the cage to free a friend
-        # a freed character is on the golem at the chest (Torso), climbing-wise (Joseph);
-        "freed_to": "chest",
-        # "drop": they fall from it (20 ft, no catch)
-    }
-
+    setting is in a fight's mutation_settings."""
     def __init__(
-        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject
     ) -> None:
         super().__init__(fight, settings)
         if self.settings["difficult_terrain"]:
@@ -97,14 +50,14 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
     def burning(self) -> bool:
         now = self.fight.round
         return now <= self.burning_until or (
-            self.settings["spread_round"] is not None
+            self.settings["spread_round"]  # 0: never
             and now >= self.settings["spread_round"]
             and self.burning_until > 0
         )
 
     def spread(self) -> bool:
         return (
-            self.settings["spread_round"] is not None
+            self.settings["spread_round"]  # 0: never
             and self.fight.round >= self.settings["spread_round"]
             and self.burning()
         )
@@ -245,9 +198,7 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
         fight.pool -= self.settings["cage_cost"]
         self.cages += 1
         bonus = (
-            self.settings["cage_hit"]
-            if self.settings["cage_hit"] is not None
-            else fight.st["broadsword"]["hit"]
+            self.settings["cage_hit"] or fight.st["broadsword"]["hit"]
         )
         hit, _, nat = golem.golem_sim.dice.attack(
             fight.rng, bonus, fight.ac(target), 1 if (target.prone or target.restrained) else 0

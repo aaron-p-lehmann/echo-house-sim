@@ -47,7 +47,7 @@ def main() -> None:
     )
     ap.add_argument("scenario", help="a file in scenarios/ (without .json)")
     ap.add_argument(
-        "--level", type=int, default=None, help="party level (default: the stage's party file)"
+        "--level", type=int, default=None, help="party level (default: the scenario's)"
     )
     ap.add_argument("--sub", nargs="*", default=[], help="subclasses to try, e.g. blaze=vengeance")
     ap.add_argument("--item", nargs="*", default=[], help="+1 items, e.g. Blaze=weapon Thun=weapon")
@@ -58,7 +58,7 @@ def main() -> None:
     )
     args = ap.parse_args()
     base = json.loads((ROOT / "scenarios" / f"{args.scenario}.json").read_text())
-    level = args.level or golem.api.default_level(base)
+    level = args.level or base["level"]
     subs = dict(choice.split("=") for choice in args.sub)
     items = dict(choice.split("=") for choice in args.item)
     req = {

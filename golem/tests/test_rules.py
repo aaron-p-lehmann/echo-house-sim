@@ -1,8 +1,5 @@
 """Rule tests (RULES.md). Run: python3 -m pytest golem/tests/test_rules.py"""
 
-import json
-import pathlib
-
 import pytest
 
 import golem.golem_sim.settings
@@ -200,7 +197,7 @@ def test_booming_blade_triggers(part: str) -> None:
 
 # ---------- the blood ----------
 def test_blood_draw_heals_crystal_at_most_half() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_blood")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_blood")
     fight.seals = {"palm": 0, "forehead": 0}
     fight.crystal = 5
     golem.tests.helpers.mutation(fight, 0, BLOOD).heal(40)
@@ -208,7 +205,7 @@ def test_blood_draw_heals_crystal_at_most_half() -> None:
 
 
 def test_blood_web_restrains() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_blood", dice=[1, 1])
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_blood", dice=[1, 1])
     blood = golem.tests.helpers.mutation(fight, 0, BLOOD)
     blood.blood_up = True
     blaze = golem.tests.helpers.pc(fight, "Blaze")
@@ -225,7 +222,7 @@ def test_mist_ghostly_resists_physical(
 ) -> None:
     """While ghostly, the mist golem takes half physical damage, but not with belladonna or with
     ghostly off; magic damage is never halved."""
-    fight = golem.tests.helpers.make_fight(stage="first_smash_mist")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_mist")
     fight.mutations[0].settings.update(settings)
     thun = golem.tests.helpers.pc(fight, "Thun")
     thun.zone = ZONE_INDEX("Palm")
@@ -239,7 +236,7 @@ def test_mist_wind_blows_out_of_cover_unless_holding_a_chain() -> None:
     """The mist's wind blows characters out of cover on a failed Str save, unless they are holding a
     chain."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_mist",
+        fight="golem_first_smash_mist",
         strategies={"Nokka": {"area": "ceiling"}, "Blaze": {"area": "ceiling"}},
         dice=[1, 1] * 8,
     )  # every Str save fails
@@ -261,7 +258,7 @@ def test_mist_toss(zone: str, check: int, stays: bool) -> None:
     they just fall."""
     # at a seal (the palm) an Acrobatics check holds on; between seals (torso) you just fall
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_mist",
+        fight="golem_first_smash_mist",
         strategies={"Thun": {"role": "climb"}},
         dice=[check, check] + [1] * 10,
     )
@@ -275,7 +272,7 @@ def test_mist_toss(zone: str, check: int, stays: bool) -> None:
 
 def test_mist_no_toss_while_staggered() -> None:
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_mist", strategies={"Thun": {"role": "climb"}}
+        fight="golem_first_smash_mist", strategies={"Thun": {"role": "climb"}}
     )
     golem.tests.helpers.pc(fight, "Thun").zone = ZONE_INDEX("Palm")
     fight.sweep_block = True
@@ -327,7 +324,7 @@ def test_belladonna_where(
     """The belladonna_where setting decides where the belladonna holder must be to make the mist
     solid: on the golem, in the open, or anywhere."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_mist", strategies={"G'Norma": {"belladonna": True}}
+        fight="golem_first_smash_mist", strategies={"G'Norma": {"belladonna": True}}
     )
     mist = golem.tests.helpers.mutation(fight, 0, MIST)
     mist.settings["belladonna_where"] = where
@@ -342,7 +339,7 @@ def test_heart_covering_takes_two_climber_turns_and_escalates() -> None:
     """A Heart seal takes two climber hits (rip it off, set the piece); ground fire and thunder do
     nothing. As pieces go in, the broadsword gains +1 to hit at two and catches alight at three."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_heart", strategies={"Thun": {"role": "climb"}}
+        fight="golem_first_smash_heart", strategies={"Thun": {"role": "climb"}}
     )
     heart = golem.tests.helpers.mutation(fight, 0, HEART)
     thun, nokka = golem.tests.helpers.pc(fight, "Thun"), golem.tests.helpers.pc(fight, "Nokka")
@@ -361,7 +358,7 @@ def test_heart_covering_takes_two_climber_turns_and_escalates() -> None:
 
 
 def test_heart_bond_takes_all_of_a_crystal_hit() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_heart")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_heart")
     heart = golem.tests.helpers.mutation(fight, 0, HEART)
     gnorma, thun = golem.tests.helpers.pc(fight, "G'Norma"), golem.tests.helpers.pc(fight, "Thun")
     heart.bound = gnorma
@@ -372,7 +369,7 @@ def test_heart_bond_takes_all_of_a_crystal_hit() -> None:
 
 
 def test_heart_fire_rides_on_the_bolt() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_heart")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_heart")
     fight.seals = {"palm": 0, "forehead": 0, "extra": 0}
     golem.tests.helpers.mutation(fight, 0, HEART).escalate()
     assert fight.st["bolt"]["dice"] == "2d6+1d6"
@@ -382,7 +379,8 @@ def test_no_bolt_swings_at_someone_in_reach() -> None:
     """With no Crystal Bolt, the golem swings its broadsword at someone in reach when its top threat
     is out of reach."""
     fight = golem.tests.helpers.make_fight(
-        stats={"bolt": None}, strategies={"Blaze": {"area": "sword"}, "Thun": {"role": "climb"}}
+        stats={"actions": golem.tests.helpers.golem_actions("Broadsword")},
+        strategies={"Blaze": {"area": "sword"}, "Thun": {"role": "climb"}},
     )
     # the top threat is out of reach
     thun = golem.tests.helpers.pc(fight, "Thun")
@@ -411,7 +409,7 @@ def test_bolt_after_seals(seals_left: int, uses_bolt: bool) -> None:
 
 # ---------- the wicker ----------
 def test_wicker_makes_climbing_harder() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_wicker")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_wicker")
     # Joseph: harder checks, not half speed
     assert fight.climb_dc_bonus == 2
 
@@ -420,7 +418,7 @@ def test_wicker_burning_sword_and_climber_fire() -> None:
     """The wicker's lair action sets it alight: climbers on it take fire at the end of the golem's
     turn and the sword adds 2d6 fire. It stops burning at the start of the next round."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_wicker", strategies={"Thun": {"role": "climb"}}, dice=[3]
+        fight="golem_first_smash_wicker", strategies={"Thun": {"role": "climb"}}, dice=[3]
     )
     wicker = golem.tests.helpers.mutation(fight, 0, WICKER)
     fight.round = 2
@@ -442,7 +440,7 @@ def test_wicker_cage_and_breaking_it_open() -> None:
     """The wicker's legendary action cages its top target, restrained and under cover; an ally's
     damage to the cage frees them and doesn't count toward a stagger."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_wicker", strategies={"Blaze": {"area": "sword"}}, dice=[20, 20]
+        fight="golem_first_smash_wicker", strategies={"Blaze": {"area": "sword"}}, dice=[20, 20]
     )
     wicker = golem.tests.helpers.mutation(fight, 0, WICKER)
     blaze, nokka = golem.tests.helpers.pc(fight, "Blaze"), golem.tests.helpers.pc(fight, "Nokka")
@@ -460,7 +458,7 @@ def poppet_fight(
     **settings: str | bool,
 ) -> tuple[golem.golem_sim.fight.Fight, golem.golem_sim.mutations.poppets.Poppets]:
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_wicker_poppets", strategies={"Thun": {"role": "climb"}}
+        fight="golem_first_smash_wicker_poppets", strategies={"Thun": {"role": "climb"}}
     )
     pops = golem.tests.helpers.mutation(fight, 1, POPPETS)
     pops.settings.update(settings)
@@ -546,7 +544,7 @@ def test_burning_poppet_keeps_burning_under_the_ceiling() -> None:
 
 
 def test_flyers_hover_over_the_blood() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_blood")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_blood")
     blood = golem.tests.helpers.mutation(fight, 0, BLOOD)
     assert not blood.in_blood(golem.tests.helpers.pc(fight, "Nokka")) and blood.in_blood(
         golem.tests.helpers.pc(fight, "Blaze")
@@ -559,7 +557,7 @@ def test_new_blood_keeps_a_found_seal_only_while_the_climber_is_there(
 ) -> None:
     """The blood's lair action hides a found seal again unless its finder is still on it."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_blood", strategies={"Thun": {"role": "climb"}}
+        fight="golem_first_smash_blood", strategies={"Thun": {"role": "climb"}}
     )
     thun = golem.tests.helpers.pc(fight, "Thun")
     thun.found = {"palm"}
@@ -570,7 +568,7 @@ def test_new_blood_keeps_a_found_seal_only_while_the_climber_is_there(
 
 
 def test_blood_draw_heals_only_the_crystal() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_blood")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_blood")
     blood = golem.tests.helpers.mutation(fight, 0, BLOOD)
     fight.crystal = 10
     fight.seals["palm"] = 5
@@ -582,7 +580,8 @@ def test_spotter_flies_up_and_marks_the_climbers_seal() -> None:
     """In the obscuring blood, a spotter flies up and marks the climber's goal seal, so it's no
     longer hidden from them."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_blood", strategies={"Thun": {"role": "climb"}, "Nokka": {"role": "spot"}}
+        fight="golem_first_smash_blood",
+        strategies={"Thun": {"role": "climb"}, "Nokka": {"role": "spot"}},
     )
     nokka = golem.tests.helpers.pc(fight, "Nokka")
     blood = golem.tests.helpers.mutation(fight, 0, BLOOD)
@@ -600,7 +599,7 @@ def test_find_seal_check(roll: int, found_now: bool, monkeypatch: pytest.MonkeyP
     """With find_seal_cost set to a check, a climber finds a hidden seal either way, but hits it the
     same turn only on a passing check."""
     fight = golem.tests.helpers.make_fight(
-        stage="first_smash_blood",
+        fight="golem_first_smash_blood",
         strategies={"Thun": {"role": "climb"}},
         rules={"seals": ["palm"]},
         dice=[roll, roll],
@@ -618,7 +617,7 @@ def test_find_seal_check(roll: int, found_now: bool, monkeypatch: pytest.MonkeyP
 
 
 def test_faerie_fire_reveals_its_seal_when_on() -> None:
-    fight = golem.tests.helpers.make_fight(stage="first_smash_blood")
+    fight = golem.tests.helpers.make_fight(fight="golem_first_smash_blood")
     blood = golem.tests.helpers.mutation(fight, 0, BLOOD)
     blood.obscured, fight.faerie_fire, fight.ff_target = True, "Nokka", "palm"
     thun = golem.tests.helpers.pc(fight, "Thun")
@@ -628,27 +627,6 @@ def test_faerie_fire_reveals_its_seal_when_on() -> None:
 
 
 # ---------- roles and moves ----------
-def test_stage_strategies_are_defaults_the_scenario_overrides() -> None:
-    """A stage's strategies are defaults: a scenario's own strategy settings override them, and the
-    rest are kept."""
-    stage = {
-        "name": "t",
-        "extends": "first_smash",
-        "strategies": {"Nokka": {"role": "debuff", "cover_at": 5}},
-    }
-    golems = pathlib.Path(golem.golem_sim.settings.__file__).parent.parent / "golems"
-    stage_file = golems / "_test_stage.json"
-    stage_file.write_text(json.dumps(stage))
-    try:
-        fight = golem.tests.helpers.make_fight(
-            stage="_test_stage", strategies={"Nokka": {"cover_at": 9}}
-        )
-        nokka = golem.tests.helpers.pc(fight, "Nokka")
-        assert nokka.strategy["role"] == "debuff" and nokka.strategy["cover_at"] == 9
-    finally:
-        stage_file.unlink()
-
-
 def test_own_move_list(monkeypatch: pytest.MonkeyPatch) -> None:
     """A character's own move list decides what they do."""
     fight = golem.tests.helpers.make_fight(

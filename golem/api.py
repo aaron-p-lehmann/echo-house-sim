@@ -3,11 +3,12 @@ writes.
 
 simulate({"scenario": "heart_thun_climbs",   # a name in scenarios/, or the scenario itself as a
 dict
-          "level": 9,                       # party level (default: the stage's party file)
+          "level": 9,                       # party level (default: the scenario's)
           "plan": "tepest_typical",         # a name in plans/, or a plan dict (subclass, asi, item
                                             per character)
           "subclasses": {"blaze": "vengeance"}, "items": {"Blaze": "weapon"},   # optional
-          "overrides": {"rules": {...}},    # merged into the scenario like a compare.py --vary
+          "overrides": {"changes": {"rules": {...}}},   # merged into the scenario like a
+                                            compare.py --vary
           "fights": 1000, "seed": 0,        # fights use seeds seed .. seed+fights-1
           "log": false})                    # true: one fight blow by blow (seed) instead of a
                                             summary
@@ -21,7 +22,6 @@ import pathlib
 
 import golem.shared
 import golem.golem_sim.fight
-import golem.golem_sim.settings
 import lib.settings
 import party.build_parties
 
@@ -31,14 +31,14 @@ ROOT = pathlib.Path(__file__).parent
 def merge(
     base: lib.settings.JsonObject, extra: lib.settings.JsonObject
 ) -> lib.settings.JsonObject:
-    """The scenario base with extra on top: rules, stats and golem merge key by key,
-    mutation_settings and strategies one level deeper, _plan by character, and anything else
+    """The scenario base with extra on top: the fight's changes merge like settings (a group changes
+    only what it names), strategies by character, _plan by character, and anything else
     replaces."""
     out = dict(base)
     for key, value in extra.items():
-        if key in ("rules", "stats", "golem"):
-            out[key] = {**base.get(key, {}), **value}
-        elif key in ("mutation_settings", "strategies"):
+        if key == "changes":
+            out[key] = lib.settings.merge(base.get(key, {}), value)
+        elif key == "strategies":
             out[key] = {**base.get(key, {})}
             for name, sub in value.items():
                 out[key][name] = {**base.get(key, {}).get(name, {}), **sub}
@@ -79,22 +79,11 @@ def _load(kind: str, source: str | lib.settings.JsonObject | None) -> lib.settin
     return source or {}
 
 
-def default_level(scenario: lib.settings.JsonObject) -> int:
-    """The party level in the name of the scenario's party file (or its stage's)."""
-    pf = scenario.get("party_file") or golem.golem_sim.settings.load_stage(
-        scenario.get("stage")
-    ).get("party_file", "parties/party_l2.json")
-    match = re.search(r"l(\d+)", pf)
-    if match is None:
-        raise ValueError(f"no party level in the party file name {pf!r}")
-    return int(match.group(1))
-
-
 def simulate(req: lib.settings.JsonObject) -> lib.settings.JsonObject:
     """Runs one request (see the top of this file): the outcome rates over many fights, or one fight
     blow by blow when log is set."""
     scenario = merge(_load("scenarios", req["scenario"]), req.get("overrides", {}))
-    level = req.get("level") or default_level(scenario)
+    level = req.get("level") or scenario["level"]
     plan = {
         character: choices
         for character, choices in _load("plans", req.get("plan")).items()

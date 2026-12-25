@@ -4,9 +4,9 @@
     python3 -m golem.run golem/scenarios/*.json --fights 1000
 
 Results: results/<scenario>/<version>/batch_NNNN.jsonl, one fight per line.
-<version> is a hash of the scenario, its stage, its party file and the engine code, so changing any
-of them starts a fresh folder and never overwrites old results. Rerunning the same command
-skips batches that already exist.
+<version> is a hash of the scenario, its fight's settings, its party file and the engine code, so
+changing any of them starts a fresh folder and never overwrites old results. Rerunning the same
+command skips batches that already exist.
 """
 
 import argparse
@@ -23,11 +23,14 @@ BATCH = 100
 ROOT = pathlib.Path(__file__).parent
 
 
-def version(scenario_text: str, stage: lib.settings.JsonObject, party_file: str) -> str:
-    # scenario + stage + party + engine source -> short hash naming the results folder
+def version(
+    scenario_text: str, fight_settings: lib.settings.JsonObject, party_file: pathlib.Path
+) -> str:
+    """The scenario, its fight's settings, the party and the engine's source -> a short hash naming
+    the results folder."""
     hasher = hashlib.sha256(scenario_text.encode())
-    hasher.update(json.dumps(stage, sort_keys=True).encode())
-    hasher.update((golem.shared.PARTY / party_file).read_bytes())
+    hasher.update(json.dumps(fight_settings, sort_keys=True).encode())
+    hasher.update(party_file.read_bytes())
     for relative in sorted(
         str(path.relative_to(ROOT)) for path in (ROOT / "golem_sim").rglob("*.py")
     ):
@@ -45,10 +48,12 @@ def run(path: str, fights: int) -> None:
     any batch already saved."""
     text = pathlib.Path(path).read_text(encoding="utf-8")
     scenario = json.loads(text)
-    stage = golem.golem_sim.settings.load_stage(scenario.get("stage"))
-    party_file = scenario.get("party_file", stage.get("party_file", "parties/party_l2.json"))
-    party = json.loads((golem.shared.PARTY / party_file).read_text())
-    out = ROOT / "results" / scenario["name"] / version(text, stage, party_file)
+    fight_settings = golem.golem_sim.settings.fight(
+        scenario["fight"], scenario["changes"], scenario["level"]
+    )
+    party_file = golem.shared.party_file(scenario["level"])
+    party = json.loads(party_file.read_text())
+    out = ROOT / "results" / scenario["name"] / version(text, fight_settings, party_file)
     out.mkdir(parents=True, exist_ok=True)
     (out / "scenario.json").write_text(text)
     done = 0

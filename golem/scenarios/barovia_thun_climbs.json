@@ -1,7 +1,8 @@
 {
   "name": "barovia_thun_climbs",
   "note": "Barovia smash: Thun climbs with the stake; Blaze in sword reach as stake backup; G'Norma and Nokka in the open. Iver (Paul) added 2026-12-06, placed like Nokka.",
-  "stage": "barovia",
+  "fight": "golem_barovia",
+  "level": 5,
   "party": [
     "Thun",
     "Blaze",
@@ -34,5 +35,6 @@
       "stake_pickup": "ground",
       "stake_focus": true
     }
-  }
+  },
+  "changes": {}
 }

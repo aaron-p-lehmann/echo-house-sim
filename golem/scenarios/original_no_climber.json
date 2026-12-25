@@ -1,7 +1,8 @@
 {
   "name": "original_no_climber",
   "note": "Nobody climbs; everyone shoots or hits seals.",
-  "stage": "first_smash_original",
+  "fight": "golem_first_smash_original",
+  "level": 2,
   "party": [
     "Thun",
     "Blaze",
@@ -26,6 +27,5 @@
       "area": "open"
     }
   },
-  "golem": {},
-  "rules": {}
+  "changes": {}
 }

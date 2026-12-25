@@ -1,7 +1,8 @@
 {
   "name": "heart_no_thun",
   "note": "Heart smash with no Thun (2026-12-06): Nokka flies and shoots, the rest fight from the ground; they need a way to work the coverings from the ground (heart option climber_only false).",
-  "stage": "heart",
+  "fight": "golem_heart",
+  "level": 8,
   "party": [
     "Blaze",
     "G'Norma",
@@ -25,5 +26,6 @@
       "role": "seals",
       "area": "open"
     }
-  }
+  },
+  "changes": {}
 }

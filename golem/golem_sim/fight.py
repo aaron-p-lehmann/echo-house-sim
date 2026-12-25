@@ -53,18 +53,6 @@ def hand_out_gear(pcs: list[golem.golem_sim.pc.PC], rules: lib.settings.JsonObje
         pc.inspiration = bool(rules["inspiration"])
 
 
-def seal_names(rules: lib.settings.JsonObject, pcs: list[golem.golem_sim.pc.PC]) -> list[str]:
-    # the golem's seals: rules.seals, or by party level: {"6": [...], "7": [...]}, the highest at or
-    # below it
-    seals: list[str] | dict[str, list[str]] = rules["seals"]
-    if isinstance(seals, dict):
-        lvl = max(pc.data.get("level", 0) for pc in pcs)
-        seals = seals[
-            max((key for key in seals if int(key) <= lvl), key=int, default=min(seals, key=int))
-        ]
-    return seals
-
-
 def load_spells(pcs: list[golem.golem_sim.pc.PC]) -> None:
     """From level 3: each caster's spells come from their tactics (or their role's), unless
     their spells are fixed."""
@@ -104,8 +92,9 @@ class Fight(
     golem.golem_sim.feature_hooks.FeatureMixin,
     golem.golem_sim.spellcasting.SpellMixin,
 ):
-    """One fight against the crystal golem: party_data and scenario set up the party, stage and
-    plans, seed makes the dice reproducible, and verbose keeps a log."""
+    """One fight against the crystal golem: party_data and scenario (golem/scenarios: the fight,
+    its changes, and who fights and how) set it up, seed makes the dice reproducible, and verbose
+    keeps a log."""
     def __init__(
         self,
         party_data: lib.settings.JsonObject,
@@ -116,30 +105,18 @@ class Fight(
         self.rng = random.Random(seed)
         self.verbose = verbose
         self.log_lines = []
-        # golems/<stage>.json; the scenario overrides it
-        stage = golem.golem_sim.settings.load_stage(scenario.get("stage"))
-        stage = golem.golem_sim.settings.at_level(
-            stage, max(party_data[name].get("level", 0) for name in scenario["party"])
+        # lib/configs/fights/<fight>, at the party's level, with the scenario's changes
+        settings = golem.golem_sim.settings.fight(
+            scenario["fight"],
+            scenario["changes"],
+            max(party_data[name].get("level", 0) for name in scenario["party"]),
         )
-
-        # a stage's default plan, then the scenario's
-        def own(src: lib.settings.JsonObject, name: str) -> lib.settings.JsonObject:
-            plan: lib.settings.JsonObject = src.get("strategies", {}).get(name, {})
-            return plan
         self.pcs = [
-            golem.golem_sim.pc.PC(
-                name, party_data[name], {**own(stage, name), **own(scenario, name)}
-            )
+            golem.golem_sim.pc.PC(name, party_data[name], scenario["strategies"].get(name, {}))
             for name in scenario["party"]
         ]
-        self.stage = stage.get("name", "built-in defaults")
-        self.st = copy.deepcopy(
-            {
-                **golem.golem_sim.settings.DEFAULT_STATS,
-                **stage.get("stats", {}),
-                **scenario.get("stats", {}),
-            }
-        )
+        self.fight_key = scenario["fight"]
+        self.st = copy.deepcopy(golem.golem_sim.settings.golem_numbers(settings["golem"]))
         # heart: the ground team can work coverings too (one step a turn)
         self.ground_steps = False
         # heart: seals are coverings worked in fixed steps, not HP
@@ -154,20 +131,12 @@ class Fight(
         self.countercharm_by = None
         self.turn_id = 0  # counts characters' turns (once-a-turn features)
         self.slowed = None  # the caster whose Slow is on the golem
-        self.golem_settings = {
-            **golem.golem_sim.settings.DEFAULT_GOLEM,
-            **stage.get("golem", {}),
-            **scenario.get("golem", {}),
-        }
-        self.rules = {
-            **golem.golem_sim.settings.DEFAULT_RULES,
-            **stage.get("rules", {}),
-            **scenario.get("rules", {}),
-        }
+        self.golem_settings = settings["golem_tactics"]
+        self.rules = settings["rules"]
         self.stake_on_ground = 0
         hand_out_gear(self.pcs, self.rules)
         self.cone = []
-        self.seals = {seal: self.rules["seal_hp"] for seal in seal_names(self.rules, self.pcs)}
+        self.seals = {seal: self.rules["seal_hp"] for seal in self.rules["seals"]}
         self.crystal = self.rules["crystal_hp"]
         self.pool = self.st["legendary_pool"]
         self.lr_left = self.st["legendary_resistance"]
@@ -187,15 +156,11 @@ class Fight(
             "swats": 0,
         }
         self.over = None  # "win", or a loss: "wipe", "retreat", "timeout"
-
-        def ms(src: lib.settings.JsonObject, mutation: str) -> lib.settings.JsonObject:
-            settings: lib.settings.JsonObject = src.get("mutation_settings", {}).get(mutation, {})
-            return settings
         self.mutations = [
             golem.golem_sim.mutations.mutation_list.MUTATIONS[mutation](
-                self, {**ms(stage, mutation), **ms(scenario, mutation)}
+                self, settings["mutation_settings"][mutation]
             )
-            for mutation in stage.get("mutations", [])
+            for mutation in settings["mutations"]
         ]
         self.bonus_used = False  # current PC has used their bonus action
         self.blocked_logged = False
@@ -443,17 +408,16 @@ class Fight(
         # Joseph: only once nobody can bring the downed back (no potions, healing spells or Lay on
         # Hands left)
         down = sum(not pc.up for pc in self.pcs)
-        if down_limit is None or down < down_limit or not any(pc.up for pc in self.pcs):
+        # 0: they never retreat
+        if not down_limit or down < down_limit or not any(pc.up for pc in self.pcs):
             return False
         low = self.rules["retreat_heals_left"]
         # not enough heals left to bring every downed character back
         if low == "fewer_than_down":
             return golem.golem_sim.healing.heals_left(self) < down
-        return (
-            not golem.golem_sim.healing.rescue_possible(self)
-            if low is None
-            else golem.golem_sim.healing.heals_left(self) <= low
-        )
+        if low == "no_rescue":
+            return not golem.golem_sim.healing.rescue_possible(self)
+        return golem.golem_sim.healing.heals_left(self) <= int(low)
 
     def summary(self) -> lib.settings.JsonObject:
         """The fight's result dict: win, rounds, who dropped or died, damage taken, resources at the
