@@ -1,0 +1,59 @@
+{
+  "inherits": "fight",
+  "schema": "fights/banshee",
+  "description": "Mara's banshee comes up from the Amethyst Cavity (Room 31) and fights the party on the face-stairs of the buried tower, single file, once they are all on the stairs (Joseph, Dec 23). This is Joseph's Dec 22 version, with his Dec 23 belladonna default.",
+  "room": "30",
+  "area": [0, 0],
+  "era": "present",
+  "party_formation": {
+    "front": [1, 0],
+    "width": 1,
+    "row": [1, 0],
+    "back": [1, 0]
+  },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "banshee",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/mara_banshee"
+          },
+          "position": {
+            "from": "room",
+            "offset": [0, 1, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "pattern": true,
+  "wail_at": 2,
+  "visage": false,
+  "visage_start": true,
+  "hover": true,
+  "chase_fallen": false,
+  "quake_dc": 13,
+  "catch": true,
+  "catch_check_dc": 12,
+  "descend": true,
+  "last_flight": 2,
+  "fliers_hang": true,
+  "belladonna_start": false,
+  "immobile": true,
+  "belladonna_when": "after drop",
+  "drop_fall": "2d6",
+  "quake_after_drop": true,
+  "go_down": "melee",
+  "deaf": [],
+  "muffled": [],
+  "no_potion": [
+    1
+  ],
+  "iago": false,
+  "iago_at": [3, 2],
+  "dampen_wail": false
+}

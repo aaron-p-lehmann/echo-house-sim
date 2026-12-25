@@ -1,0 +1,137 @@
+{
+  "title": "Mara's banshee on the face-stairs (Room 30): the stairs fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "pattern": {
+      "type": "boolean",
+      "description": "Joseph's pattern (Dec 22): round 1 she touches the front character and the stairs Quake as her lair action; round 2 she wails; after that she screams when it's ready, else touches, preferring characters who attack from range, and the stairs Quake whenever three or more still stand. Off: she plays as any banshee (lib/haunts.py)."
+    },
+    "wail_at": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Off the pattern: she wails once this many characters who can hear her are within 30 ft."
+    },
+    "visage": {
+      "type": "boolean",
+      "description": "Off the pattern: she spends an action on Horrifying Visage once."
+    },
+    "visage_start": {
+      "type": "boolean",
+      "description": "Coming down, everyone beholds her Horrifying Visage: DC 13 Wis or frightened for 10 rounds, a save at the end of each of their turns (Joseph, Dec 22)."
+    },
+    "hover": {
+      "type": "boolean",
+      "description": "She hangs in the middle of the well, 10 ft off the steps, flies in to touch and back out; a melee target who can react swings as she goes, and melee characters with nobody in reach throw instead."
+    },
+    "chase_fallen": {
+      "type": "boolean",
+      "description": "She also goes after characters who fell into the well. Off: she leaves the fallen alone (Joseph, Dec 22)."
+    },
+    "quake_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The Quake's Dex save (NPCs & Entities): a failure knocks a character on the steps prone, failing by 5 or more throws them over the edge."
+    },
+    "catch": {
+      "type": "boolean",
+      "description": "When someone falls, the characters on the steps above and below each get an Athletics check, with their reaction, to catch them (Joseph, Dec 22)."
+    },
+    "catch_check_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The catch's Athletics DC (the descent check's DC, Puzzles & Secrets)."
+    },
+    "descend": {
+      "type": "boolean",
+      "description": "Someone who can heal (a healer first, else someone with a potion) goes down the steps to a friend who lies downed in the well (Joseph, Dec 22)."
+    },
+    "last_flight": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many places at the front of the line are on the last flight: from there a jump or a fall into the well does no damage (Joseph, Dec 22)."
+    },
+    "fliers_hang": {
+      "type": "boolean",
+      "description": "A character who can fly flies down first and hangs in the well, off the steps: the Quake and the catch don't touch them (Joseph, Dec 22)."
+    },
+    "belladonna_start": {
+      "type": "boolean",
+      "description": "The belladonna is out from the start: she's solid, lies on the step below the first of them, and loses her resistances (Estate Metaphysics). Off: Joseph, Dec 20, it's put away so the harp can be played."
+    },
+    "immobile": {
+      "type": "boolean",
+      "description": "Solid, she can't move at all, her legs horribly broken (Joseph, Dec 20). Off: she walks 30 ft."
+    },
+    "belladonna_when": {
+      "type": "string",
+      "enum": [
+        "first turn",
+        "after wail",
+        "after drop",
+        "never"
+      ],
+      "description": "When the character who carries the belladonna pulls it out on the stairs (Joseph, Dec 23; default after drop: on their first turn after any character has dropped to 0). A free object interaction at the start of their turn, if she's within its 10 ft: she turns solid, falls to the base of the stairs (still Room 30) and takes drop_fall."
+    },
+    "drop_fall": {
+      "type": "string",
+      "description": "The fall she takes to the base of the stairs (the docs' fall into the well, 2d6)."
+    },
+    "quake_after_drop": {
+      "type": "boolean",
+      "description": "The stairs still quake as her lair action once she lies at the base."
+    },
+    "go_down": {
+      "type": "string",
+      "enum": [
+        "melee",
+        "all",
+        "none"
+      ],
+      "description": "After the drop, who goes down to fight her at the base: the characters who fight in melee, everyone, or nobody (healers still go down to a fallen friend)."
+    },
+    "deaf": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "Places in the marching order (1 is the first) of those who have stopped their ears (Branz's clue in Room 28): the Wail can't touch them."
+    },
+    "muffled": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "Places in the marching order of those with wax in their ears: advantage on saves against the Wail and the Scream (Joseph, Dec 22), not immunity."
+    },
+    "no_potion": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "Places in the marching order of those who start without a potion (Joseph, Dec 20: the first, who drank his fighting the peryton). In a lineup the party's own potions carry over instead."
+    },
+    "iago": {
+      "type": "boolean",
+      "description": "Iago fights beside the party (his stat block is partly a guess)."
+    },
+    "iago_at": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Where Iago starts on the stairs' grid."
+    },
+    "dampen_wail": {
+      "type": "boolean",
+      "description": "Iago's Scream Dampener also works on her Wail (the docs give it only for Agonized Scream)."
+    }
+  }
+}
