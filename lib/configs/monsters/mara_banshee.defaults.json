@@ -6,68 +6,18 @@
   "traits": [
     {
       "name": "Detect Life",
-      "text": "She can magically sense the presence of living creatures up to 5 miles away that aren't undead or constructs."
+      "text": "The banshee can magically sense the presence of living creatures up to 5 miles away that aren't undead or constructs. She knows the general direction they're in but not their exact locations."
     },
     {
       "name": "Incorporeal Movement",
-      "text": "She can move through other creatures and objects as if they were difficult terrain. She takes 5 (1d10) force damage if she ends her turn inside an object."
+      "text": "The banshee can move through other creatures and objects as if they were difficult terrain. She takes 5 (1d10) force damage if she ends her turn inside an object."
     },
     {
       "name": "Belladonna (Estate Metaphysics)",
       "text": "Fresh belladonna near her makes her solid: she drops to the ground, walks at 30 ft, and loses her resistances. She can still wail."
     }
   ],
-  "actions": [
-    {
-      "name": "Corrupting Touch",
-      "text": "",
-      "kind": "Melee Spell",
-      "to_hit": 4,
-      "reach": 5,
-      "range": 0,
-      "damage": "3d6",
-      "type": "necrotic",
-      "extra": "",
-      "extra_type": "",
-      "half_damage": "",
-      "effect": "",
-      "target": "",
-      "magic": true
-    },
-    {
-      "name": "Horrifying Visage",
-      "text": "Each non-undead creature within 60 ft that can see her makes a DC 13 Wisdom save or is frightened for 1 minute (save at the end of each of its turns).",
-      "kind": "",
-      "to_hit": 0,
-      "reach": 0,
-      "range": 0,
-      "damage": "",
-      "type": "",
-      "extra": "",
-      "extra_type": "",
-      "half_damage": "",
-      "effect": "",
-      "target": "",
-      "magic": false
-    },
-    {
-      "name": "Wail (1/Day)",
-      "text": "Not in sunlight. Each creature within 30 ft that can hear her (not constructs or undead) makes a DC 13 Constitution save: on a failure it drops to 0 hit points; on a success it takes 10 (3d6) psychic damage.",
-      "kind": "",
-      "to_hit": 0,
-      "reach": 0,
-      "range": 0,
-      "damage": "",
-      "type": "",
-      "extra": "",
-      "extra_type": "",
-      "half_damage": "",
-      "effect": "",
-      "target": "",
-      "magic": false
-    }
-  ],
-  "notes": "NPCs & Entities, Mara's banshee: the Monster Manual banshee with 80 HP (Joseph's pick, Dec 22), Corrupting Touch at 3d6, the belladonna trait and Agonized Scream. Horrifying Visage's aging isn't modelled.",
+  "notes": "NPCs & Entities, Mara's banshee: the Monster Manual banshee with 80 HP (Joseph's pick, Dec 22), the belladonna trait and Agonized Scream. Horrifying Visage's aging isn't modelled.",
   "scream": true,
   "scream_once": false,
   "scream_min_dice": 3
