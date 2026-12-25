@@ -608,9 +608,12 @@ def units(
         unit.fx.add("deaf")
     for unit in at_places(pcs, cfg["muffled"]):
         unit.fx.add("muffled")
-    for unit in at_places(pcs, cfg["no_potion"]):
-        unit.res["potion"] = 0
-        unit.start["potion"] = 0
+    # only those at the places in cfg["potion"] start with a healing potion (until characters have
+    # items: issue #42)
+    for place, unit in enumerate(pcs, start=1):
+        if place not in cfg["potion"]:
+            unit.res["potion"] = 0
+            unit.start["potion"] = 0
     banshee, _ = banshee_unit(cfg)
     us = pcs + [banshee]
     if cfg["iago"]:

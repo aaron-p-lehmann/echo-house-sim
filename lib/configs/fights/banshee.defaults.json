@@ -51,9 +51,7 @@
   "go_down": "melee",
   "deaf": [],
   "muffled": [],
-  "no_potion": [
-    1
-  ],
+  "potion": [2, 3, 4],
   "iago": false,
   "iago_at": [3, 2],
   "dampen_wail": false

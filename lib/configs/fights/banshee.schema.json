@@ -112,13 +112,13 @@
       },
       "description": "Places in the marching order of those with wax in their ears: advantage on saves against the Wail and the Scream (Joseph, Dec 22), not immunity."
     },
-    "no_potion": {
+    "potion": {
       "type": "array",
       "items": {
         "type": "integer",
         "minimum": 1
       },
-      "description": "Places in the marching order of those who start without a potion (Joseph, Dec 20: the first, who drank his fighting the peryton). In a lineup the party's own potions carry over instead."
+      "description": "Places in the marching order of those who start with a healing potion; the rest have none (Joseph, Dec 25: the second, third and fourth; the first drank his fighting the peryton). In a lineup the party's own potions carry over instead. Until characters carry items (issue #42)."
     },
     "iago": {
       "type": "boolean",
