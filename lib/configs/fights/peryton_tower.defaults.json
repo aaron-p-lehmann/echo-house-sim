@@ -1,0 +1,25 @@
+{
+  "inherits": "fights/peryton_foyer",
+  "schema": "fights/peryton_tower",
+  "description": "The brass peryton in the tower shaft, at full HP, perched at the top between dives and fighting to the death (NPCs & Entities: Brass Peryton).",
+  "room": "5a",
+  "groups": [
+    {
+      "name": "peryton",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/brass_peryton"
+          },
+          "position": {
+            "from": "room",
+            "offset": [1, 4, 6]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "start": "tower"
+}
