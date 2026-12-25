@@ -8,16 +8,10 @@ setting, the value and what's allowed.
 A schema uses a small part of JSON Schema, so the real JSON Schema tools could read it later:
     {"type": "object", "properties": {"ac": {"type": "integer", "minimum": 1, "description": "..."},
     ...}}
+The keywords, where each goes and what values it takes are in lib/README.md, "Schema keywords".
 Every setting listed in "properties" must be given (the defaults file gives them all), and no others
 (Joseph, Dec 24: every schema field is required; what a thing lacks gets a value that means none,
-like 0 or empty text). For one setting:
-    type          "boolean", "integer", "number", "string", "array", "object" or "null", or a list
-                  of them
-    enum          the only values allowed
-    minimum, maximum               for numbers
-    items, minItems, maxItems      for arrays: what each item must be, and how many
-    format "uri"  a web address (http:// or https://); an empty string means none
-    description   what it's for, and Joseph's ruling (not checked)
+like 0 or empty text).
 
 A schema file can start from another (Joseph, Dec 23): "inherits": "monster" at its top gives it
 every setting of lib/configs/monster.schema.json, and its own "properties" add to them ("inherits":
