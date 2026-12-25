@@ -1,0 +1,49 @@
+{
+  "title": "Lady Mara Silva's settings, her stat block among them (NPCs & Entities; Joseph's D&D Beyond sheet, Fighter 5, Battle Master). Her fighter features live here until there's a fighter class file (issue #9).",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "init": {
+      "type": "integer",
+      "description": "Her initiative bonus: Dex +1 and Alert +5."
+    },
+    "fighter_level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Her fighter level: Extra Attack at 5, and Second Wind heals 1d10 + it."
+    },
+    "superiority_dice": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Superiority dice a short rest, the small ones among them."
+    },
+    "superiority_die": {
+      "type": "string",
+      "description": "Her Battle Master superiority die."
+    },
+    "small_dice": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many of them are the smaller die from Superior Technique; spent last."
+    },
+    "small_die": {
+      "type": "string",
+      "description": "The smaller die from Superior Technique (Fighting Initiate's d6)."
+    },
+    "maneuver_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The save DC of her maneuvers (Trip Attack); her body's Kick uses it too."
+    },
+    "riposte": {
+      "type": "boolean",
+      "description": "She keeps a superiority die back for Riposte, when a melee attack misses her (whether the sim should use it is issue #25)."
+    },
+    "trip": {
+      "type": "boolean",
+      "description": "Each hit spends a superiority die on Trip Attack: a Str save or prone."
+    }
+  }
+}
