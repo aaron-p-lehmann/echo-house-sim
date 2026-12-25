@@ -1,18 +1,18 @@
-"""python3 -m pytest banshee/test_banshee.py  (Joseph's rulings for the banshee on the face-stairs,
-Room 30, as lineup.py runs it)"""
+"""python3 -m pytest mara_banshee/test_mara_banshee.py  (Joseph's rulings for the banshee on the
+face-stairs, Room 30, as lineup.py runs it)"""
 
 import collections.abc
 
 import pytest
 
-import banshee.banshee
+import mara_banshee.mara_banshee
 import lib.engine
 import lib.haunts
 import lib.settings
 import lib.testkit
 import party.load
 
-pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
+pytestmark = [pytest.mark.mara_banshee, pytest.mark.room_30, pytest.mark.present]
 
 
 def line(count: int = 5) -> list[lib.engine.Unit]:
@@ -37,13 +37,13 @@ def fight(
     over: lib.settings.JsonObject | None = None,
     seed: int = 1,
     pcs: list[lib.engine.Unit] | None = None,
-) -> tuple[banshee.banshee.Hooked, list[lib.engine.Unit], lib.engine.Unit]:
+) -> tuple[mara_banshee.mara_banshee.Hooked, list[lib.engine.Unit], lib.engine.Unit]:
     """The stairs fight set up but not run, in round 3: (the fight, the characters in marching
     order, the banshee)."""
-    cfg, tactics = banshee.banshee.setup(over)
+    cfg, tactics = mara_banshee.mara_banshee.setup(over)
     pcs = pcs or line()
-    us, room = banshee.banshee.units(cfg, pcs)
-    battle = banshee.banshee.Hooked(us, room, tactics, seed=seed, log=True)
+    us, room = mara_banshee.mara_banshee.units(cfg, pcs)
+    battle = mara_banshee.mara_banshee.Hooked(us, room, tactics, seed=seed, log=True)
     battle.order = list(us)
     battle.round = 3
     her = next(unit for unit in us if unit.data.get("is_banshee"))
@@ -54,29 +54,29 @@ def logs(
     over: lib.settings.JsonObject | None = None,
     seeds: collections.abc.Iterable[int] = range(1, 41),
 ) -> list[list[str]]:
-    return [banshee.banshee.one_fight(line(), over, seed=seed)["log"] for seed in seeds]
+    return [mara_banshee.mara_banshee.one_fight(line(), over, seed=seed)["log"] for seed in seeds]
 
 
 class TestSettings:
     """The fight's settings, checked when they're loaded."""
     def test_a_place_past_the_end_of_the_line_is_nobody(self) -> None:
         pcs = line(3)
-        assert banshee.banshee.at_places(pcs, [1, 5]) == [pcs[0]]
+        assert mara_banshee.mara_banshee.at_places(pcs, [1, 5]) == [pcs[0]]
 
     def test_one_banshee_only(self) -> None:
-        cfg, _ = banshee.banshee.setup()
+        cfg, _ = mara_banshee.mara_banshee.setup()
         cfg["groups"][0]["monsters"].append(cfg["groups"][0]["monsters"][0])
         with pytest.raises(ValueError, match="one banshee, not 2"):
-            banshee.banshee.banshee_unit(cfg)
+            mara_banshee.mara_banshee.banshee_unit(cfg)
 
     def test_a_plain_banshee_has_no_agonized_scream(self) -> None:
         """Any banshee can fight on the stairs; Agonized Scream is Mara's banshee's own."""
-        cfg, _ = banshee.banshee.setup()
+        cfg, _ = mara_banshee.mara_banshee.setup()
         entry = dict(cfg["groups"][0]["monsters"][0], monster={"inherits": "monsters/banshee"})
         group = dict(cfg["groups"][0], monsters=[entry])
-        _, tactics = banshee.banshee.setup({"groups": [group]})
+        _, tactics = mara_banshee.mara_banshee.setup({"groups": [group]})
         assert not tactics["scream"]
-        assert banshee.banshee.setup()[1]["scream"]
+        assert mara_banshee.mara_banshee.setup()[1]["scream"]
 
     def test_a_monster_that_is_no_banshee(self) -> None:
         """A fight whose group holds another kind of monster is refused when it's set up."""
@@ -92,7 +92,7 @@ class TestSettings:
             ],
         }
         with pytest.raises(ValueError, match="no brain for 'Scarecrow'"):
-            banshee.banshee.setup({"groups": [group]})
+            mara_banshee.mara_banshee.setup({"groups": [group]})
 
 
 class TestWaits:  # Joseph, Dec 23: she waits until the characters are all on the stairs
@@ -126,7 +126,7 @@ class TestWail:  # NPCs & Entities, Mara's banshee (Joseph, Dec 21)
         her.turns = 3
         her.data["wailed"] = True
         battle.tactics["wail_at"] = 1
-        banshee.banshee.patterned(battle, her)
+        mara_banshee.mara_banshee.patterned(battle, her)
         assert not any("WAILS" in entry for entry in battle.lines)
 
 
@@ -220,7 +220,7 @@ class TestFallen:  # Joseph, Dec 22 and 25
             self.pcs[index].pos = (0, 3)
         for index in down:
             self.pcs[index].hp = 0
-        banshee.banshee.patterned(self.fight, self.banshee)
+        mara_banshee.mara_banshee.patterned(self.fight, self.banshee)
         assert self.banshee.target is self.pcs[expected]
 
     def test_a_fall_from_the_last_flight_does_no_damage(self) -> None:
@@ -261,13 +261,13 @@ class TestRanged:  # Joseph, Dec 22
 
     def test_two_melee_fighters_are_alike(self) -> None:
         self.paladin.ac = self.fighter.ac - 1
-        banshee.banshee.patterned(self.fight, self.banshee)
+        mara_banshee.mara_banshee.patterned(self.fight, self.banshee)
         assert self.banshee.target is self.paladin  # lowest AC
 
     def test_javelins_make_a_melee_fighter_ranged(self) -> None:
         self.fighter.res["javelins"] = 3
         self.paladin.ac = self.fighter.ac - 1
-        banshee.banshee.patterned(self.fight, self.banshee)
+        mara_banshee.mara_banshee.patterned(self.fight, self.banshee)
         assert self.banshee.target is self.fighter
 
 
@@ -277,14 +277,14 @@ class TestBelladonnaDrop:
     FIRST = {"belladonna_holder": 3, "belladonna_when": "first turn"}
 
     def test_she_falls_and_the_fight_moves_to_the_base(self) -> None:
-        log = "\n".join(banshee.banshee.one_fight(line(), self.FIRST, seed=3)["log"])
+        log = "\n".join(mara_banshee.mara_banshee.one_fight(line(), self.FIRST, seed=3)["log"])
         assert "pulls out the belladonna" in log
         assert "reaches the base of the stairs" in log
 
     @pytest.mark.end_to_end
     def test_drop_helps(self) -> None:
         def wins(over: lib.settings.JsonObject) -> int:
-            counts = banshee.banshee.batch(party.load.PARTY, 2, over, 300, 1)
+            counts = mara_banshee.mara_banshee.batch(party.load.PARTY, 2, over, 300, 1)
             return int(counts["win"])
         assert wins(self.FIRST) > wins({})
 
@@ -294,7 +294,7 @@ class TestDropRulings:
 
     def fight(
         self, **over: lib.settings.JsonValue
-    ) -> tuple[banshee.banshee.Hooked, lib.engine.Unit, list[lib.engine.Unit]]:
+    ) -> tuple[mara_banshee.mara_banshee.Hooked, lib.engine.Unit, list[lib.engine.Unit]]:
         battle, pcs, her = fight({**TestBelladonnaDrop.FIRST, **over}, seed=5)
         battle.round = 1
         return battle, her, pcs
@@ -316,7 +316,7 @@ class TestDropRulings:
         assert not her.data["resist_nonmagical"]
         assert her.data["resist_words"] == ()
         # the base of the stairs, still Room 30
-        assert list(her.pos) in [list(cell) for cell in banshee.banshee.LANDING]
+        assert list(her.pos) in [list(cell) for cell in mara_banshee.mara_banshee.LANDING]
         assert hp - 12 <= her.hp < hp  # the fall: 2d6
         # her legs are broken: she can't move
         assert her.data["speed_sq"] == 0
@@ -342,7 +342,7 @@ class TestDropRulings:
         her.data["wailed"] = True
         battle.tactics = dict(battle.tactics, scream=False)
         hp = [unit.hp for unit in pcs]
-        banshee.banshee.patterned(battle, her)
+        mara_banshee.mara_banshee.patterned(battle, her)
         # nobody beside her yet: no touch
         assert hp == [unit.hp for unit in pcs]
         assert her.target is None
@@ -360,7 +360,7 @@ class TestDropRulings:
         fell.data = dict(fell.data, fallen=True)
         fell.hp = 0
         came.data = dict(came.data, in_well=True)
-        banshee.banshee.patterned(battle, her)
+        mara_banshee.mara_banshee.patterned(battle, her)
         assert her.target is came
 
     def test_melee_jump_down_from_the_last_flight_unhurt(self) -> None:

@@ -1,6 +1,7 @@
 {
   "inherits": "monsters/banshee",
   "schema": "monsters/mara_banshee",
+  "source": "",
   "name": "Mara's Banshee",
   "hp": 80,
   "traits": [

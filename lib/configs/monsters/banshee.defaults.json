@@ -2,7 +2,7 @@
   "inherits": "monster",
   "schema": "monsters/banshee",
   "description": "",
-  "source": "",
+  "source": "https://www.dndbeyond.com/monsters/17089-banshee",
   "name": "Banshee",
   "size": "Medium",
   "type": "Undead",
