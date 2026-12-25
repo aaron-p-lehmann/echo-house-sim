@@ -14,8 +14,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r golem/requirements-dev.txt pytest-cov==7.1.0
-      - run: COVERAGE=1 ./run_tests.sh
+      # tox.ini installs the dev tools and runs the tests (with the coverage floor), then the
+      # linters, the same way `tox` does on your own computer.
+      - run: pip install tox==4.71.1
+      - run: tox
       # GitHub's coverage report, which the code coverage rule on main reads.
       # Skipped for pull requests from other people's copies of the repo, which can't upload.
       - if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -26,7 +28,3 @@ jobs:
           label: code-coverage/pytest
           # This account can't upload yet (HTTP 404), so a failed upload warns instead of failing the check.
           fail-on-error: false
-      # The linters (Joseph, issue #11): JSON layout, flake8 and pylint, with the repo's own
-      # settings. They run even when a test fails, so one push shows both.
-      - if: ${{ !cancelled() }}
-        run: ./lint.sh
