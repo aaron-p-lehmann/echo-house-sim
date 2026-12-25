@@ -21,7 +21,7 @@ Every code folder is a Python package (it has an `__init__.py`), and everything 
 
 Python 3.13 and [tox](https://tox.wiki/) (`pip install tox`). Then, from this folder:
 
-- `tox`: installs the dev tools (`golem/requirements-dev.txt`: pytest, pytest-cov, flake8, pylint, mypy) into `.tox/checks` and runs the same checks as GitHub's `tests` check: every test with the 90% coverage floor, then `./lint.sh`. GitHub runs `tox` on every push and pull request (`.github/workflows/tests.yml`). The first run installs; later runs reuse the install.
+- `tox`: installs the dev tools (`golem/requirements-dev.txt`: pytest, pytest-cov, flake8, pylint, mypy) into `.tox/checks` and runs the same checks as GitHub's `tests` check: every test with the 90% coverage floor, then `./lint.sh`. GitHub runs `tox` on every push to this repo and on pull requests from forks; a pull request from this repo shows the push run for its latest commit (`.github/workflows/tests.yml`). The first run installs; later runs reuse the install.
 - `tox exec -e checks -- ./run_tests.sh golem` (or `-- ./lint.sh pylint`, or `-- python3 -m pytest lib/test_engine.py`): one command with those tools, without running everything.
 
 ## Running things
