@@ -1,7 +1,9 @@
 [MAIN]
 # ./lint.sh pylint runs it. pylint's own defaults, with the changes below (Joseph, issue #11: no
 # check turned off).
-ignore-paths = ^(\.git|\.venv|\.tox|\.pytest_cache|results|reports)/.*$
+# [.] rather than \. for a dot: pylint turns each \ in these patterns into /, so \.tox never matched
+# (and pylint linted .venv and .tox, the installed tools, too).
+ignore-paths = ^([.]git|[.]venv|[.]tox|[.]pytest_cache|results|reports)(/.*)?$
 
 [FORMAT]
 # Joseph, issue #11: lines up to 100 characters
