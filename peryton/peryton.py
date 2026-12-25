@@ -1,7 +1,10 @@
 """Brass peryton vs the level-2 party in the Foyer. Plain Python 3, stdlib only.
 python3 -m peryton.peryton scenario.json --fights 2000      batch summary
 python3 -m peryton.peryton scenario.json --seed 7 --log     one fight, blow by blow
-Settings: defaults below; a scenario JSON overrides any of them ("peryton", "party", "tactics")."""
+python3 -m peryton.peryton --fight peryton_tower --log      a fight from its settings
+                                                            (lib/configs/fights/peryton_*)
+Settings: the Foyer fight's settings with the tower after it (the old chase), or the fight named
+with --fight; a scenario JSON overrides any of them ("peryton", "party", "tactics")."""
 
 # Accepted until Joseph's refactor (PR #14): the whole peryton fight in one file
 # pylint: disable=too-many-lines
@@ -13,54 +16,19 @@ import json
 import random
 import sys
 import statistics as st
-import os
 import pathlib
 import typing
 
 import lib.dice
 import lib.statblock
 import lib.house
+import lib.settings
 import party.load
 
 # an object read from JSON (a scenario, a stat block, a character sheet) or built from one
 JsonObject = dict[str, typing.Any]
 # a weapon in this sim's shape: (attack bonus like "+5", damage dice, magical)
 Weapon = tuple[str, str, bool]
-
-SB = lib.statblock.load(
-    os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "lib", "monsters", "brass_peryton.json"
-    )
-)
-
-# numbers from lib/monsters/brass_peryton.json (the stat block); the rest is sim behavior
-PERYTON: JsonObject = {
-    "hp": SB["hp"],
-    "ac": SB["ac"],
-    "dex": lib.statblock.mod(SB["abilities"]["dex"]),
-    "atk": lib.statblock.attack(SB, "Gore")["to_hit"],
-    "gore": lib.statblock.attack(SB, "Gore")["damage"],
-    "talons": lib.statblock.attack(SB, "Talons")["damage"],
-    "dive": "1d8",
-    "dive_ok": True,
-    "resist_nonmagical": True,
-    "heat_metal": None,
-    "plumage": "1d8",
-    "plumage_rounds": 2,
-    "plumage_recharge": 5,
-    "legendary": 1,
-    "str_check": lib.statblock.mod(SB["abilities"]["str"]),
-    "wis": lib.statblock.mod(SB["abilities"]["wis"]),
-    "init": lib.statblock.mod(SB["abilities"]["dex"]),
-    "breath": "3d6",
-    "breath_dc": 12,
-    "breath_recharge": 5,
-    "breath_cone_max": 3,
-    "flee_at": 0.5,
-    "flee_with_legendary": False,
-    "fall": "1d6",
-    "target": "screen",
-}
 
 
 def _weapon(weapon: JsonObject) -> Weapon:  # shared sheet weapon -> (bonus, damage, magical)
@@ -119,7 +87,9 @@ PARTY: dict[str, JsonObject] = {
     if name != "Fauna"
 }
 
-TACTICS: JsonObject = {
+# How the party fights the peryton. These name its characters, so they stay here, not in the
+# fight's settings, until the peryton moves onto lib/engine.py (issue #29).
+PARTY_TACTICS: JsonObject = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "ready_reach": 0.5,
     "grappler": None,
@@ -127,35 +97,98 @@ TACTICS: JsonObject = {
     "heal_at": 0.4,
     "bane": True,
     "faerie_fire": True,
-    "max_rounds": 12,
-    "tower": True,
     "upstairs_reach": True,
     "retreat_at": 0.25,
-    "tower_dc": 12,
-    "tower_fall": "2d6",
     "tower_ready_reach": 0.3,
-    "tower_shove": False,
     # how the players actually fight (Joseph, 2026-12-13); off = the original tactics
     "booming_blade": False,
     "blaze_javelins": False,
     "gnorma_table": False,
     # Joseph, 2026-12-13: Iver's control flame snuffs the Searing Plumage (his action)
     "iver_snuff": False,
-    # "tower": the tower fight on its own, the peryton at full HP (Joseph, Dec 23: a
-    # Foyer fight and a tower fight)
-    "start": "foyer",
-    # or a room id: "14-west" = it flies up into the large guest room instead (the real
-    # fight)
-    "flee_to": "tower",
-    # with flee_to a room: tries to leave the house this often first (Joseph, Dec 12:
-    # front door, then upstairs)
-    "barrier_tries": 2,
 }
 
 # Where each phase happens (lib/rooms, built from Joseph's map). The room decides how the fight
 # goes: 20 ft or more of open air lets the peryton hover out of melee reach and dive; a warded room
 # next door is a refuge.
 PHASE_ROOM: dict[str, str] = {"air": "2", "fallen": "2", "tower": "5a"}
+
+
+# its settings: ../lib/configs/fights/peryton_foyer.* and peryton_tower.* (the fight's facts) and
+# ../lib/configs/monsters/brass_peryton.* (the peryton's stat block and the numbers of its traits).
+# lineup.py runs a fight by its settings' name; on its own, peryton.py runs the old chase: the Foyer
+# fight with the tower after it (CHASE).
+FOYER = "peryton_foyer"
+KIND = "monsters/brass_peryton"
+CHASE: JsonObject = {"tower": True}
+# the fight's own settings that the sim keeps with the peryton's numbers; the others go with the
+# tactics
+PERYTON_SETTINGS = ("flee_at", "flee_with_legendary", "fall", "breath_cone_max", "target")
+TACTIC_SETTINGS = (
+    "start",
+    "tower",
+    "flee_to",
+    "barrier_tries",
+    "tower_shove",
+    "tower_dc",
+    "tower_fall",
+    "max_rounds",
+)
+
+
+def settings_of(
+    fight: str, changes: JsonObject | None = None
+) -> tuple[JsonObject, JsonObject]:
+    """The peryton's numbers and the fight's own tactics, from a fight's settings ("peryton_foyer"
+    or "peryton_tower") with changes (a plain dict) on top, in the shape Fight plays by. Raises
+    SettingError when the fight isn't one brass peryton in the room its start names."""
+    cfg = lib.settings.fight(fight, changes).as_dict()
+    entries = [entry for group in cfg["groups"] for entry in group["monsters"]]
+    if len(entries) != 1:
+        raise lib.settings.SettingError(
+            "groups", len(entries), "monsters: a peryton fight has one, the brass peryton"
+        )
+    block_settings, kinds = lib.settings.monster_of(entries[0]["monster"])
+    if KIND not in kinds:
+        raise lib.settings.SettingError(
+            "groups[0].monsters[0].monster", kinds[0], f"is no {KIND}: the peryton sim has no other"
+        )
+    room = PHASE_ROOM["air" if cfg["start"] == "foyer" else "tower"]
+    if cfg["room"] != room:
+        raise lib.settings.SettingError(
+            "room", cfg["room"], f"should be {room!r}: a fight that starts in the {cfg['start']}"
+        )
+    block = block_settings.as_dict()
+    gore = lib.statblock.attack(block, "Gore")
+    peryton_numbers: JsonObject = {
+        "hp": block["hp"],
+        "ac": block["ac"],
+        "dex": lib.statblock.mod(block["abilities"]["dex"]),
+        "atk": gore["to_hit"],
+        "gore": gore["damage"],
+        "talons": lib.statblock.attack(block, "Talons")["damage"],
+        "dive": block["dive"],
+        "dive_ok": bool(block["dive"]),
+        "resist_nonmagical": "nonmagical" in block["resist"].lower(),
+        "heat_metal": block["heat_metal"],
+        "plumage": block["plumage"],
+        "plumage_rounds": block["plumage_rounds"],
+        "plumage_recharge": block["plumage_recharge"],
+        "legendary": block["legendary_dashes"],
+        "str_check": lib.statblock.mod(block["abilities"]["str"]),
+        "wis": lib.statblock.mod(block["abilities"]["wis"]),
+        "init": lib.statblock.mod(block["abilities"]["dex"]),
+        "breath": block["breath"],
+        "breath_dc": block["breath_dc"],
+        "breath_recharge": block["breath_recharge"],
+        **{key: cfg[key] for key in PERYTON_SETTINGS},
+    }
+    return peryton_numbers, {key: cfg[key] for key in TACTIC_SETTINGS}
+
+
+# the defaults a scenario changes when no fight is named: the Foyer fight with the tower after it
+PERYTON, _FOYER_TACTICS = settings_of(FOYER)
+TACTICS: JsonObject = {**PARTY_TACTICS, **_FOYER_TACTICS, **CHASE}
 
 
 class Scene(typing.TypedDict):
@@ -249,11 +282,13 @@ Order = list[tuple[int, PC | None]]
 # Accepted until Joseph's refactor (PR #14): the peryton fight's whole state and every action in it
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Fight:
-    """One fight against the brass peryton; cfg overrides the default peryton, party and tactics
+    """One fight against the brass peryton: a fight's settings by name ("peryton_foyer"), or the
+    old chase (PERYTON and TACTICS) when fight is None; cfg overrides the peryton, party and tactics
     settings, and log keeps a blow-by-blow record."""
-    def __init__(self, cfg: JsonObject, log: bool = False) -> None:
-        self.peryton: JsonObject = {**PERYTON, **cfg.get("peryton", {})}
-        self.tactics: JsonObject = {**TACTICS, **cfg.get("tactics", {})}
+    def __init__(self, cfg: JsonObject, log: bool = False, fight: str | None = None) -> None:
+        peryton_numbers, tactics = (PERYTON, TACTICS) if fight is None else settings_of(fight)
+        self.peryton: JsonObject = {**peryton_numbers, **cfg.get("peryton", {})}
+        self.tactics: JsonObject = {**PARTY_TACTICS, **tactics, **cfg.get("tactics", {})}
         # how the foyer part went, when it flees up the tower
         self.foyer_rounds: int | None = None
         self.foyer_res: tuple[float, float] | None = None
@@ -1132,13 +1167,15 @@ class BatchRow(typing.TypedDict):
     dead: int
 
 
-def batch(cfg: JsonObject, count: int, seed: int = 1) -> dict[str, float]:
-    """Run count fights from cfg with a fixed seed -> a summary of win, loss and flee rates, rounds,
-    hit points lost and resources spent."""
+def batch(
+    cfg: JsonObject, count: int, seed: int = 1, fight_name: str | None = None
+) -> dict[str, float]:
+    """Run count fights from cfg (on fight_name's settings, or the old chase) with a fixed seed ->
+    a summary of win, loss and flee rates, rounds, hit points lost and resources spent."""
     RNG.set(random.Random(seed))
     out: list[BatchRow] = []
     for _ in range(count):
-        fight = Fight(cfg).run()
+        fight = Fight(cfg, fight=fight_name).run()
         hp, ex = fight.resources()
         cat = {
             key: (
@@ -1213,10 +1250,10 @@ class OneFight(typing.TypedDict):
     log: list[str]
 
 
-def one_fight(cfg: JsonObject, seed: int = 1) -> OneFight:
+def one_fight(cfg: JsonObject, seed: int = 1, fight_name: str | None = None) -> OneFight:
     # one fight, blow by blow -> {"result", "round", "hp_lost", "spent", "log"}
     RNG.set(random.Random(seed))
-    fight = Fight(cfg, log=True).run()
+    fight = Fight(cfg, log=True, fight=fight_name).run()
     hp, ex = fight.resources()
     return {
         "result": fight.result,
@@ -1239,8 +1276,10 @@ def main() -> None:
         if args and args[0].endswith(".json")
         else {}
     )
+    fight_name = args[args.index("--fight") + 1] if "--fight" in args else None
     if "--log" in args:
-        result = one_fight(cfg, int(args[args.index("--seed") + 1]) if "--seed" in args else 1)
+        seed = int(args[args.index("--seed") + 1]) if "--seed" in args else 1
+        result = one_fight(cfg, seed, fight_name)
         print("\n".join(result["log"]))
         print(
             "Result:"
@@ -1250,7 +1289,7 @@ def main() -> None:
         )
     else:
         count = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
-        print(json.dumps(batch(cfg, count), indent=1))
+        print(json.dumps(batch(cfg, count, fight_name=fight_name), indent=1))
 
 
 if __name__ == "__main__":
