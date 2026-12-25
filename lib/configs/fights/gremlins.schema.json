@@ -1,0 +1,16 @@
+{
+  "title": "The Wine Cellar gremlins' fight settings (Room Directory, Room 27)",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "hold_spells": {
+      "type": "string",
+      "enum": [
+        "never",
+        "from_start",
+        "after_first_reaction"
+      ],
+      "description": "When the party's casters stop casting, so the Magic Allergy can't fire (Joseph, Dec 25): never (the default), from_start, or after_first_reaction (once any gremlin's Magic Allergy has gone off, for the rest of the fight). Holding, they cast nothing (no cantrips or Cure Wounds either) and throw or swing their dagger or spear. A party tactic, kept here until party tactics have settings (issue #41)."
+    }
+  }
+}

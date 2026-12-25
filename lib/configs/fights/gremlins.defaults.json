@@ -1,0 +1,58 @@
+{
+  "inherits": "fight",
+  "schema": "fights/gremlins",
+  "description": "The gremlins in the Wine Cellar (Room Directory, Room 27). Joseph, Dec 25: the party comes down the stairway in the southwest corner and starts in a loose cluster there; the gremlins hide under the shelves in the northeast.",
+  "room": "27",
+  "era": "present",
+  "party_formation": {
+    "front": [7, 12],
+    "width": 3,
+    "row": [2, 0],
+    "back": [0, 2]
+  },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "cellar",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/cellar_gremlin",
+            "name": "Gremlin 1"
+          },
+          "position": {
+            "from": "room",
+            "offset": [4, 10, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/cellar_gremlin",
+            "name": "Gremlin 2"
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 10, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/cellar_gremlin",
+            "name": "Gremlin 3"
+          },
+          "position": {
+            "from": "room",
+            "offset": [4, 11, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "hold_spells": "never"
+}
