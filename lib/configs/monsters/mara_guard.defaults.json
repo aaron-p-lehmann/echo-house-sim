@@ -1,6 +1,7 @@
 {
+  "inherits": "monster",
+  "schema": "monsters/mara_guard",
   "name": "Mara's Guard",
-  "size": "Medium",
   "type": "Humanoid (Variant Human)",
   "alignment": "Lawful Evil",
   "ac": 16,
@@ -8,7 +9,11 @@
   "hp": 20,
   "hit_dice": "2d10",
   "speed": {
-    "walk": 30
+    "walk": 30,
+    "fly": 0,
+    "climb": 0,
+    "swim": 0,
+    "burrow": 0
   },
   "cr": "1",
   "abilities": {
@@ -23,8 +28,6 @@
   "skills": "Athletics +5, Perception +3",
   "passive": 13,
   "languages": "Common",
-  "fighter_level": 2,
-  "prof": 2,
   "traits": [
     {
       "name": "Fighting Style: Interception",
@@ -42,21 +45,51 @@
   "actions": [
     {
       "name": "Halberd",
+      "text": "",
+      "kind": "Melee Weapon",
       "to_hit": 5,
       "reach": 10,
+      "range": 0,
       "damage": "1d10+3",
-      "type": "slashing"
+      "type": "slashing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
     },
     {
       "name": "Longsword",
+      "text": "",
+      "kind": "Melee Weapon",
       "to_hit": 5,
       "reach": 5,
+      "range": 0,
       "damage": "1d8+3",
-      "type": "slashing"
+      "type": "slashing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
     },
     {
       "name": "Action Surge (1/Short Rest)",
-      "text": "One more action on her turn."
+      "text": "One more action on its turn.",
+      "kind": "",
+      "to_hit": 0,
+      "reach": 0,
+      "range": 0,
+      "damage": "",
+      "type": "",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
     }
   ],
   "bonus_actions": [
@@ -65,5 +98,7 @@
       "text": "Regains 1d10 + 2 hit points."
     }
   ],
-  "notes": "Joseph, 2026-12-13: human fighters with chain mail, halberds and longswords, Interception, Sentinel. Level 2 and the ability scores (standard array, Variant Human) are Claude's guess. HP 24 = 2d10+4 at maximum."
+  "notes": "NPCs & Entities: Lady Mara Silva's guards (Room 15, Room Directory (Present Day)). Fight: her echo at breakfast (mara/mara.py).",
+  "fighter_level": 2,
+  "prof": 2
 }

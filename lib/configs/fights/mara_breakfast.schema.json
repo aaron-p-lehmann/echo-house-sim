@@ -1,0 +1,124 @@
+{
+  "title": "Mara's echo at breakfast in the Master's Library (Room 15), with her guards: the breakfast fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "groups": {
+      "items": {
+        "properties": {
+          "monsters": {
+            "items": {
+              "properties": {
+                "leader": {
+                  "type": "boolean",
+                  "description": "Its group gives up the moment it falls, so the fight is won when it does (Joseph, 2026-12-13: her guards give up when she falls)."
+                },
+                "reaction": {
+                  "type": "string",
+                  "enum": [
+                    "interception",
+                    "sentinel",
+                    ""
+                  ],
+                  "description": "What a guard keeps its reaction for (Joseph, 2026-12-13): interception, to cut the damage of a hit on its group's leader beside it; sentinel, for Sentinel attacks and opportunity attacks (a hit drops the mover's speed to 0). Empty: nothing special."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "screen": {
+      "type": "boolean",
+      "description": "A large decorative screen hides her table from the hall door until someone knocks it over (Joseph, 2026-12-13; lib/rooms/15.json furniture). False: no screen."
+    },
+    "rescue": {
+      "type": "object",
+      "description": "Chamas, Mara's table, whom the party came to save (Joseph, 2026-12-13). Freeing him from the copper frame is an action next to him: d20 + Str or Dex + proficiency against dc. Freed, he makes for exit; once he's out of the room, he's saved.",
+      "properties": {
+        "captive": {
+          "type": "boolean",
+          "description": "Whether he's there. False: no Chamas, and the party fights to drop her."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "His square in the room."
+        },
+        "exit": {
+          "type": "string",
+          "description": "The room he escapes to, by number."
+        },
+        "dc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "The check to free him."
+        },
+        "rescuers": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "Who goes to free him, by their place in the marching order (1 is the first). Joseph, 2026-12-19: the melee fighters cover whoever frees him. A place past the end of the party is nobody."
+        },
+        "max_hp": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "His most hit points (a guess: a veteran's)."
+        },
+        "hp": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "His hit points at the start (a guess)."
+        },
+        "ac": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "His AC (a guess)."
+        }
+      }
+    },
+    "mindless": {
+      "type": "boolean",
+      "description": "Echoes have no mind to charm or control (Joseph, 2026-12-13; Estate Metaphysics), so nobody casts Tasha's Hideous Laughter on them. False allows it."
+    },
+    "focus": {
+      "type": "string",
+      "description": "A foe the whole party attacks first, by name (\"Lady Mara Silva\"). Empty: each character hits the weakest foe, which means the guards."
+    },
+    "laugh_at": {
+      "type": "string",
+      "description": "Who Tasha's Hideous Laughter is saved for, by name; she moves to see them (Joseph's what-if, 2026-12-13). Empty: the foe with the most HP."
+    },
+    "laugh_first": {
+      "type": "boolean",
+      "description": "Laughter is cast before healing."
+    },
+    "spare_laughing": {
+      "type": "boolean",
+      "description": "Nobody attacks a laughing foe, since damage gives a save to stop."
+    },
+    "cover_rescuer": {
+      "type": "boolean",
+      "description": "Until Chamas is free, his rescuers skip healing and go straight for him, and everyone else attacks whoever is nearest a rescuer (Joseph's what-if, 2026-12-19)."
+    },
+    "fight_out": {
+      "type": "boolean",
+      "description": "Once he's out and the guards block the doors, the party fights its way to a door no guard stands in and leaves, dragging the fallen (Joseph, 2026-12-13). Off: it does worse than staying."
+    },
+    "wait_behind_screen": {
+      "type": "boolean",
+      "description": "She stays behind the screen until a foe is in sight."
+    },
+    "commanders_strike": {
+      "type": "boolean",
+      "description": "After she trips someone, she gives up her next attack and her bonus action so a guard with reach swings at the prone target with a superiority die (Joseph's idea). Off: it trades her best swing for a guard's, and in the sim it helps the party."
+    }
+  }
+}
