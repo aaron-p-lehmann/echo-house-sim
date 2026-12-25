@@ -1,6 +1,7 @@
 {
   "inherits": "monster",
   "schema": "monsters/gremishka_swarm",
+  "source": "https://www.dndbeyond.com/monsters/1680946-swarm-of-gremishkas",
   "name": "Swarm of Gremishkas",
   "size": "Medium",
   "type": "Swarm of Tiny Monstrosities",
