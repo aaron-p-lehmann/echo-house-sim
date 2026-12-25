@@ -4,7 +4,7 @@ state through.
     --seed 7]
 Names between commas, in the order they happen. Two fights with nothing between them run back to
 back.
-Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, mara banshee,
+Fights:  gallery, gremlins, ghouls, scullery, spirits, iago, mara banshee,
          breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash;
          level 2, last only), peryton foyer (it flees at half HP, a win), peryton tower (the tower
          shaft, Room 5a, the peryton at full HP)
@@ -91,14 +91,8 @@ FIGHTS: dict[str, LineupFight] = {
     ),
     "gremlins": LineupFight(
         gremlins.gremlins,
-        {"returns": 0},
+        {},
         "Wine Cellar: 3 gremlins",
-        gremlins.gremlins.CellarFight,
-    ),
-    "gremlins stronger": LineupFight(
-        gremlins.gremlins,
-        {"returns": 1},
-        "Wine Cellar: 3 gremlins, back stronger once",
         gremlins.gremlins.CellarFight,
     ),
     "ghouls": LineupFight(

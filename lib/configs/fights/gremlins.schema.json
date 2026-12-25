@@ -1,0 +1,11 @@
+{
+  "title": "The Wine Cellar gremlins' fight settings (Room Directory, Room 27)",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "hold_spells": {
+      "type": "boolean",
+      "description": "The party's casters cast nothing (no cantrips or Cure Wounds either) and throw or swing their dagger or spear, so the Magic Allergy never fires. A party tactic, kept here until party tactics have settings (issue #41)."
+    }
+  }
+}

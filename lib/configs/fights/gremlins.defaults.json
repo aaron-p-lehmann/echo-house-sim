@@ -1,0 +1,58 @@
+{
+  "inherits": "fight",
+  "schema": "fights/gremlins",
+  "description": "The gremlins in the Wine Cellar (Room Directory, Room 27).",
+  "room": "27",
+  "era": "present",
+  "party_formation": {
+    "front": [5, 12],
+    "width": 2,
+    "row": [0, 1],
+    "back": [-1, 0]
+  },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "cellar",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/cellar_gremlin",
+            "name": "Gremlin 1"
+          },
+          "position": {
+            "from": "room",
+            "offset": [11, 14, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/cellar_gremlin",
+            "name": "Gremlin 2"
+          },
+          "position": {
+            "from": "room",
+            "offset": [11, 13, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/cellar_gremlin",
+            "name": "Gremlin 3"
+          },
+          "position": {
+            "from": "room",
+            "offset": [10, 14, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "hold_spells": false
+}
