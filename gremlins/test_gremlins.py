@@ -5,6 +5,7 @@ import pytest
 
 import gremlins.gremlins
 import lib.engine
+import lib.settings
 import lib.testkit
 
 pytestmark = [pytest.mark.gremishka, pytest.mark.room_27, pytest.mark.present]
@@ -20,7 +21,7 @@ def fight(*units: lib.engine.Unit, d6: int = 1) -> gremlins.gremlins.CellarFight
     return battle
 
 
-def gremlin(at: tuple[int, int] = (5, 5), **changes: bool | str) -> lib.engine.Unit:
+def gremlin(at: tuple[int, int] = (5, 5), **changes: lib.settings.JsonValue) -> lib.engine.Unit:
     """A cellar gremlin from its settings, with changes, as the fight builds it."""
     entry = {"monster": {"inherits": "monsters/cellar_gremlin", "name": "Gremlin", **changes}}
     unit = gremlins.gremlins.gremlin_unit(entry)
@@ -34,19 +35,31 @@ def swarm(at: tuple[int, int] = (5, 5)) -> lib.engine.Unit:
     return unit
 
 
-def test_the_fight_puts_three_gremlins_in_the_back_corner_and_the_party_in_formation() -> None:
-    cfg, _ = gremlins.gremlins.setup()
-    us, _ = gremlins.gremlins.units(cfg, lib.testkit.party(4))
-    assert [unit.pos for unit in us[:4]] == [(5, 12), (5, 13), (4, 12), (4, 13)]
-    assert [(unit.name, unit.pos, unit.max) for unit in us[4:]] == [
-        ("Gremlin 1", (11, 14), 16),
-        ("Gremlin 2", (11, 13), 16),
-        ("Gremlin 3", (10, 14), 16),
-    ]
+def test_party_in_formation_and_each_gremlin_on_its_square_or_the_nearest_open_one() -> None:
+    """A fight's own formation and gremlins (as changes), in Room 27 (x 4 to 11, y 10 to 14)."""
+    def entry(name: str, at: list[int]) -> lib.settings.JsonValue:
+        return {
+            "monster": {"inherits": "monsters/cellar_gremlin", "name": name},
+            "position": {"from": "room", "offset": at},
+            "goes_for": "",
+            "wakes": 1,
+        }
+    formation = {"front": [7, 11], "width": 1, "row": [0, 1], "back": [-1, 0]}
+    group = {"name": "test", "monsters": [entry("Near", [9, 12, 0]), entry("Late", [6, 11, 0])]}
+    cfg, _ = gremlins.gremlins.setup({"party_formation": formation, "groups": [group]})
+    us, _ = gremlins.gremlins.units(cfg, lib.testkit.party(2))
+    assert [unit.pos for unit in us[:2]] == [(7, 11), (6, 11)]
+    # (6, 11) is taken by the second character, so Late takes the nearest open square
+    assert [(unit.name, unit.pos) for unit in us[2:]] == [("Near", (9, 12)), ("Late", (5, 10))]
 
 
-def test_a_gremlins_bite_adds_its_force_damage() -> None:
-    assert gremlin().data["weapon"]["dmg"] == "1d4+2+1d6"
+def test_a_gremlins_bite_adds_its_extra_damage() -> None:
+    bite = {
+        "name": "Bite", "text": "", "kind": "Melee Weapon", "to_hit": 3, "reach": 5, "range": 0,
+        "damage": "1d8", "type": "piercing", "extra": "2d4", "extra_type": "acid",
+        "half_damage": "", "effect": "", "target": "", "magic": False,
+    }
+    assert gremlin(actions=[bite]).data["weapon"]["dmg"] == "1d8+2d4"
 
 
 def test_the_fight_takes_only_gremishkas() -> None:
