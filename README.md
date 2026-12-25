@@ -17,9 +17,16 @@ Every code folder is a Python package (it has an `__init__.py`), and everything 
 - Each sim has an `api.py` with one function, `simulate(request) -> dict`: a JSON-style request in, JSON-style results out, no printing or file writes, each run on its own random generator. The command-line scripts are thin wrappers around it, so a web page or REST API can call it directly later.
 - A new monster gets its own folder next to these, its stat block in `lib/monsters/`, and an `api.py` the same way.
 
-Setup once: `python3 -m venv .venv && .venv/bin/pip install -r golem/requirements-dev.txt`
+## Necessary tools
 
-All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder (`pytest.ini` puts this folder on the import path for the tests, `pythonpath = .`). Every test is a pytest test (`pip install -r golem/requirements-dev.txt`). GitHub runs it on every push and pull request (`.github/workflows/tests.yml`).
+Python 3.13 and [tox](https://tox.wiki/) (`pip install tox`). Then, from this folder:
+
+- `tox`: installs the dev tools (`golem/requirements-dev.txt`: pytest, pytest-cov, flake8, pylint, mypy) into `.tox/checks` and runs the same checks as GitHub's `tests` check: every test with the 90% coverage floor, then `./lint.sh`. GitHub runs `tox` on every push and pull request (`.github/workflows/tests.yml`). The first run installs; later runs reuse the install.
+- `tox exec -e checks -- ./run_tests.sh golem` (or `-- ./lint.sh pylint`, or `-- python3 -m pytest lib/test_engine.py`): one command with those tools, without running everything.
+
+## Running things
+
+All the tests at once: `./run_tests.sh`, or `python3 -m pytest` from this folder (`pytest.ini` puts this folder on the import path for the tests, `pythonpath = .`). Every test is a pytest test.
 
 The linters: `./lint.sh` checks that every JSON file is in `lib/jsonfmt.py`'s layout (two-space indents, a coordinate such as `[4, 6]` on one line, since it's one value) and runs flake8 and pylint on the Python files (`./lint.sh json`, `flake8` or `pylint` for one; settings in `.flake8` and `.pylintrc`). They aren't tests, but GitHub runs them in the same `tests` check, after the tests. The coding style itself is in `STYLE.md`.
 
