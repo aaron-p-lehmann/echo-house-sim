@@ -245,14 +245,20 @@ def ready_fixture(fight: str) -> lib.engine.Fight:
 class TestLineupChecks:
     """Checks for every fight, run through lineup.py."""
 
-    def test_lineup_runs_repeat(self, fight: str) -> None:
-        assert lineup.runs(fight, count=12, seed=3)[1] == lineup.runs(fight, count=12, seed=3)[1]
-
-    def test_lineup_counts_every_fight_once(self, fight: str) -> None:
-        totals = lineup.runs(fight, count=12, seed=4)[1][0]
+    def test_lineup_runs_repeat_count_each_fight_once_and_log(self, fight: str) -> None:
+        """Seeded lineup runs repeat, every fight is counted under exactly one result, and the log
+        starts the fight."""
+        first = lineup.runs(fight, count=12, seed=3)[1]
+        assert first == lineup.runs(fight, count=12, seed=3)[1]
+        totals = first[0]
         assert sum(totals[result] for result in LINEUP_RESULTS) == totals["reached"], totals
+        log = lineup.one_log(fight, seed=2).splitlines()
+        assert log[0].startswith("=== ") and len(log) > 1
 
-    def test_party_comes_out_within_bounds(self, fight: str) -> None:
+    def test_party_comes_out_within_bounds_even_one_short(self, fight: str) -> None:
+        """Over six seeds the party comes out with nobody below 0 HP or over their maximum and no
+        resource below 0; and the fight still runs with one character missing (as after a death
+        earlier in a lineup)."""
         for seed in range(1, 7):
             party_state = lineup.Party(2)
             result = lineup.run_fight(fight, {}, party_state, random.Random(seed))[0]
@@ -262,8 +268,6 @@ class TestLineupChecks:
                 assert all(
                     amount >= 0 for amount in pc["res"].values()
                 ), f"seed {seed}: {name} {pc['res']}"
-
-    def test_runs_with_one_character_missing(self, fight: str) -> None:
         party_state = lineup.Party(2)
         party_state.pcs["Iver"]["dead"] = True
         result, battle, _ = lineup.run_fight(fight, {}, party_state, random.Random(2))
@@ -271,36 +275,35 @@ class TestLineupChecks:
         if battle is not None:
             assert "Iver" not in [unit.name for unit in battle.units if unit.pc]
 
-    def test_lineup_log(self, fight: str) -> None:
-        log = lineup.one_log(fight, seed=2).splitlines()
-        assert log[0].startswith("=== ")
-        assert len(log) > 1
-
 
 @pytest.mark.parametrize("fight", each(RUNS))
 class TestEngineChecks:
     """Checks for the fights on lib/engine.py."""
 
-    def test_seeded_runs_repeat(self, fight: str) -> None:
-        first, second = batch(fight, 30, 3), batch(fight, 30, 3)
-        assert first == second
-        assert first["fights"] == 30
-
-    def test_every_fight_has_one_result(self, fight: str) -> None:
-        counts = batch(fight, 40, 5)
+    def test_seeded_runs_repeat_and_every_way_to_run_agrees(self, fight: str) -> None:
+        """Seeded runs repeat and count every fight under one result; one fight's log runs from
+        round 1 to its result; and the sim's api.simulate gives the same as batch and one_fight."""
+        counts = batch(fight, 30, 3)
+        assert counts == batch(fight, 30, 3) and counts["fights"] == 30
         assert sum(counts.get(key, 0) for key in RESULTS) == counts["fights"], {
             key: counts.get(key) for key in RESULTS
         }
-
-    def test_log_starts_at_round_1_and_ends_with_the_result(self, fight: str) -> None:
         outcome = one_fight(fight, 2)
         assert outcome["result"] in RESULTS
         assert "-- Round 1" in outcome["log"]
         assert outcome["log"][-1] == f"== {outcome['result']} after {outcome['rounds']} rounds"
+        if fight in API_SERVES_ANOTHER_MODULE:
+            return
+        folder = lineup.FIGHTS[fight][0]
+        assert folder is not None, f"{fight} runs on its own engine"
+        api = lineup.load_module(folder, "api")
+        over = settings(fight)
+        assert api.simulate({"overrides": over, "fights": 30, "seed": 3}) == counts
+        assert api.simulate({"overrides": over, "seed": 2, "log": True}) == outcome
 
-    def test_monsters_start_at_full_hp(self, fight: str, ready: lib.engine.Fight) -> None:
+    def test_everyone_starts_fresh(self, fight: str, ready: lib.engine.Fight) -> None:
         """Every monster starts at full HP, and its maximum is its stat block's HP unless HP_RULINGS
-        gives another."""
+        gives another; every character starts at full HP and resources, with no death saves."""
         for unit in everyone(ready):
             if unit.pc or unit.side == "captive":
                 continue
@@ -315,17 +318,16 @@ class TestEngineChecks:
             )
             want, why = ruling if ruling else (unit.data["hp"], "its stat block's HP")
             assert unit.max == want, f"{unit.name}: {why}"
-
-    def test_party_starts_fresh(self, ready: lib.engine.Fight) -> None:
         for unit in ready.units:
             if not unit.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
             assert unit.hp == unit.max, unit.name
             assert unit.res == unit.start, unit.name
             assert (unit.ds, unit.dead) == ([0, 0], False), unit.name
 
-    def test_nothing_goes_below_zero_or_over_full(self, fight: str) -> None:
+    def test_every_fight_ends_within_bounds_and_the_round_cap(self, fight: str) -> None:
         """Over eight seeds, nobody ends below 0 or above full hit points, no resource goes below 0,
-        and the dead are at 0 hit points."""
+        the dead are at 0 hit points, and no fight runs past the round cap without being called a
+        timeout."""
         for seed in range(1, 9):
             battle = start(fight, seed).run()
             for unit in everyone(battle):
@@ -337,24 +339,10 @@ class TestEngineChecks:
                 ), f"seed {seed}: {unit.name} {unit.res}"
                 if unit.dead:
                     assert unit.hp == 0, f"seed {seed}: {unit.name} is dead with HP"
-
-    def test_round_cap(self, fight: str) -> None:
-        for seed in range(1, 9):
-            battle = start(fight, seed).run()
             if battle.result == "timeout":
                 assert battle.round == battle.tactics["max_rounds"] + 1
             else:
                 assert battle.round <= battle.tactics["max_rounds"]
-
-    def test_api_matches_batch_and_one_fight(self, fight: str) -> None:
-        folder = lineup.FIGHTS[fight][0]
-        if fight in API_SERVES_ANOTHER_MODULE:
-            pytest.skip(API_SERVES_ANOTHER_MODULE[fight])
-        assert folder is not None, f"{fight} runs on its own engine"
-        api = lineup.load_module(folder, "api")
-        over = settings(fight)
-        assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
-        assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)
 
 
 @pytest.mark.parametrize("fight", each(STANDARDS))
