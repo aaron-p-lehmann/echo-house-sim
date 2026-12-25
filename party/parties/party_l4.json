@@ -297,6 +297,9 @@
     ],
     "edition": "2014",
     "inspiration_die": "1d6",
+    "carries": [
+      "belladonna"
+    ],
     "level": 4,
     "class": "bard",
     "slots_2nd": 3,
