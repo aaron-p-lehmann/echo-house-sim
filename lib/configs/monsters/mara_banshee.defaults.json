@@ -1,0 +1,24 @@
+{
+  "inherits": "monsters/banshee",
+  "schema": "monsters/mara_banshee",
+  "name": "Mara's Banshee",
+  "hp": 80,
+  "traits": [
+    {
+      "name": "Detect Life",
+      "text": "The banshee can magically sense the presence of living creatures up to 5 miles away that aren't undead or constructs. She knows the general direction they're in but not their exact locations."
+    },
+    {
+      "name": "Incorporeal Movement",
+      "text": "The banshee can move through other creatures and objects as if they were difficult terrain. She takes 5 (1d10) force damage if she ends her turn inside an object."
+    },
+    {
+      "name": "Belladonna (Estate Metaphysics)",
+      "text": "Fresh belladonna near her makes her solid: she drops to the ground, walks at 30 ft, and loses her resistances. She can still wail."
+    }
+  ],
+  "notes": "NPCs & Entities, Mara's banshee: the Monster Manual banshee with 80 HP (Joseph's pick, Dec 22), the belladonna trait and Agonized Scream. Horrifying Visage's aging isn't modelled.",
+  "scream": true,
+  "scream_once": false,
+  "scream_min_dice": 3
+}
