@@ -112,9 +112,10 @@
                   "enum": [
                     "first",
                     "last",
+                    "casters",
                     ""
                   ],
-                  "description": "The character it goes for: the first or the last in the marching order. Empty: none."
+                  "description": "The character it goes for: the first or the last in the marching order, or the nearest spellcaster (casters). Empty: none."
                 },
                 "wakes": {
                   "type": "integer",

@@ -112,15 +112,17 @@ def test_second_level_smites_go_first() -> None:
     assert [dice for dice, _ in rolls] == ["3d8", "3d8", "2d8"]
 
 
-def test_hunting_he_goes_for_the_nearest_caster() -> None:
+def test_going_for_casters_he_walks_past_a_fighter_to_the_caster() -> None:
     fighter, caster = lib.testkit.party(2, at=[(5, 4), (0, 0)])
     caster.data["class"] = "sorcerer"
-    battle = fight(fighter, caster, foe_iago())
-    assert iago.iago.hunt(battle, battle.units[2]) is caster
+    him = foe_iago()
+    him.data["goes_for"] = "casters"
+    battle = fight(fighter, caster, him)
+    assert lib.engine.goes_for(battle, him) is caster
 
 
 @pytest.mark.end_to_end
 def test_the_fights_run_for_each_version() -> None:
     for version in iago.iago.VERSIONS:
-        result = iago.iago.one_fight({"version": version, "hunt_casters": True}, seed=2)
+        result = iago.iago.one_fight({"version": version, "goes_for": "casters"}, seed=2)
         assert result["result"] in ("win", "loss", "timeout")

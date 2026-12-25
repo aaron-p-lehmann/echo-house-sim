@@ -32,6 +32,8 @@ import party.load
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 MELEE_CLASSES = ("monk", "paladin", "fighter", "barbarian", "rogue", "ranger")
+# classes whose spellcasting is their main way of fighting (a monster's goes_for "casters")
+CASTER_CLASSES = ("artificer", "bard", "cleric", "druid", "sorcerer", "warlock", "wizard")
 RES = (
     "slots",
     "ki",
@@ -727,6 +729,30 @@ def pick_target(fight: Fight, me: Unit) -> Unit | None:
         if close
         else min(foes, key=lambda foe: (fight.dist(me, foe), foe.hp))
     )
+
+
+def goes_for(fight: Fight, me: Unit) -> Unit | None:
+    """The character this monster goes for, by its goes_for setting, among those still standing:
+    "first" or "last" in the marching order (Joseph, Dec 23: the bedroom's pincer), or "casters",
+    the nearest spellcaster, keeping the one it's already beside (Joseph, Dec 25). "": none."""
+    choice = me.data.get("goes_for", "")
+    if choice == "casters":
+        casters = [
+            foe for foe in fight.foes_of(me) if foe.pc and foe.data.get("class") in CASTER_CLASSES
+        ]
+        beside = [caster for caster in casters if fight.within(me, caster, 1)]
+        if me.target in beside:
+            return me.target
+        return min(
+            beside or casters, key=lambda caster: (fight.dist(me, caster), caster.hp), default=None
+        )
+    pcs = sorted(
+        (unit for unit in fight.units if unit.pc and unit.up and "order" in unit.data),
+        key=lambda unit: unit.data["order"],
+    )
+    if not pcs or choice not in ("first", "last"):
+        return None
+    return pcs[0] if choice == "first" else pcs[-1]
 
 
 def sup_die(me: Unit) -> str:

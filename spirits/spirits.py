@@ -183,20 +183,6 @@ def fall_back(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         fight.walk(me, fight.grid.route(prev, best))
 
 
-def goes_for(fight: lib.engine.Fight, me: lib.engine.Unit) -> lib.engine.Unit | None:
-    """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first
-    character and one on the last): its goes_for, "first" or "last", as a place in the marching
-    order among those still standing. "": none.
-    """
-    pcs = sorted(
-        (unit for unit in fight.units if unit.pc and unit.up and "order" in unit.data),
-        key=lambda unit: unit.data["order"],
-    )
-    if not pcs or not me.data["goes_for"]:
-        return None
-    return pcs[0] if me.data["goes_for"] == "first" else pcs[-1]
-
-
 def reach_this_turn(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit) -> bool:
     if fight.within(me, target, 1): return True  # noqa: E701  # pylint: disable=multiple-statements
     prev = fight.grid.paths(me.pos, fight.walls(me))
@@ -266,7 +252,7 @@ def carrionette(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         and not getattr(mate, "gone", False)
     ]
     claimed = {mate.data.get("claim") for mate in mates}
-    mine = [pc for pc in calm if pc is goes_for(fight, me)]
+    mine = [pc for pc in calm if pc is lib.engine.goes_for(fight, me)]
     free = (
         [pc for pc in calm if pc.name not in claimed and pc not in mine]
         or [pc for pc in calm if pc.name not in claimed]
@@ -338,8 +324,9 @@ def scarecrow(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     if (glare == "every turn" or first) and glare_at(fight, me):
         return
     # its end of the pincer first (Joseph, Dec 23)
-    me.target = goes_for(fight, me) or lib.engine.pick_target(fight, me)
-    if me.data["claw_target"] == "nearest not yet frightened" and not goes_for(fight, me):
+    chosen = lib.engine.goes_for(fight, me)
+    me.target = chosen or lib.engine.pick_target(fight, me)
+    if me.data["claw_target"] == "nearest not yet frightened" and not chosen:
         calm = [foe for foe in fight.foes_of(me) if foe.up and foe.data.get("scared_until") is None]
         if calm:
             me.target = min(calm, key=lambda foe: fight.dist(me, foe))

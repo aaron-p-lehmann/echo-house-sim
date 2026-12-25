@@ -169,7 +169,7 @@ class TestCarrionettes:  # Joseph, Dec 22: scary little debuffers
     def test_the_last_character_is_the_last_one_standing(self) -> None:
         battle, by = fight()
         by["Character 5"].hp = 0
-        assert spirits.spirits.goes_for(battle, crow(by, "back")) is by["Character 4"]
+        assert lib.engine.goes_for(battle, crow(by, "back")) is by["Character 4"]
 
     def test_needles_then_falls_back_out_of_reach(self) -> None:
         self.front.pos = (11, 9)

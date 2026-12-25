@@ -5,7 +5,7 @@ python3 -m iago.iago --log --seed 7             one fight, blow by blow
 python3 -m iago.iago --fights 2000              counts over many fights
 python3 -m iago.iago '{"gasping": true}'        he's still half-suffocated: he starts at half HP
 python3 -m iago.iago '{"version": "level5"}'    a bigger Iago (see VERSIONS)
-python3 -m iago.iago '{"hunt_casters": true}'   he goes for the nearest spellcaster
+python3 -m iago.iago '{"goes_for": "casters"}'  he goes for the nearest spellcaster
 
 VERSIONS (Dec 23, for Joseph to pick "a big deal, not boss-level"); every number past the
 doc's stat block is a guess:
@@ -34,7 +34,7 @@ SCENE: lib.settings.JsonObject = {
     "level": 2,
     "gasping": False,
     "version": "standard",
-    "hunt_casters": False,
+    "goes_for": "",
     # on the grounds, a few steps from the grave
     "party_at": [[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]],
     "iago_at": [3, 5],
@@ -62,7 +62,6 @@ VERSIONS["standard"] = {**VERSIONS["level5"], "hp": 90, "aspect_dc": 0}
 
 ASPECT_RANGE = 6  # squares: Dreadful Aspect reaches 30 ft, and its fear lets go beyond 30 ft
 FEAR_ROUNDS = 10  # a minute
-CASTER_CLASSES = ("sorcerer", "bard", "artificer")
 
 
 class IagoFight(lib.haunts.HauntFight):
@@ -126,18 +125,6 @@ def lay_on_hands(fight: lib.engine.Fight, me: lib.engine.Unit) -> bool:
     return True
 
 
-def hunt(fight: lib.engine.Fight, me: lib.engine.Unit) -> lib.engine.Unit | None:
-    """hunt_casters: he goes for the nearest spellcaster still standing, walking past the
-    others."""
-    casters = [foe for foe in fight.foes_of(me) if foe.data.get("class") in CASTER_CLASSES]
-    if not casters:
-        return lib.engine.pick_target(fight, me)
-    beside = [caster for caster in casters if fight.within(me, caster, 1)]
-    if me.target in beside:
-        return me.target
-    return min(beside or casters, key=lambda caster: (fight.dist(me, caster), caster.hp))
-
-
 def smite(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit) -> None:
     """A smite on a hit while he has slots, second-level ones (3d8) first."""
     if me.res.get("second_level_slots", 0):
@@ -150,14 +137,12 @@ def smite(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit)
 
 def blackguard(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Iago as a foe: Dreadful Aspect, then Lay on Hands when he needs it, otherwise his axe, as
-    many swings as he has, a smite on every hit while he has slots."""
+    many swings as he has (at his goes_for, else whoever's in reach), a smite on every hit while he
+    has slots."""
     if dreadful_aspect(fight, me) or lay_on_hands(fight, me):
         return
     for _ in range(me.data.get("attacks", 1)):
-        if fight.tactics.get("hunt_casters"):
-            me.target = hunt(fight, me)
-        else:
-            me.target = lib.engine.pick_target(fight, me)
+        me.target = lib.engine.goes_for(fight, me) or lib.engine.pick_target(fight, me)
         if not me.target or not fight.approach(me, me.target, 1):
             return
         if fight.attack(me, me.target, me.data["weapon"]) and me.target.up:
@@ -196,6 +181,7 @@ def make_iago(numbers: lib.settings.JsonObject) -> lib.engine.Unit:
 def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     pcs = lib.engine.party_units(cfg["level"], cfg["party"])
     iago = make_iago(version(cfg))
+    iago.data["goes_for"] = cfg["goes_for"]
     if cfg["gasping"]:
         iago.hp = iago.max // 2
     for unit, at in zip(pcs, cfg["party_at"]):
@@ -208,7 +194,7 @@ def setup(
     over: lib.settings.JsonObject | None = None,
 ) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
-    tactics = {"hunt_casters": cfg["hunt_casters"], **cfg.get("tactics", {})}
+    tactics = dict(cfg.get("tactics", {}))
     if version(cfg).get("aspect_dc"):
         # a frightened melee character who can't close in throws instead
         tactics.setdefault("melee_throw", True)
