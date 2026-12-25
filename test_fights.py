@@ -8,12 +8,8 @@ Every fight, through lineup.py (so the golem and the peryton too, on their own e
 - the fight still runs with one character missing (as after a death earlier in a lineup), and its
   log starts it
 
-The fights on lib/engine.py, as each sim runs on a fresh party:
-- seeded runs repeat, and every fight is counted under exactly one result
-- the log starts at round 1 and ends with the result
-- the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources
-  below 0
-- no fight runs past the round cap without being called a timeout
+The fights on lib/engine.py (the engine's own rules are tested once, in lib/test_engine.py, on a
+small fight: Joseph, PR #21):
 - each sim's api.simulate gives the same answers as its batch and one_fight
 - the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS:
   results, not targets)
@@ -116,25 +112,6 @@ def one_fight(name: str, seed: int) -> lib.settings.JsonObject:
     return outcome
 
 
-def start(name: str, seed: int = 1) -> lib.engine.Fight:
-    """The fight as lineup.py sets it up on a fresh party, not yet run (a fight on
-    lib/engine.py)."""
-    party_state = lineup.Party(2)
-    fight = lineup.make_fight(name, {}, party_state, random.Random(seed))
-    assert isinstance(fight, lib.engine.Fight), f"{name} runs on its own engine"
-    return fight
-
-
-def everyone(fight: lib.engine.Fight) -> list[lib.engine.Unit]:
-    """Everyone in the fight, including those who come in later (ghoul reserves, toys still
-    waking)."""
-    return (
-        list(fight.units)
-        + list(getattr(fight, "reserves", []))
-        + list(getattr(fight.grid, "late", []))
-    )
-
-
 # every lineup fight, with its labels written out (so -m ghoul or -m room_22 picks its checks)
 FIGHTS = [
     pytest.param(
@@ -220,12 +197,6 @@ def each(names: collections.abc.Collection[str]) -> list[object]:
     return [param for param in FIGHTS if param.values[0] in names]
 
 
-@pytest.fixture(name="ready")
-def ready_fixture(fight: str) -> lib.engine.Fight:
-    """The fight as lineup.py sets it up on a fresh party, not yet run."""
-    return start(fight)
-
-
 # whole fights run, so it runs after the other tests (Joseph, issue #12)
 @pytest.mark.end_to_end
 @pytest.mark.parametrize("fight", each(ALL))
@@ -266,62 +237,17 @@ class TestLineupChecks:
 # whole fights run, so it runs after the other tests (Joseph, issue #12)
 @pytest.mark.end_to_end
 @pytest.mark.parametrize("fight", each(RUNS))
-class TestEngineChecks:
-    """Checks for the fights on lib/engine.py."""
-
-    def test_seeded_runs_repeat_and_every_way_to_run_agrees(self, fight: str) -> None:
-        """Seeded runs repeat and count every fight under one result; one fight's log runs from
-        round 1 to its result; and the sim's api.simulate gives the same as batch and one_fight."""
-        counts = batch(fight, 30, 3)
-        assert counts == batch(fight, 30, 3) and counts["fights"] == 30
-        assert sum(counts.get(key, 0) for key in RESULTS) == counts["fights"], {
-            key: counts.get(key) for key in RESULTS
-        }
-        outcome = one_fight(fight, 2)
-        assert outcome["result"] in RESULTS
-        assert "-- Round 1" in outcome["log"]
-        assert outcome["log"][-1] == f"== {outcome['result']} after {outcome['rounds']} rounds"
-        if fight in API_SERVES_ANOTHER_MODULE:
-            return
-        folder = lineup.FIGHTS[fight][0]
-        assert folder is not None, f"{fight} runs on its own engine"
-        api = lineup.load_module(folder, "api")
-        over = settings(fight)
-        assert api.simulate({"overrides": over, "fights": 30, "seed": 3}) == counts
-        assert api.simulate({"overrides": over, "seed": 2, "log": True}) == outcome
-
-    def test_every_fight_ends_within_bounds_and_the_round_cap(self, fight: str) -> None:
-        """Over eight seeds, nobody ends below 0 or above full hit points, no resource goes below 0,
-        the dead are at 0 hit points, and no fight runs past the round cap without being called a
-        timeout."""
-        for seed in range(1, 9):
-            battle = start(fight, seed).run()
-            for unit in everyone(battle):
-                assert (
-                    0 <= unit.hp <= unit.max
-                ), f"seed {seed}: {unit.name} ends at {unit.hp}/{unit.max}"
-                assert all(
-                    amount >= 0 for amount in unit.res.values()
-                ), f"seed {seed}: {unit.name} {unit.res}"
-                if unit.dead:
-                    assert unit.hp == 0, f"seed {seed}: {unit.name} is dead with HP"
-            if battle.result == "timeout":
-                assert battle.round == battle.tactics["max_rounds"] + 1
-            else:
-                assert battle.round <= battle.tactics["max_rounds"]
-
-
-# set up but not run, so it runs with the other tests
-@pytest.mark.parametrize("fight", each(RUNS))
-def test_party_starts_fresh(ready: lib.engine.Fight) -> None:
-    """In each fight on lib/engine.py, every character starts at full HP and resources, with no
-    death saves. (Monster HP isn't tested: Joseph, PR #21, a monster's HP comes from its
-    settings.)"""
-    for unit in ready.units:
-        if not unit.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
-        assert unit.hp == unit.max, unit.name
-        assert unit.res == unit.start, unit.name
-        assert (unit.ds, unit.dead) == ([0, 0], False), unit.name
+def test_api_matches_batch_and_one_fight(fight: str) -> None:
+    """A fight's own api.simulate gives the same counts as its batch, and the same fight as its
+    one_fight. (The engine's own rules are tested once, in lib/test_engine.py: Joseph, PR #21.)"""
+    if fight in API_SERVES_ANOTHER_MODULE:
+        pytest.skip(API_SERVES_ANOTHER_MODULE[fight])
+    folder = lineup.FIGHTS[fight][0]
+    assert folder is not None, f"{fight} runs on its own engine"
+    api = lineup.load_module(folder, "api")
+    over = settings(fight)
+    assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
+    assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)
 
 
 # whole fights run, so it runs after the other tests (Joseph, issue #12)
