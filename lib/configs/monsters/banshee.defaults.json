@@ -1,0 +1,100 @@
+{
+  "inherits": "monster",
+  "schema": "monsters/banshee",
+  "description": "",
+  "source": "",
+  "name": "Banshee",
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "Chaotic Evil",
+  "ac": 12,
+  "ac_type": "",
+  "hp": 104,
+  "hit_dice": "13d8",
+  "speed": {
+    "walk": 0,
+    "fly": 40,
+    "climb": 0,
+    "swim": 0,
+    "burrow": 0
+  },
+  "cr": "4",
+  "abilities": {
+    "str": 1,
+    "dex": 14,
+    "con": 10,
+    "int": 12,
+    "wis": 11,
+    "cha": 17
+  },
+  "saves": "Wis +2, Cha +5",
+  "resist": "Acid, Fire, Lightning, Thunder; Bludgeoning, Piercing, and Slashing from Nonmagical Attacks",
+  "immune": "Cold, Necrotic, Poison",
+  "condition_immune": "Charmed, Exhaustion, Frightened, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained",
+  "senses": "Darkvision 60 ft.",
+  "languages": "Common, Elvish",
+  "passive": 10,
+  "traits": [
+    {
+      "name": "Detect Life",
+      "text": "The banshee can magically sense the presence of living creatures up to 5 miles away that aren't undead or constructs. She knows the general direction they're in but not their exact locations."
+    },
+    {
+      "name": "Incorporeal Movement",
+      "text": "The banshee can move through other creatures and objects as if they were difficult terrain. She takes 5 (1d10) force damage if she ends her turn inside an object."
+    }
+  ],
+  "actions": [
+    {
+      "name": "Corrupting Touch",
+      "text": "",
+      "kind": "Melee Spell",
+      "to_hit": 4,
+      "reach": 5,
+      "range": 0,
+      "damage": "3d6+2",
+      "type": "necrotic",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": true
+    },
+    {
+      "name": "Horrifying Visage",
+      "text": "Each non-undead creature within 60 ft that can see the banshee makes a DC 13 Wisdom save or is frightened for 1 minute (a save at the end of each of its turns, with disadvantage while it can see her). On a failure by 5 or more, it also ages 1d4 x 10 years.",
+      "kind": "",
+      "to_hit": 0,
+      "reach": 0,
+      "range": 0,
+      "damage": "",
+      "type": "",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    },
+    {
+      "name": "Wail (1/Day)",
+      "text": "Not in sunlight. Each creature within 30 ft that can hear her (not constructs or undead) makes a DC 13 Constitution save: on a failure it drops to 0 hit points; on a success it takes 10 (3d6) psychic damage.",
+      "kind": "",
+      "to_hit": 0,
+      "reach": 0,
+      "range": 0,
+      "damage": "",
+      "type": "",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    }
+  ],
+  "notes": "The Monster Manual (2014) banshee, at full HP (the 13d8 maximum). Horrifying Visage's aging isn't modelled.",
+  "wail_dc": 13,
+  "wail_recharge": false
+}
