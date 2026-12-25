@@ -32,9 +32,6 @@ import lib.settings
 import lineup
 import party.load
 
-# whole fights, so they run after the other tests (Joseph, issue #12)
-pytestmark = [pytest.mark.end_to_end]
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 RESULTS = ("win", "loss", "escaped", "withdrew", "timeout", "fled")
@@ -229,6 +226,8 @@ def ready_fixture(fight: str) -> lib.engine.Fight:
     return start(fight)
 
 
+# whole fights run, so it runs after the other tests (Joseph, issue #12)
+@pytest.mark.end_to_end
 @pytest.mark.parametrize("fight", each(ALL))
 class TestLineupChecks:
     """Checks for every fight, run through lineup.py."""
@@ -264,6 +263,8 @@ class TestLineupChecks:
             assert "Iver" not in [unit.name for unit in battle.units if unit.pc]
 
 
+# whole fights run, so it runs after the other tests (Joseph, issue #12)
+@pytest.mark.end_to_end
 @pytest.mark.parametrize("fight", each(RUNS))
 class TestEngineChecks:
     """Checks for the fights on lib/engine.py."""
@@ -289,15 +290,6 @@ class TestEngineChecks:
         assert api.simulate({"overrides": over, "fights": 30, "seed": 3}) == counts
         assert api.simulate({"overrides": over, "seed": 2, "log": True}) == outcome
 
-    def test_party_starts_fresh(self, ready: lib.engine.Fight) -> None:
-        """Every character starts at full HP and resources, with no death saves. (Monster HP isn't
-        tested: Joseph, PR #21, a monster's HP comes from its settings.)"""
-        for unit in ready.units:
-            if not unit.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
-            assert unit.hp == unit.max, unit.name
-            assert unit.res == unit.start, unit.name
-            assert (unit.ds, unit.dead) == ([0, 0], False), unit.name
-
     def test_every_fight_ends_within_bounds_and_the_round_cap(self, fight: str) -> None:
         """Over eight seeds, nobody ends below 0 or above full hit points, no resource goes below 0,
         the dead are at 0 hit points, and no fight runs past the round cap without being called a
@@ -319,6 +311,21 @@ class TestEngineChecks:
                 assert battle.round <= battle.tactics["max_rounds"]
 
 
+# set up but not run, so it runs with the other tests
+@pytest.mark.parametrize("fight", each(RUNS))
+def test_party_starts_fresh(ready: lib.engine.Fight) -> None:
+    """In each fight on lib/engine.py, every character starts at full HP and resources, with no
+    death saves. (Monster HP isn't tested: Joseph, PR #21, a monster's HP comes from its
+    settings.)"""
+    for unit in ready.units:
+        if not unit.pc: continue  # noqa: E701  # pylint: disable=multiple-statements
+        assert unit.hp == unit.max, unit.name
+        assert unit.res == unit.start, unit.name
+        assert (unit.ds, unit.dead) == ([0, 0], False), unit.name
+
+
+# whole fights run, so it runs after the other tests (Joseph, issue #12)
+@pytest.mark.end_to_end
 @pytest.mark.parametrize("fight", each(STANDARDS))
 def test_near_what_joseph_picked(fight: str) -> None:
     """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are
