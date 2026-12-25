@@ -211,27 +211,8 @@ def units(
     """The fight's combatants and ground, from its settings (cfg: settings.fight("scullery")
     .as_dict()). pcs: the party's units, in marching order, given when the fight is run."""
     ground = kitchen(cfg["room"])
-    formation = cfg["party_formation"]
-    squares = lib.grid.formation(
-        ground,
-        formation["front"],
-        formation["width"],
-        formation["row"],
-        formation["back"],
-        len(pcs),
-    )
-    for index, (unit, at) in enumerate(zip(pcs, squares)):
-        unit.pos = at
-        unit.data = dict(unit.data, order=index + 1)  # marching order, for goes_for
-    taken = list(squares)
-    foes = []
-    for group in cfg["groups"]:
-        for entry in group["monsters"]:
-            unit = scullery_unit(entry)
-            want = lib.grid.start_square(entry["position"], formation, len(pcs))
-            unit.pos = lib.grid.nearest_open(ground, want, taken)
-            taken.append(unit.pos)
-            foes.append(unit)
+    taken = lib.engine.place_party(ground, cfg["party_formation"], pcs)
+    foes = lib.engine.place_monsters(ground, cfg, len(pcs), taken, scullery_unit)
     return pcs + foes, ground
 
 
