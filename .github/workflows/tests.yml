@@ -1,15 +1,23 @@
 name: tests
-# Push only: a pull request's checks come from the push of its head commit, so tests run once
-# per push instead of twice. Pull requests from other people's copies of the repo get no run here.
-on: [push]
+# Every push to this repo runs the tests, and a pull request shows that run for its latest commit.
+# A pull request also runs them, but only when it comes from someone else's copy of the repo (a
+# fork), since pushes there don't run here. So each change is tested once, never twice.
+on: [push, pull_request]
 permissions:
   contents: read
   code-quality: write
 jobs:
   tests:
+    # A same-repo pull request's run is skipped, under another name, so its skipped result is never
+    # taken for the required "tests" check (which the push run already gives that commit).
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    name: "${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository) && 'tests' || 'tests (skipped, the push run covers it)' }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A fork's pull request: its own commit, so coverage lines match the diff.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -18,7 +26,9 @@ jobs:
       - run: pip install tox==4.71.1
       - run: tox
       # GitHub's coverage report, which the code coverage rule on main reads.
-      - uses: actions/upload-code-coverage@v1
+      # Skipped for forks' pull requests, which can't upload.
+      - if: github.event_name == 'push'
+        uses: actions/upload-code-coverage@v1
         with:
           file: coverage.xml
           language: Python
