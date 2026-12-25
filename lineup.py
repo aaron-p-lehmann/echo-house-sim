@@ -22,7 +22,6 @@ fight the party loses. A fight's own settings can follow its name in braces, e.g
 
 import collections.abc
 import dataclasses
-import importlib
 import json
 import os
 import random
@@ -32,12 +31,31 @@ import types
 import typing
 import pathlib
 
+import banshee.api
+import banshee.banshee
+import gallery.api
+import gallery.gallery
+import ghouls.api
+import ghouls.ghouls
+import golem.golem_sim.fight
+import gremlins.api
+import gremlins.gremlins
+import iago.api
+import iago.iago
 import lib.engine
 import lib.grid
+import lib.haunts
 import lib.settings
-import party.load
+import mara.api
+import mara.armor
+import mara.mara
 import party.build_parties
-import golem.golem_sim.fight
+import party.load
+import peryton.peryton
+import scullery.api
+import scullery.scullery
+import spirits.api
+import spirits.spirits
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -49,73 +67,117 @@ type Step = tuple[str, str, lib.settings.JsonObject]
 type Totals = dict[str, int]
 
 
-def load_module(folder: str, name: str) -> types.ModuleType:
-    """The module folder/name.py, imported as the package module folder.name."""
-    return importlib.import_module(f"{folder}.{name}")
+@dataclasses.dataclass(frozen=True)
+class LineupFight:
+    """One fight lineup.py can run.
+
+    module: the fight's sim (its setup and units), or None for the golem, which runs on its own
+        engine (run_golem).
+    settings: the fight's own settings, under any given in a lineup.
+    title: what the report and the log call it.
+    fight_class: the class it runs on, for a fight on lib/engine.py; None for the peryton and the
+        golem.
+    api: its folder's api.py, whose simulate runs this fight; None where it runs another (the
+        tower: mara/api.py runs the breakfast fight) or the fight is on its own engine.
+    """
+
+    module: types.ModuleType | None
+    settings: lib.settings.JsonObject
+    title: str
+    fight_class: type[lib.engine.Fight] | None
+    api: types.ModuleType | None
+
+    @property
+    def own_engine(self) -> bool:
+        """Whether it runs on its own engine (the peryton and the golem), not lib/engine.py."""
+        return self.fight_class is None
 
 
-# name -> (folder, module, settings, the Fight class's name in the module, what to call it)
-FIGHTS: dict[str, tuple[str | None, str | None, lib.settings.JsonObject, str | None, str]] = {
-    "gallery": (
-        "gallery",
-        "gallery",
+FIGHTS: dict[str, LineupFight] = {
+    "gallery": LineupFight(
+        gallery.gallery,
         {},
-        "GalleryFight",
         "Gallery: the warden and 3 death's heads, G'Norma at the harp, party surprised",
+        gallery.gallery.GalleryFight,
+        gallery.api,
     ),
-    "gremlins": ("gremlins", "gremlins", {"returns": 0}, "CellarFight", "Wine Cellar: 3 gremlins"),
-    "gremlins stronger": (
-        "gremlins",
-        "gremlins",
+    "gremlins": LineupFight(
+        gremlins.gremlins,
+        {"returns": 0},
+        "Wine Cellar: 3 gremlins",
+        gremlins.gremlins.CellarFight,
+        gremlins.api,
+    ),
+    "gremlins stronger": LineupFight(
+        gremlins.gremlins,
         {"returns": 1},
-        "CellarFight",
         "Wine Cellar: 3 gremlins, back stronger once",
+        gremlins.gremlins.CellarFight,
+        gremlins.api,
     ),
-    "ghouls": ("ghouls", "ghouls", {}, "GhoulFight", "Family Room: 4 ghouls, two at a time"),
-    "scullery": ("scullery", "scullery", {}, "KitchenFight", "Kitchen: Mother Scullery"),
-    "spirits": (
-        "spirits",
-        "spirits",
+    "ghouls": LineupFight(
+        ghouls.ghouls,
         {},
-        "BedroomFight",
+        "Family Room: 4 ghouls, two at a time",
+        ghouls.ghouls.GhoulFight,
+        ghouls.api,
+    ),
+    "scullery": LineupFight(
+        scullery.scullery,
+        {},
+        "Kitchen: Mother Scullery",
+        scullery.scullery.KitchenFight,
+        scullery.api,
+    ),
+    "spirits": LineupFight(
+        spirits.spirits,
+        {},
         (
             "Children's Bedroom: 2 hidden carrionettes and 2 hidden scarecrows (75% HP), one pair"
             " at each end, party surprised"
         ),
+        spirits.spirits.BedroomFight,
+        spirits.api,
     ),
-    "iago": ("iago", "iago", {}, None, "The grounds: Iago"),
-    "banshee stairs": (
-        "banshee",
-        "banshee",
+    "iago": LineupFight(iago.iago, {}, "The grounds: Iago", lib.haunts.HauntFight, iago.api),
+    "banshee stairs": LineupFight(
+        banshee.banshee,
         {},  # the tuned stairs fight (Dec 22) is banshee.SCENE's defaults
-        "Hooked",
         (
             "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone"
             " drops)"
         ),
+        banshee.banshee.Hooked,
+        banshee.api,
     ),
-    "breakfast": ("mara", "mara", {}, "-", "Master's Library: Mara's echo and her guards"),
-    "tower": ("mara", "armor", {}, "TowerFight", "Tower Chamber: Mara's body"),
-    "golem": (None, None, {}, None, "Amethyst Cavity: the golem's first smash"),
+    "breakfast": LineupFight(
+        mara.mara,
+        {},
+        "Master's Library: Mara's echo and her guards",
+        lib.engine.Fight,
+        mara.api,
+    ),
+    "tower": LineupFight(mara.armor, {}, "Tower Chamber: Mara's body", mara.armor.TowerFight, None),
+    "golem": LineupFight(None, {}, "Amethyst Cavity: the golem's first smash", None, None),
     # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower
     # fight, none in the Gallery
-    "peryton foyer": (
-        "peryton",
-        "peryton",
+    "peryton foyer": LineupFight(
+        peryton.peryton,
         {"tower": False},
-        "peryton",
         "Foyer: the brass peryton (it flees at half HP)",
+        None,
+        None,
     ),
-    "peryton tower": (
-        "peryton",
-        "peryton",
+    "peryton tower": LineupFight(
+        peryton.peryton,
         {"start": "tower"},
-        "peryton",
         "Tower shaft: the brass peryton at full HP",
+        None,
+        None,
     ),
 }
 # not on lib/engine.py
-OWN_ENGINE = {name for name, entry in FIGHTS.items() if entry[3] == "peryton" or name == "golem"}
+OWN_ENGINE = {name for name, entry in FIGHTS.items() if entry.own_engine}
 
 
 def parse(text: str) -> list[Step]:
@@ -265,21 +327,20 @@ def make_fight(
 ) -> "lib.engine.Fight | PerytonFight":
     """One fight set up with what the party has, not yet run (not the golem, which runs on its own
     engine)."""
-    folder, modname, base, cls, _ = FIGHTS[name]
-    assert folder is not None and modname is not None, "the golem runs on its own engine"
-    module = load_module(folder, modname)
-    if cls == "peryton":
+    entry = FIGHTS[name]
+    module, base = entry.module, entry.settings
+    assert module is not None, "the golem runs on its own engine"
+    if entry.fight_class is None:
         return PerytonFight(module, {**base, **over}, party_state, rng, log)
     tactics, units, grid, reserves = set_up_fight(name, module, base, over, party_state)
+    party_state.patch(units)
     if name == "ghouls":
-        party_state.patch(units)
+        assert reserves is not None, "the ghouls come with reserves"
         return typing.cast(
             lib.engine.Fight,
-            module.GhoulFight(units, grid, tactics, rng=rng, reserves=reserves, log=log),
+            ghouls.ghouls.GhoulFight(units, grid, tactics, rng=rng, reserves=reserves, log=log),
         )
-    fight_class = fight_class_for(module, cls)
-    party_state.patch(units)
-    return fight_class(units, grid, tactics, rng=rng, log=log)
+    return entry.fight_class(units, grid, tactics, rng=rng, log=log)
 
 
 def set_up_fight(
@@ -323,17 +384,6 @@ def set_up_fight(
         units, grid = made
         reserves = None
     return tactics, units, grid, reserves
-
-
-def fight_class_for(module: types.ModuleType, cls: str | None) -> type[lib.engine.Fight]:
-    """The class a fight runs on: the engine's plain Fight ("-"), the fight module's own class (its
-    name), or haunts' HauntFight (none given)."""
-    if cls == "-":
-        return lib.engine.Fight
-    fight_class: type[lib.engine.Fight] = (
-        getattr(module, cls) if cls else load_module("lib", "haunts").HauntFight
-    )
-    return fight_class
 
 
 def run_fight(
@@ -543,7 +593,7 @@ def report(text: str, count: int = 2000, level: int = 2, seed: int = 1) -> str:
         totals = tally[index]
         reached = totals["reached"] or 1
         lines.append(
-            f"  {FIGHTS[name][4]}{' ' + json.dumps(over) if over else ''}: reached"
+            f"  {FIGHTS[name].title}{' ' + json.dumps(over) if over else ''}: reached"
             f" {100 * totals['reached'] / count:.0f}% of runs;"
             f" of those, won {100 * totals['win'] / reached:.0f}%"
             + (f", fled {100 * totals['fled'] / reached:.0f}%" if totals["fled"] else "")
@@ -588,7 +638,7 @@ def one_log(text: str, level: int = 2, seed: int = 1) -> str:
             )
             continue
         out.append(
-            f"=== {FIGHTS[name][4]}: "
+            f"=== {FIGHTS[name].title}: "
             + ", ".join(
                 f"{pc_name} {pc['hp']}/{pc['max']}"
                 for pc_name, pc in party_state.pcs.items()

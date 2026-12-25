@@ -14,7 +14,7 @@ import lineup
 pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
 
 # the tuned stairs fight (Dec 22), as lineup.py runs it: banshee.SCENE's defaults
-STAIRS = lineup.FIGHTS["banshee stairs"][2]
+STAIRS = lineup.FIGHTS["banshee stairs"].settings
 
 
 def fight(

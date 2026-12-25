@@ -35,9 +35,6 @@ LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
 ALL = list(lineup.FIGHTS)
 RUNS = [name for name in ALL if name not in lineup.OWN_ENGINE]  # on lib/engine.py
 
-# Fights whose folder's api.py runs another of the folder's sims, so the api check doesn't apply
-API_SERVES_ANOTHER_MODULE = {"tower": "mara/api.py serves mara.py, not armor.py"}
-
 
 class Standard(typing.TypedDict):
     """What a tuned fight gave when Joseph picked it: a band of wins in 1000 fights, at most so many
@@ -81,13 +78,13 @@ STANDARDS: dict[str, Standard] = {
 
 
 def module(name: str) -> types.ModuleType:
-    folder, modname = lineup.FIGHTS[name][:2]
-    assert folder is not None and modname is not None, f"{name} runs on its own engine"
-    return lineup.load_module(folder, modname)
+    sim = lineup.FIGHTS[name].module
+    assert sim is not None, f"{name} runs on its own engine"
+    return sim
 
 
 def settings(name: str) -> lib.settings.JsonObject:
-    return dict(lineup.FIGHTS[name][2])
+    return dict(lineup.FIGHTS[name].settings)
 
 
 def batch(name: str, runs: int, seed: int) -> lib.settings.JsonObject:
@@ -236,15 +233,12 @@ class TestLineupChecks:
 
 # whole fights run, so it runs after the other tests (Joseph, issue #12)
 @pytest.mark.end_to_end
-@pytest.mark.parametrize("fight", each(RUNS))
+@pytest.mark.parametrize("fight", each([name for name in RUNS if lineup.FIGHTS[name].api]))
 def test_api_matches_batch_and_one_fight(fight: str) -> None:
     """A fight's own api.simulate gives the same counts as its batch, and the same fight as its
     one_fight. (The engine's own rules are tested once, in lib/test_engine.py: Joseph, PR #21.)"""
-    if fight in API_SERVES_ANOTHER_MODULE:
-        pytest.skip(API_SERVES_ANOTHER_MODULE[fight])
-    folder = lineup.FIGHTS[fight][0]
-    assert folder is not None, f"{fight} runs on its own engine"
-    api = lineup.load_module(folder, "api")
+    api = lineup.FIGHTS[fight].api
+    assert api is not None
     over = settings(fight)
     assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
     assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)
