@@ -1,38 +1,18 @@
-"""python3 -m pytest test_fights.py   (one fight: -m ghouls; the checks for all of them: -m shared)
-Checks every fight in lineup.py gets, set up the way lineup.py runs it. A new fight gets them all by
-being added to lineup.FIGHTS and a line with its labels to FIGHTS below; nothing here needs copying.
+"""python3 -m pytest test_fights.py   (the tuned fights: -m banshee and so on)
 
-Every fight, through lineup.py (so the golem and the peryton too, on their own engines):
-- seeded lineup runs repeat, and every fight is counted under exactly one result
-- the party comes out with no one below 0 HP or over their maximum and no resource below 0
-- the fight still runs with one character missing (as after a death earlier in a lineup), and its
-  log starts it
-
-The fights on lib/engine.py (the engine's own rules are tested once, in lib/test_engine.py, on a
-small fight: Joseph, PR #21):
-- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS:
-  results, not targets)
+The tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results,
+not targets). These run whole fights, so they're end-to-end. The engine's own rules are tested once,
+in lib/test_engine.py, and lineup.py's in test_lineup.py, each on a small test fight (Joseph,
+PR #21).
 """
 
-import collections.abc
-import os
-import random
-import types
 import typing
 
 import pytest
 
-import lib.engine
 import lib.settings
 import lineup
 import party.load
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-
-RESULTS = ("win", "loss", "escaped", "withdrew", "timeout", "fled")
-LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
-ALL = list(lineup.FIGHTS)
-RUNS = [name for name in ALL if name not in lineup.OWN_ENGINE]  # on lib/engine.py
 
 
 class Standard(typing.TypedDict):
@@ -76,44 +56,11 @@ STANDARDS: dict[str, Standard] = {
 }
 
 
-def module(name: str) -> types.ModuleType:
-    sim = lineup.FIGHTS[name].module
-    assert sim is not None, f"{name} runs on its own engine"
-    return sim
-
-
-def settings(name: str) -> lib.settings.JsonObject:
-    return dict(lineup.FIGHTS[name].settings)
-
-
-def batch(name: str, runs: int, seed: int) -> lib.settings.JsonObject:
-    """The fight's own batch(). A fight on the settings (its module has FIGHT) is given the party
-    when it's run: lineup.py's, at level 2."""
-    sim = module(name)
-    counts: lib.settings.JsonObject = (
-        sim.batch(party.load.PARTY, 2, settings(name), runs, seed)
-        if getattr(sim, "FIGHT", None)
-        else sim.batch(settings(name), runs, seed)
-    )
-    return counts
-
-
-def one_fight(name: str, seed: int) -> lib.settings.JsonObject:
-    sim = module(name)
-    outcome: lib.settings.JsonObject
-    if getattr(sim, "FIGHT", None):
-        outcome = sim.one_fight(lib.engine.party_units(2, party.load.PARTY), settings(name), seed)
-    else:
-        outcome = sim.one_fight(settings(name), seed=seed)
-    return outcome
-
-
-# every lineup fight, with its labels written out (so -m ghoul or -m room_22 picks its checks)
-FIGHTS = [
+# the tuned fights, with their labels written out (so -m banshee or -m room_30 picks its check)
+TUNED = [
     pytest.param(
         "gallery",
         marks=[
-            pytest.mark.shared,
             pytest.mark.warden,
             pytest.mark.deaths_head,
             pytest.mark.room_4,
@@ -121,30 +68,8 @@ FIGHTS = [
         ],
     ),
     pytest.param(
-        "gremlins",
-        marks=[pytest.mark.shared, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present],
-    ),
-    pytest.param(
-        "gremlins stronger",
-        marks=[pytest.mark.shared, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present],
-    ),
-    pytest.param(
-        "ghouls",
-        marks=[pytest.mark.shared, pytest.mark.ghoul, pytest.mark.room_22, pytest.mark.present],
-    ),
-    pytest.param(
-        "scullery",
-        marks=[
-            pytest.mark.shared,
-            pytest.mark.mother_scullery,
-            pytest.mark.room_10,
-            pytest.mark.present,
-        ],
-    ),
-    pytest.param(
         "spirits",
         marks=[
-            pytest.mark.shared,
             pytest.mark.carrionette,
             pytest.mark.scarecrow,
             pytest.mark.room_23,
@@ -152,87 +77,28 @@ FIGHTS = [
         ],
     ),
     pytest.param(
-        "iago",
-        marks=[pytest.mark.shared, pytest.mark.iago, pytest.mark.grounds, pytest.mark.present],
-    ),
-    pytest.param(
-        "banshee stairs",
-        marks=[pytest.mark.shared, pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present],
-    ),
-    pytest.param(
-        "breakfast",
-        marks=[
-            pytest.mark.shared,
-            pytest.mark.mara,
-            pytest.mark.mara_guard,
-            pytest.mark.room_15,
-            pytest.mark.present,
-        ],
-    ),
-    pytest.param(
-        "tower",
-        marks=[pytest.mark.shared, pytest.mark.mara, pytest.mark.room_26, pytest.mark.present],
-    ),
-    pytest.param(
-        "golem",
-        marks=[pytest.mark.shared, pytest.mark.golem, pytest.mark.room_31, pytest.mark.present],
-    ),
-    pytest.param(
-        "peryton foyer",
-        marks=[pytest.mark.shared, pytest.mark.peryton, pytest.mark.room_2, pytest.mark.present],
-    ),
-    pytest.param(
-        "peryton tower",
-        marks=[pytest.mark.shared, pytest.mark.peryton, pytest.mark.room_5a, pytest.mark.present],
+        "banshee stairs", marks=[pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
     ),
 ]
 
 
-def each(names: collections.abc.Collection[str]) -> list[object]:
-    """The fights in names, as their pytest parameters from FIGHTS."""
-    return [param for param in FIGHTS if param.values[0] in names]
+def batch(name: str, runs: int, seed: int) -> lib.settings.JsonObject:
+    """The fight's own batch(), with lineup.py's settings for it. A fight on the settings (its
+    module has FIGHT) is given the party when it's run: lineup.py's, at level 2."""
+    entry = lineup.FIGHTS[name]
+    sim = entry.module
+    assert sim is not None, f"{name} runs on its own engine"
+    counts: lib.settings.JsonObject = (
+        sim.batch(party.load.PARTY, 2, dict(entry.settings), runs, seed)
+        if getattr(sim, "FIGHT", None)
+        else sim.batch(dict(entry.settings), runs, seed)
+    )
+    return counts
 
 
 # whole fights run, so it runs after the other tests (Joseph, issue #12)
 @pytest.mark.end_to_end
-@pytest.mark.parametrize("fight", each(ALL))
-class TestLineupChecks:
-    """Checks for every fight, run through lineup.py."""
-
-    def test_lineup_runs_repeat_count_each_fight_once_and_log(self, fight: str) -> None:
-        """Seeded lineup runs repeat, every fight is counted under exactly one result, and the log
-        starts the fight."""
-        first = lineup.runs(fight, count=12, seed=3)[1]
-        assert first == lineup.runs(fight, count=12, seed=3)[1]
-        totals = first[0]
-        assert sum(totals[result] for result in LINEUP_RESULTS) == totals["reached"], totals
-        log = lineup.one_log(fight, seed=2).splitlines()
-        assert log[0].startswith("=== ") and len(log) > 1
-
-    def test_party_comes_out_within_bounds_even_one_short(self, fight: str) -> None:
-        """Over six seeds the party comes out with nobody below 0 HP or over their maximum and no
-        resource below 0; and the fight still runs with one character missing (as after a death
-        earlier in a lineup)."""
-        for seed in range(1, 7):
-            party_state = lineup.Party(2)
-            result = lineup.run_fight(fight, {}, party_state, random.Random(seed))[0]
-            assert result in LINEUP_RESULTS + RESULTS
-            for name, pc in party_state.pcs.items():
-                assert 0 <= pc["hp"] <= pc["max"], f"seed {seed}: {name} at {pc['hp']}/{pc['max']}"
-                assert all(
-                    amount >= 0 for amount in pc["res"].values()
-                ), f"seed {seed}: {name} {pc['res']}"
-        party_state = lineup.Party(2)
-        party_state.pcs["Iver"]["dead"] = True
-        result, battle, _ = lineup.run_fight(fight, {}, party_state, random.Random(2))
-        assert result in LINEUP_RESULTS + RESULTS
-        if battle is not None:
-            assert "Iver" not in [unit.name for unit in battle.units if unit.pc]
-
-
-# whole fights run, so it runs after the other tests (Joseph, issue #12)
-@pytest.mark.end_to_end
-@pytest.mark.parametrize("fight", each(STANDARDS))
+@pytest.mark.parametrize("fight", TUNED)
 def test_near_what_joseph_picked(fight: str) -> None:
     """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are
     listed)."""
@@ -249,12 +115,7 @@ def test_near_what_joseph_picked(fight: str) -> None:
         ), f"{counts['avg_rounds_to_win']} rounds ({standard['why']})"
 
 
-class TestRegistry:
-    pytestmark = [pytest.mark.shared, pytest.mark.lineup]
-
-    def test_every_lineup_fight_is_listed_once(self) -> None:
-        names = [str(param.values[0]) for param in FIGHTS]
-        assert sorted(names) == sorted(lineup.FIGHTS)
-
-    def test_standards_name_real_fights(self) -> None:
-        assert not set(STANDARDS) - set(RUNS)
+@pytest.mark.lineup
+def test_every_tuned_fight_is_a_lineup_fight() -> None:
+    assert sorted(str(param.values[0]) for param in TUNED) == sorted(STANDARDS)
+    assert not set(STANDARDS) - set(lineup.FIGHTS)

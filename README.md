@@ -26,7 +26,7 @@ The linters: `./lint.sh` checks that every JSON file is in `lib/jsonfmt.py`'s la
 ## Tests
 
 - `lib/test_engine.py` and `lib/test_haunts.py`: the engine's rules one at a time, with the dice fixed: advantage, crits, death saves, opportunity attacks, line of sight, healing and potions, concentration, resistances, parts, fear, falls and legendary actions.
-- `test_fights.py` (end-to-end): the checks every fight in `lineup.py` gets. Every fight, the golem and peryton included, is run through `lineup.py` (repeatable, one result each, the log, the party within bounds, one character missing). The tuned fights' results are also checked to stay near what Joseph's picks gave when he chose them (`STANDARDS`; results to catch accidental changes, not targets he set). A new fight gets all of them by being added to `lineup.FIGHTS` and a line with its labels to `FIGHTS` in `test_fights.py`.
+- `test_fights.py` (end-to-end): the tuned fights' results stay near what Joseph's picks gave when he chose them (`STANDARDS`; results to catch accidental changes, not targets he set). `lib/test_engine.py` tests the engine's own rules, and `test_lineup.py` tests `lineup.py`'s (repeatable runs, one outcome each, the party carried over, a character who's down sitting out, the log), each on a small test fight rather than on every real fight (Joseph, PR #21).
 - Each fight's folder keeps only the tests of Joseph's rulings for that fight.
 - `lib/testkit.py`: what the tests share: small fights to test one rule in (`foe`, `hero`, `room`, `fight`) and fixed dice (`d20s`, `damage`). Tests that only differ by their values are parametrized (`@pytest.mark.parametrize`), and pytest's own fixtures (`monkeypatch`, `tmp_path`) do the setting up.
 
@@ -34,12 +34,12 @@ The linters: `./lint.sh` checks that every JSON file is in `lib/jsonfmt.py`'s la
 
 Every test has labels, which are pytest markers: the engine, a monster, a room (by number only: rooms are used for different things in different eras) or an era. A fight is picked by its room, its monsters and its era, not by its name. `./run_tests.sh` with labels runs only the tests that have any of them:
 
-- `./run_tests.sh ghoul`: everything about the ghouls (their shared fight checks and their stat block)
+- `./run_tests.sh banshee`: everything about Mara's banshee (its rulings and its tuned fight)
 - `./run_tests.sh room_4`: everything in Room 4 (today the Gallery)
 - `./run_tests.sh present` or `antiquity`: every fight in that era of the house (all of them are present so far)
 - `./run_tests.sh engine`: the engine's rule tests (after changing `lib/engine.py`, run everything, since every fight uses it)
 - `./run_tests.sh warden deaths_head`: more than one label runs the tests with any of them
 - `./run_tests.sh --labels`: every label and what it covers
-- `./run_tests.sh ghoul -- -x -v`: anything after `--` goes to pytest as it is. `python3 -m pytest -m "ghoul and not shared"` works too.
+- `./run_tests.sh banshee -- -x -v`: anything after `--` goes to pytest as it is. `python3 -m pytest -m "banshee and not end_to_end"` works too.
 
-Labels are plain pytest markers, listed with what each covers in `pytest.ini` (`markers =`, grouped as the engine, monsters, rooms and eras; names use underscores, as `pytest.mark.<label>` needs). Every test writes its labels out in full (Joseph, Dec 23): a test module sets `pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]`, a test class can set its own `pytestmark`, a single test takes `@pytest.mark.<label>`, and the shared checks give each fight its labels on its line in `test_fights.py` (`FIGHTS`). A new label is a new line in `pytest.ini`. `--strict-markers` makes a label that isn't listed there an error on a test, and the root `conftest.py` does the same after `-m`. With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.
+Labels are plain pytest markers, listed with what each covers in `pytest.ini` (`markers =`, grouped as the engine, monsters, rooms and eras; names use underscores, as `pytest.mark.<label>` needs). Every test writes its labels out in full (Joseph, Dec 23): a test module sets `pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]`, a test class can set its own `pytestmark`, a single test takes `@pytest.mark.<label>`, and the tuned fights' check gives each fight its labels on its line in `test_fights.py` (`TUNED`). A new label is a new line in `pytest.ini`. `--strict-markers` makes a label that isn't listed there an error on a test, and the root `conftest.py` does the same after `-m`. With no labels, `./run_tests.sh` runs everything, and that is what GitHub runs; the coverage floor only applies to that full run.
