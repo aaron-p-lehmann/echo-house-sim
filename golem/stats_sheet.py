@@ -10,6 +10,7 @@ import pathlib
 import golem.compare
 import golem.golem_sim.settings
 import golem.golem_sim.mutations.mutation_list
+import lib.settings
 
 ROOT = pathlib.Path(__file__).parent
 FIGHTS = [
@@ -22,6 +23,9 @@ FIGHTS = [
     ("mordent", 8, ["mordent_thun_climbs", "mordent_no_thun"]),
     ("heart", 9, ["heart_thun_climbs", "heart_no_thun"]),
 ]
+# One table of a stage's settings with its defaults filled in: its stats, rules or golem table,
+# or one mutation's settings
+type Settings = lib.settings.JsonObject
 NAMES = {
     "first_smash": "First smash",
     "barovia": "Barovia (blood)",
@@ -31,12 +35,12 @@ NAMES = {
 }
 
 
-def atk(attack):
+def atk(attack: lib.settings.JsonObject) -> str:
     bonus = f" + {attack['bonus']}" if attack["bonus"] else ""
     return f"+{attack['hit']}, {attack['dice']}{bonus}"
 
 
-def block(name, level):
+def block(name: str, level: int) -> list[str]:
     """The STATS.md lines (Markdown) for the golem stage name at party level: its seals, crystal,
     DCs, attacks and legendary actions."""
     stage = golem.golem_sim.settings.at_level(golem.golem_sim.settings.load_stage(name), level)
@@ -96,7 +100,7 @@ def block(name, level):
     return out
 
 
-def seals_at(seals, level):
+def seals_at(seals: list[str] | dict[str, list[str]], level: int) -> list[str]:
     """The seals at party level: seals is a list, or lists by the level they start at."""
     if isinstance(seals, dict):
         seals = seals[
@@ -105,13 +109,12 @@ def seals_at(seals, level):
     return seals
 
 
-def legendary_line(st, rules, golem_settings):
+def legendary_line(st: Settings, rules: Settings, golem_settings: Settings) -> str:
     """The legendary actions line: Swat, Sweep, Bolt at a stake holder, and palm crush."""
     return (
         "- **Legendary (3 a round):** Swat (1)"
         f" {atk(st['swat']) if golem_settings['swat_damage'] else 'no damage'}, knock-off save;"
-        " Sweep (2)"
-        f" {st['sweep_dice']}, {st['sweep_dice_two_handed']} two-handed"
+        f" Sweep (2) {st['sweep_dice']}, {st['sweep_dice_two_handed']} two-handed"
         + ("; Bolt at a prone stake holder (2) when nobody climbs." if rules["stake"] else ".")
         + (
             f" Palm crush {st['palm_crush']}"
@@ -127,7 +130,7 @@ def legendary_line(st, rules, golem_settings):
     )
 
 
-def blood_line(blood):
+def blood_line(blood: Settings) -> str:
     return (
         f"- **Blood:** web DC {blood['web_dc']}, acid {blood['acid']} a"
         f" turn{'' if blood['acid_hits_downed'] else ' (not the downed)'};"
@@ -136,7 +139,7 @@ def blood_line(blood):
     )
 
 
-def wicker_line(wicker):
+def wicker_line(wicker: Settings) -> str:
     return (
         f"- **Wicker:** burns on {wicker['burn_rounds']} rounds:"
         f" climbers {wicker['climber_fire']} a turn, sword +{wicker['sword_fire']} fire;"
@@ -146,7 +149,7 @@ def wicker_line(wicker):
     )
 
 
-def poppets_line(poppets):
+def poppets_line(poppets: Settings) -> str:
     return (
         f"- **Poppets:** {poppets['hp']} HP, AC {poppets['ac']},"
         f" claws {atk(poppets['claws'])}; climb {poppets['climb_zones']} zones a turn;"
@@ -154,7 +157,7 @@ def poppets_line(poppets):
     )
 
 
-def mist_line(mist):
+def mist_line(mist: Settings) -> str:
     """The mist mutation's line: its wind, chains and toss."""
     return (
         "- **Mist:** ghostly (physical damage halved unless belladonna keeps it solid); wind"
@@ -167,7 +170,7 @@ def mist_line(mist):
     )
 
 
-def coverings_line(seals, heart, st, rules):
+def coverings_line(seals: list[str], heart: Settings, st: Settings, rules: Settings) -> str:
     """The heart smash's first line: coverings in place of seals, and the crystal."""
     return (
         f"- **Coverings:** {', '.join(seals)}; a climber rips one off and sets a piece (bonus"
@@ -178,7 +181,7 @@ def coverings_line(seals, heart, st, rules):
     )
 
 
-def heart_line(heart, st, rules, golem_settings):
+def heart_line(heart: Settings, st: Settings, rules: Settings, golem_settings: Settings) -> str:
     """The heart smash's own line: the climbing save, backlash, zap, and the crystal's flare."""
     return (
         f"- **Heart:** climbing is a {(rules['climb_save'] or 'climb').title()} save,"
@@ -203,7 +206,7 @@ def heart_line(heart, st, rules, golem_settings):
     )
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -238,7 +241,7 @@ def main():
     print("\n".join(lines))
 
 
-def win_line(sc, result):
+def win_line(sc: str, result: list[str | float]) -> str:
     """One scenario's line of results: win / retreat / wipe / timeout, deaths and rounds."""
     _, win, ret, wipe, to, dead, rounds, _ = result
     who = "nobody climbs" if "no_" in sc else "Thun climbs"

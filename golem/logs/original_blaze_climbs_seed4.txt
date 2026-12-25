@@ -1,0 +1,356 @@
+R0 Initiative: lair 20, Thun 17, G'Norma 16, Nokka 13, golem 11, Blaze 8
+R1 Lair: QUAKE
+R1   Thun: Dex save vs Quake 25 vs DC 13 -> pass (+12)
+R1   Blaze: Dex save vs Quake 10 vs DC 13 -> FAIL (-3)
+R1   Blaze is knocked prone
+R1   G'Norma: Dex save vs Quake 20 vs DC 13 -> pass (+7)
+R1   Nokka: Dex save vs Quake 8 vs DC 13 -> FAIL (-5)
+R1   Nokka is knocked prone
+R1 Thun (20 HP, ground, near):
+R1   Thun attacks the knee with quarterstaff: 6+6 vs AC 16 -> miss
+R1   Thun attacks the knee with unarmed strike: 20+6 vs AC 16 -> CRIT
+R1   6 to the knee seal (12 left)
+R1   LEGENDARY: Sweep (2d8) catches Blaze
+R1   Blaze: Dex save vs Sweep 14 vs DC 13 -> pass (+1)
+R1   Blaze takes 3 (sweep): 26 -> 23 HP
+R1 G'Norma (24 HP, ground, far):
+R1   G'Norma gives Thun Bardic Inspiration (2 left)
+R1   G'Norma casts Bane on the golem: its save 3 vs DC 13 -> affected
+R1 Nokka (22 HP, ground, far):
+R1   Nokka stands up
+R1   Nokka casts Faerie Fire on the golem: its save 3 vs DC 13 -> affected
+R1   Faerie Fire outlines the knee
+R1 Golem turn (seals {'knee': 12, 'shoulder': 18, 'palm': 18}, crystal 25):
+R1   Broadsword at Thun: 3+6-1 bane vs AC 17 -> miss
+R1 Blaze (23 HP, ground, near):
+R1   Blaze stands up
+R1   Blaze Dashes (action)
+R1   LEGENDARY: Sweep (2d8) catches Thun, Nokka
+R1   Thun: Dex save vs Sweep 9 vs DC 13 +BI 6 -> pass (+2)
+R1   Thun takes 2 (sweep): 20 -> 18 HP
+R1   Nokka: Dex save vs Sweep 21 vs DC 13 -> pass (+8)
+R1   Nokka takes 7 (sweep): 22 -> 15 HP
+R1   Nokka: concentration on Faerie Fire 23 vs DC 10 -> pass (+13)
+R2 Thun (18 HP, ground, near):
+R2   Thun attacks the knee with quarterstaff: 15+6 vs AC 16 -> hit
+R2   7 to the knee seal (5 left)
+R2   Thun attacks the knee with unarmed strike: 6+6 vs AC 16 -> miss
+R2 G'Norma (24 HP, ground, far):
+R2   G'Norma gives Thun Bardic Inspiration (1 left)
+R2   G'Norma attacks the knee with Starry Wisp: 5+5 vs AC 16 -> miss
+R2 Nokka (15 HP, ground, far):
+R2   Nokka attacks the knee with antique rifle +1: 17+6 vs AC 16 -> hit
+R2   14 to the knee seal (0 left)
+R2   THE KNEE SEAL BREAKS
+R2   Nokka loses concentration on Faerie Fire
+R2 Golem turn (seals {'knee': -9, 'shoulder': 18, 'palm': 18}, crystal 25):
+R2   Crystal Bolt at Nokka: 18+5-3 bane vs AC 15 -> hit
+R2   Nokka takes 8 (crystal bolt): 15 -> 7 HP
+R2 Blaze (23 HP, ground, near):
+R2   Blaze heals Nokka with a potion of healing for 9: now 16 HP
+R2   LEGENDARY: Sweep (2d8) catches Blaze, Nokka
+R2   Blaze: Dex save vs Sweep 5 vs DC 13 -> FAIL (-8)
+R2   Blaze takes 13 (sweep): 23 -> 10 HP
+R2   Nokka: Dex save vs Sweep 4 vs DC 13 -> FAIL (-9)
+R2   Nokka takes 7 (sweep): 16 -> 9 HP
+R3 Lair: QUAKE
+R3   Thun: Dex save vs Quake 12 vs DC 13 +BI 6 -> pass (+5)
+R3   Blaze: Dex save vs Quake 10 vs DC 13 -> FAIL (-3)
+R3   Blaze is knocked prone
+R3   G'Norma: Dex save vs Quake 13 vs DC 13 -> pass (+0)
+R3   Nokka: Dex save vs Quake 22 vs DC 13 -> pass (+9)
+R3 Thun (18 HP, ground, near):
+R3   Thun heals Nokka with a potion of healing for 8: now 17 HP
+R3 G'Norma (24 HP, ground, far):
+R3   G'Norma gives Thun Bardic Inspiration (0 left)
+R3   G'Norma attacks the shoulder with Starry Wisp: 15+5 vs AC 16 -> hit
+R3   4 to the shoulder seal (14 left)
+R3 Nokka (17 HP, ground, far):
+R3   Nokka casts Faerie Fire on the golem: its save 9 vs DC 13 -> affected
+R3   Faerie Fire outlines the shoulder
+R3 Golem turn (seals {'knee': -9, 'shoulder': 14, 'palm': 18}, crystal 25):
+R3   Crystal Bolt at G'Norma: 2+5-1 bane vs AC 14 -> miss
+R3 Blaze (10 HP, ground, near):
+R3   Blaze stands up
+R3   Blaze Dashes (action)
+R3   LEGENDARY: Sweep (2d8) catches G'Norma, Nokka
+R3   G'Norma: Dex save vs Sweep 10 vs DC 13 -> FAIL (-3)
+R3   G'Norma takes 10 (sweep): 24 -> 14 HP
+R3   G'Norma: concentration on Bane 17 vs DC 10 -> pass (+7)
+R3   Nokka: Dex save vs Sweep 12 vs DC 13 -> FAIL (-1)
+R3   Nokka takes 6 (sweep): 17 -> 11 HP
+R3   Nokka: concentration on Faerie Fire 24 vs DC 10 -> pass (+14)
+R4 Thun (18 HP, ground, near):
+R4   Thun attacks the shoulder with dart: 13+6 vs AC 16 -> hit
+R4   8 to the shoulder seal (6 left)
+R4 G'Norma (14 HP, ground, far):
+R4   G'Norma attacks the shoulder with Starry Wisp: 16+5 vs AC 16 -> hit
+R4   3 to the shoulder seal (3 left)
+R4 Nokka (11 HP, ground, far):
+R4   Nokka attacks the shoulder with antique rifle +1: 19+6 vs AC 16 -> hit
+R4   5 to the shoulder seal (0 left)
+R4   THE SHOULDER SEAL BREAKS
+R4   Nokka loses concentration on Faerie Fire
+R4 Golem turn (seals {'knee': -9, 'shoulder': -2, 'palm': 18}, crystal 25):
+R4   Broadsword at Thun: 19+6-3 bane vs AC 17 -> hit
+R4   Thun takes 12 (broadsword): 18 -> 6 HP
+R4 Blaze (10 HP, ground, near):
+R4   Blaze heals Thun with Lay on Hands for 10: now 16 HP
+R4   LEGENDARY: Sweep (2d8) catches Thun, Nokka
+R4   Thun: Dex save vs Sweep 14 vs DC 13 -> pass (+1)
+R4   Thun takes 4 (sweep): 16 -> 12 HP
+R4   Nokka: Dex save vs Sweep 16 vs DC 13 -> pass (+3)
+R4   Nokka takes 2 (sweep): 11 -> 9 HP
+R5 Lair: QUAKE
+R5   Thun: Dex save vs Quake 8 vs DC 13 +BI 3 -> FAIL (-2)
+R5   Thun is knocked prone
+R5   Blaze: Dex save vs Quake 21 vs DC 13 -> pass (+8)
+R5   G'Norma: Dex save vs Quake 11 vs DC 13 -> FAIL (-2)
+R5   G'Norma is knocked prone
+R5   Nokka: Dex save vs Quake 6 vs DC 13 -> FAIL (-7)
+R5   Nokka is knocked prone
+R5 Thun (12 HP, ground, near):
+R5   Thun stands up
+R5   Thun attacks the palm with dart: 18+6 vs AC 16 -> hit
+R5   6 to the palm seal (12 left)
+R5 G'Norma (14 HP, ground, far):
+R5   G'Norma stands up
+R5   G'Norma heals Nokka with a potion of healing for 7: now 16 HP
+R5 Nokka (16 HP, ground, far):
+R5   Nokka stands up
+R5   Nokka attacks the palm with antique rifle +1: 11+6 vs AC 16 -> hit
+R5   10 to the palm seal (2 left)
+R5 Golem turn (seals {'knee': -9, 'shoulder': -2, 'palm': 2}, crystal 25):
+R5   Crystal Bolt at Nokka: 1+5-1 bane vs AC 15 -> miss
+R5 Blaze (10 HP, ground, near):
+R5   Blaze Dashes (action)
+R5   Blaze: climb to Legs 13 vs DC 12 -> pass (+1)
+R5   LEGENDARY: Swat (Legs) at Blaze: 4+6-4 bane vs AC 19 -> miss
+R6 Thun (12 HP, ground, near):
+R6   Thun attacks the palm with dart: 5+6 vs AC 16 -> miss
+R6   LEGENDARY: Swat (Legs) at Blaze: 16+6-2 bane vs AC 19 -> hit
+R6   Blaze takes 8 (swat): 10 -> 2 HP
+R6   Blaze spends Inspiration (advantage)
+R6   Blaze: save vs knock-off 19 vs DC 13 -> pass (+6)
+R6   Blaze jumps onto the back of the hand, at the palm seal
+R6 G'Norma (14 HP, ground, far):
+R6   G'Norma attacks the palm with Starry Wisp: 20+5 vs AC 16 -> CRIT
+R6   8 to the palm seal (0 left)
+R6   THE PALM SEAL BREAKS
+R6   Blaze: post-break shake-off save 11 vs DC 13 -> FAIL (-2)
+R6   Blaze falls from Palm (shaken off after the seal broke)
+R6   Blaze: Dex save to catch a lower zone 11 vs DC 12 -> FAIL (-1)
+R6   Blaze takes 3 (fall from Palm, 2d6): 2 -> 0 HP
+R6   Blaze DROPS to 0 HP
+R6 Nokka (16 HP, ground, far):
+R6   Nokka heals Blaze with a potion of healing for 8: now 8 HP
+R6 Golem turn (seals {'knee': -9, 'shoulder': -2, 'palm': -6}, crystal 25):
+R6   Crystal Bolt at G'Norma: 8+5-3 bane vs AC 14 -> miss
+R6 Blaze (8 HP, ground, near):
+R6   Blaze stands up
+R6   Blaze Dashes (action)
+R6   LEGENDARY: Sweep (2d10) catches Blaze, Nokka
+R6   Blaze: Dex save vs Sweep 9 vs DC 13 -> FAIL (-4)
+R6   Blaze takes 5 (sweep): 8 -> 3 HP
+R6   Nokka: Dex save vs Sweep 15 vs DC 13 -> pass (+2)
+R6   Nokka takes 7 (sweep): 16 -> 9 HP
+R7 Lair: QUAKE
+R7   Thun: Dex save vs Quake 12 vs DC 13 -> FAIL (-1)
+R7   Thun is knocked prone
+R7   Blaze: Dex save vs Quake 16 vs DC 13 -> pass (+3)
+R7   G'Norma: Dex save vs Quake 22 vs DC 13 -> pass (+9)
+R7   Nokka: Dex save vs Quake 21 vs DC 13 -> pass (+8)
+R7 Thun (12 HP, ground, near):
+R7   Thun heads up the golem for the crystal
+R7   Thun stands up
+R7   Thun uses Step of the Wind to Dash (ki left 1)
+R7   Thun Dashes (action)
+R7   Thun: climb to Legs 26 vs DC 12 -> pass (+14)
+R7   Thun: climb to Torso 10 vs DC 12 -> FAIL (-2)
+R7 G'Norma (14 HP, ground, far):
+R7   G'Norma heads up the golem for the crystal
+R7   G'Norma heals Blaze with Cure Wounds for 5: now 8 HP
+R7 Nokka (9 HP, ground, far):
+R7   Nokka attacks the crystal with antique rifle +1: 1+6 vs AC 14 -> miss
+R7 Golem turn (seals {'knee': -9, 'shoulder': -2, 'palm': -6}, crystal 25):
+R7   Thun spends Inspiration (advantage)
+R7   Thun: shake-off save 20 vs DC 13 -> pass (+7)
+R7   Crystal Bolt at Nokka: 18+5-1 bane vs AC 15 -> hit
+R7   Nokka takes 7 (crystal bolt): 9 -> 2 HP
+R7 Blaze (8 HP, ground, near):
+R7   Blaze Dashes (action)
+R7   Blaze: climb to Legs 19 vs DC 12 -> pass (+7)
+R7   LEGENDARY: Sweep (2d10) catches G'Norma
+R7   G'Norma: Dex save vs Sweep 22 vs DC 13 -> pass (+9)
+R7   G'Norma takes 5 (sweep): 14 -> 9 HP
+R7   G'Norma: concentration on Bane 14 vs DC 10 -> pass (+4)
+R8 Thun (12 HP, Legs):
+R8   Thun uses Step of the Wind to Dash (ki left 0)
+R8   Thun Dashes (action)
+R8   Thun: climb to Torso 12 vs DC 12 -> pass (+0)
+R8   Thun: climb to Shoulders 15 vs DC 12 -> pass (+3)
+R8   Thun: climb to Palm 22 vs DC 12 -> pass (+10)
+R8   Thun: climb to Blade 14 vs DC 12 -> pass (+2)
+R8 G'Norma (9 HP, ground, near):
+R8   G'Norma heals Nokka with Cure Wounds for 5: now 7 HP
+R8 Nokka (7 HP, ground, far):
+R8   Nokka attacks the crystal with antique rifle +1: 11+6 vs AC 14 -> hit
+R8   7 to the crystal (18 left)
+R8 Golem turn (seals {'knee': -9, 'shoulder': -2, 'palm': -6}, crystal 18):
+R8   Thun: shake-off save 12 vs DC 13 -> FAIL (-1)
+R8   Thun falls from Blade (shake-off)
+R8   Thun: Dex save to catch a lower zone 25 vs DC 12 -> pass (+13)
+R8   Thun catches hold at Legs
+R8   Blaze: shake-off save 19 vs DC 13 -> pass (+6)
+R8   Crystal Bolt at Nokka: 3+5-2 bane vs AC 15 -> miss
+R8 Blaze (8 HP, Legs):
+R8   Blaze Dashes (action)
+R8   Blaze: climb to Torso 12 vs DC 12 -> pass (+0)
+R8   LEGENDARY: Sweep (2d10) catches G'Norma, Nokka
+R8   G'Norma: Dex save vs Sweep 11 vs DC 13 -> FAIL (-2)
+R8   G'Norma takes 7 (sweep): 9 -> 2 HP
+R8   G'Norma: concentration on Bane 10 vs DC 10 -> pass (+0)
+R8   Nokka: Dex save vs Sweep 10 vs DC 13 -> FAIL (-3)
+R8   Nokka takes 13 (sweep): 7 -> 0 HP
+R8   Nokka DROPS to 0 HP
+R9 Lair: QUAKE
+R9   Thun: Dex save vs Quake 22 vs DC 13 -> pass (+9)
+R9   Blaze: Dex save vs Quake 12 vs DC 13 -> FAIL (-1)
+R9   Blaze slips back to Legs
+R9   G'Norma: Dex save vs Quake 17 vs DC 13 -> pass (+4)
+R9 The party RETREATS, carrying the fallen
+R9 FIGHT OVER: RETREAT after 9 rounds
+
+{
+ "seal_broken": {
+  "knee": 2,
+  "shoulder": 4,
+  "palm": 6
+ },
+ "staggers": 0,
+ "sweeps": 8,
+ "sweeps_blocked": 0,
+ "swats": 2,
+ "win": false,
+ "rounds": 9,
+ "dropped": [
+  "Blaze",
+  "Nokka"
+ ],
+ "dead": [],
+ "damage_taken": {
+  "Thun": 18,
+  "Blaze": 32,
+  "G'Norma": 22,
+  "Nokka": 57
+ },
+ "left": {
+  "Thun": {
+   "hp": 12,
+   "slots": {
+    "1": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Blaze": {
+   "hp": 8,
+   "slots": {
+    "1": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 2,
+   "slots": {
+    "1": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 0,
+   "slots": {
+    "1": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  }
+ },
+ "start": {
+  "Thun": {
+   "hp": 20,
+   "slots": {
+    "1": 0
+   },
+   "ki": 2,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Blaze": {
+   "hp": 26,
+   "slots": {
+    "1": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 10,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 24,
+   "slots": {
+    "1": 3
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 3,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 22,
+   "slots": {
+    "1": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  }
+ },
+ "outcome": "retreat"
+}

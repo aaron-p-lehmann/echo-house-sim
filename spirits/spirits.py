@@ -24,6 +24,7 @@ scarecrow) plays like one."""
 import json
 import re
 import sys
+import typing
 
 import lib.engine
 import lib.grid
@@ -41,7 +42,16 @@ class SpiritFight(lib.haunts.HauntFight):
     the fight).
     """
 
-    def attack(self, attacker, target, weapon, adv=0, extra=None):
+    swaps: int = 0  # soul swaps this fight (lineup.py counts them)
+
+    def attack(
+        self,
+        attacker: lib.engine.Unit,
+        target: lib.engine.Unit,
+        weapon: lib.engine.Weapon,
+        adv: int = 0,
+        extra: str | None = None,
+    ) -> bool:
         if attacker.data.get("scared_until") is not None:
             adv -= 1
         if "cursed" in attacker.fx:
@@ -81,14 +91,16 @@ class SpiritFight(lib.haunts.HauntFight):
                 self.scare(target, attacker, "the scarecrow's claws")
         return hit
 
-    def save(self, target, ab, dc, adv=0):
+    def save(self, target: lib.engine.Unit, ab: str, dc: int, adv: int = 0) -> bool:
         """Cursed (Joseph, Dec 22): -1d4 on ability rolls, so on saving throws here (the sim rolls
         no ability checks)."""
         if "cursed" in target.fx:
             return self.d20(adv) + target.saves.get(ab, 0) - self.roll("1d4") >= dc
         return super().save(target, ab, dc, adv)
 
-    def scare(self, target, src, why, paralyze=False):
+    def scare(
+        self, target: lib.engine.Unit, src: lib.engine.Unit, why: str, paralyze: bool = False
+    ) -> None:
         """src frightens target, and paralyzes them too if paralyze is set."""
         target.data = dict(target.data, scared_until=src.name, scared_on=self.round)
         self.log(f"   {target.name} is frightened ({why})")
@@ -110,7 +122,7 @@ class SpiritFight(lib.haunts.HauntFight):
             if mate and mate.up:
                 mate.data = dict(mate.data, mark=target.name)
 
-    def turn(self, actor):
+    def turn(self, actor: lib.engine.Unit) -> None:
         if "paralyzed" in actor.fx:
             self.log(f"  {actor.name} is paralyzed")
             actor.turns += 1
@@ -127,7 +139,7 @@ class SpiritFight(lib.haunts.HauntFight):
                     unit.fx.discard("paralyzed")
 
 
-def fall_back(fight, me):
+def fall_back(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """With the movement it has left, it gets back behind the scarecrows: a free square no character
     can reach next to, as close to a scarecrow as it can, and as far from the characters as it can.
     Leaving a character's reach draws an opportunity attack."""
@@ -141,7 +153,7 @@ def fall_back(fight, me):
     prev = fight.grid.paths(me.pos, fight.walls(me))
     taken = fight.taken(me)
 
-    def near(cell):
+    def near(cell: lib.grid.Square) -> int:
         return min(fight.grid.dist(cell, pc.pos) for pc in pcs)
     cells = (
         [me.pos]
@@ -171,7 +183,7 @@ def fall_back(fight, me):
         fight.walk(me, fight.grid.route(prev, best))
 
 
-def goes_for(fight, me):
+def goes_for(fight: lib.engine.Fight, me: lib.engine.Unit) -> lib.engine.Unit | None:
     """The character this monster goes for (Joseph, Dec 23: the pincer, one team on the first
     character and one on the last): its goes_for, "first" or "last", as a place in the marching
     order among those still standing. "": none.
@@ -185,7 +197,7 @@ def goes_for(fight, me):
     return pcs[0] if me.data["goes_for"] == "first" else pcs[-1]
 
 
-def reach_this_turn(fight, me, target):
+def reach_this_turn(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit) -> bool:
     if fight.within(me, target, 1): return True  # noqa: E701  # pylint: disable=multiple-statements
     prev = fight.grid.paths(me.pos, fight.walls(me))
     taken = fight.taken(me)
@@ -198,7 +210,7 @@ def reach_this_turn(fight, me, target):
     )
 
 
-def carrionette(fight, me):
+def carrionette(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Joseph, Dec 22: scary little debuffers that never front-line and never Soul Swap (that's a
     plot point). Each turn it picks a character who isn't cursed yet (its goes_for first: the first
     or the last character in the marching order, as its team's end of the pincer; then
@@ -206,6 +218,7 @@ def carrionette(fight, me):
     needles them if it can reach them this turn, then falls back behind the scarecrows. If it can't
     reach anyone this turn, it stays back.
     """
+    assert isinstance(fight, SpiritFight)
     if me.data["soul_swap"]:  # the printed Soul Swap, off by default
         cursed = [
             foe
@@ -213,20 +226,20 @@ def carrionette(fight, me):
             if foe.pc and "cursed" in foe.fx and fight.dist(me, foe) <= 3 and fight.sees(me, foe)
         ]
         if cursed:
-            target = cursed[0]
-            if not fight.save(target, "cha", 12):
+            victim = cursed[0]
+            if not fight.save(victim, "cha", 12):
                 fight.log(
-                    f"   SOUL SWAP: {me.name} takes {target.name}'s body; {target.name} lies"
+                    f"   SOUL SWAP: {me.name} takes {victim.name}'s body; {victim.name} lies"
                     " unconscious in the doll"
                 )
                 me.gone = True
-                target.side = "foes"
-                target.fx.discard("cursed")
-                target.brain = possessed
+                victim.side = "foes"
+                victim.fx.discard("cursed")
+                victim.brain = possessed
                 # the body's own weapon, no magic of its own beyond the weapon's
-                melee = target.data["melee"]
-                target.data = dict(
-                    target.data,
+                melee = victim.data["melee"]
+                victim.data = dict(
+                    victim.data,
                     swapped=True,
                     weapon={
                         "name": melee["name"],
@@ -237,9 +250,9 @@ def carrionette(fight, me):
                         "magic": bool(melee.get("magic") or "+1" in melee["name"]),
                     },
                 )
-                fight.swaps = getattr(fight, "swaps", 0) + 1
+                fight.swaps += 1
             else:
-                fight.log(f"   {target.name} resists the Soul Swap")
+                fight.log(f"   {victim.name} resists the Soul Swap")
             return
     pcs = [foe for foe in fight.foes_of(me) if foe.pc and foe.up]
     if not pcs: return  # noqa: E701  # pylint: disable=multiple-statements
@@ -252,7 +265,7 @@ def carrionette(fight, me):
         and mate.up
         and not getattr(mate, "gone", False)
     ]
-    claimed = {getattr(mate, "claim", None) for mate in mates}
+    claimed = {mate.data.get("claim") for mate in mates}
     mine = [pc for pc in calm if pc is goes_for(fight, me)]
     free = (
         [pc for pc in calm if pc.name not in claimed and pc not in mine]
@@ -266,14 +279,14 @@ def carrionette(fight, me):
         me.data = dict(me.data, hidden=False)
         fight.log(f"   {me.name} was no toy")
     if target:
-        me.claim = target.name
+        me.data["claim"] = target.name
         me.target = target
         if fight.approach(me, target, 1):
             fight.attack(me, target, me.data["weapon"])
     if me.up: fall_back(fight, me)  # noqa: E701  # pylint: disable=multiple-statements
 
 
-def possessed(fight, me):
+def possessed(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """The carrionette in a character's body: the body's own weapon, no class features or spells."""
     weapon = me.data["weapon"]
     foes = fight.foes_of(me)
@@ -283,7 +296,7 @@ def possessed(fight, me):
         fight.attack(me, target, weapon)
 
 
-def glare_at(fight, me):
+def glare_at(fight: SpiritFight, me: lib.engine.Unit) -> bool:
     """Its Terrifying Glare at the nearest character it can see within 30 ft who isn't already
     frightened of it: DC 11 Wis or frightened, and paralyzed if its glare_paralyzes, until the end
     of its next turn. False if there's no one.
@@ -305,12 +318,13 @@ def glare_at(fight, me):
     return True
 
 
-def scarecrow(fight, me):
+def scarecrow(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Its glare setting says when it glares instead of clawing (Joseph, Dec 22: "first turn and out
     of reach": if it acts before every character, and whenever it can't reach anyone). Otherwise two
     claws at its target: claw_target says who ("last target, then lowest AC in reach" is how every
     monster picks; or the nearest it hasn't frightened yet).
     """
+    assert isinstance(fight, SpiritFight)
     glare = me.data["glare"]
     first = (
         glare in ("first turn and out of reach", "first turn only")
@@ -338,7 +352,15 @@ def scarecrow(fight, me):
         glare_at(fight, me)
 
 
-def units(cfg, pcs):
+class BedroomGrid(lib.grid.Grid):
+    """The bedroom: a Grid that also carries the toys still waking up (late), so they reach the
+    fight through engine.batch, which hands a fight only its units and grid."""
+    late: list[lib.engine.Unit]
+
+
+def units(
+    cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]
+) -> tuple[list[lib.engine.Unit], BedroomGrid]:
     """The fight's combatants and room, from its settings (cfg:
     settings.fight("spirits").as_dict()). pcs: the party's units, in marching order, given when the
     fight is run. Each monster comes from its own settings with this fight's changes; the
@@ -346,7 +368,7 @@ def units(cfg, pcs):
     here.
     """
     foes, late, placed = gather_monsters(cfg)
-    room = lib.grid.Grid(lib.house.room(cfg["room"]))
+    room = BedroomGrid(lib.house.room(cfg["room"]))
     room.late = late
     pf = cfg["party_formation"]  # any party size (Joseph, Dec 23)
     squares = lib.grid.formation(room, pf["front"], pf["width"], pf["row"], pf["back"], len(pcs))
@@ -365,10 +387,18 @@ def units(cfg, pcs):
     return pcs + foes, room
 
 
-def gather_monsters(cfg):
+def gather_monsters(
+    cfg: lib.settings.JsonObject,
+) -> tuple[
+    list[lib.engine.Unit],
+    list[lib.engine.Unit],
+    list[tuple[lib.engine.Unit, lib.settings.JsonObject]],
+]:
     """The monsters of each group in cfg: (those awake, those still waking up, and each with where
     it starts)."""
-    foes, late, placed = [], [], []  # late: toys still waking up; they join on their round
+    foes: list[lib.engine.Unit] = []
+    late: list[lib.engine.Unit] = []  # toys still waking up; they join on their round
+    placed: list[tuple[lib.engine.Unit, lib.settings.JsonObject]] = []
     for group in cfg["groups"]:  # each group fights together (in the bedroom, one pincer)
         for entry in group["monsters"]:
             unit = spirit_monster(entry["monster"])
@@ -382,7 +412,7 @@ def gather_monsters(cfg):
     return foes, late, placed
 
 
-def spirit_monster(name):
+def spirit_monster(name: lib.settings.JsonObject) -> lib.engine.Unit:
     """The monster called name, from its settings, with its brain and its rules: a carrionette's
     needle, a scarecrow's resistances and fire weakness."""
     st, kinds = lib.settings.monster_of(name)
@@ -404,7 +434,9 @@ def spirit_monster(name):
     return unit
 
 
-def monster_square(pos, pf, party_size):
+def monster_square(
+    pos: lib.settings.JsonObject, pf: lib.settings.JsonObject, party_size: int
+) -> lib.grid.Square:
     """Where a monster wants to start: a square in the room, or offset from the start of the row of
     the first or last character (pf: the party's formation)."""
     dx, dy, _ = pos["offset"]  # z: the room's own level for now (issue #10)
@@ -420,21 +452,22 @@ def monster_square(pos, pf, party_size):
 class BedroomFight(SpiritFight):
     """The spirits' fight: initiative gives anything still sitting still advantage (False Object)
     and, under the 2024 surprise rule, surprised characters disadvantage."""
-    def run(self):  # False Object: a carrionette still sitting still has advantage on initiative
+    grid: BedroomGrid  # units() makes it
+
+    def run(self) -> typing.Self:
+        # False Object: a carrionette still sitting still has advantage on initiative
         roll = self.d20
-        self.d20 = lambda adv=0: roll(adv)
         sur = self.tactics["surprise"]
 
         # 2024 rules: surprised means disadvantage on initiative
-        def adv(unit):
+        def adv(unit: lib.engine.Unit) -> int:
             return 1 if unit.data.get("hidden") else (-1 if sur == "2024" and unit.pc else 0)
         order = {id(unit): -(roll(adv(unit)) + unit.init + unit.init / 100) for unit in self.units}
-        self.d20 = roll
         self.units.sort(key=lambda unit: order[id(unit)])
         return super().run_sorted()
 
     # 2014 rules: a surprised character can't move, act or react on its first turn
-    def turn(self, actor):
+    def turn(self, actor: lib.engine.Unit) -> None:
         if self.tactics["surprise"] == "2014" and self.round == 1 and actor.pc:
             actor.reacted = True
             self.log(f"   {actor.name} is surprised")
@@ -443,11 +476,12 @@ class BedroomFight(SpiritFight):
             actor.reacted = False
         return super().turn(actor)
 
-    def foes_of(self, who):  # False Object: the party takes a carrionette for a toy until it moves
+    # False Object: the party takes a carrionette for a toy until it moves
+    def foes_of(self, who: lib.engine.Unit) -> list[lib.engine.Unit]:
         foes = super().foes_of(who)
         return [foe for foe in foes if not foe.data.get("hidden")] if who.pc else foes
 
-    def lair(self):
+    def lair(self) -> None:
         for unit in list(getattr(self.grid, "late", [])):
             if self.round >= unit.data["wakes"]:
                 self.grid.late.remove(unit)
@@ -455,7 +489,7 @@ class BedroomFight(SpiritFight):
                 self.join(unit, self.order[-1])
         super().lair()
 
-    def hurt(self, target, amount, src, magic=False):
+    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
         # the scarecrow burns
         if target.up and any(word in src for word in target.data.get("vulnerable_words", ())):
             amount *= 2
@@ -466,14 +500,22 @@ class BedroomFight(SpiritFight):
 FIGHT = "spirits"
 
 
-def setup(changes=None):
+def setup(
+    changes: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     """The fight's settings with changes (a plain dict) on top, checked, and the tactics the fight
     plays by."""
     cfg = lib.settings.fight(FIGHT, changes).as_dict()
     return cfg, {"surprise": cfg["surprise"], "team_up": cfg["team_up"]}
 
 
-def batch(party_names, level, over=None, runs=2000, seed=1):
+def batch(
+    party_names: list[str],
+    level: int,
+    over: lib.settings.JsonObject | None = None,
+    runs: int = 2000,
+    seed: int = 1,
+) -> lib.settings.JsonObject:
     """Counts over runs fights. party: the characters' names (party/), in marching order, at level
     (Joseph, Dec 23: the party and its level are given when the fight is run, not kept in its
     settings)."""
@@ -487,7 +529,9 @@ def batch(party_names, level, over=None, runs=2000, seed=1):
     )
 
 
-def one_fight(pcs, over=None, seed=1):
+def one_fight(
+    pcs: list[lib.engine.Unit], over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     """One fight with its log. pcs: the party's units, in marching order (engine.party_units(level,
     names), or test characters)."""
     cfg, tactics = setup(over)
@@ -499,12 +543,13 @@ def one_fight(pcs, over=None, seed=1):
     }
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     args = sys.argv[1:]
     over = json.loads(args.pop(0)) if args and args[0].startswith("{") else {}
 
-    def opt(flag, default):
+    def opt(flag: str, default: int) -> int:
+
         return int(args[args.index(flag) + 1]) if flag in args else default
     # a party in parties.json, or names with commas
     who = args[args.index("--party") + 1] if "--party" in args else None

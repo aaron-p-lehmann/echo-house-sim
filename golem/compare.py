@@ -20,11 +20,12 @@ import pathlib
 
 # pylint finds another folder's api.py
 import golem.api  # pylint: disable=no-name-in-module
+import lib.settings
 
 ROOT = pathlib.Path(__file__).parent
 
 
-def run(job):
+def run(job: tuple[str, lib.settings.JsonObject]) -> list[str | float]:
     label, req = job
     result = golem.api.simulate(req)
     return [
@@ -39,7 +40,7 @@ def run(job):
     ]
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter

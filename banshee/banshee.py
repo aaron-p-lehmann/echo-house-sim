@@ -6,15 +6,18 @@ gone. Plain Python 3, stdlib only. Runs on ../lib/engine.py through ../lib/haunt
     python3 -m banshee.banshee --fights 2000       counts over many fights
     python3 -m banshee.banshee '{"belladonna": false, "deaf": ["Thun"]}' --fights 2000"""
 
+import collections.abc
 import functools
+import random
 
 import lib.command_line
 import lib.engine
 import lib.grid
 import lib.haunts
+import lib.settings
 
 # on the face-stairs (Room 30): anyone the Wail drops also falls, 2d6.
-SCENE = {
+SCENE: lib.settings.JsonObject = {
     # The defaults are Joseph's Dec 22 version (lineup.py's "banshee stairs")
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
@@ -107,7 +110,7 @@ CATCH_DC = None
 LANDING = [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3)]
 
 
-def stairs_room(steps):
+def stairs_room(steps: int) -> list[list[int]]:
     """The face-stairs as a line of steps: her step at x=0, the party's from x=1 up, and the landing
     below, cut off. Beside the steps (y=1) is the open shaft, air only a flier can use."""
     cells = (
@@ -124,12 +127,23 @@ class BansheeFight(lib.haunts.EdgeFight):
     action, neighbours who can catch a faller, and a banshee who flies through people."""
     boss_name = "Mara's Banshee"
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    # Accepted until Joseph's refactor (PR #14): the fight takes its fighters, grid and settings one
+    # by one
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
+    def __init__(
+        self,
+        fighters: list[lib.engine.Unit],
+        grid: lib.grid.Grid,
+        tactics: lib.settings.JsonObject | None = None,
+        seed: int = 1,
+        log: bool = False,
+        rng: random.Random | None = None,
+    ) -> None:
+        super().__init__(fighters, grid, tactics, seed, log, rng)
         self.someone_dropped = False  # for belladonna_when "after drop"
-        self.going = set()  # who is going over the edge this turn
+        self.going: set[str] = set()  # who is going over the edge this turn
 
-    def turn(self, actor):
+    def turn(self, actor: lib.engine.Unit) -> None:
         when = self.tactics.get("belladonna_when") or "never"
         if actor.name == "G'Norma" and when != "never" and self.able(actor):
             banshee = self.boss()
@@ -154,12 +168,12 @@ class BansheeFight(lib.haunts.EdgeFight):
             actor.data["dampener_ready"] = True  # recharges on a 1 at the start of his turn
         super().turn(actor)
 
-    def hurt(self, target, amount, src, magic=False):
+    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
         super().hurt(target, amount, src, magic)
         if target.pc and not target.up:
             self.someone_dropped = True  # for belladonna_when "after drop"
 
-    def drop(self, banshee, by):
+    def drop(self, banshee: lib.engine.Unit, by: lib.engine.Unit) -> None:
         """Joseph, Dec 23: G'Norma pulls out her belladonna on the stairs. The banshee turns solid
         and loses her resistances (Estate Metaphysics), falls to the base of the stairs and takes
         the fall; there she can't move at all, her legs horribly broken (NPCs & Entities), but she
@@ -175,7 +189,7 @@ class BansheeFight(lib.haunts.EdgeFight):
         banshee.move = 0
         self.hurt(banshee, self.roll(self.tactics.get("drop_fall", "2d6")), "the fall")
 
-    def lair(self):
+    def lair(self) -> None:
         """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3
         whenever three or more still stand."""
         banshee = self.boss()
@@ -189,7 +203,7 @@ class BansheeFight(lib.haunts.EdgeFight):
             return
         self.quake(banshee)
 
-    def visage_at_start(self, banshee):
+    def visage_at_start(self, banshee: lib.engine.Unit) -> None:
         """Round 1: the characters behold her Horrifying Visage (Wis save DC 13 or frightened for
         10 rounds)."""
         self.log("  they behold her Horrifying Visage")
@@ -199,13 +213,13 @@ class BansheeFight(lib.haunts.EdgeFight):
                 foe.data = dict(foe.data, fear_until=11)
                 self.log(f"   {foe.name} is frightened")
 
-    def end_fear(self):
+    def end_fear(self) -> None:
         for unit in self.units:  # the fear lasts 10 rounds
             if "frightened" in unit.fx and self.round >= unit.data.get("fear_until", 99):
                 unit.fx.discard("frightened")
                 self.log(f"   {unit.name}'s fear wears off")
 
-    def quake(self, banshee):
+    def quake(self, banshee: lib.engine.Unit) -> None:
         """The lair's Quake, round 1, then from round 3 whenever three or more still stand: a Dex
         save for everyone on the steps; a failure knocks them prone, and a failure by 5 or more
         throws them over the edge (after everyone has saved)."""
@@ -220,7 +234,7 @@ class BansheeFight(lib.haunts.EdgeFight):
         standing = [foe for foe in foes if "prone" not in foe.fx]
         if self.round == 1 or (self.round >= 3 and len(standing) >= 3):
             self.log("  (lair) Quake")
-            over = []  # everyone saves at once; the falls come after
+            over: list[lib.engine.Unit] = []  # everyone saves at once; the falls come after
             for foe in foes:
                 roll = self.d20() + foe.saves.get("dex", 0)
                 dc = self.tactics.get("quake_dc", 13)
@@ -235,7 +249,7 @@ class BansheeFight(lib.haunts.EdgeFight):
                 self.over_edge(foe, "the quake")
             self.going = set()
 
-    def fall(self, faller, why):
+    def fall(self, faller: lib.engine.Unit, why: str) -> None:
         """Joseph, Dec 22: the characters on the steps above and below each get an Athletics check
         (their reaction) to catch the faller and lay them on their own step: no fall, no damage,
         still in reach."""
@@ -292,25 +306,12 @@ class BansheeFight(lib.haunts.EdgeFight):
             return
         super().fall(faller, why)
 
-    def walls(self, me):  # incorporeal, she flies through people
+    def walls(self, me: lib.engine.Unit) -> set[lib.grid.Square]:
+        # incorporeal, she flies through people
         return set() if me.data.get("incorporeal") else super().walls(me)
 
 
-def wail_hook(fight):
-    """Wrap hurt so Iago's dampener can cut the Wail when dampen_wail is on."""
-    real = fight.hurt
-
-    def hurt(target, amount, src, magic=False):
-        if src == "the Wail" and fight.tactics.get("dampen_wail"):
-            damp = lib.haunts.dampener(fight, target)
-            if damp:
-                amount = int(amount * damp[0]) if amount >= target.hp else int(amount * damp[1])
-        return real(target, amount, src, magic)
-
-    fight.hurt = hurt
-
-
-def patterned(fight, me):
+def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     """Joseph's fight pattern (Dec 22): round 1, Corrupting Touch on the front character (her scream
     that round is only flavor); round 2, the Wail; after that, Agonized Scream when it's ready and
     she has lost 40 HP, else Corrupting Touch.
@@ -389,11 +390,13 @@ def patterned(fight, me):
             me.pos = tuple(home)
 
 
-def can_heal(unit):
-    return unit.res["loh"] or (unit.res["slots"] and "cure_wounds" in unit.data.get("spells", []))
+def can_heal(unit: lib.engine.Unit) -> bool:
+    return bool(
+        unit.res["loh"] or (unit.res["slots"] and "cure_wounds" in unit.data.get("spells", []))
+    )
 
 
-def descending(orig):
+def descending(orig: lib.engine.Brain) -> lib.engine.Brain:
     """Joseph, Dec 22: when a friend has fallen into the well and lies there downed, someone who can
     heal goes down the steps to them: a healer first, else someone with a potion if no healer is
     left on the steps. One goes at a time, and nobody goes while a friend who can heal is already
@@ -404,7 +407,7 @@ def descending(orig):
     made once, when they start: a failure falls the rest of the way (2d6).
     """
 
-    def brain(fight, me):
+    def brain(fight: lib.engine.Fight, me: lib.engine.Unit) -> object:
         if (
             not fight.tactics.get("descend")
             or off_the_steps(me)
@@ -434,12 +437,14 @@ def descending(orig):
     return brain
 
 
-def off_the_steps(me):
+def off_the_steps(me: lib.engine.Unit) -> bool:
     """True for a character who isn't standing on the steps: no place, flying, or down the well."""
-    return not me.pos or me.data.get("flying") or me.data.get("in_well") or me.data.get("fallen")
+    return bool(
+        not me.pos or me.data.get("flying") or me.data.get("in_well") or me.data.get("fallen")
+    )
 
 
-def on_the_steps(fight, me):
+def on_the_steps(fight: lib.engine.Fight, me: lib.engine.Unit) -> list[lib.engine.Unit]:
     """me's fellow characters standing on the steps."""
     return [
         friend
@@ -452,7 +457,12 @@ def on_the_steps(fight, me):
     ]
 
 
-def should_go_down(fight, me, low, steps):
+def should_go_down(
+    fight: lib.engine.Fight,
+    me: lib.engine.Unit,
+    low: list[lib.engine.Unit],
+    steps: list[lib.engine.Unit],
+) -> bool:
     """True when me should go down the steps to a downed friend in the well: someone lies there,
     nobody who can help is down there or beside me or already on the way, and me can heal (or has a
     potion and no healer is left standing on the steps)."""
@@ -474,7 +484,7 @@ def should_go_down(fight, me, low, steps):
     return bool(low and not helped and not beside and not going and go)
 
 
-def way_down(me, steps):
+def way_down(me: lib.engine.Unit, steps: list[lib.engine.Unit]) -> tuple[int, int]:
     """Feet from me's place on the steps to the bottom, and how many characters they pass on the
     way: 10 ft from the front of the line, 5 ft more for each place up it, and half their speed
     for each character passed."""
@@ -483,13 +493,15 @@ def way_down(me, steps):
     return 5 * me.pos[0] + 5 + passes * speed // 2, passes
 
 
-def fails_descent_check(fight, me):
+def fails_descent_check(fight: lib.engine.Fight, me: lib.engine.Unit) -> bool:
     """The descent check, made once at the start: DC 12, the better of Athletics and Acrobatics."""
-    bonus = max(me.data.get("athletics", 0), me.data.get("acrobatics", 0))
+    bonus: int = max(me.data.get("athletics", 0), me.data.get("acrobatics", 0))
     return fight.d20() + bonus < 12
 
 
-def fall_down_steps(fight, me, reach_bottom):
+def fall_down_steps(
+    fight: lib.engine.Fight, me: lib.engine.Unit, reach_bottom: collections.abc.Callable[[], None]
+) -> None:
     """A failed descent check: me falls the rest of the way (2d6) and lands prone. reach_bottom()
     puts them at the bottom."""
     fight.log(f"  {me.name} starts down, steps on a false face and falls the rest of the way")
@@ -498,7 +510,7 @@ def fall_down_steps(fight, me, reach_bottom):
     fight.hurt(me, fight.roll("2d6"), "the fall")
 
 
-def start_descent(fight, me, low):
+def start_descent(fight: lib.engine.Fight, me: lib.engine.Unit, low: list[lib.engine.Unit]) -> str:
     """Decide whether me sets off down the steps to the first friend in low, and start the way
     down. Gives "stays" (not needed), "jumped" (down from the last flight, can still act), "fell"
     (failed the descent check, turn over) or "started" (on the way, walk this turn)."""
@@ -519,7 +531,13 @@ def start_descent(fight, me, low):
     return "started"
 
 
-def walk_down(fight, me, left, reach_bottom, distance_key):
+def walk_down(
+    fight: lib.engine.Fight,
+    me: lib.engine.Unit,
+    left: int,
+    reach_bottom: collections.abc.Callable[[], None],
+    distance_key: str,
+) -> bool:
     """One turn on the way down the steps with left feet still to go. reach_bottom() puts them at
     the bottom; distance_key is where the feet still to go are kept in me.data. True when they get
     there with an action to spare; else they Dash (and are there or not)."""
@@ -537,7 +555,7 @@ def walk_down(fight, me, left, reach_bottom, distance_key):
     return False
 
 
-def going_down(orig):
+def going_down(orig: lib.engine.Brain) -> lib.engine.Brain:
     """Joseph, Dec 23: once the banshee has fallen to the base of the stairs, the fight is there.
     *Who goes down: go_down "melee" (the characters who fight in melee), "all", or "none". The way
     down is the one in descending(): a jump with no damage or check from the last flight; else the
@@ -545,7 +563,7 @@ def going_down(orig):
     descent check once at the start (a failure falls the rest of the way, 2d6), and a Dash for each
     turn it takes. They land on the base of the stairs as close to her as they can."""
 
-    def brain(fight, me):
+    def brain(fight: lib.engine.Fight, me: lib.engine.Unit) -> object:
         tactics = fight.tactics
         banshee = next(
             (
@@ -585,7 +603,7 @@ def going_down(orig):
     return brain
 
 
-def land(fight, me, goal):
+def land(fight: lib.engine.Fight, me: lib.engine.Unit, goal: lib.engine.Unit) -> None:
     free = [
         cell
         for cell in [tuple(cell) for cell in fight.tactics["landing"]]
@@ -597,7 +615,7 @@ def land(fight, me, goal):
     fight.log(f"  {me.name} reaches the base of the stairs at {me.pos}")
 
 
-def arrive(fight, me, goal):
+def arrive(fight: lib.engine.Fight, me: lib.engine.Unit, goal: lib.engine.Unit) -> None:
     to = goal.pos
     spots = [
         cell
@@ -609,7 +627,7 @@ def arrive(fight, me, goal):
     fight.log(f"  {me.name} reaches the bottom beside {goal.name}")
 
 
-def units(cfg):
+def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     """The fight's combatants and room, from its settings (cfg): the party single file down the
     face-stairs, the banshee (solid if the belladonna is out), and Iago when cfg says so."""
     pcs = lib.engine.party_units(cfg["level"], cfg["party"])
@@ -649,7 +667,7 @@ def units(cfg):
     ]
     room = lib.grid.Grid(lib.haunts.box(1, 1, "the face-stairs"))
     room.cells = (
-        {tuple(cell) for cell in stairs_room(len(order))}
+        {(cell[0], cell[1]) for cell in stairs_room(len(order))}
         | {(column, 2) for column in range(-1, len(order) + 2)}
     )
     for unit in us:
@@ -669,7 +687,9 @@ def units(cfg):
     return us, room
 
 
-def setup(over=None):
+def setup(
+    over: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     return cfg, {
         **cfg.get("tactics", {}),
@@ -721,17 +741,26 @@ def setup(over=None):
 
 
 class Hooked(BansheeFight):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        wail_hook(self)
+    """The banshee's fight with Iago's dampener able to cut the Wail when dampen_wail is on."""
+
+    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
+        if src == "the Wail" and self.tactics.get("dampen_wail"):
+            damp = lib.haunts.dampener(self, target)
+            if damp:
+                amount = int(amount * damp[0]) if amount >= target.hp else int(amount * damp[1])
+        super().hurt(target, amount, src, magic)
 
 
-def batch(over=None, runs=2000, seed=1):
+def batch(
+    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=Hooked)
 
 
-def one_fight(over=None, seed=1):
+def one_fight(
+    over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     fight = Hooked(*units(cfg), tactics, seed=seed, log=True).run()
     return {
@@ -741,7 +770,7 @@ def one_fight(over=None, seed=1):
     }
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     lib.command_line.run(one_fight, batch)
 

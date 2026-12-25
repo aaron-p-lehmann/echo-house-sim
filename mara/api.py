@@ -3,10 +3,11 @@ files. simulate({"overrides": {"guards": 2, "haste": "always", "sword": 1, "tact
 "fights": 2000, "seed": 1, "log": false})
 """
 
+import lib.settings
 import mara.mara
 
 
-def simulate(req):
+def simulate(req: lib.settings.JsonObject) -> lib.settings.JsonObject:
     over, seed = req.get("overrides", {}), req.get("seed", 1)
     return (
         mara.mara.one_fight(over, seed)

@@ -12,11 +12,18 @@ Every move is a function (fight, pc) -> True if it took the action. Healing is i
 in spellcasting.py.
 """
 
+import collections.abc
+import typing
+
 import golem.golem_sim.healing
+import golem.golem_sim.pc
 import golem.golem_sim.spellbook
 
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.fight
 
-def duck(fight, pc):
+
+def duck(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     """Free: duck under the ceiling at cover_at HP or below, and come back out once healed above
     it."""
     if pc.strategy["cover_at"] is not None and pc.zone is None:
@@ -30,7 +37,7 @@ def duck(fight, pc):
     return False
 
 
-def stand(fight, pc):
+def stand(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # free: stand up from prone
     if pc.prone:
         pc.prone = False
@@ -38,12 +45,12 @@ def stand(fight, pc):
     return False
 
 
-def class_action(fight, pc):
+def class_action(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # a class feature that takes the action when it's needed (Countercharm)
     return fight.first(pc, "ground_action")
 
 
-def take_stake(fight, pc):
+def take_stake(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     """Action: a stake_backup character picks up a dropped stake and becomes a climber (or stays
     below, stake_pickup) -> True if they did."""
     if fight.rules["stake"] and fight.stake_on_ground and pc.strategy["stake_backup"]:
@@ -58,7 +65,7 @@ def take_stake(fight, pc):
     return False
 
 
-def pull_up(fight, pc):
+def pull_up(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     """Action: haul a stuck ally up out of the blood (Strength check vs the blood's DC); someone
     lying under deep blood can't cast and is easy prey (Joseph)."""
     if pc.restrained or pc.zone is not None:
@@ -90,7 +97,7 @@ def pull_up(fight, pc):
     return True
 
 
-def inspire(fight, pc):
+def inspire(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     """Bonus action: Bardic Inspiration, to a climber first. Never takes the action."""
     if "bardic_inspiration" in pc.data.get("spells", []) and pc.bi_uses and not fight.bonus_used:
         needy = [ally for ally in fight.climbers() if not ally.inspired] or [
@@ -107,44 +114,44 @@ def inspire(fight, pc):
     return False
 
 
-def faerie_fire(fight, pc):
+def faerie_fire(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # action, concentration: Faerie Fire on the golem (lights one seal; see faerie_fire_one_target)
     return fight.golem_spell(pc, "faerie_fire")
 
 
-def bane(fight, pc):
+def bane(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # action, concentration: Bane on the golem (-1d4 on its attacks and saves)
     return fight.golem_spell(pc, "bane")
 
 
-def heroism(fight, pc):
+def heroism(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # action, concentration: Heroism on the first climber
     return fight.heroism(pc)
 
 
-def buff(fight, pc):
+def buff(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # support tactic: the best support spell not up yet (Bless, Haste, Spider Climb, Enhance
     # Ability, ...)
     return bool(fight.cast_buff(pc))
 
 
-def debuff(fight, pc):
+def debuff(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # debuff tactic: Faerie Fire, Slow, Bane on the golem
     return bool(fight.cast_debuff(pc))
 
 
-def attack_spell(fight, pc):
+def attack_spell(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # attack tactic: Divine Favor (bonus action), then Shatter or Thunderwave while slots last
     return bool(fight.cast_attack_spell(pc))
 
 
-def attack(fight, pc):
+def attack(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # action: attack the best target from the ground (pick_target)
     fight.hit_target(pc, fight.pick_target(pc))
     return True
 
 
-def climb(fight, pc):
+def climb(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # movement and action: climb toward the next seal, find it, smash it (climbing.py); a mutation
     # may take the action first (fighting off their poppet)
     if fight.hook("climber_action", pc):
@@ -154,12 +161,14 @@ def climb(fight, pc):
     return True
 
 
-def spot(fight, pc):
+def spot(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     # a flyer: fly to a seal hidden in the blood, find it and mark it for everyone (climbing.py)
     return fight.hook("spot_turn", pc)
 
 
-MOVES = {
+type Move = collections.abc.Callable[[golem.golem_sim.fight.Fight, golem.golem_sim.pc.PC], bool]
+
+MOVES: dict[str, Move] = {
     "duck": duck,
     "stand": stand,
     "class_action": class_action,
@@ -189,17 +198,18 @@ ROLES = {
 }
 
 
-def tactic_moves(tactics):
+def tactic_moves(tactics: list[str]) -> list[str]:
     # a tactics list -> moves: heal_low and the usual start, then each tactic's spells in order,
     # then attack
     return _START + [move for tactic in tactics for move in TACTIC_MOVES[tactic]] + ["attack"]
 
 
-def moves_for(pc):
+def moves_for(pc: golem.golem_sim.pc.PC) -> list[str]:
     """The character's move list this turn: their own moves; a climber climbs; a spotter spots;
     everyone else plays their tactics (their own, else their role's)."""
-    if pc.strategy.get("moves"):
-        return pc.strategy["moves"]
+    own: list[str] | None = pc.strategy.get("moves")
+    if own:
+        return own
     if (
         pc.has_stake
         and pc.strategy["stake_focus"]
@@ -214,14 +224,16 @@ def moves_for(pc):
     )
 
 
-def run_moves(fight, pc, moves=None):
+def run_moves(
+    fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, moves: list[str] | None = None
+) -> None:
     # go down the list until a move takes the action
     for name in moves or moves_for(pc):
         if MOVES[name](fight, pc):
             return
 
 
-def check_moves(pc):
+def check_moves(pc: golem.golem_sim.pc.PC) -> None:
     """Raise ValueError if pc's strategy names a move, healing source, tactic or role the sim
     doesn't have."""
     names = pc.strategy.get("moves") or []

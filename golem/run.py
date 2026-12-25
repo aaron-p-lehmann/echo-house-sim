@@ -17,12 +17,13 @@ import pathlib
 import golem.shared
 import golem.golem_sim.fight
 import golem.golem_sim.settings
+import lib.settings
 
 BATCH = 100
 ROOT = pathlib.Path(__file__).parent
 
 
-def version(scenario_text, stage, party_file):
+def version(scenario_text: str, stage: lib.settings.JsonObject, party_file: str) -> str:
     # scenario + stage + party + engine source -> short hash naming the results folder
     hasher = hashlib.sha256(scenario_text.encode())
     hasher.update(json.dumps(stage, sort_keys=True).encode())
@@ -34,12 +35,12 @@ def version(scenario_text, stage, party_file):
     return hasher.hexdigest()[:10]
 
 
-def batch_seed(name, batch):
+def batch_seed(name: str, batch: int) -> int:
     # scenario name + batch number -> fixed seed for that batch
     return zlib.crc32(f"{name}:{batch}".encode())
 
 
-def run(path, fights):
+def run(path: str, fights: int) -> None:
     """Runs `fights` fights of the scenario file at path, in batches saved under results/, skipping
     any batch already saved."""
     text = pathlib.Path(path).read_text(encoding="utf-8")
@@ -60,7 +61,12 @@ def run(path, fights):
     print(f"{scenario['name']}: {done} new batches, results in {out.relative_to(ROOT)}")
 
 
-def run_batch(party, scenario, batch, batch_file):
+def run_batch(
+    party: lib.settings.JsonObject,
+    scenario: lib.settings.JsonObject,
+    batch: int,
+    batch_file: pathlib.Path,
+) -> None:
     """Runs one batch of fights of the scenario, each with its own seed, and saves it as
     batch_file (one fight per line)."""
     seed = batch_seed(scenario["name"], batch)

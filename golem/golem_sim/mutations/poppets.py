@@ -14,49 +14,75 @@ Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Overrid
 scenario: "mutation_settings": {"poppets": {"climb": true, ...}}.
 """
 
+import collections.abc
+import dataclasses
+import typing
+
+import golem.golem_sim.pc
 import golem.golem_sim.mutations.mutation
 import golem.golem_sim.dice
 import golem.golem_sim.settings
+import golem.golem_sim.mutations.wicker_mutation
+import lib.settings
+
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.fight
+    import golem.golem_sim.fight_base
 
 
+@dataclasses.dataclass(eq=False)
 # Accepted until Joseph's refactor (PR #14): a record of one poppet
 # pylint: disable-next=too-few-public-methods,too-many-instance-attributes
 class Poppet:
     """One character's wicker poppet (their double): its hit points, AC, where it is, and whether it
     burns, grabs or hinders."""
-    def __init__(self, double, settings):
-        self.double, self.name = double, f"{double.name}'s poppet"
+    double: golem.golem_sim.pc.PC
+    # the poppets' settings, for its hit points and AC
+    settings: dataclasses.InitVar[lib.settings.JsonObject]
+    name: str = dataclasses.field(init=False)
+    hp: int = dataclasses.field(init=False)
+    ac: int = dataclasses.field(init=False)
+    zone: int | None = dataclasses.field(default=None, init=False)  # None = on the ground
+    burning: bool = dataclasses.field(default=False, init=False)
+    # right at the golem (close enough to catch its fire)
+    at_feet: bool = dataclasses.field(default=False, init=False)
+    # has hold of its double on the ground (ground_grab)
+    grabbing: bool = dataclasses.field(default=False, init=False)
+    # grappling its climbing double, in the way of their smashes
+    hindering: bool = dataclasses.field(default=False, init=False)
+
+    def __post_init__(self, settings: lib.settings.JsonObject) -> None:
+        self.name = f"{self.double.name}'s poppet"
         self.hp, self.ac = settings["hp"], settings["ac"]
-        self.zone = None  # None = on the ground
-        self.burning = False
-        self.at_feet = False  # right at the golem (close enough to catch its fire)
-        self.grabbing = False  # has hold of its double on the ground (ground_grab)
-        self.hindering = False  # grappling its climbing double, in the way of their smashes
 
     @property
-    def alive(self):
+    def alive(self) -> bool:
         return self.hp > 0
 
 
+@dataclasses.dataclass(eq=False)
 # Accepted until Joseph's refactor (PR #14): a record of the poppets' shared turn
 # pylint: disable-next=too-few-public-methods
 class PoppetGroup:
     # the poppets' shared turn in the initiative order
-    def __init__(self, mutation, init):
-        self.mutation, self.name, self.init = mutation, "poppets", init
+    mutation: "Poppets"
+    init: int
+    name: str = dataclasses.field(default="poppets", init=False)
 
-    def turn(self):
+    def turn(self) -> None:
         self.mutation.take_turn()
 
 
-def helps_stake_holder(pc, ally, pop):
+def helps_stake_holder(
+    pc: golem.golem_sim.pc.PC, ally: golem.golem_sim.pc.PC, pop: Poppet | None
+) -> bool:
     # another character holding a stake, up on the ground, with their poppet alive down there
     return (
         ally is not pc
         and ally.has_stake
         and ally.zone is None
         and ally.up
-        and pop
+        and pop is not None
         and pop.alive
         and pop.zone is None
     )
@@ -142,9 +168,11 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
         "fight_poppets": True,  # ground characters attack the poppet attacking them
     }
 
-    def __init__(self, fight, settings=None):
+    def __init__(
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+    ) -> None:
         super().__init__(fight, settings)
-        self.poppets = {}  # double's name -> Poppet
+        self.poppets: dict[str, Poppet] = {}  # double's name -> Poppet
         self.out = False
         self.lit_by_dm = False
         self.learned = False  # the party has seen what killing a poppet does (lesson)
@@ -152,24 +180,29 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             self, golem.golem_sim.dice.roll(fight.rng, "1d20") + self.settings["initiative"]
         )
 
-    def actors(self):
+    def actors(self) -> list[golem.golem_sim.mutations.mutation.Creature]:
         return [self.group]
 
-    def wicker_caged(self):
+    def wicker_caged(self) -> dict[golem.golem_sim.pc.PC, int]:
         wicker = self.wicker()
-        return getattr(wicker, "caged", {}) if wicker else {}
+        return wicker.caged if wicker else {}
 
-    def wicker(self):
+    def wicker(self) -> golem.golem_sim.mutations.wicker_mutation.WickerMutation | None:
         return next(
-            (mutation for mutation in self.fight.mutations if hasattr(mutation, "burning")), None
+            (
+                mutation
+                for mutation in self.fight.mutations
+                if isinstance(mutation, golem.golem_sim.mutations.wicker_mutation.WickerMutation)
+            ),
+            None,
         )
 
-    def golem_burning(self):
+    def golem_burning(self) -> bool:
         wicker = self.wicker()
         return bool(wicker and wicker.burning())
 
     # ---------- coming out ----------
-    def lair_action(self):
+    def lair_action(self) -> bool:
         fight = self.fight
         if (
             self.out
@@ -207,13 +240,13 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
         return True
 
     # ---------- the poppets' turn ----------
-    def reachable(self, pop, pc):
+    def reachable(self, pop: Poppet, pc: golem.golem_sim.pc.PC) -> bool:
         wicker = self.wicker()
-        if wicker and pc in getattr(wicker, "caged", {}):
+        if wicker and pc in wicker.caged:
             return False  # shut in the golem's chest
         return pc.up and (pc.zone == pop.zone if pc.zone is not None else pop.zone is None)
 
-    def take_turn(self):
+    def take_turn(self) -> None:
         """The poppets' shared turn: each live poppet follows its double (climbing after them when
         allowed), then grabs, hinders or claws, and the burning golem may set them alight."""
         if not self.out:
@@ -223,7 +256,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                 self.poppet_turn(pop)
         self.ignite()
 
-    def poppet_turn(self, pop):
+    def poppet_turn(self, pop: Poppet) -> None:
         """One live poppet's part of the shared turn: follow its double, then hinder, grab or claw
         (its double, or someone else in reach when its double isn't, by setting)."""
         double = pop.double
@@ -253,7 +286,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
         elif target is not None:
             self.claw(pop, target)
 
-    def follow_double(self, pop, double):
+    def follow_double(self, pop: Poppet, double: golem.golem_sim.pc.PC) -> None:
         """Move the poppet after its double: climb after them (toward their goal seal when it
         guards one), wait at the golem's feet, or climb down when they're back on the ground."""
         if double.up and double.zone is not None:  # double is climbing
@@ -268,7 +301,9 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
         elif pop.zone is not None and (double.zone is None or not double.up):
             pop.zone = None  # climbs down after them
 
-    def pick_claw_target(self, pop, double):
+    def pick_claw_target(
+        self, pop: Poppet, double: golem.golem_sim.pc.PC
+    ) -> golem.golem_sim.pc.PC | None:
         """Its double when in reach; otherwise, by setting, a random other character in reach
         (None if there's no one)."""
         fight = self.fight
@@ -283,7 +318,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                 target = fight.rng.choice(others)
         return target
 
-    def grab(self, pop, double):
+    def grab(self, pop: Poppet, double: golem.golem_sim.pc.PC) -> None:
         """Grab its double on the ground: its grapple against their Athletics or Acrobatics. While
         it hangs on, its claws have advantage and their attacks disadvantage (they fight on rather
         than spend turns breaking free)."""
@@ -301,14 +336,14 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             pop.grabbing = True
             fight.log(f"  {pop.name} grabs hold of {double.name}")
 
-    def grabbed(self, pc):
+    def grabbed(self, pc: golem.golem_sim.pc.PC) -> bool:
         pop = self.poppets.get(pc.name)
         return bool(pop and pop.alive and pop.grabbing and pc.zone is None)
 
-    def attack_disadvantage(self, pc):
+    def attack_disadvantage(self, pc: golem.golem_sim.pc.PC) -> bool:
         return self.grabbed(pc)
 
-    def own_burn(self, pop):
+    def own_burn(self, pop: Poppet) -> None:
         """Its own fire gets through: the poppet's shield doesn't cover the poppet itself."""
         if not (self.settings["own_fire"] and pop.burning and pop.alive):
             return
@@ -321,7 +356,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             dmg //= 2
         fight.hurt(double, dmg, "its own burning poppet")
 
-    def knockoff_adv(self, pc):
+    def knockoff_adv(self, pc: golem.golem_sim.pc.PC) -> int:
         # a poppet clinging to its climbing double: disadvantage on their swat save
         pop = self.poppets.get(pc.name)
         return (
@@ -336,14 +371,14 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             else 0
         )
 
-    def climber_action(self, pc):
+    def climber_action(self, pc: golem.golem_sim.pc.PC) -> bool:
         # the climber turns on their own poppet beside them (strategy "poppet"); held by a hindering
         # poppet (grappled: speed 0), they spend the action breaking free if they need to climb on
         how = self.settings["after_lesson"] if self.learned else pc.strategy.get("poppet", "ignore")
         pop = self.poppets.get(pc.name)
         if not (pop and pop.alive and pc.zone is not None and pop.zone == pc.zone):
             return False
-        if how.endswith("_first") and getattr(pc, "poppet_fought", False):
+        if how.endswith("_first") and pc.poppet_fought:
             how = "ignore"
         if how == "ignore":
             return self.break_free(pc, pop)
@@ -373,7 +408,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                 fight.log(f"  {pop.name} is smashed on the cavern floor")
         return True
 
-    def hinder(self, pop, double):
+    def hinder(self, pop: Poppet, double: golem.golem_sim.pc.PC) -> None:
         """Grapple its climbing double where they are, to get in the way of their smashes."""
         fight = self.fight
         rolls = [
@@ -394,7 +429,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             pop.hindering = True
             fight.log(f"  {pop.name} wraps itself around {double.name}, in the way of the stake")
 
-    def break_free(self, pc, pop):
+    def break_free(self, pc: golem.golem_sim.pc.PC, pop: Poppet) -> bool:
         """A hindered climber whose next target is elsewhere: Athletics or Acrobatics against its
         grapple (action) -> True if they spent the action trying."""
         fight = self.fight
@@ -414,14 +449,15 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             fight.log(f"  {pc.name} tears free of {pop.name}")
         return True
 
-    def before_smash(self, pc, target):
+    def before_smash(self, pc: golem.golem_sim.pc.PC, target: str) -> bool:
         # a hindering poppet: the smash needs an attack roll -> True if it missed (the action is
         # spent)
         fight, pop = self.fight, self.poppets.get(pc.name)
         guarding = self.settings["guard_seal"] and target != "crystal"
         if not (pop and pop.alive and (pop.hindering or guarding) and pop.zone == pc.zone):
             return False
-        ac = fight.st.get(f"{target}_ac", fight.st["seal_ac"])
+        seal_ac: int = fight.st["seal_ac"]
+        ac: int = fight.st.get(f"{target}_ac", seal_ac)
         adv = -1 if self.settings["hinder_disadvantage"] else 0
         hit, _, nat = golem.golem_sim.dice.attack(fight.rng, pc.data["melee"]["hit"], ac, adv)
         fight.log(
@@ -430,7 +466,9 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
         )
         return not hit
 
-    def climb_toward(self, pop, double, to=None):
+    def climb_toward(
+        self, pop: Poppet, double: golem.golem_sim.pc.PC, to: int | None = None
+    ) -> None:
         """Poppet pop climbs one zone toward to (by default its double's zone): freely on wicker,
         else with a climb check, falling on a failure by 5 or more."""
         fight = self.fight
@@ -461,7 +499,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             pop.zone = None
             fight.log(f"  {pop.name} falls off the golem ({dmg})")
 
-    def claw(self, pop, target):
+    def claw(self, pop: Poppet, target: golem.golem_sim.pc.PC) -> bool:
         """Poppet pop attacks target with its claws or bite; on a hit its own double may have to
         save against its claws' touch effect (frightened, by default) -> True if it hit."""
         fight = self.fight
@@ -517,7 +555,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                     fight.fall(target, "paralyzed", catch=False)
         return True
 
-    def touch_can_affect(self, effect, target):
+    def touch_can_affect(self, effect: str, target: golem.golem_sim.pc.PC) -> bool:
         # up, not already affected, and not immune (elves to paralysis, by setting; the fearless to
         # fright)
         return (
@@ -531,7 +569,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             and not (effect == "frightened" and self.fight.fear_immune(target))
         )
 
-    def turn_end(self, actor):
+    def turn_end(self, actor: "golem.golem_sim.fight_base.Actor") -> None:
         # burning poppets beside their climbing doubles
         if self.settings["cling_burn"]:
             for pop in self.poppets.values():
@@ -546,7 +584,12 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                     self.own_burn(pop)
         # an affected double repeats the save at the end of each of their turns
         effect = self.settings["touch_effect"]
-        if effect and getattr(actor, effect, False) and actor.up:
+        if (
+            effect
+            and isinstance(actor, golem.golem_sim.pc.PC)
+            and getattr(actor, effect, False)
+            and actor.up
+        ):
             save = self.settings["touch_save"]
             if (effect == "frightened" and self.fight.fear_immune(actor)) or self.fight.save(
                 actor,
@@ -558,12 +601,12 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                 setattr(actor, effect, False)
                 self.fight.log(f"  {actor.name} is no longer {effect}")
 
-    def countercharm(self, effect, target):
+    def countercharm(self, effect: str, target: golem.golem_sim.pc.PC) -> int:
         # a bard's Countercharm gives advantage on saves against being frightened (or charmed)
         return 1 if effect == "frightened" and self.fight.fear_adv(target) else 0
 
     # ---------- fire ----------
-    def ignite(self):
+    def ignite(self) -> None:
         """Poppets near the burning golem catch fire (or all of them, by setting); the DM may light
         one first so the party sees it."""
         fight = self.fight
@@ -579,7 +622,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
             if not any(poppet.burning for poppet in self.poppets.values()):
                 live = [poppet for poppet in self.poppets.values() if poppet.alive]
                 if live:
-                    want = (
+                    want: collections.abc.Callable[[Poppet], bool] = (
                         (lambda poppet: poppet.double.zone is not None)
                         if self.settings["dm_lights"] == "climber"
                         else (lambda poppet: poppet.double.zone is None)
@@ -588,10 +631,10 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                     pop.burning = True
                     fight.log(f"  (the DM sets {pop.name} alight so the party sees it)")
 
-    def round_start(self):
+    def round_start(self) -> None:
         self.ignite()
 
-    def absorb_fire(self, pc, amount=0):
+    def absorb_fire(self, pc: golem.golem_sim.pc.PC, amount: int = 0) -> bool:
         pop = self.poppets.get(pc.name)
         if self.settings["lesson"] and not self.learned and pop and not pop.alive and pop.burning:
             self.learned = True
@@ -615,7 +658,7 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
         return False
 
     # ---------- the party fighting back ----------
-    def ground_target(self, pc):
+    def ground_target(self, pc: golem.golem_sim.pc.PC) -> str | None:
         if not self.settings["fight_poppets"] or pc.zone is not None or self.learned:
             return None
         mine = self.poppets.get(pc.name)
@@ -629,7 +672,9 @@ class Poppets(golem.golem_sim.mutations.mutation.Mutation):
                     return f"poppet:{ally.name}"
         return None
 
-    def target_damage(self, pc, target, physical, magic):
+    def target_damage(
+        self, pc: golem.golem_sim.pc.PC, target: str, physical: int, magic: int
+    ) -> tuple[int, int]:
         if target.startswith("poppet:"):
             pop = self.poppets.get(target[len("poppet:"):])
             if pop and pop.alive:

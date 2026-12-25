@@ -6,8 +6,12 @@ import glob
 import json
 import os
 import pathlib
+import typing
 
-ROOMS = {
+if typing.TYPE_CHECKING:
+    import lib.settings
+
+ROOMS: dict[str, "lib.settings.JsonObject"] = {
     data["id"]: data
     for data in (
         json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
@@ -18,23 +22,23 @@ ROOMS = {
 }
 
 
-def room(rid):
+def room(rid: str) -> "lib.settings.JsonObject":
     return ROOMS[rid]
 
 
-def height(rid):
+def height(rid: str) -> int:
     """Feet of open air above the floor: 10 per storey, more where the room is open to the floors
     above."""
-    floors = [ROOMS[rid]["floor"]] + [
+    floors: list[int] = [ROOMS[rid]["floor"]] + [
         ROOMS[other_id]["floor"] for other_id in ROOMS[rid].get("open_to", [])
     ]
-    return 10 * (max(floors) - ROOMS[rid]["floor"] + 1)
+    return 10 * (max(floors) - floors[0] + 1)
 
 
-def exits(rid, indoor=False):
+def exits(rid: str, indoor: bool = False) -> set[str]:
     """The rooms its doors open onto ("outside" for an outer door); indoor=True leaves out anything
     outdoors."""
-    out = set()
+    out: set[str] = set()
     for door in ROOMS[rid]["exits"]:
         out.update(door["to"] if isinstance(door["to"], list) else [door["to"]])
     if indoor:
@@ -46,5 +50,5 @@ def exits(rid, indoor=False):
     return out
 
 
-def warded(rid):
+def warded(rid: str) -> bool:
     return bool(ROOMS[rid].get("ward"))

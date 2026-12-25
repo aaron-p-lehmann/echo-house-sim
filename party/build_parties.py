@@ -13,12 +13,13 @@ import json
 import pathlib
 
 import lib.jsonfmt
+import lib.settings
 
 ROOT = pathlib.Path(__file__).parent
 WEAPONS = ("melee", "ranged", "bonus_attack", "fallback_ranged")
 
 
-def apply(data, step):
+def apply(data: lib.settings.JsonObject, step: lib.settings.JsonObject) -> None:
     """Merges one level's entry (set, add, features, pools, spells_always) into data."""
     for key, value in step.get("set", {}).items():
         data[key] = copy.deepcopy(value)
@@ -33,7 +34,7 @@ def apply(data, step):
     data.setdefault("spells_always", []).extend(step.get("spells_always", []))
 
 
-def bump(data, path, amount):
+def bump(data: lib.settings.JsonObject, path: str, amount: int) -> None:
     """Adds amount to the number at path ("ac", "saves.dex", "pools.flash_of_genius.size"); a weapon
     name ("melee") means its attack and damage bonus."""
     if path in WEAPONS:
@@ -53,10 +54,15 @@ def bump(data, path, amount):
         node[keys[-1]] += amount
 
 
-def apply_asi(data, char, asi, level):
+def apply_asi(
+    data: lib.settings.JsonObject,
+    char: lib.settings.JsonObject,
+    asi: dict[str, dict[str, int]] | None,
+    level: int,
+) -> None:
     """Applies the ability score increases taken by `level`, e.g. {"4": {"cha": 2}}: the modifiers
     rise and move what they feed."""
-    scores = dict(char.get("abilities", {}))
+    scores: dict[str, int] = dict(char.get("abilities", {}))
     for lvl, inc in sorted((asi or {}).items(), key=lambda entry: int(entry[0])):
         if not inc or int(lvl) > level:
             continue
@@ -71,7 +77,7 @@ def apply_asi(data, char, asi, level):
                     bump(data, path, delta)
     data["abilities"] = scores
 
-    def mod(ab):
+    def mod(ab: str) -> int:
         return (scores.get(ab, 10) - 10) // 2
     # Battle Smith: Int for weapons
     if data.get("features", {}).get("battle_ready") and mod("int") > mod("dex"):
@@ -79,9 +85,14 @@ def apply_asi(data, char, asi, level):
             bump(data, weapon, mod("int") - (mod("dex") if weapon == "ranged" else mod("str")))
 
 
-def build(char, level, subclass=None, asi=None):
+def build(
+    char: lib.settings.JsonObject,
+    level: int,
+    subclass: str | None = None,
+    asi: dict[str, dict[str, int]] | None = None,
+) -> lib.settings.JsonObject:
     """A character file's numbers at level (subclass, asi: try ones not chosen yet)."""
-    data = copy.deepcopy(char["base"])
+    data: lib.settings.JsonObject = copy.deepcopy(char["base"])
     data.update(copy.deepcopy(char.get("base_extra", {})))
     data["level"], data["class"] = level, char["class"]
     choices = json.loads((ROOT / "characters" / f"{char['file']}.choices.json").read_text())
@@ -117,7 +128,9 @@ def build(char, level, subclass=None, asi=None):
     return data
 
 
-def level_steps(char, level, sub):
+def level_steps(
+    char: lib.settings.JsonObject, level: int, sub: str | None
+) -> list[lib.settings.JsonObject]:
     """What each level up to level adds: the class's entries from level 3, then the subclass's
     (sub, if any) from level 1."""
     steps = [char["by_level"].get(str(lvl), {}) for lvl in range(3, level + 1)]
@@ -128,7 +141,7 @@ def level_steps(char, level, sub):
     return steps
 
 
-def add_proficiency(data, prof, pb):
+def add_proficiency(data: lib.settings.JsonObject, prof: lib.settings.JsonObject, pb: int) -> None:
     """Raises what the character is proficient in (prof: attacks, saves, skills, Jack of All Trades,
     spell DC) from the level-2 proficiency bonus to pb."""
     delta = pb - 2
@@ -147,7 +160,7 @@ def add_proficiency(data, prof, pb):
         data["spell_dc"] += delta
 
 
-def grow_martial_arts(data):
+def grow_martial_arts(data: lib.settings.JsonObject) -> None:
     """A monk's unarmed strikes (bonus_attack) and Radiant Sun Bolt use the martial arts die."""
     for weapon in ("bonus_attack", "ranged"):
         if weapon in data and (
@@ -158,7 +171,7 @@ def grow_martial_arts(data):
             )
 
 
-def grow_cantrips(data, level):
+def grow_cantrips(data: lib.settings.JsonObject, level: int) -> None:
     tier = 1 + (level >= 5) + (level >= 11) + (level >= 17)
     for weapon in WEAPONS:  # cantrips add a die at levels 5, 11 and 17
         if weapon in data and data[weapon].get("cantrip") and "d" in data[weapon]["dmg"]:
@@ -167,7 +180,7 @@ def grow_cantrips(data, level):
             data[weapon]["dmg"] = f"{int(count or 1) * tier}d{size}" + ("+" + rest if rest else "")
 
 
-def set_slot_levels(data):
+def set_slot_levels(data: lib.settings.JsonObject) -> None:
     """Spell slots: slot_levels by level, "slots" = the total the engine spends from."""
     levels = {"1": data.get("slots", 0)}
     for slot_level, name in (
@@ -183,7 +196,7 @@ def set_slot_levels(data):
         data["slots"] = sum(levels.values())
 
 
-def copy_pools(data):
+def copy_pools(data: lib.settings.JsonObject) -> None:
     """Pools the engine reads directly: ki, sorcery points and Lay on Hands."""
     pools = data.get("pools", {})
     if "ki" in pools:
@@ -194,11 +207,13 @@ def copy_pools(data):
         data["lay_on_hands"] = pools["lay_on_hands"]["size"]
 
 
-def party(level, plan=None, **subclasses):
+def party(
+    level: int, plan: dict[str, lib.settings.JsonObject] | None = None, **subclasses: str
+) -> dict[str, lib.settings.JsonObject]:
     """The party at `level`, built fresh. subclasses by file name try one not chosen yet
     (blaze="vengeance"); plan = {"blaze": {"subclass": ..., "asi": {"4": {"cha": 2}}, "item":
     "weapon" or "armor"}} tries a whole build."""
-    out = {}
+    out: dict[str, lib.settings.JsonObject] = {}
     plan = plan or {}
     files = {
         path.stem
@@ -240,7 +255,7 @@ def party(level, plan=None, **subclasses):
     return out
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     chars = []
     for path in sorted((ROOT / "characters").glob("*.json")):
@@ -254,7 +269,7 @@ def main():
     order = ["Thun", "Blaze", "Fauna", "G'Norma", "Nokka"]
     chars.sort(key=lambda char: order.index(char["name"]) if char["name"] in order else 99)
     for level in range(2, 11):
-        built = {
+        built: lib.settings.JsonObject = {
             "_note": (
                 f"Level {level}, built by build_parties.py from characters/. Don't edit by hand."
             )

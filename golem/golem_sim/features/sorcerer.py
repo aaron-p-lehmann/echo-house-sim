@@ -15,13 +15,20 @@ Font of Magic: out of slots, a bonus action turns SP into a slot (2 SP a 1st, 3 
 keeping what the chosen Metamagic needs only when there's no slot left at all.
 """
 
+import golem.golem_sim.fight_base
+import golem.golem_sim.pc
 import golem.golem_sim.features.feature
 
 SLOT_COST = {1: 2, 2: 3, 3: 5}
 
 
-def meta(fight, pc, option, cost=1):
-    # spend cost SP on a chosen Metamagic option -> True if done
+def meta(
+    fight: golem.golem_sim.fight_base.FightBase,
+    pc: golem.golem_sim.pc.PC,
+    option: str,
+    cost: int = 1,
+) -> bool:
+    """Spend cost SP on a chosen Metamagic option; True if done."""
     if pc.data.get("class") != "sorcerer" or not pc.data.get("features", {}).get("metamagic"):
         return False
     if not (pc.data.get("metamagic") or {}).get(option) or pc.sp < cost:
@@ -31,7 +38,9 @@ def meta(fight, pc, option, cost=1):
     return True
 
 
-def spell_dice(fight, pc, count, size):
+def spell_dice(
+    fight: golem.golem_sim.fight_base.FightBase, pc: golem.golem_sim.pc.PC, count: int, size: int
+) -> int:
     """Damage dice of a leveled spell, with Empowered Spell rerolling the low ones."""
     dice = [fight.rng.randint(1, size) for _ in range(count)]
     low = (
@@ -46,7 +55,7 @@ def spell_dice(fight, pc, count, size):
 
 class Sorcerer(golem.golem_sim.features.feature.Feature):
     """The sorcerer's Font of Magic and Metamagic, spending sorcery points when they help."""
-    def turn_start(self):
+    def turn_start(self) -> bool:
         fight, pc = self.fight, self.pc
         if fight.bonus_used or not pc.up:
             return False

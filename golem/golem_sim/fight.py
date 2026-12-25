@@ -1,14 +1,15 @@
 """One fight against the crystal golem. Rules and their sources: RULES.md; settings: CONFIG.md.
 
 Fight is assembled from topic mixins: characters.py, climbing.py, attacks.py, golem.py,
-feature_hooks.py. Class and subclass features are plugins in features/; stage mechanics are plugins
-in mutations/.
+feature_hooks.py, spellcasting.py; fight_base.py holds the state and helpers they share. Class and
+subclass features are plugins in features/; stage mechanics are plugins in mutations/.
 """
 
 import copy
 import random
 
 import golem.golem_sim.dice
+import golem.golem_sim.fight_base
 import golem.golem_sim.mutations.mutation_list
 import golem.golem_sim.settings
 import golem.golem_sim.pc
@@ -21,6 +22,10 @@ import golem.golem_sim.spellcasting
 import golem.golem_sim.spellbook
 import golem.golem_sim.moves
 import golem.golem_sim.healing
+import lib.settings
+
+# one turn in the initiative order: (score, tiebreak, who acts)
+type Turn = tuple[int, float, golem.golem_sim.fight_base.Actor]
 
 RESOURCES = {
     "ki": "ki",
@@ -33,7 +38,7 @@ RESOURCES = {
 }
 
 
-def hand_out_gear(pcs, rules):
+def hand_out_gear(pcs: list[golem.golem_sim.pc.PC], rules: lib.settings.JsonObject) -> None:
     """Hand out the stakes (to those whose plan asks for one, then climbers, up to rules.stakes),
     and each character's potions and inspiration."""
     if rules["stake"]:  # hand out the stakes
@@ -48,10 +53,10 @@ def hand_out_gear(pcs, rules):
         pc.inspiration = bool(rules["inspiration"])
 
 
-def seal_names(rules, pcs):
+def seal_names(rules: lib.settings.JsonObject, pcs: list[golem.golem_sim.pc.PC]) -> list[str]:
     # the golem's seals: rules.seals, or by party level: {"6": [...], "7": [...]}, the highest at or
     # below it
-    seals = rules["seals"]
+    seals: list[str] | dict[str, list[str]] = rules["seals"]
     if isinstance(seals, dict):
         lvl = max(pc.data.get("level", 0) for pc in pcs)
         seals = seals[
@@ -60,7 +65,7 @@ def seal_names(rules, pcs):
     return seals
 
 
-def load_spells(pcs):
+def load_spells(pcs: list[golem.golem_sim.pc.PC]) -> None:
     """From level 3: each caster's spells come from their tactics (or their role's), unless
     their spells are fixed."""
     for pc in pcs:
@@ -79,7 +84,7 @@ def load_spells(pcs):
             }
 
 
-def wear_off_stun(fight, pc):
+def wear_off_stun(fight: "Fight", pc: golem.golem_sim.pc.PC) -> None:
     # Stunning Strike lasts until the end of the monk's next turn (pc's turn just ended)
     if fight.golem_stunned is pc:
         if fight.stun_fresh:
@@ -101,7 +106,13 @@ class Fight(
 ):
     """One fight against the crystal golem: party_data and scenario set up the party, stage and
     plans, seed makes the dice reproducible, and verbose keeps a log."""
-    def __init__(self, party_data, scenario, seed, verbose=False):
+    def __init__(
+        self,
+        party_data: lib.settings.JsonObject,
+        scenario: lib.settings.JsonObject,
+        seed: int,
+        verbose: bool = False,
+    ) -> None:
         self.rng = random.Random(seed)
         self.verbose = verbose
         self.log_lines = []
@@ -112,8 +123,9 @@ class Fight(
         )
 
         # a stage's default plan, then the scenario's
-        def own(src, name):
-            return src.get("strategies", {}).get(name, {})
+        def own(src: lib.settings.JsonObject, name: str) -> lib.settings.JsonObject:
+            plan: lib.settings.JsonObject = src.get("strategies", {}).get(name, {})
+            return plan
         self.pcs = [
             golem.golem_sim.pc.PC(
                 name, party_data[name], {**own(stage, name), **own(scenario, name)}
@@ -142,7 +154,7 @@ class Fight(
         self.countercharm_by = None
         self.turn_id = 0  # counts characters' turns (once-a-turn features)
         self.slowed = None  # the caster whose Slow is on the golem
-        self.golem = {
+        self.golem_settings = {
             **golem.golem_sim.settings.DEFAULT_GOLEM,
             **stage.get("golem", {}),
             **scenario.get("golem", {}),
@@ -176,8 +188,9 @@ class Fight(
         }
         self.over = None  # "win", or a loss: "wipe", "retreat", "timeout"
 
-        def ms(src, mutation):
-            return src.get("mutation_settings", {}).get(mutation, {})
+        def ms(src: lib.settings.JsonObject, mutation: str) -> lib.settings.JsonObject:
+            settings: lib.settings.JsonObject = src.get("mutation_settings", {}).get(mutation, {})
+            return settings
         self.mutations = [
             golem.golem_sim.mutations.mutation_list.MUTATIONS[mutation](
                 self, {**ms(stage, mutation), **ms(scenario, mutation)}
@@ -197,7 +210,7 @@ class Fight(
         self.start_left = {pc.name: self.resources_left(pc) for pc in self.pcs}
         self.prebuff()
 
-    def set_start(self, start):
+    def set_start(self, start: lib.settings.JsonObject) -> None:
         """Set what each character has left going in (scenario "start", by name): buffs, hit points,
         slots and other resources; anything not listed is full."""
         for pc in self.pcs:
@@ -217,7 +230,7 @@ class Fight(
                 if key in got:
                     setattr(pc, attr, got[key])
 
-    def resources_left(self, pc):
+    def resources_left(self, pc: golem.golem_sim.pc.PC) -> lib.settings.JsonObject:
         """What character pc has left -> a dict of hit points, slots by level, the other resources
         and their lasting buffs."""
         out = {
@@ -234,14 +247,7 @@ class Fight(
         }
         return out
 
-    def log(self, msg):
-        if self.verbose:
-            self.log_lines.append(f"R{self.round} {msg}")
-
-    def climbers(self):
-        return [pc for pc in self.pcs if pc.up and pc.zone is not None]
-
-    def check_areas(self):
+    def check_areas(self) -> None:
         """Check every character's shares_area: each name another character in the fight, at most
         four, and in the same starting area; raises ValueError if not."""
         for pc in self.pcs:
@@ -263,58 +269,7 @@ class Fight(
                         f" ('{area}', '{other_area}')"
                     )
 
-    def spot(self, pc):
-        # where a ground character stands now (ducking for cover or being blown about changes it)
-        return (
-            "golem"
-            if pc.zone is not None
-            else "ceiling" if pc.covered else "sword" if pc.near else "open"
-        )
-
-    def together(self, one, other):
-        # are one and other standing together on the ground? (either one's shares_area lists the
-        # other, same area now) the sword's reach and the open count as one stretch of floor
-        # (Joseph); the ceiling is apart
-        sa, sb = self.spot(one), self.spot(other)
-        return (
-            one.zone is None
-            and other.zone is None
-            and not one.airborne
-            and not other.airborne
-            and (sa == sb or "ceiling" not in (sa, sb))
-            and (
-                other.name in one.strategy["shares_area"]
-                or one.name in other.strategy["shares_area"]
-            )
-        )
-
-    def groups(self):
-        """Each conscious ground character with everyone standing with them (downed ones too),
-        biggest first by how many are conscious (Joseph: unconscious characters don't count toward
-        drawing the Sweep)"""
-        found = [
-            [pc]
-            + [other for other in self.ground() if other is not pc and self.together(pc, other)]
-            for pc in self.ground()
-            if pc.up
-        ]
-        return sorted(
-            found,
-            key=lambda group: (sum(pc.up for pc in group), sum(pc.window_dmg for pc in group)),
-            reverse=True,
-        )
-
-    def ground(self):
-        return [pc for pc in self.pcs if not pc.dead and pc.zone is None]
-
-    def end_check(self):
-        if self.crystal <= 0:
-            self.over = "win"
-        elif not any(pc.up for pc in self.pcs):
-            self.over = "wipe"
-        return self.over
-
-    def pc_turn(self, pc):
+    def pc_turn(self, pc: golem.golem_sim.pc.PC) -> None:
         """Character pc's turn: a death save if down, else break free or fight from a hold, climb
         down, use a feature's action, or run their role's moves (moves.py)."""
         if pc.dead:
@@ -349,7 +304,7 @@ class Fight(
         golem.golem_sim.moves.run_moves(self, pc)  # the role's moves (moves.py)
         self.features_turn_end(pc)
 
-    def begin_turn(self, pc):
+    def begin_turn(self, pc: golem.golem_sim.pc.PC) -> bool:
         """The start of character pc's turn: reset once-a-turn things, start-of-turn effects and
         hooks -> False if they can't act (down, paralyzed, or a feature used the action to clear a
         condition)."""
@@ -373,7 +328,7 @@ class Fight(
         # e.g. Stillness of Mind: the action ends fear
         return not self.first(pc, "clear_condition")
 
-    def restrained_turn(self, pc):
+    def restrained_turn(self, pc: golem.golem_sim.pc.PC) -> None:
         """Restrained character pc's turn: a mutation's way out (e.g. the wicker cage), smashing
         the palm seal from inside the hand, healing someone in reach, else a check to break free
         (then standing up, and climbing off the palm if held there)."""
@@ -402,19 +357,13 @@ class Fight(
                 if self.climb_check(pc, "climb off the palm to the Shoulders") >= 0:
                     pc.zone = golem.golem_sim.settings.ZONES.index("Shoulders")
 
-    def features_turn_end(self, pc):
+    def features_turn_end(self, pc: golem.golem_sim.pc.PC) -> None:
         # the bonus action's last chance: the cannon, the steel defender
         if pc.up and not self.over:
             for ft in pc.feats:
                 ft.turn_end()
 
-    def hook(self, name, *args):
-        # call a mutation hook on every mutation -> True if any returned True
-        # every mutation's hook runs
-        answers = [getattr(mutation, name)(*args) for mutation in self.mutations]
-        return any(answers)
-
-    def run(self):
+    def run(self) -> lib.settings.JsonObject:
         """Roll initiative and run rounds (the lair, the golem, mutation creatures and the party)
         until the fight ends -> the summary dict."""
         order = self.roll_initiative()
@@ -432,10 +381,10 @@ class Fight(
         self.log(f"FIGHT OVER: {self.over.upper()} after {self.round} rounds")
         return self.summary()
 
-    def roll_initiative(self):
+    def roll_initiative(self) -> list[Turn]:
         """Roll initiative for the party, the golem and mutation creatures, with the lair at 20
         (losing ties) -> the turn order, a list of (score, tiebreak, actor), and log it."""
-        order = [
+        order: list[Turn] = [
             (golem.golem_sim.dice.roll(self.rng, "1d20") + pc.data["init"], self.rng.random(), pc)
             for pc in self.pcs
         ]
@@ -459,7 +408,7 @@ class Fight(
         )
         return order
 
-    def play_round(self, order):
+    def play_round(self, order: list[Turn]) -> None:
         """One round: each actor in order takes their turn (the lair, the golem, mutation
         creatures, characters), until the fight ends or the party retreats."""
         for _, _, actor in order:
@@ -487,7 +436,7 @@ class Fight(
             if self.end_check():
                 break
 
-    def should_retreat(self):
+    def should_retreat(self) -> bool:
         """Should the party retreat, carrying the fallen? True once rules.retreat_when_down
         characters are down and there aren't enough heals left to bring them back."""
         down_limit = self.rules["retreat_when_down"]
@@ -506,7 +455,7 @@ class Fight(
             else golem.golem_sim.healing.heals_left(self) <= low
         )
 
-    def summary(self):
+    def summary(self) -> lib.settings.JsonObject:
         """The fight's result dict: win, rounds, who dropped or died, damage taken, resources at the
         start and left, and the outcome."""
         result = self.result
@@ -523,9 +472,14 @@ class Fight(
         return result
 
 
-def campaign(party_data, scenario, seed, verbose=False):
-    # one fight -> (result, log lines). (The seed formula is the old first attempt's, so results
-    # stay the same.)
+def campaign(
+    party_data: lib.settings.JsonObject,
+    scenario: lib.settings.JsonObject,
+    seed: int,
+    verbose: bool = False,
+) -> tuple[lib.settings.JsonObject, list[str]]:
+    """One fight: its result and log lines. (The seed formula is the old first attempt's, so results
+    stay the same.)"""
     fight = Fight(party_data, scenario, seed * 10 + 1, verbose)
     result = fight.run()
     result["dropped"] = sorted(result["dropped"])

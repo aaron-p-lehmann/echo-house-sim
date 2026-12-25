@@ -7,7 +7,9 @@ blow instead (peryton.one_fight).
 import peryton.peryton
 
 
-def simulate(req):
+def simulate(
+    req: peryton.peryton.JsonObject,
+) -> peryton.peryton.OneFight | dict[str, float]:
     cfg, seed = req.get("overrides", {}), req.get("seed", 1)
     return (
         peryton.peryton.one_fight(cfg, seed)

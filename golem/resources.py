@@ -17,6 +17,7 @@ rounds), which --start ignores.
 
 import argparse
 import collections
+import collections.abc
 import json
 import statistics
 import multiprocessing
@@ -25,25 +26,32 @@ import pathlib
 import golem.shared
 import golem.golem_sim.fight
 import lib.jsonfmt
+import lib.settings
 import party.build_parties
 
 ROOT = pathlib.Path(__file__).parent
 
+# What one character has (hp, slots by spell level, ki, buffs and the rest), as in a --start file
+type Resources = lib.settings.JsonObject
+# One fight, as a worker sends it back: its outcome, how many died, how many rounds it took, and
+# each character's resources left, by name
+type FightOutcome = tuple[str, int, int, dict[str, Resources]]
 
-def one(job):
+
+def one(job: tuple[lib.settings.JsonObject, lib.settings.JsonObject, int]) -> FightOutcome:
     party_data, scenario, seed = job
     result = golem.golem_sim.fight.campaign(party_data, scenario, seed)[0]
     return result["outcome"], len(result["dead"]), result["rounds"], result["left"]
 
 
-def flat(left):
+def flat(left: Resources) -> dict[str, int]:
     # {"hp": 30, "slots": {1: 2, 3: 1}, ...} -> {"hp": 30, "slot 1": 2, "slot 3": 1, ...}
     out = {key: value for key, value in left.items() if key not in ("slots", "buffs")}
     out.update({f"level {lvl} slots": count for lvl, count in left.get("slots", {}).items()})
     return out
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     args = parse_args()
     scenario = load_scenario(args)
@@ -65,7 +73,7 @@ def main():
         )
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     """The command line's options."""
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -80,9 +88,11 @@ def parse_args():
     return ap.parse_args()
 
 
-def load_scenario(args):
+def load_scenario(args: argparse.Namespace) -> lib.settings.JsonObject:
     """The scenario, with what the characters have going in (--start) and the round limit."""
-    scenario = json.loads((ROOT / "scenarios" / f"{args.scenario}.json").read_text())
+    scenario: lib.settings.JsonObject = json.loads(
+        (ROOT / "scenarios" / f"{args.scenario}.json").read_text()
+    )
     if args.start:
         scenario["start"] = json.loads(pathlib.Path(args.start).read_text(encoding="utf-8"))
     if args.rounds:
@@ -90,7 +100,7 @@ def load_scenario(args):
     return scenario
 
 
-def load_plan(plan_name):
+def load_plan(plan_name: str | None) -> lib.settings.JsonObject:
     """The build plan's choices for each character (none without a plan)."""
     if not plan_name:
         return {}
@@ -103,12 +113,12 @@ def load_plan(plan_name):
     }
 
 
-def fight_stats(rs):
+def fight_stats(rs: list[FightOutcome]) -> tuple[int, collections.Counter[str], list[int]]:
     """How many fights, a count of their outcomes, and the deaths in each."""
     return len(rs), collections.Counter(result[0] for result in rs), [result[1] for result in rs]
 
 
-def print_outcomes(args, rs):
+def print_outcomes(args: argparse.Namespace, rs: list[FightOutcome]) -> None:
     """Print the outcomes, deaths and rounds of the fights."""
     total, outcomes, deaths = fight_stats(rs)
     print(
@@ -130,7 +140,9 @@ def print_outcomes(args, rs):
     )
 
 
-def print_left(rs, start, full):
+def print_left(
+    rs: list[FightOutcome], start: dict[str, Resources], full: dict[str, Resources]
+) -> None:
     """Print what each character has left at the end of the fights."""
     print(
         "\nLeft at the end: median (middle half of fights), out of what they started with [full];"
@@ -140,7 +152,9 @@ def print_left(rs, start, full):
         print(f"  {name}: " + "; ".join(left_rows(rs, name, start[name], full[name])))
 
 
-def left_rows(rs, name, started, full_up):
+def left_rows(
+    rs: list[FightOutcome], name: str, started: Resources, full_up: Resources
+) -> list[str]:
     """One character's resources left at the end: the median (and the middle half of fights) of
     each, out of what they started with (and what full is, if that differs)."""
     total = len(rs)
@@ -159,15 +173,17 @@ def left_rows(rs, name, started, full_up):
     return rows
 
 
-def median_low(values):
+def median_low(values: collections.abc.Iterable[int]) -> int:
     return statistics.median_low(sorted(values))
 
 
-def result_as_start(rs, start, full):
+def result_as_start(
+    rs: list[FightOutcome], start: dict[str, Resources], full: dict[str, Resources]
+) -> lib.settings.JsonObject:
     """The --out file: each character's median resources left, in the --start format, plus
     "_result" (outcomes, deaths, rounds)."""
     total, outcomes, deaths = fight_stats(rs)
-    out = {
+    out: lib.settings.JsonObject = {
         "_result": {
             "fights": total,
             "win": outcomes["win"] / total,
@@ -185,11 +201,13 @@ def result_as_start(rs, start, full):
     return out
 
 
-def median_left(rs, name, s0, full_up):
+def median_left(
+    rs: list[FightOutcome], name: str, s0: Resources, full_up: Resources
+) -> Resources:
     """One character's median resources left at the end, in the --start format: hp and the like,
     the buffs still up at the end of most fights, and spell slots."""
     total = len(rs)
-    left = {
+    left: Resources = {
         resource: median_low(result[3][name][resource] for result in rs)
         for resource in s0
         # leave out what they never have

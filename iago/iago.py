@@ -9,8 +9,9 @@ import lib.command_line
 import lib.engine
 import lib.grid
 import lib.haunts
+import lib.settings
 
-SCENE = {
+SCENE: lib.settings.JsonObject = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
     "gasping": False,
@@ -20,7 +21,7 @@ SCENE = {
 }
 
 
-def units(cfg):
+def units(cfg: lib.settings.JsonObject) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
     pcs = lib.engine.party_units(cfg["level"], cfg["party"])
     iago = lib.engine.monster("iago_drastrom", brain=lib.haunts.blackguard)
     iago.res["slots"] = iago.data["slots"]
@@ -31,17 +32,23 @@ def units(cfg):
     return pcs + [iago], lib.grid.Grid(lib.haunts.box(8, 8, "the grounds"))
 
 
-def setup(over=None):
+def setup(
+    over: lib.settings.JsonObject | None = None,
+) -> tuple[lib.settings.JsonObject, lib.settings.JsonObject]:
     cfg = {**SCENE, **(over or {})}
     return cfg, dict(cfg.get("tactics", {}))
 
 
-def batch(over=None, runs=2000, seed=1):
+def batch(
+    over: lib.settings.JsonObject | None = None, runs: int = 2000, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     return lib.engine.batch(lambda: units(cfg), tactics, runs, seed, fight=lib.haunts.HauntFight)
 
 
-def one_fight(over=None, seed=1):
+def one_fight(
+    over: lib.settings.JsonObject | None = None, seed: int = 1
+) -> lib.settings.JsonObject:
     cfg, tactics = setup(over)
     fight = lib.haunts.HauntFight(*units(cfg), tactics, seed=seed, log=True).run()
     return {
@@ -51,7 +58,7 @@ def one_fight(over=None, seed=1):
     }
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     lib.command_line.run(one_fight, batch)
 

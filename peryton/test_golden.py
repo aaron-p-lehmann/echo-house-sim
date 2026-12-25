@@ -17,7 +17,7 @@ pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pyte
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden.json")
 VARIANTS = json.loads(pathlib.Path(HERE, "scenarios", "variants.json").read_text(encoding="utf-8"))
-EXTRA = {
+EXTRA: dict[str, peryton.peryton.JsonObject] = {
     "tower shove": {"tactics": {"tower_shove": True}},
     "no upstairs reach (readied attacks)": {"tactics": {"upstairs_reach": False}},
     "Thun grapples the fallen peryton": {"tactics": {"grappler": "Thun"}},
@@ -26,7 +26,7 @@ EXTRA = {
 }
 
 
-def current():
+def current() -> peryton.peryton.JsonObject:
     """What golden.json pins: the counts of 300 fights for every variant, and the logs of a few
     seeded fights."""
     out = {
@@ -43,13 +43,14 @@ def current():
             for seed in (1, 2, 3, 4, 5)
         },
     }
-    return json.loads(json.dumps(out))
+    pinned: peryton.peryton.JsonObject = json.loads(json.dumps(out))
+    return pinned
 
 
 # Accepted until Joseph's refactor (PR #14): one test in this class
 # pylint: disable-next=too-few-public-methods
 class TestGolden:
-    def test_unchanged(self):
+    def test_unchanged(self) -> None:
         want, got = json.loads(pathlib.Path(GOLDEN).read_text(encoding="utf-8")), current()
         for part in want:
             for key in want[part]:

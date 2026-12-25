@@ -1,12 +1,13 @@
 """College of Lore: Cutting Words."""
 
+import golem.golem_sim.pc
 import golem.golem_sim.features.feature
 import golem.golem_sim.dice
 
 
 class Lore(golem.golem_sim.features.feature.Feature):
     """The College of Lore's Cutting Words."""
-    def turn_aside(self, ally, margin):
+    def turn_aside(self, ally: golem.golem_sim.pc.PC, margin: int) -> int:
         # reaction: spend Bardic Inspiration, roll it off the golem's attack roll when it could turn
         # a hit
         fight, pc = self.fight, self.pc

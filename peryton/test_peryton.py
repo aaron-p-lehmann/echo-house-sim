@@ -1,6 +1,7 @@
 """python3 -m pytest peryton/test_peryton.py  (core rules)"""
 
 import random
+import typing
 
 import pytest
 
@@ -9,7 +10,7 @@ import peryton.peryton
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
 
 
-def fight(**stats):
+def fight(**stats: typing.Any) -> peryton.peryton.Fight:
     random.seed(0)
     battle = peryton.peryton.Fight({"peryton": stats})
     battle.p_turns = 1
@@ -19,7 +20,7 @@ def fight(**stats):
 class TestRules:
     """The peryton's core rules: its breath, its plumage, fleeing at half HP, falling prone and
     diving."""
-    def test_breath_used_when_ready_then_recharges(self):
+    def test_breath_used_when_ready_then_recharges(self) -> None:
         """The peryton breathes on its first turn while the breath is ready, then it recharges on a
         5 or 6."""
         battle = fight()
@@ -37,7 +38,7 @@ class TestRules:
             back += any("breathes" in line for line in battle.lines)  # recharged on 5-6
         assert abs(back / 3000 - 1 / 3) <= 0.04
 
-    def test_plumage_lasts_two_turns(self):
+    def test_plumage_lasts_two_turns(self) -> None:
         battle = fight(breath=None)
         battle.plumage_ready = True
         battle.peryton_turn()
@@ -45,7 +46,7 @@ class TestRules:
         battle.peryton_turn()
         assert battle.plumage_left == 0
 
-    def test_at_half_hp_it_flees_hits_the_parlor_ward_and_falls_prone_then_escapes(self):
+    def test_at_half_hp_it_flees_hits_the_parlor_ward_and_falls_prone_then_escapes(self) -> None:
         battle = fight(fall=None)
         battle.hp = 75
         battle.peryton_turn()
@@ -53,7 +54,7 @@ class TestRules:
         battle.peryton_turn()
         assert battle.result == "escaped"
 
-    def test_prone_drops_dex_from_ac(self):
+    def test_prone_drops_dex_from_ac(self) -> None:
         battle = fight()
         battle.phase = "fallen"
         pc = battle.pcs[0]
@@ -61,7 +62,7 @@ class TestRules:
         hit = sum(battle.pc_attack(pc, ("+0", "0", True)) for _ in range(4000) if not battle.result)
         assert hit > 0  # AC 14 while prone: a +0 attack hits about 35%
 
-    def test_stair_fall_feather_fall(self):
+    def test_stair_fall_feather_fall(self) -> None:
         """A character pushed off the tower stairs drops back to the first floor, and Iver spends a
         slot on Feather Fall."""
         battle = fight()
@@ -76,7 +77,7 @@ class TestRules:
         iver = next(pc for pc in battle.pcs if pc.name == "Iver")
         assert iver.res["slots"] == 2
 
-    def test_dive_adds_damage_once(self):
+    def test_dive_adds_damage_once(self) -> None:
         battle = fight(gore="0", talons="0", plumage=None, dive="1d8", heat_metal=None)
         pc = battle.pcs[0]
         pc.ac = -99
@@ -87,17 +88,17 @@ class TestRules:
 
 class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells come back)
     """Healing magic comes before potions."""
-    def setup_method(self):
+    def setup_method(self) -> None:
         self.fight = peryton.peryton.Fight({})
         self.by = {pc.name: pc for pc in self.fight.pcs}
 
-    def test_no_potion_while_a_healer_has_magic(self):
+    def test_no_potion_while_a_healer_has_magic(self) -> None:
         thun = self.by["Thun"]
         thun.hp = 3
         self.fight.pc_turn(thun)
         assert thun.res["potion"] == 1
 
-    def test_potion_once_the_magic_is_gone(self):
+    def test_potion_once_the_magic_is_gone(self) -> None:
         thun = self.by["Thun"]
         thun.hp = 3
         self.by["Blaze"].res["loh"] = 0
@@ -106,7 +107,7 @@ class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells c
         self.fight.pc_turn(thun)
         assert thun.res["potion"] == 0
 
-    def test_healer_cures_a_badly_hurt_ally(self):
+    def test_healer_cures_a_badly_hurt_ally(self) -> None:
         thun = self.by["Thun"]
         thun.hp = 3
         gnorma = self.by["G'Norma"]
@@ -115,7 +116,7 @@ class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells c
         assert gnorma.res["slots"] == slots - 1
         assert thun.hp > 3
 
-    def test_lay_on_hands_takes_blazes_action(self):
+    def test_lay_on_hands_takes_blazes_action(self) -> None:
         thun = self.by["Thun"]
         thun.hp = 3
         hp = self.fight.hp
@@ -126,7 +127,7 @@ class TestHealing:  # Joseph, 2026-12-13: healing magic before potions (spells c
 
 class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumage
     """Iver's Control Flame snuffing the Searing Plumage, and how the plumage recharges."""
-    def test_iver_snuffs_glowing_plumage_with_his_action(self):
+    def test_iver_snuffs_glowing_plumage_with_his_action(self) -> None:
         battle = peryton.peryton.Fight({"tactics": {"iver_snuff": True}})
         battle.plumage_left = 2
         iver = next(pc for pc in battle.pcs if pc.name == "Iver")
@@ -136,7 +137,7 @@ class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumag
         assert battle.plumage_left == 0
         assert (iver.res["slots"], battle.hp) == (slots, hp)  # that was his whole action
 
-    def test_recharges_on_a_5_or_6(self):
+    def test_recharges_on_a_5_or_6(self) -> None:
         """The Searing Plumage recharges on a 5 or 6."""
         random.seed(5)
         battle = peryton.peryton.Fight({})
@@ -157,7 +158,7 @@ class TestControlFlame:  # Joseph, 2026-12-13: Iver can snuff the Searing Plumag
 
 class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drops it prone, unhurt
     """The barrier that keeps the peryton in the house: it drops the peryton prone, unhurt."""
-    def test_two_tries_then_the_guest_room(self):
+    def test_two_tries_then_the_guest_room(self) -> None:
         battle = peryton.peryton.Fight({"tactics": {"flee_to": "14-west"}})
         battle.p_turns = 2
         battle.hp = 70
@@ -168,7 +169,7 @@ class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drop
         battle.peryton_turn()
         assert battle.result == "escaped"
 
-    def test_laughter_in_the_foyer_does_no_fall_damage(self):
+    def test_laughter_in_the_foyer_does_no_fall_damage(self) -> None:
         battle = peryton.peryton.Fight({"tactics": {"gnorma_table": True}})
         gnorma = next(pc for pc in battle.pcs if pc.name == "G'Norma")
         gnorma.data = {**gnorma.data, "bane_dc": 99}
@@ -180,7 +181,7 @@ class TestBarrier:  # Joseph, Dec 12: it can't leave the house; the barrier drop
 # Accepted until Joseph's refactor (PR #14): one test in this class
 # pylint: disable-next=too-few-public-methods
 class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
-    def test_scenes(self):
+    def test_scenes(self) -> None:
         assert (peryton.peryton.scene("2")["airborne"], peryton.peryton.scene("2")["refuge"]) == (
             True,
             "Parlor",
@@ -195,21 +196,21 @@ class TestRooms:  # the fight's terrain comes from lib/rooms (Joseph's map)
 # the real fight: it fled into the large guest room (14-west) and was cornered
 class TestGuestRoom:
     """The real fight: the peryton flees into the large guest room (14-west) and is cornered."""
-    def room(self, **stats):
+    def room(self, **stats: typing.Any) -> peryton.peryton.Fight:
         battle = peryton.peryton.Fight(
             {"peryton": stats, "tactics": {"flee_to": "14-west", "barrier_tries": 0}}
         )
         battle.p_turns = 2
         return battle
 
-    def test_flees_into_the_guest_room_not_the_ward(self):
+    def test_flees_into_the_guest_room_not_the_ward(self) -> None:
         battle = self.room()
         battle.hp = 75
         battle.peryton_turn()
         assert battle.result == "escaped"
         assert battle.phase == "air"  # no slam into the Parlor ward
 
-    def test_no_dive_and_stays_in_reach_under_a_10_ft_ceiling(self):
+    def test_no_dive_and_stays_in_reach_under_a_10_ft_ceiling(self) -> None:
         """Under the guest room's 10 ft ceiling, the peryton doesn't dive and doesn't fly back up
         out of reach."""
         battle = self.room(gore="0", talons="0", dive="1d8", plumage=None, breath=None)
@@ -223,7 +224,7 @@ class TestGuestRoom:
         assert pc.hp == 999
         assert not any("flies back up" in line for line in battle.lines)
 
-    def test_cornered_while_thun_or_blaze_stands(self):
+    def test_cornered_while_thun_or_blaze_stands(self) -> None:
         """In the guest room the peryton stays cornered while Thun or Blaze stands, and escapes once
         both are down."""
         battle = self.room(breath=None)
@@ -238,7 +239,7 @@ class TestGuestRoom:
         battle.p_turn()
         assert battle.result == "escaped"
 
-    def test_laughter_drops_it_no_distance(self):
+    def test_laughter_drops_it_no_distance(self) -> None:
         battle = self.room()
         battle.phase = "room"
         gnorma = next(pc for pc in battle.pcs if pc.name == "G'Norma")
@@ -249,7 +250,7 @@ class TestGuestRoom:
         assert battle.laugh
         assert battle.hp == hp
 
-    def test_whole_fight_moves_to_the_room(self):
+    def test_whole_fight_moves_to_the_room(self) -> None:
         random.seed(3)
         battle = peryton.peryton.Fight(
             {"tactics": {"flee_to": "14-west", "barrier_tries": 0}}, log=True
@@ -260,23 +261,25 @@ class TestGuestRoom:
 
 class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery
     """The Foyer fight and the tower fight, each run on its own."""
-    def test_the_tower_fight_starts_in_the_tower_at_full_hp(self):
+    def test_the_tower_fight_starts_in_the_tower_at_full_hp(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         battle = peryton.peryton.Fight({"tactics": {"start": "tower"}}, log=True)
         random.seed(1)
-        battle.loop = lambda order: None
+        monkeypatch.setattr(battle, "loop", lambda order: None)
         battle.run()
         assert (battle.phase, battle.hp) == ("tower", battle.peryton["hp"])
         assert battle.lines == ["== The tower"]
         assert all(pc.floor == 1 and not pc.away for pc in battle.pcs)
 
-    def test_the_tower_fight_ends_in_the_tower(self):
+    def test_the_tower_fight_ends_in_the_tower(self) -> None:
         random.seed(2)
         battle = peryton.peryton.Fight({"tactics": {"start": "tower"}}, log=True).run()
         assert battle.result in ("win", "loss", "timeout")
         assert battle.foyer_rounds is None
         assert not any("Foyer" in line or "flees" in line for line in battle.lines)
 
-    def test_the_foyer_fight_ends_when_it_flees(self):
+    def test_the_foyer_fight_ends_when_it_flees(self) -> None:
         for seed in range(1, 6):
             random.seed(seed)
             battle = peryton.peryton.Fight({"tactics": {"tower": False}}, log=True).run()

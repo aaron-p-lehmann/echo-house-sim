@@ -11,5 +11,5 @@ pytestmark = [pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]
 # Accepted until Joseph's refactor (PR #14): one test in this class
 # pylint: disable-next=too-few-public-methods
 class TestVariants:
-    def test_freed_and_iago(self):
+    def test_freed_and_iago(self) -> None:
         assert mara.armor.batch({"held": False, "iago": True}, runs=20)["fights"] == 20

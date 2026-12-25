@@ -1,18 +1,23 @@
 """Hitting the golem (seals, crystal, body) and the ground team's turns. Part of Fight
 (fight.py)."""
 
+import abc
+
 import golem.golem_sim.dice
+import golem.golem_sim.fight_base
+import golem.golem_sim.pc
 import golem.golem_sim.settings
 import golem.golem_sim.moves
 import golem.golem_sim.spellbook
+import lib.settings
 
 
-class AttackMixin:
+# abstract: one part of Fight, which the other parts complete
+class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     """Fight's attacks on the golem: damage to the seals, crystal and body, weapon attacks, and the
     ground characters' targets and turns."""
-    body_dmg = 0  # Fight.__init__ (fight.py) sets the real value
 
-    def booming(self, part):
+    def booming(self, part: str) -> None:
         # part of the golem moves willingly -> Booming Blade thunder on anyone's mark there
         for pc in self.pcs:
             if pc.bb_mark == part and (part == "body" or self.target_hp(part) > 0):
@@ -21,14 +26,21 @@ class AttackMixin:
                 self.log(f"  Booming Blade thunder on the {part} ({pc.name}): {dmg}")
                 self.damage_target(pc, part, 0, magic=dmg)  # thunder: not physical
 
-    def palm_up(self):
+    def palm_up(self) -> bool:
         # the off hand is free (one-handed sword) until a palm seal breaks
         return self.seals.get("palm", 1) > 0
 
-    def target_hp(self, target):
+    def target_hp(self, target: str) -> int:
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
-    def damage_target(self, pc, target, dmg, smashed=False, magic=0):
+    def damage_target(
+        self,
+        pc: golem.golem_sim.pc.PC,
+        target: str,
+        dmg: int,
+        smashed: bool = False,
+        magic: int = 0,
+    ) -> None:
         """Deal dmg physical damage and magic non-physical damage (spells, smite, thunder) from pc
         to a seal, the crystal or the body, after the stake and mutation rules; this may stagger the
         golem or break a seal."""
@@ -80,7 +92,7 @@ class AttackMixin:
             return
         self.damage_seal(pc, target, dmg, smashed)
 
-    def damage_body(self, pc, dmg):
+    def damage_body(self, pc: golem.golem_sim.pc.PC, dmg: int) -> None:
         """Deal dmg (already counted by damage_target) to the golem's body: enough this round
         staggers it (no Sweep, no shake-off next turn)."""
         pc.window_body += dmg
@@ -95,7 +107,7 @@ class AttackMixin:
                 " shake-off"
             )
 
-    def damage_seal(self, pc, target, dmg, smashed):
+    def damage_seal(self, pc: golem.golem_sim.pc.PC, target: str, dmg: int, smashed: bool) -> None:
         """Deal dmg from pc to the target seal; if it breaks, the crystal may flare, Faerie Fire on
         it ends, and climbers in its zone make the post-break shake-off save (smashed: pc's own
         save is at -2)."""
@@ -115,10 +127,7 @@ class AttackMixin:
                 )
             # post-break shake-off (Q12)
             for climber in (self.climbers() if self.rules["post_break_shake"] else []):
-                if (
-                    golem.golem_sim.settings.ZONES[climber.zone]
-                    == golem.golem_sim.settings.SEAL_ZONE[target]
-                ):
+                if climber.zone_name == golem.golem_sim.settings.SEAL_ZONE[target]:
                     penalty = 2 if smashed and climber is pc else 0
                     if (
                         self.check(
@@ -132,11 +141,14 @@ class AttackMixin:
                     ):
                         self.fall(climber, "shaken off after the seal broke")
 
-    def weapon_attack(self, pc, weapon, target, adv=0):
+    def weapon_attack(
+        self, pc: golem.golem_sim.pc.PC, weapon: lib.settings.JsonObject, target: str, adv: int = 0
+    ) -> bool:
         """Make one attack roll with weapon (a dict) at target and deal its damage on a hit -> True
         if it hit."""
         # body_ac, crystal_ac, a mutation's (cage_ac), else seal_ac
-        ac = self.st.get(f"{target}_ac", self.st["seal_ac"])
+        seal_ac: int = self.st["seal_ac"]
+        ac: int = self.st.get(f"{target}_ac", seal_ac)
         ac -= self.golem_slowed(target)  # Slow: -2 AC
         sub_hit, adv = self.attack_modifiers(pc, weapon, target, adv)
         to_hit = weapon["hit"] + sub_hit + self.bless_die(pc)
@@ -153,7 +165,9 @@ class AttackMixin:
             ft.after_hit(weapon, target)
         return True
 
-    def attack_modifiers(self, pc, weapon, target, adv):
+    def attack_modifiers(
+        self, pc: golem.golem_sim.pc.PC, weapon: lib.settings.JsonObject, target: str, adv: int
+    ) -> tuple[int, int]:
         """pc's attack with weapon at target -> (extra to hit, advantage: above 0 advantage, below
         0 disadvantage), starting from adv: Faerie Fire, a stunned golem, mutations that obscure,
         features, and conditions."""
@@ -172,7 +186,9 @@ class AttackMixin:
             adv = min(adv, 0) - 1
         return sub_hit, adv
 
-    def hit_damage(self, pc, weapon, target, crit):
+    def hit_damage(
+        self, pc: golem.golem_sim.pc.PC, weapon: lib.settings.JsonObject, target: str, crit: bool
+    ) -> tuple[int, int]:
         """Roll the damage of pc's hit with weapon on target -> (physical, magic): a spell attack's
         is all magic; features (e.g. Hunter's Mark, Arcane Jolt, Divine Smite) and Divine Favor add
         to it."""
@@ -189,14 +205,14 @@ class AttackMixin:
         return dmg, magic
 
     @staticmethod
-    def split(dmg):
+    def split(dmg: str) -> tuple[str, int]:
         # "1d6+4" -> ("1d6", 4)
         if "+" in dmg:
             dice, bonus = dmg.split("+")
             return dice, int(bonus)
         return (dmg, 0) if "d" in dmg else ("0d1", int(dmg))
 
-    def hit_target(self, pc, target, climber=False):
+    def hit_target(self, pc: golem.golem_sim.pc.PC, target: str, climber: bool = False) -> None:
         """Character pc attacks target: a climber's two-handed smash, or their melee or ranged
         weapon (with Extra Attack or Booming Blade), then any bonus-action strike."""
         if (
@@ -261,7 +277,7 @@ class AttackMixin:
         if not self.bonus_used and not shot:
             self.first(pc, "after_attack", weapon, target, melee)
 
-    def two_handed_smash(self, pc, target, bb_smash):
+    def two_handed_smash(self, pc: golem.golem_sim.pc.PC, target: str, bb_smash: bool) -> None:
         """A climber smashes target two-handed (with Booming Blade riding on it if bb_smash)."""
         dmg = max(
             0, golem.golem_sim.dice.roll(self.rng, self.rules["smash_dice"]) + pc.data["str_mod"]
@@ -274,7 +290,9 @@ class AttackMixin:
             pc.bb_mark = target
         self.damage_target(pc, target, dmg, smashed=True)
 
-    def choose_weapon(self, pc, target, climber):
+    def choose_weapon(
+        self, pc: golem.golem_sim.pc.PC, target: str, climber: bool
+    ) -> tuple[bool, lib.settings.JsonObject]:
         """pc's weapon against target -> (melee?, weapon): melee for a climber, near the knee or
         body, or a mutation's melee target; else ranged while there's ammunition (using one), else
         the fallback ranged weapon."""
@@ -288,22 +306,30 @@ class AttackMixin:
             weapon = pc.data.get("fallback_ranged", pc.data["ranged"])
         return melee, weapon
 
-    def make_attacks(self, pc, weapon, target, adv, attacks):
+    def make_attacks(
+        self,
+        pc: golem.golem_sim.pc.PC,
+        weapon: lib.settings.JsonObject,
+        target: str,
+        adv: int,
+        attacks: int,
+    ) -> tuple[bool, lib.settings.JsonObject]:
         """pc makes up to attacks attack rolls with weapon at target (stopping once it's broken; a
         ranged weapon uses ammunition, then the fallback) -> (any hit?, the weapon used last)."""
         hit = False
+        ranged: lib.settings.JsonObject | None = pc.data.get("ranged")
         for index in range(attacks):
             if self.target_hp(target) <= 0:
                 break
-            if index and weapon is pc.data.get("ranged") and pc.ammo <= 0:
+            if index and weapon is ranged and pc.ammo <= 0:
                 weapon = pc.data.get("fallback_ranged", weapon)
-            elif index and weapon is pc.data.get("ranged"):
+            elif index and weapon is ranged:
                 pc.ammo -= 1
             if self.weapon_attack(pc, weapon, target, adv):
                 hit = True
         return hit, weapon
 
-    def pick_target(self, pc):
+    def pick_target(self, pc: golem.golem_sim.pc.PC) -> str:
         """Pick what ground character pc attacks: a mutation's target, the body, or an open seal
         (the knee when near, else the seal with the fewest hit points left)."""
         totem = pc.has_stake and self.rules["stake"] and self.rules["stake_ground_dice"]
@@ -322,7 +348,7 @@ class AttackMixin:
             return "body"  # coverings are climbers' work
         return self.pick_open_seal(pc, open_seals)
 
-    def pick_open_seal(self, pc, open_seals):
+    def pick_open_seal(self, pc: golem.golem_sim.pc.PC, open_seals: list[str]) -> str:
         """Pick what ground character pc attacks among open_seals (the unbroken seals): the knee
         when near, else the seal with the fewest hit points left; the body or crystal when they
         can't reach any."""
@@ -344,10 +370,10 @@ class AttackMixin:
             return "knee" if "knee" in open_seals else "body"
         return min(open_seals, key=lambda seal: self.seals[seal])
 
-    def ground_turn(self, pc):
+    def ground_turn(self, pc: golem.golem_sim.pc.PC) -> None:
         # a ground character's whole turn by their role's moves (tests and older callers)
         golem.golem_sim.moves.run_moves(
-            self,
+            self.as_fight(),
             pc,
             (
                 golem.golem_sim.moves.tactic_moves(golem.golem_sim.spellbook.ROLE_TACTICS["attack"])
@@ -356,11 +382,11 @@ class AttackMixin:
             ),
         )
 
-    def avg_dmg(self, weapon):
+    def avg_dmg(self, weapon: lib.settings.JsonObject) -> float:
         dice, bonus = self.split(weapon["dmg"])
         count, size = map(int, dice.split("d"))
         return count * (size + 1) / 2 + bonus
 
-    def threat(self, pc):
+    def threat(self, pc: golem.golem_sim.pc.PC) -> float:
         # pc -> average damage of their best attack (used only to break ties in K)
         return max(self.avg_dmg(pc.data["melee"]), self.avg_dmg(pc.data["ranged"]))

@@ -12,9 +12,17 @@ Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Overrid
 scenario: "mutation_settings": {"wicker_mutation": {"cage_break_dc": 16, ...}}.
 """
 
+import typing
+
+import golem.golem_sim.pc
 import golem.golem_sim.mutations.mutation
 import golem.golem_sim.dice
 import golem.golem_sim.settings
+import lib.settings
+
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.fight
+    import golem.golem_sim.fight_base
 
 
 class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
@@ -67,20 +75,26 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
         # "drop": they fall from it (20 ft, no catch)
     }
 
-    def __init__(self, fight, settings=None):
+    def __init__(
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+    ) -> None:
         super().__init__(fight, settings)
         if self.settings["difficult_terrain"]:
             fight.climb_dc_bonus = self.settings["terrain_dc"]
-        self.base_sword = fight.st["broadsword"]["dice"]
-        self.base_sweep = (fight.st["sweep_dice"], fight.st["sweep_dice_two_handed"])
-        self.base_bolt = fight.st["bolt"]["dice"] if fight.st["bolt"] else None
+        self.base_sword: str = fight.st["broadsword"]["dice"]
+        self.base_sweep: tuple[str, str] = (
+            fight.st["sweep_dice"],
+            fight.st["sweep_dice_two_handed"],
+        )
+        self.base_bolt: str | None = fight.st["bolt"]["dice"] if fight.st["bolt"] else None
         self.burning_until = 0  # last round it's alight
-        self.caged = {}  # PC -> damage the cage has taken
-        self.pickup = None  # a climber it just swatted to the floor, to cage next
+        self.caged: dict[golem.golem_sim.pc.PC, int] = {}  # PC -> damage the cage has taken
+        # a climber it just swatted to the floor, to cage next
+        self.pickup: golem.golem_sim.pc.PC | None = None
         self.cages = 0
         fight.st["cage_ac"] = self.settings["cage_ac"]
 
-    def burning(self):
+    def burning(self) -> bool:
         now = self.fight.round
         return now <= self.burning_until or (
             self.settings["spread_round"] is not None
@@ -88,14 +102,14 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
             and self.burning_until > 0
         )
 
-    def spread(self):
+    def spread(self) -> bool:
         return (
             self.settings["spread_round"] is not None
             and self.fight.round >= self.settings["spread_round"]
             and self.burning()
         )
 
-    def set_fire(self, on):
+    def set_fire(self, on: bool) -> None:
         # the bolt carries the fire in its dice; the sword's fire is dealt separately (sword_hit),
         # so a burning poppet can shield its double from it and fire resistance applies
         fight = self.fight
@@ -104,7 +118,7 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
                 ("+" + self.settings["sword_fire"]) if on else ""
             )
 
-    def sword_hit(self, pc, crit, saved):
+    def sword_hit(self, pc: golem.golem_sim.pc.PC, crit: bool, saved: bool) -> None:
         if not self.burning() or pc.dead:
             return
         fight = self.fight
@@ -119,11 +133,11 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
         fight.burn(pc, dmg, "the burning sword")
 
     # ---------- burning ----------
-    def round_start(self):
+    def round_start(self) -> None:
         self.cages = 0
         self.set_fire(self.burning())
 
-    def lair_action(self):
+    def lair_action(self) -> bool:
         fight = self.fight
         rounds = self.settings["burn_rounds"]
         if self.spread():
@@ -138,14 +152,22 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
         fight.log("Lair: the wicker golem bursts into flame")
         return True
 
-    def turn_end(self, actor):
+    def turn_end(self, actor: "golem.golem_sim.fight_base.Actor") -> None:
         fight = self.fight
         # broke out with a Strength check this turn
-        if actor in self.caged and not actor.restrained:
+        if (
+            isinstance(actor, golem.golem_sim.pc.PC)
+            and actor in self.caged
+            and not actor.restrained
+        ):
             self.release(actor, "they break out of the cage")
         if not self.burning():
             return
-        if self.spread() and self.floor_fire_reaches(actor):
+        if (
+            self.spread()
+            and isinstance(actor, golem.golem_sim.pc.PC)
+            and self.floor_fire_reaches(actor)
+        ):
             fight.burn(actor, self.settings["floor_fire"], "the burning floor")
         if self.settings["fire_tick"] == "golem_turn" and actor != "golem":
             return
@@ -156,25 +178,24 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
                 if not prisoner.dead:
                     fight.burn(prisoner, self.settings["climber_fire"], "burning in the cage")
 
-    def floor_fire_reaches(self, actor):
+    def floor_fire_reaches(self, pc: golem.golem_sim.pc.PC) -> bool:
         # a character on the floor, out in the open (not under cover, flying or caged)
         return (
-            actor != "golem"
-            and getattr(actor, "zone", 0) is None
-            and actor.up
-            and not actor.covered
-            and not actor.airborne
-            and actor not in self.caged
+            pc.zone is None
+            and pc.up
+            and not pc.covered
+            and not pc.airborne
+            and pc not in self.caged
         )
 
     # ---------- the cage ----------
-    def grabbable(self, pc):
+    def grabbable(self, pc: golem.golem_sim.pc.PC) -> bool:
         if not pc.up or pc in self.caged or pc.covered:
             return False
-        allowed = self.settings["cage_targets"]
+        allowed: str = self.settings["cage_targets"]
         climber, near = (
             pc.zone is not None,
-            pc.zone is None and (pc.near or self.fight.golem["moves"]),
+            pc.zone is None and (pc.near or self.fight.golem_settings["moves"]),
         )
         return (
             (allowed == "climber" and climber)
@@ -182,23 +203,24 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
             or (allowed == "near_or_climber" and (climber or near))
         )
 
-    def can_cage(self):
+    def can_cage(self) -> bool:
         fight = self.fight
+        cage: bool = self.settings["cage"]
         return (
-            self.settings["cage"]
+            cage
             and fight.pool >= self.settings["cage_cost"]
             and self.cages < self.settings["cages_per_round"]
             and len(self.caged) < self.settings["cage_capacity"]
         )
 
-    def after_swat(self, pc):
+    def after_swat(self, pc: golem.golem_sim.pc.PC) -> bool:
         # swat the climber down (1 point); at its next chance (2 points) it picks them up for the
         # cage (Joseph)
         if self.settings["swat_then_cage"]:
             self.pickup = pc
         return False
 
-    def legendary(self):
+    def legendary(self) -> bool:
         fight = self.fight
         if not self.can_cage():
             return False
@@ -216,7 +238,7 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
         self.grab(target)
         return True
 
-    def grab(self, target):
+    def grab(self, target: golem.golem_sim.pc.PC) -> None:
         """Legendary cage: an attack roll to grab target and shut them in the wicker cage in its
         chest, restrained and out of reach of sword and sweep."""
         fight = self.fight
@@ -246,12 +268,14 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
             target.cage_home = (target.near, target.strategy["area"] == "ceiling")
             fight.log(f"  {target.name} is shut in the wicker cage in its chest")
 
-    def ground_target(self, pc):
+    def ground_target(self, pc: golem.golem_sim.pc.PC) -> str | None:
         if self.caged and self.settings["free_caged"] and pc not in self.caged:
             return "cage"
         return None
 
-    def target_damage(self, pc, target, physical, magic):
+    def target_damage(
+        self, pc: golem.golem_sim.pc.PC, target: str, physical: int, magic: int
+    ) -> tuple[int, int]:
         if target == "cage" and self.caged:
             prisoner = next(iter(self.caged))
             self.caged[prisoner] += physical + magic
@@ -264,7 +288,7 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
                 self.release(prisoner, "the cage breaks open")
         return physical, magic
 
-    def prisoner_turn(self, pc):
+    def prisoner_turn(self, pc: golem.golem_sim.pc.PC) -> bool:
         # a prisoner smashes at the cage as if it were a seal (Joseph), unless a Strength check is
         # the better bet
         fight = self.fight
@@ -285,18 +309,18 @@ class WickerMutation(golem.golem_sim.mutations.mutation.Mutation):
             self.release(pc, "they smash the cage open")
         return True
 
-    def pc_turn_start(self, pc):
+    def pc_turn_start(self, pc: golem.golem_sim.pc.PC) -> None:
         # a prisoner who broke free last turn (restrained cleared by the engine's Strength check)
         # gets out
         if pc in self.caged and not pc.restrained:
             self.release(pc, "they break out of the cage")
 
-    def release(self, pc, why):
+    def release(self, pc: golem.golem_sim.pc.PC, why: str) -> None:
         """Free pc from the cage (why is the reason, for the log): out on the golem's chest, or
         dropping out of it, depending on the freed_to setting."""
         fight = self.fight
         self.caged.pop(pc, None)
-        near, covered = getattr(pc, "cage_home", (True, False))
+        near, covered = pc.cage_home
         pc.covered, pc.near = covered, near
         fight.log(f"  {pc.name} is free: {why}")
         if pc.up:

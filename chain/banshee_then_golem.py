@@ -12,9 +12,12 @@ import json
 import os
 import random
 import sys
+import typing
 
 import banshee.banshee
 import golem.golem_sim.fight
+import lib.engine
+import lib.settings
 import party.build_parties
 import party.load
 
@@ -23,10 +26,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 with open(
     os.path.join(HERE, "..", "golem", "scenarios", "first_smash_thun_duck9.json"), encoding="utf-8"
 ) as golem_file:
-    GOLEM = json.load(golem_file)
+    GOLEM: lib.settings.JsonObject = json.load(golem_file)
 
 
-def left_after(unit, rest, rng, dice):
+class ChainResults(typing.TypedDict):
+    """What the chain counts: the outcome tally, deaths in each fight, and for each golem fight the
+    HP and the number of characters going in."""
+    tally: dict[str, int]
+    banshee_deaths: int
+    golem_deaths: int
+    hp_in: list[int]
+    went: list[int]
+
+
+def left_after(
+    unit: lib.engine.Unit, rest: str, rng: random.Random, dice: dict[str, tuple[int, int]]
+) -> lib.settings.JsonObject:
     """What one survivor takes into the golem fight, in the golem sim's start format."""
     hp = unit.hp
     if rest == "short":
@@ -34,7 +49,7 @@ def left_after(unit, rest, rng, dice):
         for _ in range(2):  # two Hit Dice at level 2
             if hp < unit.max:
                 hp = min(unit.max, hp + max(1, rng.randint(1, die) + con))
-    out = {
+    out: lib.settings.JsonObject = {
         "hp": hp,
         "slots": {"1": unit.res["slots"]},
         "lay_on_hands": unit.res["loh"],
@@ -46,7 +61,7 @@ def left_after(unit, rest, rng, dice):
     return out
 
 
-def main():
+def main() -> None:
     """The command line (see the top of this file)."""
     args = sys.argv[1:]
     fights = int(args[args.index("--fights") + 1]) if "--fights" in args else 2000
@@ -54,7 +69,7 @@ def main():
     print_results(fights, rest, run_chain(fights, rest))
 
 
-def run_chain(fights, rest):
+def run_chain(fights: int, rest: str) -> ChainResults:
     """Run the banshee fights, and the golem for the survivors of each win. Gives the results: the
     outcome tally, deaths in each fight, and the HP and characters going into the golem."""
     cfg, tactics = banshee.banshee.setup()  # the tuned stairs fight (Dec 22): the defaults
@@ -62,7 +77,7 @@ def run_chain(fights, rest):
     heal_rng = random.Random(2)
     dice = party.load.hit_dice()
     party_data = party.build_parties.party(2, {})
-    results = {
+    results: ChainResults = {
         "tally": {
             "banshee loss": 0,
             "banshee timeout": 0,
@@ -81,7 +96,7 @@ def run_chain(fights, rest):
         pcs = [unit for unit in fight.units if unit.pc]
         results["banshee_deaths"] += sum(unit.dead for unit in pcs)
         if fight.result != "win":
-            count_outcome(results, "banshee " + fight.result)
+            count_outcome(results, f"banshee {fight.result}")
             continue
         alive = [unit for unit in pcs if not unit.dead and (rest == "short" or unit.hp > 0)]
         start = {unit.name: left_after(unit, rest, heal_rng, dice) for unit in alive}
@@ -92,14 +107,20 @@ def run_chain(fights, rest):
     return results
 
 
-def count_outcome(results, outcome):
+def count_outcome(results: ChainResults, outcome: str) -> None:
     results["tally"][outcome] = results["tally"].get(outcome, 0) + 1
 
 
-def golem_fight(party_data, alive, start, index, results):
+def golem_fight(
+    party_data: lib.settings.JsonObject,
+    alive: list[lib.engine.Unit],
+    start: dict[str, lib.settings.JsonObject],
+    index: int,
+    results: ChainResults,
+) -> None:
     """The golem's first smash for the survivors of one banshee win (alive, with what they have
     left in start); adds it to the results."""
-    scen = {
+    scen: lib.settings.JsonObject = {
         **GOLEM,
         "party": [member for member in GOLEM["party"] if member in start],
         "start": start,
@@ -111,7 +132,7 @@ def golem_fight(party_data, alive, start, index, results):
     results["went"].append(len(alive))
 
 
-def print_results(fights, rest, results):
+def print_results(fights: int, rest: str, results: ChainResults) -> None:
     """Print the outcomes, deaths and what the party takes into the golem fight."""
     print(f"{fights} banshee fights, then the golem for every win (rest: {rest})")
     for outcome, count in results["tally"].items():

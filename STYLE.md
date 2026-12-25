@@ -93,7 +93,9 @@ and PR numbers are this repo's pull requests.
   [PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049432782),
   [#11](https://github.com/aaron-p-lehmann/echo-house-sim/issues/11#issuecomment-8043730851))
 - Ask design questions as replies on the pull request, so other people and agents working on it
-  can follow the conversation (Dec 24).
+  can follow the conversation (Dec 24). Ask each one as a review comment on the line of the diff
+  it's about, so Joseph can reply in a thread and resolve it; a top-level comment is only for a
+  question that touches no code (Dec 24).
 - When a review comment needs a code change: reply first with what will change, then push, then
   reply again (Dec 24).
 - Future work goes into the issue tracker, not TODO comments: "you should make issues, rather than
@@ -122,6 +124,10 @@ and PR numbers are this repo's pull requests.
 - Organize code as packages, with imports handled through the packages' `__init__.py`, rather than
   adding folders to `sys.path`.
   ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049396468))
+- Use dataclasses and type hints, and check that the typing is correct as part of the tests: mypy
+  in strict mode, run by `./lint.sh` in the tests check on GitHub, so every function has hints and
+  a wrong type fails the check like a failing test (Dec 24,
+  [PR 19](https://github.com/aaron-p-lehmann/echo-house-sim/pull/19#issuecomment-8048251906)).
 - Mark tests with explicit labels, written out on each test file, like
   `pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]`.
   ([PR 3](https://github.com/aaron-p-lehmann/echo-house-sim/pull/3#discussion_r5039135223))

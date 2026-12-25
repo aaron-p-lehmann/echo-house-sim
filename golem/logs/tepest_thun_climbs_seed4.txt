@@ -1,0 +1,747 @@
+R0 (before the fight) Blaze casts Aid: +5 HP to Thun, Iver, Nokka
+R0 (before the fight) G'Norma casts Longstrider on Thun
+R0 (before the fight) Nokka casts Longstrider on Iver
+R0 Initiative: lair 20, golem 17, G'Norma 16, poppets 15, Thun 15, Iver 14, Nokka 13, Blaze 8
+R1 Lair: wicker poppets of each character step off the golem
+R1 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': 6}, crystal 12):
+R1   no shake-off this round
+R1   Broadsword at Thun: 20+6 vs AC 17 -> CRIT
+R1   Thun takes 15 (broadsword): 65 -> 50 HP
+R1 G'Norma (72 HP, ground, far):
+R1   G'Norma gives Thun Bardic Inspiration (2 left)
+R1   G'Norma casts Enhance Ability on Thun
+R1   LEGENDARY: the golem grabs for Thun: 7+6 vs AC 17 -> miss
+R1   Thun: resist Thun's poppet's grab 23 vs DC 15 -> pass (+8)
+R1   Blaze: resist Blaze's poppet's grab 4 vs DC 21 -> FAIL (-17)
+R1   Blaze's poppet grabs hold of Blaze
+R1   G'Norma: resist G'Norma's poppet's grab 11 vs DC 7 -> pass (+4)
+R1   Nokka: resist Nokka's poppet's grab 12 vs DC 5 -> pass (+7)
+R1   Iver: resist Iver's poppet's grab 21 vs DC 11 -> pass (+10)
+R1   LEGENDARY: Swat (stake holder) at Thun: 5+8 vs AC 17 -> miss
+R1 Thun (50 HP, ground, near):
+R1   Thun: climb to Legs 21 vs DC 14 -> pass (+7)
+R1   Thun: climb to Torso 23 vs DC 14 -> pass (+9)
+R1   Thun smashes the back two-handed with Booming Blade
+R1   8 to the back seal (0 left)
+R1   THE BACK SEAL BREAKS
+R1   Thun: post-break shake-off save 10 vs DC 15 +BI 8 -> pass (+3)
+R1 Iver (41 HP, ground, far):
+R1   Iver casts Shatter at the poppet:Iver: 9 thunder (saved)
+R1   9 to Iver's poppet (13 left)
+R1 Nokka (71 HP, ground, far):
+R1   Nokka casts Spider Climb on Thun
+R1 Blaze (78 HP, ground, near):
+R1   Blaze casts Divine Favor (+1d4 radiant on weapon hits)
+R1   Blaze attacks the poppet:Blaze with quarterstaff +1: 1+7 vs AC 12 -> miss
+R1   Blaze attacks the poppet:Blaze with quarterstaff +1: 11+7 vs AC 12 -> hit
+R1   Blaze smites (+5)
+R1   12 to Blaze's poppet (10 left)
+R2 Lair: the wicker golem bursts into flame
+R2 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': -2}, crystal 12):
+R2   Thun spends Inspiration (advantage)
+R2   Thun: shake-off save 12 vs DC 17 -> FAIL (-5)
+R2   Thun falls from Torso (shake-off)
+R2   Thun: Dex save to catch a lower zone 21 vs DC 14 -> pass (+7)
+R2   Thun catches hold at Legs
+R2   Broadsword at Blaze: 15+6 vs AC 19 -> hit
+R2   Blaze takes 14 (broadsword): 78 -> 64 HP
+R2   Blaze: concentration on Divine Favor 14 vs DC 10 -> pass (+4)
+R2   Blaze takes 4 (the burning sword): 64 -> 60 HP
+R2   Blaze: concentration on Divine Favor 13 vs DC 10 -> pass (+3)
+R2   Thun takes 4 (the burning wicker): 50 -> 46 HP
+R2 G'Norma (72 HP, ground, far):
+R2   G'Norma gives Thun Bardic Inspiration (1 left)
+R2   G'Norma attacks the poppet:G'Norma with dagger: 11+6 vs AC 12 -> hit
+R2   7 to G'Norma's poppet (15 left)
+R2   LEGENDARY: the golem grabs for Blaze: 10+6 vs AC 19 -> miss
+R2   Thun takes 1 (the burning wicker): 46 -> 45 HP
+R2   Thun's poppet scrambles up the wicker after Thun to Legs
+R2   Thun's poppet scrambles up the wicker after Thun to Torso
+R2   Blaze's poppet attacks Blaze: 18+4 vs AC 19 -> hit
+R2   Blaze takes 7 (Blaze's poppet): 60 -> 53 HP
+R2   Blaze: concentration on Divine Favor 13 vs DC 10 -> pass (+3)
+R2   Blaze: Wis save vs its touch (frightened) 21 vs DC 10 -> pass (+11)
+R2   G'Norma: resist G'Norma's poppet's grab 14 vs DC 6 -> pass (+8)
+R2   Nokka: resist Nokka's poppet's grab 23 vs DC 22 -> pass (+1)
+R2   Iver: resist Iver's poppet's grab 12 vs DC 19 -> FAIL (-7)
+R2   Iver's poppet grabs hold of Iver
+R2   Thun's poppet catches fire: Thun is now immune to fire
+R2   LEGENDARY: Swat (Legs) at Thun: 20+8 vs AC 17 -> CRIT
+R2   Thun takes 26 (swat): 45 -> 19 HP
+R2   Thun: save vs knock-off 14 vs DC 17 +BI 3 -> pass (+0)
+R2   Thun's poppet burns instead of Thun (1; 21 left)
+R2 Thun (19 HP, Legs):
+R2   Thun: climb to Torso (no check)
+R2   Thun: climb to Shoulders (no check)
+R2   Thun: climb to Palm (no check)
+R2   Thun smashes the palm two-handed with Booming Blade
+R2   10 to the palm seal (0 left)
+R2   THE PALM SEAL BREAKS
+R2   Thun: post-break shake-off save 15 vs DC 15 -> pass (+0)
+R2   Thun's poppet burns instead of Thun (3; 18 left)
+R2 Iver (41 HP, ground, far):
+R2   Iver uses Empowered Spell (1 SP, 5 left)
+R2   Iver casts Shatter at the poppet:Iver: 9 thunder (saved)
+R2   9 to Iver's poppet (4 left)
+R2   Thun's poppet burns instead of Thun (4; 14 left)
+R2 Nokka (71 HP, ground, far):
+R2   Nokka attacks the poppet:Nokka with light hammer: 8+4 vs AC 12 -> hit
+R2   5 to Nokka's poppet (17 left)
+R2   Thun's poppet burns instead of Thun (2; 12 left)
+R2 Blaze (53 HP, ground, near):
+R2   Blaze attacks the poppet:Blaze with quarterstaff +1: 6+7 vs AC 12 -> hit
+R2   Blaze smites (+7)
+R2   17 to Blaze's poppet (0 left)
+R2   Blaze's poppet is torn apart
+R2   Blaze attacks the poppet:Blaze with quarterstaff +1: 16+7 vs AC 12 -> hit
+R2   Blaze smites (+8)
+R2   Thun's poppet burns instead of Thun (4; 8 left)
+R3 Lair: QUAKE
+R3   Thun: Dex save vs Quake 23 vs DC 15 -> pass (+8)
+R3   Blaze: Dex save vs Quake 16 vs DC 15 -> pass (+1)
+R3   G'Norma: Dex save vs Quake 12 vs DC 15 -> FAIL (-3)
+R3   G'Norma is knocked prone
+R3   Nokka: Dex save vs Quake 4 vs DC 15 -> FAIL (-11)
+R3   Nokka is knocked prone
+R3   Iver: Dex save vs Quake 7 vs DC 15 -> FAIL (-8)
+R3   Iver is knocked prone
+R3 Golem turn (seals {'palm': -4, 'forehead': 6, 'back': -2}, crystal 12):
+R3   no shake-off this round
+R3   Broadsword at Blaze: 9+6 vs AC 19 -> miss
+R3 G'Norma (72 HP, ground, far):
+R3   G'Norma stands up
+R3   G'Norma gives Thun Bardic Inspiration (0 left)
+R3   G'Norma attacks the poppet:G'Norma with dagger: 1+6 vs AC 12 -> miss
+R3   LEGENDARY: the golem grabs for Blaze: 8+6 vs AC 19 -> miss
+R3   Thun's poppet scrambles up the wicker after Thun to Shoulders
+R3   Thun's poppet scrambles up the wicker after Thun to Head
+R3   G'Norma: resist G'Norma's poppet's grab 8 vs DC 9 -> FAIL (-1)
+R3   G'Norma's poppet grabs hold of G'Norma
+R3   Nokka: resist Nokka's poppet's grab 22 vs DC 14 -> pass (+8)
+R3   Iver's poppet attacks Iver: 16+4 vs AC 11 -> hit
+R3   Iver takes 6 (Iver's poppet): 41 -> 35 HP
+R3   Iver: Wis save vs its touch (frightened) 16 vs DC 10 -> pass (+6)
+R3 Thun (19 HP, Palm):
+R3   Thun: climb to Shoulders (no check)
+R3   Thun: climb to Head (no check)
+R3   Thun tries to get the stake past Thun's poppet: 1+7 vs AC 12 -> miss
+R3   Thun takes 3 (its own burning poppet): 19 -> 16 HP
+R3 Iver (35 HP, ground, far):
+R3   Iver stands up
+R3   Iver uses Empowered Spell (1 SP, 4 left)
+R3   Iver casts Shatter at the poppet:Iver: 16 thunder
+R3   16 to Iver's poppet (0 left)
+R3   Iver's poppet is torn apart
+R3   Thun takes 2 (its own burning poppet): 16 -> 14 HP
+R3 Nokka (71 HP, ground, far):
+R3   Nokka stands up
+R3   Nokka attacks the poppet:Nokka with light hammer: 3+4 vs AC 12 -> miss
+R3   Thun takes 1 (its own burning poppet): 14 -> 13 HP
+R3 Blaze (53 HP, ground, near):
+R3   Blaze attacks the body with quarterstaff +1: 7+7 vs AC 14 -> hit
+R3   9 to the body (9 this round)
+R3   Blaze attacks the body with quarterstaff +1: 1+7 vs AC 14 -> miss
+R3   Thun takes 3 (its own burning poppet): 13 -> 10 HP
+R4 Lair: the wicker golem bursts into flame
+R4 Golem turn (seals {'palm': -4, 'forehead': 6, 'back': -2}, crystal 12):
+R4   Thun: shake-off save 13 vs DC 17 +BI 7 -> pass (+3)
+R4   Broadsword at Blaze: 8+6 vs AC 19 -> miss
+R4   Thun's poppet burns instead of Thun (1; 7 left)
+R4   Thun takes 2 (its own burning poppet): 10 -> 8 HP
+R4 G'Norma (72 HP, ground, far):
+R4   G'Norma attacks the poppet:G'Norma with dagger: 10+6 vs AC 12 -> hit
+R4   6 to G'Norma's poppet (9 left)
+R4   LEGENDARY: the golem grabs for Blaze: 10+6 vs AC 19 -> miss
+R4   Thun's poppet burns instead of Thun (1; 6 left)
+R4   Thun takes 1 (its own burning poppet): 8 -> 7 HP
+R4   Thun: resist Thun's poppet's grapple 17 vs DC 22 -> FAIL (-5)
+R4   Thun's poppet wraps itself around Thun, in the way of the stake
+R4   G'Norma's poppet attacks G'Norma: 18+4 vs AC 14 -> hit
+R4   G'Norma takes 8 (G'Norma's poppet): 72 -> 64 HP
+R4   G'Norma: concentration on Enhance Ability 16 vs DC 10 -> pass (+6)
+R4   G'Norma: Wis save vs its touch (frightened) 20 vs DC 10 -> pass (+10)
+R4   Nokka: resist Nokka's poppet's grab 11 vs DC 17 -> FAIL (-6)
+R4   Nokka's poppet grabs hold of Nokka
+R4   Thun's poppet burns instead of Thun (4; 2 left)
+R4   Thun takes 1 (its own burning poppet): 7 -> 6 HP
+R4 Thun (6 HP, Head):
+R4   Thun heals Thun with a potion of healing for 7: now 13 HP
+R4   Thun's poppet burns instead of Thun (1; 1 left)
+R4   Thun takes 1 (its own burning poppet): 13 -> 12 HP
+R4 Iver (35 HP, ground, far):
+R4   Iver uses Empowered Spell (1 SP, 3 left)
+R4   Iver casts Shatter at the body: 13 thunder (saved)
+R4   13 to the body (13 this round)
+R4   Thun's poppet burns instead of Thun (4; 0 left)
+R4   Thun's poppet burns away
+R4 Nokka (71 HP, ground, far):
+R4   Nokka attacks the poppet:Nokka with light hammer: 12+4 vs AC 12 -> hit
+R4   3 to Nokka's poppet (14 left)
+R4   Thun burns now that their poppet is gone: the party stops trying to kill theirs
+R4   Thun takes 2 (the burning wicker): 12 -> 10 HP
+R4 Blaze (53 HP, ground, near):
+R4   Blaze attacks the body with quarterstaff +1: 10+7 vs AC 14 -> hit
+R4   9 to the body (22 this round)
+R4   Blaze attacks the body with quarterstaff +1: 9+7 vs AC 14 -> hit
+R4   9 to the body (31 this round)
+R4   THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off
+R4   Thun takes 1 (the burning wicker): 10 -> 9 HP
+R5 Lair: new wicker poppets step off the golem (Thun, Blaze, Iver)
+R5 Golem turn (seals {'palm': -4, 'forehead': 6, 'back': -2}, crystal 12):
+R5   no shake-off this round
+R5   staggered: it loses its action
+R5   Thun takes 3 (the burning wicker): 9 -> 6 HP
+R5 G'Norma (64 HP, ground, far):
+R5   G'Norma attacks the body with Starry Wisp: 8+6 vs AC 14 -> hit
+R5   6 to the body (6 this round)
+R5   LEGENDARY: the golem grabs for Blaze: 5+6 vs AC 19 -> miss
+R5   G'Norma takes 3 (the burning floor): 64 -> 61 HP
+R5   G'Norma: concentration on Enhance Ability 23 vs DC 10 -> pass (+13)
+R5   Thun takes 4 (the burning wicker): 6 -> 2 HP
+R5   Thun's poppet scrambles up the wicker after Thun to Legs
+R5   Thun's poppet scrambles up the wicker after Thun to Torso
+R5   Blaze: resist Blaze's poppet's grab 6 vs DC 6 -> pass (+0)
+R5   G'Norma's poppet attacks G'Norma: 18+4 vs AC 14 -> hit
+R5   G'Norma takes 8 (G'Norma's poppet): 61 -> 53 HP
+R5   G'Norma: concentration on Enhance Ability 11 vs DC 10 -> pass (+1)
+R5   G'Norma: Wis save vs its touch (frightened) 12 vs DC 10 -> pass (+2)
+R5   Nokka's poppet attacks Nokka: 5+4 vs AC 15 -> miss
+R5   Iver: resist Iver's poppet's grab 4 vs DC 13 -> FAIL (-9)
+R5   Iver's poppet grabs hold of Iver
+R5   Thun's poppet catches fire: Thun is now immune to fire
+R5   Thun's poppet burns instead of Thun (4; 18 left)
+R5 Thun (2 HP, Head):
+R5   Thun smashes the forehead two-handed with Booming Blade
+R5   9 to the forehead seal (0 left)
+R5   THE FOREHEAD SEAL BREAKS
+R5   Thun: post-break shake-off save 22 vs DC 15 -> pass (+7)
+R5   Thun's poppet burns instead of Thun (2; 16 left)
+R5 Iver (35 HP, ground, far):
+R5   Iver uses Empowered Spell (1 SP, 2 left)
+R5   Iver casts Shatter at the body: 14 thunder (saved)
+R5   14 to the body (20 this round)
+R5   Iver takes 2 (the burning floor): 35 -> 33 HP
+R5   Thun's poppet burns instead of Thun (3; 13 left)
+R5 Nokka (71 HP, ground, far):
+R5   Nokka attacks the body with antique rifle +1: 3+7 vs AC 14 -> miss
+R5   Nokka takes 2 (the burning floor): 71 -> 69 HP
+R5   Nokka: concentration on Spider Climb 7 vs DC 10 -> FAIL (-3)
+R5   Nokka loses concentration on Spider Climb
+R5   Thun's poppet burns instead of Thun (4; 9 left)
+R5 Blaze (53 HP, ground, near):
+R5   Blaze attacks the body with quarterstaff +1: 3+7 vs AC 14 -> miss
+R5   Blaze attacks the body with quarterstaff +1: 17+7 vs AC 14 -> hit
+R5   7 to the body (27 this round)
+R5   THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off
+R5   Thun's poppet burns instead of Thun (4; 5 left)
+R6 Golem turn (seals {'palm': -4, 'forehead': -3, 'back': -2}, crystal 12):
+R6   staggered: no shake-off this turn
+R6   staggered: it loses its action
+R6   Thun's poppet burns instead of Thun (2; 3 left)
+R6 G'Norma (53 HP, ground, far):
+R6   G'Norma attacks the body with Starry Wisp: 11+6 vs AC 14 -> hit
+R6   11 to the body (11 this round)
+R6   LEGENDARY: the golem grabs for Blaze: 15+6 vs AC 19 -> hit
+R6   Blaze is shut in the wicker cage in its chest
+R6   G'Norma takes 3 (the burning floor): 53 -> 50 HP
+R6   G'Norma: concentration on Enhance Ability 17 vs DC 10 -> pass (+7)
+R6   Thun's poppet burns instead of Thun (3; 0 left)
+R6   Thun's poppet burns away
+R6   Blaze takes 1 (burning in the cage): 53 -> 52 HP
+R6   Blaze: concentration on Divine Favor 17 vs DC 10 -> pass (+7)
+R6   Blaze's poppet attacks Iver: 20+4 vs AC 11 -> CRIT
+R6   Iver takes 16 (Blaze's poppet): 33 -> 17 HP
+R6   G'Norma's poppet attacks G'Norma: 20+4 vs AC 14 -> CRIT
+R6   G'Norma takes 21 (G'Norma's poppet): 50 -> 29 HP
+R6   G'Norma: concentration on Enhance Ability 19 vs DC 10 -> pass (+9)
+R6   G'Norma: Wis save vs its touch (frightened) 8 vs DC 10 -> FAIL (-2)
+R6   G'Norma is frightened by their own poppet
+R6   Nokka's poppet attacks Nokka: 17+4 vs AC 15 -> hit
+R6   Nokka takes 6 (Nokka's poppet): 69 -> 63 HP
+R6   Nokka: Wis save vs its touch (frightened) 7 vs DC 10 -> FAIL (-3)
+R6   Nokka is frightened by their own poppet
+R6   Iver's poppet attacks Iver: 2+4 vs AC 11 -> miss
+R6   Thun takes 1 (the burning wicker): 2 -> 1 HP
+R6   Blaze takes 1 (burning in the cage): 52 -> 51 HP
+R6   Blaze: concentration on Divine Favor 20 vs DC 10 -> pass (+10)
+R6 Thun (1 HP, Head):
+R6   Thun: climb to Shoulders 18 vs DC 14 -> pass (+4)
+R6   Thun: climb to Palm 19 vs DC 14 -> pass (+5)
+R6   Thun: climb to Blade 26 vs DC 14 -> pass (+12)
+R6   Thun smashes the crystal two-handed with Booming Blade
+R6   8 to the crystal (4 left)
+R6   Thun takes 4 (the burning wicker): 1 -> 0 HP
+R6   Thun DROPS to 0 HP
+R6   the stake falls from Thun's hand to the cavern floor
+R6   Thun falls from Blade (unconscious)
+R6   Thun is hit while down (fall from Blade, 3d6): death save failure 1/3
+R6   Blaze takes 1 (burning in the cage): 51 -> 50 HP
+R6   Blaze: concentration on Divine Favor 21 vs DC 10 -> pass (+11)
+R6 Iver (17 HP, ground, far):
+R6   Iver heals Thun with a potion of healing for 4: now 4 HP
+R6   Iver takes 2 (the burning floor): 17 -> 15 HP
+R6   Blaze takes 1 (burning in the cage): 50 -> 49 HP
+R6   Blaze: concentration on Divine Favor 9 vs DC 10 -> FAIL (-1)
+R6   Blaze loses concentration on Divine Favor
+R6 Nokka (63 HP, ground, far):
+R6   Nokka heals Thun with a potion of healing for 6: now 10 HP
+R6   Nokka takes 5 (the burning floor): 63 -> 58 HP
+R6   Nokka: Wis save to shake it off 6 vs DC 10 -> FAIL (-4)
+R6 Blaze (49 HP, ground, near):
+R6   Blaze smashes the cage from inside: 13 (13/10)
+R6   Blaze is free: they smash the cage open
+R6   Blaze is out on the golem's chest
+R6   Blaze takes 2 (the burning wicker): 49 -> 47 HP
+R7 Lair: QUAKE
+R7   Thun: Dex save vs Quake 22 vs DC 15 -> pass (+7)
+R7   Blaze: Dex save vs Quake 12 vs DC 15 -> FAIL (-3)
+R7   Blaze slips back to Legs
+R7   G'Norma: Dex save vs Quake 21 vs DC 15 -> pass (+6)
+R7   Nokka: Dex save vs Quake 6 vs DC 15 -> FAIL (-9)
+R7   Nokka is knocked prone
+R7   Iver: Dex save vs Quake 15 vs DC 15 -> pass (+0)
+R7 Golem turn (seals {'palm': -4, 'forehead': -3, 'back': -2}, crystal 4):
+R7   no shake-off this round
+R7   Booming Blade thunder on the crystal (Thun): 1
+R7   Broadsword at Thun: 18+6 vs AC 17 -> hit
+R7   Thun takes 13 (broadsword): 10 -> 0 HP
+R7   Thun DROPS to 0 HP
+R7   Thun is hit while down (the burning sword): death save failure 1/3
+R7   Blaze takes 1 (the burning wicker): 47 -> 46 HP
+R7 G'Norma (29 HP, ground, far):
+R7   G'Norma heals Thun with Healing Word for 5: now 5 HP
+R7   G'Norma heals Thun with a potion of healing for 8: now 13 HP
+R7   LEGENDARY: the golem grabs for Thun: 17+6 vs AC 17 -> hit
+R7   Thun is shut in the wicker cage in its chest
+R7   G'Norma takes 2 (the burning floor): 29 -> 27 HP
+R7   G'Norma: concentration on Enhance Ability 20 vs DC 10 -> pass (+10)
+R7   Thun takes 1 (burning in the cage): 13 -> 12 HP
+R7   G'Norma: Wis save to shake it off 9 vs DC 10 -> FAIL (-1)
+R7   Blaze's poppet scrambles up the wicker after Blaze to Legs
+R7   Blaze's poppet scrambles up the wicker after Blaze to Torso
+R7   G'Norma's poppet attacks G'Norma: 7+4 vs AC 14 -> miss
+R7   Nokka's poppet attacks Nokka: 15+4 vs AC 15 -> hit
+R7   Nokka takes 10 (Nokka's poppet): 58 -> 48 HP
+R7   Iver's poppet attacks Iver: 15+4 vs AC 11 -> hit
+R7   Iver takes 11 (Iver's poppet): 15 -> 4 HP
+R7   Iver: Wis save vs its touch (frightened) 14 vs DC 10 -> pass (+4)
+R7   Blaze's poppet catches fire: Blaze is now immune to fire
+R7   Blaze's poppet burns instead of Blaze (3; 19 left)
+R7   Thun takes 1 (burning in the cage): 12 -> 11 HP
+R7 Thun (11 HP, ground, near):
+R7   Thun smashes the cage from inside: 8 (8/10)
+R7   Blaze's poppet burns instead of Blaze (2; 17 left)
+R7   Thun takes 3 (burning in the cage): 11 -> 8 HP
+R7 Iver (4 HP, ground, far):
+R7   Iver picks up the stake and holds it up against the seals
+R7   Iver takes 2 (the burning floor): 4 -> 2 HP
+R7   Blaze's poppet burns instead of Blaze (2; 15 left)
+R7   Thun takes 2 (burning in the cage): 8 -> 6 HP
+R7 Nokka (48 HP, ground, far):
+R7   Nokka stands up
+R7   Nokka heals Iver with Cure Wounds (level 2) for 15: now 17 HP
+R7   Nokka takes 5 (the burning floor): 48 -> 43 HP
+R7   Blaze's poppet burns instead of Blaze (4; 11 left)
+R7   Thun takes 1 (burning in the cage): 6 -> 5 HP
+R7   Nokka: Wis save to shake it off 12 vs DC 10 -> pass (+2)
+R7   Nokka is no longer frightened
+R7 Blaze (46 HP, Legs):
+R7   Blaze: climb to the ground 19 vs DC 14 -> pass (+5)
+R7   Blaze climbs down to the ground
+R7   Blaze heals Thun with a potion of healing for 6: now 11 HP
+R7   Blaze's poppet burns instead of Blaze (4; 7 left)
+R7   Thun takes 4 (burning in the cage): 11 -> 7 HP
+R8 Golem turn (seals {'palm': -4, 'forehead': -3, 'back': -2}, crystal 4):
+R8   Broadsword at Blaze: 13+6 vs AC 19 -> hit
+R8   Blaze takes 7 (broadsword): 46 -> 39 HP
+R8   Blaze's poppet burns instead of Blaze (3; 4 left)
+R8   Thun takes 1 (burning in the cage): 7 -> 6 HP
+R8 G'Norma (27 HP, ground, far):
+R8   G'Norma heals Thun with Healing Word for 5: now 11 HP
+R8   G'Norma attacks the cage with Starry Wisp: 3+6 vs AC 15 -> miss
+R8   LEGENDARY: Crystal Bolt (stake holder) at Iver: 7+5 vs AC 11 -> hit
+R8   Iver takes 12 (crystal bolt): 17 -> 5 HP
+R8   G'Norma takes 4 (the burning floor): 27 -> 23 HP
+R8   G'Norma: concentration on Enhance Ability 19 vs DC 10 -> pass (+9)
+R8   Thun takes 3 (burning in the cage): 11 -> 8 HP
+R8   G'Norma: Wis save to shake it off 19 vs DC 10 -> pass (+9)
+R8   G'Norma is no longer frightened
+R8   Blaze: resist Blaze's poppet's grab 11 vs DC 12 -> FAIL (-1)
+R8   Blaze's poppet grabs hold of Blaze
+R8   G'Norma's poppet attacks G'Norma: 14+4 vs AC 14 -> hit
+R8   G'Norma takes 11 (G'Norma's poppet): 23 -> 12 HP
+R8   G'Norma: concentration on Enhance Ability 22 vs DC 10 -> pass (+12)
+R8   G'Norma: Wis save vs its touch (frightened) 18 vs DC 10 -> pass (+8)
+R8   Nokka's poppet attacks Nokka: 5+4 vs AC 15 -> miss
+R8   Iver's poppet attacks Iver: 19+4 vs AC 11 -> hit
+R8   Iver takes 10 (Iver's poppet): 5 -> 0 HP
+R8   Iver DROPS to 0 HP
+R8   the stake falls from Iver's hand to the cavern floor
+R8   Thun takes 2 (burning in the cage): 8 -> 6 HP
+R8 Thun (6 HP, ground, near):
+R8   Thun smashes the cage from inside: 6 (14/10)
+R8   Thun is free: they smash the cage open
+R8   Thun is out on the golem's chest
+R8   Thun takes 3 (the burning wicker): 6 -> 3 HP
+R8   Iver spends Inspiration (advantage)
+R8 Iver: death save 19 (1 ok / 0 failed)
+R8   Thun takes 4 (the burning wicker): 3 -> 0 HP
+R8   Thun DROPS to 0 HP
+R8   Thun falls from Torso (unconscious)
+R8   Thun is hit while down (fall from Torso, 2d6): death save failure 1/3
+R8 Nokka (43 HP, ground, far):
+R8   Nokka heals Iver with Cure Wounds for 10: now 10 HP
+R8   Nokka takes 3 (the burning floor): 43 -> 40 HP
+R8 Blaze (39 HP, ground, near):
+R8   Blaze heals Thun with Lay on Hands for 30: now 30 HP
+R8   Blaze's poppet burns instead of Blaze (4; 0 left)
+R8   Blaze's poppet burns away
+R9 Lair: new wicker poppets step off the golem (Thun, Blaze)
+R9 Golem turn (seals {'palm': -4, 'forehead': -3, 'back': -2}, crystal 4):
+R9   no shake-off this round
+R9   Broadsword at Thun: 19+6 vs AC 17 -> hit
+R9   Thun takes 12 (broadsword): 30 -> 18 HP
+R9   Thun takes 4 (the burning sword): 18 -> 14 HP
+R9 G'Norma (12 HP, ground, far):
+R9   G'Norma attacks the body with Starry Wisp: 19+6 vs AC 14 -> hit
+R9   5 to the body (5 this round)
+R9   LEGENDARY: the golem grabs for Thun: 11+6 vs AC 17 -> hit
+R9   Thun is shut in the wicker cage in its chest
+R9   G'Norma takes 4 (the burning floor): 12 -> 8 HP
+R9   G'Norma: concentration on Enhance Ability 21 vs DC 10 -> pass (+11)
+R9   Thun takes 4 (burning in the cage): 14 -> 10 HP
+R9   Thun's poppet attacks G'Norma: 12+4 vs AC 14 -> hit
+R9   G'Norma takes 9 (Thun's poppet): 8 -> 0 HP
+R9   G'Norma loses concentration on Enhance Ability
+R9   G'Norma DROPS to 0 HP
+R9   Blaze: resist Blaze's poppet's grab 21 vs DC 17 -> pass (+4)
+R9   G'Norma's poppet attacks Nokka: 7+4 vs AC 15 -> miss
+R9   Nokka's poppet attacks Nokka: 13+4 vs AC 15 -> hit
+R9   Nokka takes 11 (Nokka's poppet): 40 -> 29 HP
+R9   Nokka: Wis save vs its touch (frightened) 16 vs DC 10 -> pass (+6)
+R9   Iver's poppet attacks Iver: 10+4 vs AC 11 -> hit
+R9   Iver takes 7 (Iver's poppet): 10 -> 3 HP
+R9   Iver: Wis save vs its touch (frightened) 9 vs DC 10 -> FAIL (-1)
+R9   Iver is frightened by their own poppet
+R9   Thun takes 4 (burning in the cage): 10 -> 6 HP
+R9 Thun (6 HP, ground, near):
+R9   Thun smashes the cage from inside: 11 (11/10)
+R9   Thun is free: they smash the cage open
+R9   Thun is out on the golem's chest
+R9   Thun takes 2 (the burning wicker): 6 -> 4 HP
+R9 Iver (3 HP, ground, far):
+R9   Iver picks up the stake and holds it up against the seals
+R9   Iver takes 1 (the burning floor): 3 -> 2 HP
+R9   Thun takes 1 (the burning wicker): 4 -> 3 HP
+R9   Iver: Wis save to shake it off 8 vs DC 10 -> FAIL (-2)
+R9 Nokka (29 HP, ground, far):
+R9   Nokka heals G'Norma with Cure Wounds for 9: now 9 HP
+R9   Nokka takes 2 (the burning floor): 29 -> 27 HP
+R9   Thun takes 4 (the burning wicker): 3 -> 0 HP
+R9   Thun DROPS to 0 HP
+R9   Thun falls from Torso (unconscious)
+R9   Thun is hit while down (fall from Torso, 2d6): death save failure 1/3
+R9 Blaze (39 HP, ground, near):
+R9   Blaze casts Divine Favor (+1d4 radiant on weapon hits)
+R9   Blaze attacks the body with quarterstaff +1: 4+7 vs AC 14 -> miss
+R9   Blaze attacks the body with quarterstaff +1: 15+7 vs AC 14 -> hit
+R9   12 to the body (17 this round)
+R9   Blaze takes 3 (the burning floor): 39 -> 36 HP
+R9   Blaze: concentration on Divine Favor 11 vs DC 10 -> pass (+1)
+R10 Golem turn (seals {'palm': -4, 'forehead': -3, 'back': -2}, crystal 4):
+R10   Broadsword at Blaze: 15+6 vs AC 19 -> hit
+R10   Blaze takes 12 (broadsword): 36 -> 24 HP
+R10   Blaze: concentration on Divine Favor 25 vs DC 10 -> pass (+15)
+R10   Blaze takes 3 (the burning sword): 24 -> 21 HP
+R10   Blaze: concentration on Divine Favor 6 vs DC 10 -> FAIL (-4)
+R10   Blaze loses concentration on Divine Favor
+R10 G'Norma (9 HP, ground, far):
+R10   G'Norma heals Thun with Healing Word for 4: now 4 HP
+R10   G'Norma heals Iver with Cure Wounds (level 3) for 23: now 25 HP
+R10   LEGENDARY: the golem grabs for Thun: 18+6 vs AC 17 -> hit
+R10   Thun is shut in the wicker cage in its chest
+R10   G'Norma takes 1 (the burning floor): 9 -> 8 HP
+R10   Thun takes 1 (burning in the cage): 4 -> 3 HP
+R10   Thun's poppet attacks Nokka: 4+4 vs AC 15 -> miss
+R10   Blaze: resist Blaze's poppet's grab 14 vs DC 8 -> pass (+6)
+R10   G'Norma: resist G'Norma's poppet's grab 23 vs DC 13 -> pass (+10)
+R10   Nokka's poppet attacks Nokka: 13+4 vs AC 15 -> hit
+R10   Nokka takes 13 (Nokka's poppet): 27 -> 14 HP
+R10   Nokka: Wis save vs its touch (frightened) 12 vs DC 10 -> pass (+2)
+R10   Iver's poppet attacks Iver: 12+4 vs AC 11 -> hit
+R10   Iver takes 11 (Iver's poppet): 25 -> 14 HP
+R10   Thun takes 3 (burning in the cage): 3 -> 0 HP
+R10   Thun DROPS to 0 HP
+R10 Thun: death save 3 (0 ok / 1 failed)
+R10   Thun is hit while down (burning in the cage): death save failure 2/3
+R10 Iver (14 HP, ground, far):
+R10   Iver attacks the cage with Sorcerous Burst: 1+6 vs AC 15 -> miss
+R10   Iver takes 1 (the burning floor): 14 -> 13 HP
+R10   Thun is hit while down (burning in the cage): death save failure 3/3
+R10   Thun DIES (burning in the cage)
+R10   Iver: Wis save to shake it off 21 vs DC 10 -> pass (+11)
+R10   Iver is no longer frightened
+R10 Nokka (14 HP, ground, far):
+R10   Nokka heals G'Norma with Cure Wounds for 8: now 16 HP
+R10   Nokka takes 4 (the burning floor): 14 -> 10 HP
+R10 Blaze (21 HP, ground, near):
+R10   Blaze attacks the cage with javelin: 12+6 vs AC 15 -> hit
+R10   4 to the cage (4/10)
+R10   Blaze attacks the cage with javelin: 17+6 vs AC 15 -> hit
+R10   5 to the cage (9/10)
+R10   Blaze takes 1 (the burning floor): 21 -> 20 HP
+R11 Lair: QUAKE
+R11   Blaze: Dex save vs Quake 14 vs DC 15 -> FAIL (-1)
+R11   Blaze is knocked prone
+R11   G'Norma: Dex save vs Quake 8 vs DC 15 -> FAIL (-7)
+R11   G'Norma is knocked prone
+R11   Nokka: Dex save vs Quake 19 vs DC 15 -> pass (+4)
+R11   Iver: Dex save vs Quake 12 vs DC 15 -> FAIL (-3)
+R11   Iver is knocked prone
+R11 Golem turn (seals {'palm': -4, 'forehead': -3, 'back': -2}, crystal 4):
+R11   no shake-off this round
+R11   Broadsword at Blaze: 2+6 vs AC 19 -> miss
+R11 G'Norma (16 HP, ground, far):
+R11   G'Norma stands up
+R11   G'Norma casts Faerie Fire on the golem: its save 13 vs DC 14 -> affected
+R11   Faerie Fire outlines the crystal
+R11   LEGENDARY: Crystal Bolt (stake holder) at Iver: 4+5 vs AC 11 -> miss
+R11   G'Norma takes 4 (the burning floor): 16 -> 12 HP
+R11   G'Norma: concentration on Faerie Fire 17 vs DC 10 -> pass (+7)
+R11   Thun's poppet attacks G'Norma: 3+4 vs AC 14 -> miss
+R11   Blaze: resist Blaze's poppet's grab 9 vs DC 12 -> FAIL (-3)
+R11   Blaze's poppet grabs hold of Blaze
+R11   G'Norma: resist G'Norma's poppet's grab 16 vs DC 5 -> pass (+11)
+R11   Nokka's poppet attacks Nokka: 18+4 vs AC 15 -> hit
+R11   Nokka takes 6 (Nokka's poppet): 10 -> 4 HP
+R11   Nokka: Wis save vs its touch (frightened) 19 vs DC 10 -> pass (+9)
+R11   Iver's poppet attacks Iver: 18+4 vs AC 11 -> hit
+R11   Iver takes 7 (Iver's poppet): 13 -> 6 HP
+R11   Iver: Wis save vs its touch (frightened) 14 vs DC 10 -> pass (+4)
+R11 Iver (6 HP, ground, far):
+R11   Iver stands up
+R11   Iver attacks the cage with Sorcerous Burst: 6+6 vs AC 15 -> miss
+R11   Iver takes 5 (the burning floor): 6 -> 1 HP
+R11 Nokka (4 HP, ground, far):
+R11   Nokka attacks the cage with antique rifle +1: 3+7 vs AC 15 -> miss
+R11   Nokka takes 6 (the burning floor): 4 -> 0 HP
+R11   Nokka DROPS to 0 HP
+R11 Blaze (20 HP, ground, near):
+R11   Blaze stands up
+R11   Blaze attacks the cage with javelin: 8+6 vs AC 15 -> miss
+R11   Blaze attacks the cage with javelin: 16+6 vs AC 15 -> hit
+R11   7 to the cage (16/10)
+R11   Thun is free: the cage breaks open
+R11   Blaze takes 2 (the burning floor): 20 -> 18 HP
+R12 Golem turn (seals {'palm': -4, 'forehead': -3, 'back': -2}, crystal 4):
+R12   Broadsword at Blaze: 15+6 vs AC 19 -> hit
+R12   Blaze takes 11 (broadsword): 18 -> 7 HP
+R12   Blaze takes 2 (the burning sword): 7 -> 5 HP
+R12 G'Norma (12 HP, ground, far):
+R12   G'Norma heals Nokka with Healing Word for 5: now 5 HP
+R12   G'Norma heals Iver with Cure Wounds (level 3) for 24: now 25 HP
+R12   LEGENDARY: the golem grabs for Blaze: 14+6 vs AC 19 -> hit
+R12   Blaze is shut in the wicker cage in its chest
+R12   G'Norma takes 5 (the burning floor): 12 -> 7 HP
+R12   G'Norma: concentration on Faerie Fire 22 vs DC 10 -> pass (+12)
+R12   Blaze takes 2 (burning in the cage): 5 -> 3 HP
+R12   Thun's poppet attacks Iver: 3+4 vs AC 11 -> miss
+R12   Blaze's poppet attacks Iver: 17+4 vs AC 11 -> hit
+R12   Iver takes 10 (Blaze's poppet): 25 -> 15 HP
+R12   G'Norma: resist G'Norma's poppet's grab 26 vs DC 22 -> pass (+4)
+R12   Nokka's poppet attacks Nokka: 10+4 vs AC 15 -> miss
+R12   Iver's poppet attacks Iver: 15+4 vs AC 11 -> hit
+R12   Iver takes 10 (Iver's poppet): 15 -> 5 HP
+R12   Iver: Wis save vs its touch (frightened) 11 vs DC 10 -> pass (+1)
+R12   Blaze takes 1 (burning in the cage): 3 -> 2 HP
+R12   Blaze takes 2 (burning in the cage): 2 -> 0 HP
+R12   Blaze DROPS to 0 HP
+R12 The party RETREATS, carrying the fallen
+R12 FIGHT OVER: RETREAT after 12 rounds
+
+{
+ "seal_broken": {
+  "back": 1,
+  "palm": 2,
+  "forehead": 5
+ },
+ "staggers": 2,
+ "sweeps": 0,
+ "sweeps_blocked": 0,
+ "swats": 2,
+ "holder_bolts": 2,
+ "win": false,
+ "rounds": 12,
+ "dropped": [
+  "Blaze",
+  "G'Norma",
+  "Iver",
+  "Nokka",
+  "Thun"
+ ],
+ "dead": [
+  "Thun"
+ ],
+ "damage_taken": {
+  "Thun": 148,
+  "Blaze": 78,
+  "G'Norma": 83,
+  "Nokka": 73,
+  "Iver": 113
+ },
+ "left": {
+  "Thun": {
+   "hp": 0,
+   "slots": {
+    "1": 0
+   },
+   "ki": 6,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5,
+    "longstrider": true
+   }
+  },
+  "Blaze": {
+   "hp": 0,
+   "slots": {
+    "1": 0,
+    "2": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 7,
+   "slots": {
+    "1": 0,
+    "2": 0,
+    "3": 1
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 5,
+   "slots": {
+    "1": 0,
+    "2": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5
+   }
+  },
+  "Iver": {
+   "hp": 5,
+   "slots": {
+    "1": 4,
+    "2": 0,
+    "3": 1
+   },
+   "ki": 0,
+   "sorcery_points": 2,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5,
+    "longstrider": true
+   }
+  }
+ },
+ "start": {
+  "Thun": {
+   "hp": 60,
+   "slots": {
+    "1": 0
+   },
+   "ki": 6,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Blaze": {
+   "hp": 78,
+   "slots": {
+    "1": 4,
+    "2": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 30,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 72,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 3,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 66,
+   "slots": {
+    "1": 4,
+    "2": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Iver": {
+   "hp": 36,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3
+   },
+   "ki": 0,
+   "sorcery_points": 6,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  }
+ },
+ "outcome": "retreat"
+}

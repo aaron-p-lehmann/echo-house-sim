@@ -14,7 +14,7 @@ pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, 
 ZONE_INDEX = golem.golem_sim.settings.ZONES.index
 
 
-def test_level_2_keeps_the_sheets():
+def test_level_2_keeps_the_sheets() -> None:
     fight = golem.tests.helpers.make_fight()
     assert golem.tests.helpers.pc(fight, "G'Norma").data["spells"] == [
         "cure_wounds",
@@ -23,7 +23,7 @@ def test_level_2_keeps_the_sheets():
     ]
 
 
-def test_loadout_fills_the_limit_from_the_tactics_in_order():
+def test_loadout_fills_the_limit_from_the_tactics_in_order() -> None:
     """A caster's spells fill their limit from their tactics, in order, leaving out spells that
     don't work on the golem."""
     fight = golem.tests.helpers.make_fight(
@@ -39,7 +39,7 @@ def test_loadout_fills_the_limit_from_the_tactics_in_order():
     assert "charm_person" not in spells  # the golem can't be charmed: dropped
 
 
-def test_only_castable_spells():
+def test_only_castable_spells() -> None:
     fight = golem.tests.helpers.make_fight(level=5)
     # 3rd-level slots come at artificer 9
     assert "haste" not in golem.tests.helpers.pc(fight, "Nokka").data["spells"]
@@ -48,7 +48,7 @@ def test_only_castable_spells():
     )
 
 
-def test_spider_climb_means_no_climb_checks():
+def test_spider_climb_means_no_climb_checks() -> None:
     fight = golem.tests.helpers.make_fight(level=5, strategies={"Thun": {"role": "climb"}})
     thun = golem.tests.helpers.pc(fight, "Thun")
     assert not fight.checkless(thun)
@@ -56,7 +56,7 @@ def test_spider_climb_means_no_climb_checks():
     assert fight.checkless(thun)
 
 
-def test_losing_concentration_ends_the_buff():
+def test_losing_concentration_ends_the_buff() -> None:
     fight = golem.tests.helpers.make_fight(level=5, strategies={"Thun": {"role": "climb"}})
     thun, nokka = golem.tests.helpers.pc(fight, "Thun"), golem.tests.helpers.pc(fight, "Nokka")
     fight.concentrate(nokka, "spider_climb")
@@ -65,7 +65,7 @@ def test_losing_concentration_ends_the_buff():
     assert "spider_climb" not in thun.fx
 
 
-def test_aid_before_the_fight():
+def test_aid_before_the_fight() -> None:
     fight = golem.tests.helpers.make_fight(level=5)
     assert any("aid" in character.fx for character in fight.pcs)
     helped = [character for character in fight.pcs if "aid" in character.fx]
@@ -75,7 +75,7 @@ def test_aid_before_the_fight():
     )
 
 
-def test_cure_wounds_upcasts_for_a_big_wound():
+def test_cure_wounds_upcasts_for_a_big_wound() -> None:
     fight = golem.tests.helpers.make_fight(level=5, rules={"prebuff": False})
     nokka, blaze = golem.tests.helpers.pc(fight, "Nokka"), golem.tests.helpers.pc(fight, "Blaze")
     blaze.hp = 1
@@ -83,7 +83,7 @@ def test_cure_wounds_upcasts_for_a_big_wound():
     assert nokka.slot_levels[2] < 2  # spent a 2nd-level slot
 
 
-def test_feather_fall_stops_fall_damage():
+def test_feather_fall_stops_fall_damage() -> None:
     fight = golem.tests.helpers.make_fight(
         level=5, strategies={"Thun": {"role": "climb"}}, dice=[1, 1]
     )
@@ -94,12 +94,12 @@ def test_feather_fall_stops_fall_damage():
     assert thun.hp == thun.max_hp and not thun.prone
 
 
-def test_lore_bard_takes_mass_healing_word_with_magical_secrets():
-    gnorma = party.build_parties.party(6, **{"g'norma": "lore"})["G'Norma"]
+def test_lore_bard_takes_mass_healing_word_with_magical_secrets() -> None:
+    gnorma = party.build_parties.party(6, plan=None, **{"g'norma": "lore"})["G'Norma"]
     assert "mass_healing_word" in golem.golem_sim.spellbook.loadout(gnorma, ["heal", "support"])
 
 
-def test_mass_cure_wounds_waits_for_a_clump():
+def test_mass_cure_wounds_waits_for_a_clump() -> None:
     """G'Norma's mass heal waits for the wounded to stand together: nothing for Thun and Nokka
     apart, and Mass Cure Wounds (when known) heals Blaze and Nokka together."""
     fight = golem.tests.helpers.make_fight(
@@ -122,7 +122,7 @@ def test_mass_cure_wounds_waits_for_a_clump():
         )
 
 
-def test_a_restrained_healer_reaches_only_who_stands_with_them():
+def test_a_restrained_healer_reaches_only_who_stands_with_them() -> None:
     fight = golem.tests.helpers.make_fight(strategies={"Blaze": {"shares_area": ["G'Norma"]}})
     gnorma, blaze, nokka = (
         golem.tests.helpers.pc(fight, "G'Norma"),

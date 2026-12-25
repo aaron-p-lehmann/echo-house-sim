@@ -5,8 +5,15 @@ spellcasting.py; this file decides who and when. Each heal source returns None i
 True if it took the action, False if it took the bonus action.
 """
 
+import collections.abc
+import typing
+
 import golem.golem_sim.dice
+import golem.golem_sim.pc
 import golem.golem_sim.settings
+
+if typing.TYPE_CHECKING:
+    import golem.golem_sim.fight
 
 HEAL_SPELLS = (
     "healing_word",
@@ -17,7 +24,7 @@ HEAL_SPELLS = (
 )
 
 
-def wounded(pc):
+def wounded(pc: golem.golem_sim.pc.PC) -> bool:
     # at or below the HP that sends them under the ceiling (cover_at), else heal_at HP (Joseph: 9);
     # downed counts
     line = (
@@ -26,9 +33,11 @@ def wounded(pc):
     return not pc.dead and pc.hp <= line
 
 
-def distance(fight, one, other):
-    # how far other is from one, roughly: themselves, standing together, the same spot, elsewhere
-    # on the floor; on the golem, by zones of climbing
+def distance(
+    fight: "golem.golem_sim.fight.Fight", one: golem.golem_sim.pc.PC, other: golem.golem_sim.pc.PC
+) -> int:
+    """How far other is from one, roughly: themselves, standing together, the same spot, elsewhere
+    on the floor; on the golem, by zones of climbing."""
     if one is other:
         return 0
     if one.zone is not None and other.zone is not None:
@@ -38,13 +47,17 @@ def distance(fight, one, other):
     return 2 if fight.spot(one) == fight.spot(other) else 3
 
 
-def reach(fight, pc, who):
+def reach(
+    fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC
+) -> bool:
     # can pc touch who this turn? Stuck in the blood (restrained), only someone standing with them
     # (Joseph)
     return who is pc or not pc.restrained or fight.together(pc, who)
 
 
-def clump(fight, ground):
+def clump(
+    fight: "golem.golem_sim.fight.Fight", ground: list[golem.golem_sim.pc.PC]
+) -> list[golem.golem_sim.pc.PC]:
     # the biggest set of wounded standing together (shares_area): what a 30-ft sphere can catch
     groups = [
         [pc] + [other for other in ground if other is not pc and fight.together(pc, other)]
@@ -54,7 +67,9 @@ def clump(fight, ground):
 
 
 # ---------- heal sources (heal_with) ----------
-def by_potion(fight, pc, who):
+def by_potion(
+    fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC
+) -> bool | None:
     """Heal who with a potion, using a downed ally's own potion first (Joseph), else the healer's ->
     True, or None if out of reach or out of potions."""
     if not reach(fight, pc, who):
@@ -74,15 +89,23 @@ def by_potion(fight, pc, who):
     return True
 
 
-def by_healing_word(fight, pc, who):
+def by_healing_word(
+    fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC
+) -> bool | None:
     return fight.healing_word(pc, who)  # 60 ft: no reach needed
 
 
-def by_cure_wounds(fight, pc, who):
+def by_cure_wounds(
+    fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC
+) -> bool | None:
     return fight.cure_wounds(pc, who) if reach(fight, pc, who) else None
 
 
-def by_lay_on_hands(fight, pc, who):
+def by_lay_on_hands(
+    fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC
+) -> bool | None:
+    """Lay on Hands on who if pc has some left and can reach them: True if it took the action, False
+    if the bonus action, None if not done."""
     if "lay_on_hands" not in pc.data.get("spells", []) or not pc.loh or not reach(fight, pc, who):
         return None
     amt = min(pc.loh, who.max_hp - who.hp)
@@ -94,7 +117,11 @@ def by_lay_on_hands(fight, pc, who):
     return False
 
 
-HEALS = {
+type HealSource = collections.abc.Callable[
+    [golem.golem_sim.fight.Fight, golem.golem_sim.pc.PC, golem.golem_sim.pc.PC], bool | None
+]
+
+HEALS: dict[str, HealSource] = {
     "potion": by_potion,
     "healing_word": by_healing_word,
     "cure_wounds": by_cure_wounds,
@@ -102,10 +129,12 @@ HEALS = {
 }
 
 
-def single_heal_left(fight, pc, who):
+def single_heal_left(
+    fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC
+) -> bool:
     # could pc heal who without an area spell?
     spells = pc.data.get("spells", [])
-    return (
+    return bool(
         ((pc.potions or (not who.up and who.potions)) and reach(fight, pc, who))
         or (
             pc.slots
@@ -115,7 +144,12 @@ def single_heal_left(fight, pc, who):
     )
 
 
-def mass_heal(fight, pc, hurt, last_resort=False):
+def mass_heal(
+    fight: "golem.golem_sim.fight.Fight",
+    pc: golem.golem_sim.pc.PC,
+    hurt: list[golem.golem_sim.pc.PC],
+    last_resort: bool = False,
+) -> bool | None:
     """Area heals, used cleverly (Joseph): Mass Healing Word (bonus action, 60 ft) whenever two or
     more are wounded; Mass Cure Wounds (30-ft sphere) and Aura of Vitality only when two or more of
     the wounded stand together, or when nothing else can heal (last_resort)."""
@@ -139,7 +173,7 @@ def mass_heal(fight, pc, hurt, last_resort=False):
     return None
 
 
-def heal_low(fight, pc):
+def heal_low(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     """Heal the wounded character (see wounded) with the lowest HP, the nearest among equals
     (Joseph) -> True if it took the action. Area heals first when they fit (mass_heal), the Aura of
     Vitality's free bonus-action heal, Healing Word for someone dying (a bonus action: the action is
@@ -181,7 +215,7 @@ def heal_low(fight, pc):
 
 
 # ---------- who can still be saved (the retreat rule, rescues) ----------
-def can_heal(pc):
+def can_heal(pc: golem.golem_sim.pc.PC) -> bool:
     # does pc carry a way to heal: a potion, a healing spell and a slot for it, Lay on Hands?
     spells = pc.data.get("spells", [])
     return pc.up and (
@@ -191,11 +225,11 @@ def can_heal(pc):
     )
 
 
-def downed_on_ground(fight):
+def downed_on_ground(fight: "golem.golem_sim.fight.Fight") -> list[golem.golem_sim.pc.PC]:
     return [pc for pc in fight.pcs if not pc.dead and not pc.up and pc.zone is None]
 
 
-def heals_left(fight):
+def heals_left(fight: "golem.golem_sim.fight.Fight") -> int:
     # rough count of heals the party still has: potions (the downed's too), healers' slots, Lay on
     # Hands
     count = sum(pc.potions for pc in fight.pcs if not pc.dead)
@@ -207,14 +241,14 @@ def heals_left(fight):
     return count
 
 
-def rescue_possible(fight):
+def rescue_possible(fight: "golem.golem_sim.fight.Fight") -> bool:
     # can anyone still bring a downed ally back? (their own heals, or a downed ally's potion)
     return any(can_heal(pc) for pc in fight.pcs) or (
         any(pc.up for pc in fight.pcs) and any(pc.potions for pc in downed_on_ground(fight))
     )
 
 
-def rescue(fight, pc):
+def rescue(fight: "golem.golem_sim.fight.Fight", pc: golem.golem_sim.pc.PC) -> bool:
     """A climber climbs down to save a downed friend when nobody on the ground can (Joseph) -> True
     if they went."""
     down = downed_on_ground(fight)
