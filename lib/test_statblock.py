@@ -156,9 +156,18 @@ def test_is_attack(action: lib.settings.JsonObject, attack: bool) -> None:
 
 
 def test_an_action_with_sentinels_renders_as_the_form_wants() -> None:
-    claw, glare = lib.settings.monster("scarecrow").actions
-    assert lib.statblock.render_action(claw).startswith(
+    """An action from a monster's settings, with 0 and empty text where it has none, renders as an
+    attack when its kind says so, and as its name and text when it isn't one."""
+    plain = {
+        "text": "", "kind": "", "to_hit": 0, "reach": 0, "range": 0, "damage": "", "type": "",
+        "extra": "", "extra_type": "", "target": "",
+    }
+    claw = dict(
+        plain, name="Claw", kind="Melee Weapon", to_hit=3, reach=5, damage="2d4+1", type="slashing"
+    )
+    glare = dict(plain, name="Terrifying Glare", text="One creature it can see.")
+    assert lib.statblock.render_action(claw) == (
         "Claw. Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 6 (2d4 + 1) slashing"
         " damage."
     )
-    assert lib.statblock.render_action(glare).startswith("Terrifying Glare. One creature")
+    assert lib.statblock.render_action(glare) == "Terrifying Glare. One creature it can see."
