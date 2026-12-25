@@ -55,7 +55,7 @@
     },
     "belladonna": {
       "type": "boolean",
-      "description": "The party has belladonna on the stairs (Joseph, Dec 25: a fight setting, not a character's). When belladonna_when comes, the first character whose turn comes with her within its 10 ft pulls it out. Off: nobody can."
+      "description": "The party has belladonna on the stairs (Joseph, Dec 25: a fight setting, not a character's; off by default). When belladonna_when comes, the first character whose turn comes with her within its 10 ft pulls it out. Off: nobody can."
     },
     "belladonna_start": {
       "type": "boolean",

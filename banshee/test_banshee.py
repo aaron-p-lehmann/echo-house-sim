@@ -271,22 +271,10 @@ class TestRanged:  # Joseph, Dec 22
         assert self.banshee.target is self.fighter
 
 
-# Accepted until Joseph's refactor (PR #14): one test in this class
-@pytest.mark.end_to_end  # pylint: disable-next=too-few-public-methods
-class TestStandard:  # the Dec 23 standard itself is checked in ../test_fights.py (STANDARDS)
-    # about 61% in about 6 rounds
-    def test_without_the_belladonna_it_is_the_dec_22_fight(self) -> None:
-        result = banshee.banshee.batch(
-            party.load.PARTY, 2, {"belladonna_when": "never"}, runs=1000, seed=11
-        )
-        assert 540 <= result["win"] <= 680, result["win"]
-        assert 5 <= result["avg_rounds_to_win"] <= 7
-
-
 class TestBelladonnaDrop:
     """The belladonna on the first turn: the banshee falls to the base of the stairs, and the party
     wins more often."""
-    FIRST = {"belladonna_when": "first turn"}
+    FIRST = {"belladonna": True, "belladonna_when": "first turn"}
 
     def test_she_falls_and_the_fight_moves_to_the_base(self) -> None:
         log = "\n".join(banshee.banshee.one_fight(line(), self.FIRST, seed=3)["log"])
@@ -298,7 +286,7 @@ class TestBelladonnaDrop:
         def wins(over: lib.settings.JsonObject) -> int:
             counts = banshee.banshee.batch(party.load.PARTY, 2, over, 300, 1)
             return int(counts["win"])
-        assert wins(self.FIRST) > wins({"belladonna_when": "never"})
+        assert wins(self.FIRST) > wins({})
 
 
 class TestDropRulings:

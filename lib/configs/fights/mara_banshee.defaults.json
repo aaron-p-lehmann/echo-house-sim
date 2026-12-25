@@ -1,7 +1,7 @@
 {
   "inherits": "fight",
   "schema": "fights/mara_banshee",
-  "description": "Face-stairs: Mara's banshee, once the party is all on the stairs (Dec 22 version; the party pulls out its belladonna once someone drops, and she turns solid)",
+  "description": "Face-stairs: Mara's banshee, once the party is all on the stairs (Dec 22 version; no belladonna unless the belladonna setting is on)",
   "room": "30",
   "area": [0, 0],
   "era": "present",
@@ -41,7 +41,7 @@
   "descend": true,
   "last_flight": 2,
   "fliers_hang": true,
-  "belladonna": true,
+  "belladonna": false,
   "belladonna_start": false,
   "immobile": true,
   "belladonna_when": "after drop",
