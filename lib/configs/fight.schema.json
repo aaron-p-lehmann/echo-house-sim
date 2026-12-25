@@ -9,7 +9,17 @@
     },
     "room": {
       "type": "string",
-      "description": "The room it's fought in, by number (lib/rooms/<number>.json), e.g. \"23\"."
+      "description": "The room it's fought in, by number (lib/rooms/<number>.json), e.g. \"23\", or \"outdoors\" for open ground outside the house (Iago's grave), sized by area."
+    },
+    "area": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Outdoors only: the open ground's width and depth in 5-ft squares, e.g. [8, 8]. [0, 0] in a room of the house."
     },
     "era": {
       "type": "string",

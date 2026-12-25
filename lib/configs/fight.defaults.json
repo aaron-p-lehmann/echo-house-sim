@@ -3,6 +3,7 @@
   "schema": "fight",
   "description": "",
   "room": "",
+  "area": [0, 0],
   "era": "present",
   "party_formation": {
     "front": [0, 0],

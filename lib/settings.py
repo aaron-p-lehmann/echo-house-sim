@@ -480,15 +480,31 @@ def fight_files(key: str) -> tuple[str, str]:
     return base + ".defaults.json", base + ".schema.json"
 
 
+OUTDOORS = "outdoors"  # a fight's room on open ground outside the house, sized by its area
+
+
+def fight_height(fight_settings: Settings) -> int | None:
+    """How many 5-ft squares of air a fight's room has, floor to the top of what it's open to, or
+    None outdoors, where there's no ceiling. Raises SettingError for a room that isn't in lib/rooms,
+    or an area that doesn't fit the room (Joseph, Dec 25: Iago's grave is outdoors, not placed)."""
+    room, area = fight_settings.room, fight_settings.area
+    if room == OUTDOORS:
+        if min(area) < 1:
+            raise SettingError("area", area, "should be at least 1 square each way outdoors")
+        return None
+    if room not in lib.house.ROOMS:
+        raise SettingError("room", room, f"is not a room in lib/rooms or {OUTDOORS!r}")
+    if area != [0, 0]:
+        raise SettingError("area", area, f"is only for {OUTDOORS!r}: [0, 0] in a room")
+    return lib.house.height(room) // 5
+
+
 def fight(key: str, changes: JsonObject | None = None) -> Settings:
     """A fight's checked Settings: its defaults file (and what it inherits), with changes (a plain
     dict) on top. Each monster in its groups is built and checked as a monster too, so a bad one
     names where it is (groups[1].monsters[0].monster.ac)."""
     fight_settings = checked({"inherits": f"fights/{key}"}, changes, where=f"fights/{key}")[0]
-    if fight_settings.room not in lib.house.ROOMS:
-        raise SettingError("room", fight_settings.room, "is not a room in lib/rooms")
-    # how many 5-ft squares of air the room has, floor to the top of what it's open to
-    high = lib.house.height(fight_settings.room) // 5
+    high = fight_height(fight_settings)
     for group_index, group in enumerate(fight_settings.groups):
         for monster_index, entry in enumerate(group["monsters"]):
             here = f"groups[{group_index}].monsters[{monster_index}]"
@@ -502,7 +518,13 @@ def fight(key: str, changes: JsonObject | None = None) -> Settings:
                     pos["offset"],
                     "should be a square in the room, with no part under 0",
                 )
-            if not 0 <= offset_z < high:
+            if high is None and offset_z < 0:
+                raise SettingError(
+                    here + ".position.offset",
+                    pos["offset"],
+                    "should have a z of 0 or more: outdoors has no ceiling",
+                )
+            if high is not None and not 0 <= offset_z < high:
                 raise SettingError(
                     here + ".position.offset",
                     pos["offset"],
