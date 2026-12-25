@@ -62,3 +62,4 @@ Design notes:
 - 2026-12-06: cantrip dice scale with level (bug fix); Draconic elemental affinity modeled. L7 < L6 is the 4th seal.
 - 2026-12-06: removed rejected options (RULES §23 end); results unchanged; about 200 lines lighter.
 - 2026-12-06: stake firing (3d6) general; Barovia L6 gets a 4th seal (shoulder). All-golem table in RULES §23 end.
+- 2026-12-25: settings files (Joseph, issue #30: on the golem's own engine): the golem in lib/configs/monsters/crystal_golem.*, each smash in lib/configs/fights/golem_*.defaults.json on fights/golem.*, strategies in lib/configs/strategies/golem.*; scenarios name a fight and the party's level; golems/ and the DEFAULT_* dicts are gone. Results identical (golden).
