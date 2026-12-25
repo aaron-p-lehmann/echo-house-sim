@@ -9,6 +9,7 @@ python3 -m iago.iago '{"hunt_casters": true}'   he goes for the nearest spellcas
 
 VERSIONS (Dec 23, for Joseph to pick "a big deal, not boss-level"); every number past the
 doc's stat block is a guess:
+  standard  the default, Joseph's pick (Dec 25): level5 at 90 HP, without Dreadful Aspect
   sheet   the stat block in NPCs & Entities as it is: level 3, 39 HP, one axe swing, a smite on
           a hit (3 first-level slots)
   kit     the same level 3, plus what a level 3 Oathbreaker has that the sim left out: Dreadful
@@ -32,7 +33,7 @@ SCENE: lib.settings.JsonObject = {
     "party": ["Thun", "Blaze", "G'Norma", "Nokka", "Iver"],
     "level": 2,
     "gasping": False,
-    "version": "sheet",
+    "version": "standard",
     "hunt_casters": False,
     # on the grounds, a few steps from the grave
     "party_at": [[2, 2], [3, 2], [2, 1], [4, 1], [3, 1]],
@@ -56,6 +57,8 @@ VERSIONS: dict[str, lib.settings.JsonObject] = {
         "aspect_dc": 13,
     },
 }
+# Joseph's pick (Dec 25): level 5 at 90 HP, without Dreadful Aspect (it costs him his action)
+VERSIONS["standard"] = {**VERSIONS["level5"], "hp": 90, "aspect_dc": 0}
 
 ASPECT_RANGE = 6  # squares: Dreadful Aspect reaches 30 ft, and its fear lets go beyond 30 ft
 FEAR_ROUNDS = 10  # a minute

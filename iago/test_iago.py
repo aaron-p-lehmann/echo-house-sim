@@ -25,13 +25,26 @@ def foe_iago(version: str = "level5", at: tuple[int, int] = (5, 5)) -> lib.engin
 
 @pytest.mark.parametrize(
     ("version", "hp", "hit", "attacks"),
-    [("sheet", 39, 5, 1), ("kit", 39, 5, 1), ("level4", 52, 6, 1), ("level5", 65, 7, 2)],
+    [
+        ("sheet", 39, 5, 1),
+        ("kit", 39, 5, 1),
+        ("level4", 52, 6, 1),
+        ("level5", 65, 7, 2),
+        ("standard", 90, 7, 2),
+    ],
 )
 def test_each_version_has_its_hp_axe_and_swings(
     version: str, hp: int, hit: int, attacks: int
 ) -> None:
+    """Each version's HP, axe to-hit bonus and swings a turn."""
     unit = foe_iago(version)
     assert (unit.max, unit.data["weapon"]["hit"], unit.data.get("attacks", 1)) == (hp, hit, attacks)
+
+
+def test_the_standard_is_level_5_at_90_hp_without_dreadful_aspect() -> None:
+    assert iago.iago.SCENE["version"] == "standard"
+    unit = foe_iago("standard")
+    assert not unit.data.get("aspect_dc") and unit.res["lay"] == 25
 
 
 def test_an_unknown_version_is_a_clear_error() -> None:
