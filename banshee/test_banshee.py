@@ -274,7 +274,7 @@ class TestRanged:  # Joseph, Dec 22
 class TestBelladonnaDrop:
     """The belladonna on the first turn: the banshee falls to the base of the stairs, and the party
     wins more often."""
-    FIRST = {"belladonna": True, "belladonna_when": "first turn"}
+    FIRST = {"belladonna_holder": 3, "belladonna_when": "first turn"}
 
     def test_she_falls_and_the_fight_moves_to_the_base(self) -> None:
         log = "\n".join(banshee.banshee.one_fight(line(), self.FIRST, seed=3)["log"])
@@ -387,14 +387,17 @@ class TestDropRulings:
         battle.turn(self.in_reach(pcs))
         assert her.data.get("solid")
 
-    def test_any_character_with_her_in_reach(self) -> None:
-        """With the belladonna in the party, whoever has her within its 10 ft pulls it out."""
+    def test_only_the_holder_pulls_it_out(self) -> None:
+        """Only the character at belladonna_holder's place has the flower, even with her in
+        another's reach."""
         battle, her, pcs = self.fight()
         battle.turn(pcs[0])
+        assert her.data["incorporeal"]
+        battle.turn(self.in_reach(pcs))
         assert her.data.get("solid")
 
     def test_not_without_the_belladonna(self) -> None:
-        battle, her, pcs = self.fight(belladonna=False)
+        battle, her, pcs = self.fight(belladonna_holder=0)
         for unit in pcs:
             battle.turn(unit)
         assert her.data["incorporeal"]

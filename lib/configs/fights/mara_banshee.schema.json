@@ -53,9 +53,10 @@
       "type": "boolean",
       "description": "A character who can fly flies down first and hangs in the well, off the steps: the Quake and the catch don't touch them (Joseph, Dec 22)."
     },
-    "belladonna": {
-      "type": "boolean",
-      "description": "The party has belladonna on the stairs (Joseph, Dec 25: a fight setting, not a character's; off by default). When belladonna_when comes, the first character whose turn comes with her within its 10 ft pulls it out. Off: nobody can."
+    "belladonna_holder": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The place in the marching order of the one character who carries the belladonna on the stairs, 0 for nobody (Joseph, Dec 25: a feature of the fight, not a character's file; only one character has it, and nobody by default). When belladonna_when comes, they pull it out at the start of their turn if she's within their 10 ft. A place past the end of the line, as in a lineup where some sit out, is nobody."
     },
     "belladonna_start": {
       "type": "boolean",

@@ -1,7 +1,7 @@
 {
   "inherits": "fight",
   "schema": "fights/mara_banshee",
-  "description": "Face-stairs: Mara's banshee, once the party is all on the stairs (Dec 22 version; no belladonna unless the belladonna setting is on)",
+  "description": "Face-stairs: Mara's banshee, once the party is all on the stairs (Dec 22 version; no belladonna unless belladonna_holder names who carries it)",
   "room": "30",
   "area": [0, 0],
   "era": "present",
@@ -41,7 +41,7 @@
   "descend": true,
   "last_flight": 2,
   "fliers_hang": true,
-  "belladonna": false,
+  "belladonna_holder": 0,
   "belladonna_start": false,
   "immobile": true,
   "belladonna_when": "after drop",

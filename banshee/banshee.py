@@ -12,8 +12,8 @@ in marching order. On the command line they default to Joseph's party (party/loa
     python3 -m banshee.banshee --fights 2000           counts over many fights
     python3 -m banshee.banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
                                                        the first and fourth in line are deaf
-With "belladonna" set, the party has the flower on the stairs: when it's time, the first character
-whose turn comes with her within its 10 ft pulls it out."""
+With "belladonna_holder" set, the character at that place in the marching order carries the flower:
+when it's time, they pull it out at the start of their turn if she's within their 10 ft."""
 
 import collections.abc
 import functools
@@ -72,7 +72,7 @@ class BansheeFight(lib.haunts.EdgeFight):
 
     def turn(self, actor: lib.engine.Unit) -> None:
         when = self.tactics.get("belladonna_when") or "never"
-        if actor.pc and self.tactics.get("belladonna") and when != "never" and self.able(actor):
+        if actor.data.get("has_belladonna") and when != "never" and self.able(actor):
             banshee = self.boss()
             ready = {
                 "first turn": True,
@@ -606,6 +606,11 @@ def units(
         unit.fx.add("muffled")
     # those at the places in cfg["no_potion"] start without a healing potion (until characters
     # have items: issue #42)
+    # Joseph, Dec 25: one character carries the belladonna, whoever is at that place (0: nobody);
+    # everyone else's mark is cleared, since a lineup carries the party from fight to fight
+    holders = at_places(pcs, [cfg["belladonna_holder"]]) if cfg["belladonna_holder"] else []
+    for unit in pcs:
+        unit.data = dict(unit.data, has_belladonna=unit in holders)
     for unit in at_places(pcs, cfg["no_potion"]):
         unit.res["potion"] = 0
         unit.start["potion"] = 0
@@ -681,7 +686,6 @@ def setup(
         "quake_dc": cfg["quake_dc"],
         "catch": cfg["catch"],
         "catch_check_dc": cfg["catch_check_dc"],
-        "belladonna": cfg["belladonna"],
         "belladonna_when": cfg["belladonna_when"] if not cfg["belladonna_start"] else "never",
         "drop_fall": cfg["drop_fall"],
         "quake_after_drop": cfg["quake_after_drop"],
