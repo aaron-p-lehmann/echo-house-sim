@@ -149,6 +149,21 @@ def formation(
     return out
 
 
+def party_squares(
+    grid: Grid, party_formation: lib.settings.JsonObject, count: int
+) -> list[Square]:
+    """formation() for a fight's party_formation setting: squares for count characters in marching
+    order."""
+    return formation(
+        grid,
+        party_formation["front"],
+        party_formation["width"],
+        party_formation["row"],
+        party_formation["back"],
+        count,
+    )
+
+
 def nearest_open(
     grid: Grid, want: Square, taken: collections.abc.Container[Square] = ()
 ) -> Square:

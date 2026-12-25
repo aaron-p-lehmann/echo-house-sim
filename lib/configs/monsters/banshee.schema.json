@@ -1,0 +1,17 @@
+{
+  "title": "The banshee's settings, her stat block among them (Monster Manual)",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "wail_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The Constitution save DC against her Wail (printed 13)."
+    },
+    "wail_recharge": {
+      "type": "boolean",
+      "description": "Her Wail comes back on a 5 or 6 at the start of her turn. Off: once a day, as printed (Joseph, Dec 21)."
+    }
+  }
+}

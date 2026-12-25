@@ -5,7 +5,7 @@ For each banshee fight the party wins, the survivors go on to the golem
 points and Bardic Inspiration they have left. rest none: straight on; anyone at 0 HP sits the golem
 out. rest short (the default): an hour's rest first; everyone alive spends Hit Dice (2 each at level
 2) to heal, Thun gets his ki back, and anyone at 0 HP has been stabilised and heals the same way.*
-The dead stay dead. Banshee settings: Joseph's Dec 22 version (see ../banshee/README.md).
+The dead stay dead. Banshee settings: Joseph's Dec 22 version (see ../mara_banshee/README.md).
 """
 
 import json
@@ -14,7 +14,7 @@ import random
 import sys
 import typing
 
-import banshee.banshee
+import mara_banshee.mara_banshee
 import golem.golem_sim.fight
 import lib.engine
 import lib.settings
@@ -72,7 +72,8 @@ def main() -> None:
 def run_chain(fights: int, rest: str) -> ChainResults:
     """Run the banshee fights, and the golem for the survivors of each win. Gives the results: the
     outcome tally, deaths in each fight, and the HP and characters going into the golem."""
-    cfg, tactics = banshee.banshee.setup()  # the tuned stairs fight (Dec 22): the defaults
+    # the tuned stairs fight (Dec 22): the defaults
+    cfg, tactics = mara_banshee.mara_banshee.setup()
     rng = random.Random(1)
     heal_rng = random.Random(2)
     dice = party.load.hit_dice()
@@ -92,7 +93,10 @@ def run_chain(fights: int, rest: str) -> ChainResults:
         "went": [],
     }
     for index in range(fights):
-        fight = banshee.banshee.Hooked(*banshee.banshee.units(cfg), tactics, rng=rng).run()
+        pcs_in = lib.engine.party_units(2, party.load.PARTY)
+        fight = mara_banshee.mara_banshee.Hooked(
+            *mara_banshee.mara_banshee.units(cfg, pcs_in), tactics, rng=rng
+        ).run()
         pcs = [unit for unit in fight.units if unit.pc]
         results["banshee_deaths"] += sum(unit.dead for unit in pcs)
         if fight.result != "win":

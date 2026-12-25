@@ -1,0 +1,58 @@
+{
+  "title": "Mara's physical form, back in her body in the Tower Chamber (Room 26), with her lair: the tower fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "held": {
+      "type": "boolean",
+      "description": "The candles are down but the pentagram holds her body: she can't step out of it. False: freed (a cat walked the lines again), she walks."
+    },
+    "pentagram": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "description": "The squares the pentagram holds her to (a guess: the middle 2 x 2 of the chamber)."
+    },
+    "landing": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "description": "Where someone kicked or shaken off the platform lands: the bottom of the tower shaft (5a), out of reach, with no way back mid-fight."
+    },
+    "fall_dice": {
+      "type": "string",
+      "description": "The damage of the fall down the open shaft (30 ft)."
+    },
+    "iago": {
+      "type": "object",
+      "description": "Iago fighting beside the party; his Scream Dampener halves an Agonized Scream within 30 ft of him (none on a save).",
+      "properties": {
+        "joins": {
+          "type": "boolean",
+          "description": "Whether he's there."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "His square."
+        }
+      }
+    }
+  }
+}

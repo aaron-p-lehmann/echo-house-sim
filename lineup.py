@@ -4,7 +4,7 @@ state through.
     --seed 7]
 Names between commas, in the order they happen. Two fights with nothing between them run back to
 back.
-Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee stairs,
+Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, mara banshee,
          breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash;
          level 2, last only), peryton foyer (it flees at half HP, a win), peryton tower (the tower
          shaft, Room 5a, the peryton at full HP)
@@ -31,7 +31,7 @@ import types
 import typing
 import pathlib
 
-import banshee.banshee
+import mara_banshee.mara_banshee
 import gallery.gallery
 import ghouls.ghouls
 import golem.golem_sim.fight
@@ -86,7 +86,7 @@ FIGHTS: dict[str, LineupFight] = {
     "gallery": LineupFight(
         gallery.gallery,
         {},
-        "Gallery: the warden and 3 death's heads, G'Norma at the harp, party surprised",
+        "Gallery: the warden and 3 death's heads, the third in line at the harp, party surprised",
         gallery.gallery.GalleryFight,
     ),
     "gremlins": LineupFight(
@@ -125,14 +125,11 @@ FIGHTS: dict[str, LineupFight] = {
     "iago": LineupFight(
         iago.iago, {}, "The grounds: Iago, level 5 at 90 HP", iago.iago.IagoFight
     ),
-    "banshee stairs": LineupFight(
-        banshee.banshee,
-        {},  # the tuned stairs fight (Dec 22) is banshee.SCENE's defaults
-        (
-            "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone"
-            " drops)"
-        ),
-        banshee.banshee.Hooked,
+    "mara banshee": LineupFight(
+        mara_banshee.mara_banshee,
+        {},  # the tuned stairs fight (Dec 22) is its settings' defaults
+        lib.settings.fight(mara_banshee.mara_banshee.FIGHT).description,
+        mara_banshee.mara_banshee.Hooked,
     ),
     "breakfast": LineupFight(
         mara.mara,
@@ -143,18 +140,13 @@ FIGHTS: dict[str, LineupFight] = {
     "tower": LineupFight(mara.armor, {}, "Tower Chamber: Mara's body", mara.armor.TowerFight),
     "golem": LineupFight(None, {}, "Amethyst Cavity: the golem's first smash", None),
     # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower
-    # fight, none in the Gallery
+    # fight, none in the Gallery. Their settings: lib/configs/fights/peryton_foyer.* and
+    # peryton_tower.*, named for them with "_" for " "
     "peryton foyer": LineupFight(
-        peryton.peryton,
-        {"tower": False},
-        "Foyer: the brass peryton (it flees at half HP)",
-        None,
+        peryton.peryton, {}, "Foyer: the brass peryton (it flees at half HP)", None
     ),
     "peryton tower": LineupFight(
-        peryton.peryton,
-        {"start": "tower"},
-        "Tower shaft: the brass peryton at full HP",
-        None,
+        peryton.peryton, {}, "Tower shaft: the brass peryton at full HP", None
     ),
 }
 # not on lib/engine.py
@@ -312,7 +304,7 @@ def make_fight(
     module, base = entry.module, entry.settings
     assert module is not None, "the golem runs on its own engine"
     if entry.fight_class is None:
-        return PerytonFight(module, {**base, **over}, party_state, rng, log)
+        return PerytonFight(name, {**base, **over}, party_state, rng, log)
     tactics, units, grid, reserves = set_up_fight(name, module, base, over, party_state)
     party_state.patch(units)
     if name == "ghouls":
@@ -339,25 +331,7 @@ def set_up_fight(
         cfg, tactics = module.setup({**base, **over})
         made = module.units(cfg, lib.engine.party_units(party_state.level, who))
     else:
-        cfg, tactics = module.setup(
-            {
-                **base,
-                "party": who,
-                "level": party_state.level,
-                **(
-                    {
-                        "file": [
-                            pc_name
-                            for pc_name in module.SCENE.get("file", party.load.PARTY)
-                            if pc_name in who
-                        ]
-                    }
-                    if "file" in getattr(module, "SCENE", {})
-                    else {}
-                ),
-                **over,
-            }
-        )
+        cfg, tactics = module.setup({**base, "party": who, "level": party_state.level, **over})
         made = module.units(cfg)
     if name == "ghouls":
         units, grid, reserves = made
@@ -391,24 +365,29 @@ class PerytonFight:
     """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(),
     result, round, lines, and units for Party.take. Its characters start with what the party has, so
     a lineup's HP and slots carry over (for a fresh party that means Nokka has her slots; peryton.py
-    on its own spends them on Detect Magic first).
+    on its own spends them on Detect Magic first). name: its name in FIGHTS ("peryton foyer"), whose
+    settings are lib/configs/fights/ with "_" for " " (peryton_foyer.*).
     """
 
     def __init__(
         self,
-        module: types.ModuleType,
+        name: str,
         tactics: lib.settings.JsonObject,
         party_state: Party,
         rng: random.Random,
         log: bool = False,
     ) -> None:
-        self.module, self.rng, self.party = module, rng, party_state
+        self.module, self.rng, self.party = peryton.peryton, rng, party_state
         # set by run()
         self.result: str | None = None
         self.round = 0
         self.lines: list[str] = []
         self.units: list[PerytonCharacter] = []
-        self.fight = module.Fight({"tactics": {**tactics, "party": party_state.ready()}}, log=log)
+        self.fight = self.module.Fight(
+            {"tactics": {**tactics, "party": party_state.ready()}},
+            log=log,
+            fight=name.replace(" ", "_"),  # its settings: lib/configs/fights/peryton_foyer.*
+        )
         for character in self.fight.pcs:
             pc = party_state.pcs[character.name]
             character.hp, character.max = pc["hp"], pc["max"]
@@ -423,7 +402,7 @@ class PerytonFight:
             self.fight.run()
         finally:
             self.module.RNG.reset(token)
-        self.result = {"escaped": "fled"}.get(self.fight.result, self.fight.result)
+        self.result = "fled" if self.fight.result == "escaped" else self.fight.result
         self.round, self.lines = self.fight.round, self.fight.lines
         self.units = [
             PerytonCharacter(

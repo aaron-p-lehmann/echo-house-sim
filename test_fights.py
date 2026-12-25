@@ -1,4 +1,4 @@
-"""python3 -m pytest test_fights.py   (the tuned fights: -m banshee and so on)
+"""python3 -m pytest test_fights.py   (the tuned fights: -m mara_banshee and so on)
 
 The tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results,
 not targets). These run whole fights, so they're end-to-end. The engine's own rules are tested once,
@@ -45,18 +45,19 @@ STANDARDS: dict[str, Standard] = {
             " 0.20"
         ),
     },
-    "banshee stairs": {
-        "wins": (610, 750),
-        "rounds": (4, 6),
+    "mara banshee": {
+        "wins": (480, 640),
+        "rounds": (5, 7),
         "why": (
-            "Joseph's Dec 22 pick with his Dec 23 default (belladonna after someone drops) gave"
-            " about 68% in about 5 rounds"
+            "Joseph's Dec 22 pick gave about 61% in about 6 rounds; with no belladonna by default,"
+            " the fallen still targets while they're up and her touch at 3d6 + 2 (Dec 25), about"
+            " 56% in about 6"
         ),
     },
 }
 
 
-# the tuned fights, with their labels written out (so -m banshee or -m room_30 picks its check)
+# the tuned fights, with their labels written out (so -m mara_banshee or -m room_30 picks its check)
 TUNED = [
     pytest.param(
         "gallery",
@@ -77,7 +78,7 @@ TUNED = [
         ],
     ),
     pytest.param(
-        "banshee stairs", marks=[pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
+        "mara banshee", marks=[pytest.mark.mara_banshee, pytest.mark.room_30, pytest.mark.present]
     ),
 ]
 

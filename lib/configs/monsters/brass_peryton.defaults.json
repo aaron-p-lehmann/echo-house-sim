@@ -1,4 +1,6 @@
 {
+  "inherits": "monster",
+  "schema": "monsters/brass_peryton",
   "name": "Brass Peryton",
   "size": "Medium",
   "type": "Monstrosity",
@@ -9,7 +11,10 @@
   "hit_dice": "17d8 + 17",
   "speed": {
     "walk": 20,
-    "fly": 60
+    "fly": 60,
+    "climb": 0,
+    "swim": 0,
+    "burrow": 0
   },
   "cr": "6",
   "abilities": {
@@ -43,25 +48,67 @@
   "actions": [
     {
       "name": "Multiattack",
-      "text": "The peryton makes one Gore attack and one Talons attack."
+      "text": "The peryton makes one Gore attack and one Talons attack.",
+      "kind": "",
+      "to_hit": 0,
+      "reach": 0,
+      "range": 0,
+      "damage": "",
+      "type": "",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
     },
     {
       "name": "Gore",
+      "text": "",
+      "kind": "Melee Weapon",
       "to_hit": 5,
       "reach": 5,
+      "range": 0,
       "damage": "1d8+3",
-      "type": "piercing"
+      "type": "piercing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
     },
     {
       "name": "Talons",
+      "text": "",
+      "kind": "Melee Weapon",
       "to_hit": 5,
       "reach": 5,
+      "range": 0,
       "damage": "2d6+3",
-      "type": "piercing"
+      "type": "piercing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
     },
     {
       "name": "Fire Breath (Recharge 5-6)",
-      "text": "The peryton exhales fire in a 15-foot cone. Each creature in that area must make a DC 12 Dexterity saving throw, taking 10 (3d6) fire damage on a failed save, or half as much damage on a successful one."
+      "text": "The peryton exhales fire in a 15-foot cone. Each creature in that area must make a DC 12 Dexterity saving throw, taking 10 (3d6) fire damage on a failed save, or half as much damage on a successful one.",
+      "kind": "",
+      "to_hit": 0,
+      "reach": 0,
+      "range": 0,
+      "damage": "",
+      "type": "",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
     }
   ],
   "bonus_actions": [
@@ -79,5 +126,14 @@
       }
     ]
   },
-  "notes": "Home: NPCs & Entities (Brass Peryton). Tactics and the flight to the tower: Brass Peryton - Foyer Fight. CR 6 is a suggestion from the DMG method, not official."
+  "notes": "Home: NPCs & Entities (Brass Peryton). Tactics and the flight to the tower: Brass Peryton - Foyer Fight. CR 6 is a suggestion from the DMG method, not official.",
+  "dive": "1d8",
+  "plumage": "1d8",
+  "plumage_rounds": 2,
+  "plumage_recharge": 5,
+  "heat_metal": "",
+  "breath": "3d6",
+  "breath_dc": 12,
+  "breath_recharge": 5,
+  "legendary_dashes": 1
 }
