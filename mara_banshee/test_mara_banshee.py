@@ -1,5 +1,5 @@
-"""python3 -m pytest mara_banshee/test_mara_banshee.py  (Joseph's rulings for the banshee on the face-stairs,
-Room 30, as lineup.py runs it)"""
+"""python3 -m pytest mara_banshee/test_mara_banshee.py  (Joseph's rulings for the banshee on the
+face-stairs, Room 30, as lineup.py runs it)"""
 
 import collections.abc
 

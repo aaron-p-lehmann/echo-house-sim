@@ -8,10 +8,11 @@ settings, her stat block and her Wail and Agonized Scream among them, are in
 party and its level aren't in its settings: they're given when it's run, single file down the stairs
 in marching order. On the command line they default to Joseph's party (party/load.py PARTY) at level
 2. From the repo's top folder:
-    python3 -m mara_banshee.mara_banshee --log --seed 7          one fight, blow by blow
-    python3 -m mara_banshee.mara_banshee --fights 2000           counts over many fights
-    python3 -m mara_banshee.mara_banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
-                                                       the first and fourth in line are deaf
+    python3 -m mara_banshee.mara_banshee --log --seed 7        one fight, blow by blow
+    python3 -m mara_banshee.mara_banshee --fights 2000         counts over many fights
+    python3 -m mara_banshee.mara_banshee '{"deaf": [1, 4]}'    any of the fight's settings changed:
+                                                               here the first and fourth in line
+                                                               are deaf
 With "belladonna_holder" set, the character at that place in the marching order carries the flower:
 when it's time, they pull it out at the start of their turn if she's within their 10 ft."""
 
@@ -243,7 +244,8 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     that round is only flavor); round 2, the Wail; after that, Agonized Scream when it's ready and
     she has lost 40 HP, else Corrupting Touch.
     """
-    pcs = [pc for pc in fight.foes_of(me) if pc.pc]
+    # the characters she may attack (with attacks_downed on, those at 0 HP too: issue #43)
+    pcs = [pc for pc in fight.targets_of(me) if pc.pc]
     on_steps = [pc for pc in pcs if pc.up and not pc.data.get("fallen")]
     if me.turns == 1:
         # the front of the line on the steps
@@ -266,8 +268,8 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         # fighters, and a melee fighter while they have javelins); her last target first, then
         # lowest AC
         # Joseph, Dec 25: a character who falls off the stairs is still a target while they're up;
-        # she leaves anyone at 0 HP alone
-        alive = [pc for pc in pcs if pc.up]
+        # she leaves anyone at 0 HP alone unless her attacks_downed setting is on
+        alive = pcs
         ranged = [
             pc for pc in alive if not pc.melee_class or pc.res["javelins"]
         ]
@@ -282,7 +284,7 @@ def patterned(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
         alive = [
             pc
             for pc in pcs
-            if pc.up and fight.within(me, pc, fight.reach(me))
+            if fight.within(me, pc, fight.reach(me))
         ]
         ranged = [
             pc for pc in alive if not pc.melee_class or pc.res["javelins"]

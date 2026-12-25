@@ -72,7 +72,8 @@ def main() -> None:
 def run_chain(fights: int, rest: str) -> ChainResults:
     """Run the banshee fights, and the golem for the survivors of each win. Gives the results: the
     outcome tally, deaths in each fight, and the HP and characters going into the golem."""
-    cfg, tactics = mara_banshee.mara_banshee.setup()  # the tuned stairs fight (Dec 22): the defaults
+    # the tuned stairs fight (Dec 22): the defaults
+    cfg, tactics = mara_banshee.mara_banshee.setup()
     rng = random.Random(1)
     heal_rng = random.Random(2)
     dice = party.load.hit_dice()
@@ -93,7 +94,9 @@ def run_chain(fights: int, rest: str) -> ChainResults:
     }
     for index in range(fights):
         pcs_in = lib.engine.party_units(2, party.load.PARTY)
-        fight = mara_banshee.mara_banshee.Hooked(*mara_banshee.mara_banshee.units(cfg, pcs_in), tactics, rng=rng).run()
+        fight = mara_banshee.mara_banshee.Hooked(
+            *mara_banshee.mara_banshee.units(cfg, pcs_in), tactics, rng=rng
+        ).run()
         pcs = [unit for unit in fight.units if unit.pc]
         results["banshee_deaths"] += sum(unit.dead for unit in pcs)
         if fight.result != "win":

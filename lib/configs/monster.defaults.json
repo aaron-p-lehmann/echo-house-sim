@@ -3,6 +3,7 @@
   "schema": "monster",
   "description": "",
   "source": "",
+  "attacks_downed": false,
   "name": "Monster",
   "size": "Medium",
   "type": "Humanoid",
