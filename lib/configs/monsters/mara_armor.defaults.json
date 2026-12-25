@@ -1,0 +1,39 @@
+{
+  "inherits": "monsters/lady_mara_silva",
+  "schema": "monsters/mara_armor",
+  "traits": [
+    {
+      "name": "Alert",
+      "text": "+5 initiative; she can't be surprised while conscious, and unseen creatures don't gain advantage on attack rolls against her."
+    },
+    {
+      "name": "Combat Superiority",
+      "text": "4d8 superiority dice plus 1d6 (Superior Technique) per short rest. Maneuver save DC 15."
+    },
+    {
+      "name": "Fighting Style: Defense",
+      "text": "+1 AC while wearing armor (Fighting Initiate)."
+    },
+    {
+      "name": "Undead Fortitude",
+      "text": "If damage reduces her to 0 hit points, she makes a Constitution saving throw with a DC of 5 + the damage taken, unless the damage is radiant or from a critical hit. On a success, she drops to 1 hit point instead."
+    }
+  ],
+  "legendary": {
+    "intro": "She can take 2 legendary actions, choosing from the options below. Only one legendary action can be used at a time and only at the end of another creature's turn. She regains spent legendary actions at the start of her turn.",
+    "actions": [
+      {
+        "name": "Kick",
+        "text": "A creature beside her makes a DC 15 Strength save or is kicked off the platform, down the open shaft."
+      },
+      {
+        "name": "Quake (Costs 2 Actions)",
+        "text": "Each creature on the platform makes a DC 13 Dexterity save or falls prone; one that fails by 5 or more goes over the edge."
+      }
+    ]
+  },
+  "notes": "NPCs & Entities: Lady Mara Silva, her physical form and lair. Fight: the Tower Chamber (mara/armor.py).",
+  "legendary_actions": 2,
+  "quake_dc": 13,
+  "undead_fortitude": true
+}

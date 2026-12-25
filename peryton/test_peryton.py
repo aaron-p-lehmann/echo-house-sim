@@ -5,6 +5,7 @@ import typing
 
 import pytest
 
+import lib.settings
 import peryton.peryton
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
@@ -285,3 +286,37 @@ class TestTwoFights:  # Joseph, Dec 23: a Foyer fight and a tower fight, none in
             battle = peryton.peryton.Fight({"tactics": {"tower": False}}, log=True).run()
             assert "== The tower" not in " ".join(battle.lines)
             assert battle.result in ("win", "escaped", "loss", "timeout")
+
+
+SCARECROW_GROUP = {
+    "groups": [
+        {
+            "name": "wrong",
+            "monsters": [
+                {
+                    "monster": {"inherits": "monsters/scarecrow"},
+                    "position": {"from": "room", "offset": [7, 5, 0]},
+                    "goes_for": "",
+                    "wakes": 1,
+                }
+            ],
+        }
+    ]
+}
+
+
+@pytest.mark.parametrize(
+    "changes, setting",
+    [
+        ({"room": "5a"}, "room"),
+        (SCARECROW_GROUP, "groups[0].monsters[0].monster"),
+    ],
+)
+def test_a_fight_that_isnt_the_peryton_in_its_start_room_stops_with_an_error(
+    changes: peryton.peryton.JsonObject, setting: str
+) -> None:
+    """A peryton fight's settings are checked when they're read: the fight is the brass peryton,
+    in the room where its start says it is."""
+    with pytest.raises(lib.settings.SettingError) as error:
+        peryton.peryton.settings_of("peryton_foyer", changes)
+    assert error.value.setting == setting

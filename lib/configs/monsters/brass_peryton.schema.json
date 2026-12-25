@@ -1,0 +1,51 @@
+{
+  "title": "The brass peryton's settings, its stat block among them (NPCs & Entities), and the numbers the sim plays its traits by",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "dive": {
+      "type": "string",
+      "description": "Dive Attack's extra damage on its first hit each turn, after diving 20 ft (Joseph chose 1d8 over 2d8). Empty: it doesn't dive."
+    },
+    "plumage": {
+      "type": "string",
+      "description": "Searing Plumage's extra fire damage on each Gore and Talons hit, and what a grappler takes each of its turns. Empty: no plumage."
+    },
+    "plumage_rounds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many of its turns Searing Plumage lasts (Joseph, Dec 12: 2)."
+    },
+    "plumage_recharge": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "Searing Plumage comes back on a d6 roll of this or more, at the start of each of its turns while spent (5: Recharge 5-6)."
+    },
+    "heat_metal": {
+      "type": "string",
+      "description": "An older option instead of the plumage: heat metal on its talons, this much fire damage on each Talons hit and to a grappler. Empty: not used (Joseph chose the plumage)."
+    },
+    "breath": {
+      "type": "string",
+      "description": "Fire Breath's damage, half on a made save. Empty: no breath."
+    },
+    "breath_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Fire Breath's Dexterity save DC."
+    },
+    "breath_recharge": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "Fire Breath comes back on a d6 roll of this or more, at the start of each of its turns while spent (5: Recharge 5-6)."
+    },
+    "legendary_dashes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Legendary Dashes it takes a round. 0: none."
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Mara's banshee's settings: the banshee's, with her own Agonized Scream (NPCs & Entities, Mara's banshee)",
+  "inherits": "monsters/banshee",
+  "type": "object",
+  "properties": {
+    "scream": {
+      "type": "boolean",
+      "description": "Whether she has Agonized Scream: 30 ft, 1d10 for every 20 HP she has lost, up to 5d10, recharging on a 6 (Joseph, Dec 21)."
+    },
+    "scream_once": {
+      "type": "boolean",
+      "description": "A softer option: Agonized Scream never recharges, so she uses it once a fight."
+    },
+    "scream_min_dice": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "She holds Agonized Scream until it would roll this many d10 (Joseph, Dec 22: 3, so it's 3d10 at most at 80 HP)."
+    }
+  }
+}

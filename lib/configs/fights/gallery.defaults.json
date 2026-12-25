@@ -1,0 +1,104 @@
+{
+  "inherits": "fight",
+  "schema": "fights/gallery",
+  "description": "The first warden and three gnashing death's heads in the Gallery (The Golem, Room 4). The party has come to play the tower ward's harp; the fight starts when the room is full, with the warden at the tower door, the harper beside it at the harp, and a head in each of three corners of the main room. The party is surprised (Joseph, Dec 22). Three heads, not the docs' four, and the warden's seals and crystal at 12, 12 and 17 (Joseph, Dec 23).",
+  "room": "4",
+  "era": "present",
+  "party_formation": {
+    "front": [4, 4],
+    "width": 2,
+    "row": [0, 1],
+    "back": [1, 1]
+  },
+  "surprise": "2014",
+  "groups": [
+    {
+      "name": "warden",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/first_warden",
+            "name": "the warden",
+            "parts": [
+              {
+                "name": "palm",
+                "hp": 12,
+                "ac": 13
+              },
+              {
+                "name": "forehead",
+                "hp": 12,
+                "ac": 13
+              },
+              {
+                "name": "crystal",
+                "hp": 17,
+                "ac": 12
+              }
+            ]
+          },
+          "position": {
+            "from": "room",
+            "offset": [3, 4, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    },
+    {
+      "name": "heads",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/gnashing_deaths_head",
+            "name": "Death's head 1"
+          },
+          "position": {
+            "from": "room",
+            "offset": [3, 4, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/gnashing_deaths_head",
+            "name": "Death's head 2"
+          },
+          "position": {
+            "from": "room",
+            "offset": [4, 4, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/gnashing_deaths_head",
+            "name": "Death's head 3"
+          },
+          "position": {
+            "from": "room",
+            "offset": [3, 5, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "harp": {
+    "harper": 3,
+    "at": [3, 5],
+    "save_dc": 14,
+    "perform_dc": 16,
+    "played_before": true,
+    "perform_bonus": 7,
+    "pull_dc": 12,
+    "pull_harper": "if_cut"
+  },
+  "body_first": true,
+  "party_targets": "threat",
+  "caster_first": false
+}

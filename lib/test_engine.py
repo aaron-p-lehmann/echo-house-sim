@@ -560,12 +560,27 @@ class TestBrute:
         monster.target = thun
         assert lib.engine.pick_target(battle, monster) is thun
 
-    def test_never_picks_a_downed_character(self) -> None:
+    @pytest.mark.parametrize("attacks_downed, picked", [(False, "G'Norma"), (True, "Thun")])
+    def test_a_downed_character_only_with_attacks_downed(
+        self, attacks_downed: bool, picked: str
+    ) -> None:
+        """A character at 0 HP beside it is its target only with its attacks_downed setting on
+        (issue #43); off, it goes for whoever is still standing."""
         thun, gn = lib.testkit.hero(at=(1, 1)), lib.testkit.hero("G'Norma", (8, 8))
-        monster = lib.testkit.foe(at=(2, 1))
+        monster = lib.testkit.foe(at=(2, 1), attacks_downed=attacks_downed)
         battle = lib.testkit.fight(thun, gn, monster)
         thun.hp = 0
-        assert lib.engine.pick_target(battle, monster) is gn
+        target = lib.engine.pick_target(battle, monster)
+        assert target is not None and target.name == picked
+
+    def test_a_hit_on_a_downed_character_is_a_failed_death_save(self) -> None:
+        thun, gn = lib.testkit.hero(at=(1, 1)), lib.testkit.hero("G'Norma", (8, 8))
+        monster = lib.testkit.foe(at=(2, 1), attacks_downed=True)
+        battle = lib.testkit.fight(thun, gn, monster)
+        thun.hp = 0
+        lib.testkit.d20s(battle, 15)
+        lib.engine.brute(battle, monster)
+        assert thun.ds[1] == 1 and thun.hp == 0
 
 
 class TestLoading:

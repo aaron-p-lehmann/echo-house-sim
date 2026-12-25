@@ -1,0 +1,88 @@
+{
+  "inherits": "monster",
+  "schema": "monsters/first_warden",
+  "name": "The First Warden",
+  "type": "Construct",
+  "ac": 11,
+  "ac_type": "Body (seals and crystal have their own AC)",
+  "hp": 14,
+  "immune": "Poison, Psychic",
+  "abilities": {
+    "str": 16,
+    "dex": 10,
+    "con": 10,
+    "int": 3,
+    "wis": 10,
+    "cha": 1
+  },
+  "actions": [
+    {
+      "name": "Longsword",
+      "text": "",
+      "kind": "Melee Weapon",
+      "to_hit": 3,
+      "reach": 5,
+      "range": 0,
+      "damage": "1d8+3",
+      "type": "slashing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    },
+    {
+      "name": "Longsword (two-handed, palm seal broken)",
+      "text": "",
+      "kind": "Melee Weapon",
+      "to_hit": 3,
+      "reach": 5,
+      "range": 0,
+      "damage": "1d10+3",
+      "type": "slashing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    },
+    {
+      "name": "Crystal Ray",
+      "text": "The crystal fires at whoever is hurting it most, when they're out of reach. Scaled from the first golem (Joseph, 2026-12-22): its bolt is 2d6 at +5 beside a 2d8+4 broadsword at +6, so the warden's 1d8+3 slam at +3 gets a 1d6 ray at +2.",
+      "kind": "Ranged Spell",
+      "to_hit": 2,
+      "reach": 0,
+      "range": 120,
+      "damage": "1d6",
+      "type": "force",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": true
+    }
+  ],
+  "notes": "Joseph, 2026-12-12. Partial: only what the sims use. Its life is its seals and crystal (parts); its hp is their total. Home: The Golem. Ability scores (Str 16 to match its +3 damage, the rest 10, Int 3, Cha 1) are a guess added 2026-12-22 so the general engine can load it; only its saves and initiative use them. Its weapon is a longsword (Joseph, 2026-12-22): 1d8+3 slashing, 1d10+3 two-handed once the palm seal is broken.",
+  "parts": [
+    {
+      "name": "palm",
+      "hp": 3,
+      "ac": 13
+    },
+    {
+      "name": "forehead",
+      "hp": 3,
+      "ac": 13
+    },
+    {
+      "name": "crystal",
+      "hp": 8,
+      "ac": 12
+    }
+  ],
+  "stagger": 10,
+  "hidden": true
+}
