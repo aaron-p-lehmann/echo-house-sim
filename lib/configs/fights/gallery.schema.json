@@ -1,0 +1,79 @@
+{
+  "title": "The first warden and the gnashing death's heads in the Gallery (Room 4): the Gallery fight's settings",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "harp": {
+      "type": "object",
+      "description": "The tower ward's harp, a rule of this fight (Items, the cursed harp; Joseph, Dec 22 and 23). The party has come to play it, so its harper starts beside it. As the fight starts the harper makes a Wis save; on a failure they play it for the next minute (10 of their turns) and make a Performance check; if that fails too, the strings cut them for 1d2 slashing each of those turns. Playing isn't casting a spell, and dropping to 0 HP stops the song.",
+      "properties": {
+        "harper": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Who plays it: the character at this place in the marching order (3: the third). 0, or a party shorter than that: nobody plays it. Once characters have skills it becomes whoever has the highest Performance (Joseph, Dec 25; issue #9)."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The square the harper starts on, beside the harp."
+        },
+        "save_dc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "The Wis save against its pull, which is magical (so Gnome Cunning gives advantage)."
+        },
+        "perform_dc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "The Performance check to play the song without being cut."
+        },
+        "played_before": {
+          "type": "boolean",
+          "description": "Whether the harper has played this harp before: if so, they make the Performance check with advantage (Joseph, Dec 25)."
+        },
+        "perform_bonus": {
+          "type": "integer",
+          "description": "The harper's Performance bonus (+7 for the harper in Joseph's party), until characters carry their skills (issue #9)."
+        },
+        "pull_dc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "The Str check a character beside the harper makes, as their action, to pull them away from it."
+        },
+        "pull_harper": {
+          "type": "string",
+          "enum": [
+            "always",
+            "if_cut",
+            "never"
+          ],
+          "description": "When the strongest character beside the harper tries to pull them away: always, only while the strings are cutting them (Joseph, Dec 23), or never."
+        }
+      }
+    },
+    "body_first": {
+      "type": "boolean",
+      "description": "The party swings at the warden's body (its stat block's AC) until the first hit lands; that hit does nothing to it, which shows them the seals protect it, and from then on they aim at the seals (Joseph, Dec 22 and 23). The first hit counts toward a stagger, and so does a smite on it."
+    },
+    "party_targets": {
+      "type": "string",
+      "enum": [
+        "threat",
+        "weakest"
+      ],
+      "description": "Whom the party attacks. threat (Joseph, Dec 22: nobody sees hit points): the warden if they stand next to it, else whatever last attacked them, else the nearest foe. weakest: the engine's own rule (fewest hit points)."
+    },
+    "caster_first": {
+      "type": "boolean",
+      "description": "A death's head bites a caster anywhere in its reach before a non-caster in its own square. Off: whoever shares its square first, a caster first among equals (Joseph, Dec 22)."
+    }
+  }
+}
