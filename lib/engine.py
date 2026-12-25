@@ -748,7 +748,6 @@ def fighter(fight: Fight, me: Unit) -> None:
     ):
         fight.log("   waits behind the screen")
         return
-    ring_of_haste(fight, me)
     actions = second_wind_and_surge(fight, me)
     swings = actions * (2 if me.data.get("fighter_level", 1) >= 5 else 1) + ("hasted" in me.fx)
     cs_used = skip = False
@@ -767,16 +766,6 @@ def fighter(fight: Fight, me: Unit) -> None:
         if not cs_used and swings - done > 1 and try_commanders_strike(fight, me, target):
             cs_used = True
             skip = True
-
-
-def ring_of_haste(fight: Fight, me: Unit) -> None:
-    # "always": the ring's haste never ends; "concentration": it works like the spell
-    if fight.tactics.get("haste") and me.turns == 1:
-        if fight.tactics["haste"] == "concentration":
-            fight.concentrate(me, "hasted", me)
-        else:
-            me.fx.add("hasted")
-        fight.log("   her ring: Haste")
 
 
 def second_wind_and_surge(fight: Fight, me: Unit) -> int:
