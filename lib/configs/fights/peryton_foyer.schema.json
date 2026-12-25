@@ -1,0 +1,75 @@
+{
+  "title": "The brass peryton in the Foyer: its fight's settings, shared with its tower fight (Joseph, Dec 23: a Foyer fight and a tower fight, none in the Gallery). The party's tactics are still in peryton/peryton.py (issue #29).",
+  "inherits": "fight",
+  "type": "object",
+  "properties": {
+    "start": {
+      "type": "string",
+      "enum": [
+        "foyer",
+        "tower"
+      ],
+      "description": "Where the fight starts: \"foyer\" (Room 2, open to the second floor) or \"tower\" (the tower shaft, Room 5a, the peryton perched at the top at full HP). The fight's room must be that room."
+    },
+    "tower": {
+      "type": "boolean",
+      "description": "Whether a Foyer fight goes on in the tower when it flees there, both sides keeping what they have left. false: its flight is the end of the fight, a win."
+    },
+    "flee_to": {
+      "type": "string",
+      "description": "Where it flees at flee_at: \"tower\", or a room's number (\"14-west\", the large guest room, as in the real fight on Dec 12), which the party follows it into."
+    },
+    "barrier_tries": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "With flee_to a room: how often it tries to leave the house first, each time stopped by the barrier and dropped prone, unhurt (Joseph, Dec 12: the front door, then upstairs)."
+    },
+    "flee_at": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "The share of its HP at which it flees: south into the Parlor ward, falling prone in the doorway, then off to the tower on its next turn unless grappled (Joseph, Dec 23)."
+    },
+    "flee_with_legendary": {
+      "type": "boolean",
+      "description": "Whether it flees at once with its legendary Dash at the end of the turn that bloodied it (false: on its own turn; Joseph, Dec 12)."
+    },
+    "fall": {
+      "type": "string",
+      "description": "What its fall in the Parlor doorway does to it. Empty: nothing."
+    },
+    "breath_cone_max": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The most characters its fire breath catches in the Foyer (2 in the tower)."
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "screen",
+        "random",
+        "lowest_ac"
+      ],
+      "description": "Who it attacks (never a downed character): \"screen\", the party's ranged attacker on its first turn, then the melee characters attacking it, lowest AC first (Joseph, Dec 12); \"random\"; or \"lowest_ac\"."
+    },
+    "tower_shove": {
+      "type": "boolean",
+      "description": "In the tower, whether it shoves a melee character off its 4th-floor perch (contested Athletics, a 30-ft fall) instead of diving, once a round."
+    },
+    "tower_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "The Athletics DC each climber makes the first time they reach the tower's 3rd floor, or the poltergeist pushes them off."
+    },
+    "tower_fall": {
+      "type": "string",
+      "description": "What a fall off the tower stairs does (20 ft: 2d6, floors are 10 ft; Joseph)."
+    },
+    "max_rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Rounds before each part of the fight counts as a timeout."
+    }
+  }
+}

@@ -143,18 +143,13 @@ FIGHTS: dict[str, LineupFight] = {
     "tower": LineupFight(mara.armor, {}, "Tower Chamber: Mara's body", mara.armor.TowerFight),
     "golem": LineupFight(None, {}, "Amethyst Cavity: the golem's first smash", None),
     # the brass peryton, on its own engine (peryton/): Joseph, Dec 23: a Foyer fight and a tower
-    # fight, none in the Gallery
+    # fight, none in the Gallery. Their settings: lib/configs/fights/peryton_foyer.* and
+    # peryton_tower.*, named for them with "_" for " "
     "peryton foyer": LineupFight(
-        peryton.peryton,
-        {"tower": False},
-        "Foyer: the brass peryton (it flees at half HP)",
-        None,
+        peryton.peryton, {}, "Foyer: the brass peryton (it flees at half HP)", None
     ),
     "peryton tower": LineupFight(
-        peryton.peryton,
-        {"start": "tower"},
-        "Tower shaft: the brass peryton at full HP",
-        None,
+        peryton.peryton, {}, "Tower shaft: the brass peryton at full HP", None
     ),
 }
 # not on lib/engine.py
@@ -312,7 +307,7 @@ def make_fight(
     module, base = entry.module, entry.settings
     assert module is not None, "the golem runs on its own engine"
     if entry.fight_class is None:
-        return PerytonFight(module, {**base, **over}, party_state, rng, log)
+        return PerytonFight(name, {**base, **over}, party_state, rng, log)
     tactics, units, grid, reserves = set_up_fight(name, module, base, over, party_state)
     party_state.patch(units)
     if name == "ghouls":
@@ -391,24 +386,29 @@ class PerytonFight:
     """A peryton fight (peryton/peryton.py, its own engine) in the shape run_fight needs: run(),
     result, round, lines, and units for Party.take. Its characters start with what the party has, so
     a lineup's HP and slots carry over (for a fresh party that means Nokka has her slots; peryton.py
-    on its own spends them on Detect Magic first).
+    on its own spends them on Detect Magic first). name: its name in FIGHTS ("peryton foyer"), whose
+    settings are lib/configs/fights/ with "_" for " " (peryton_foyer.*).
     """
 
     def __init__(
         self,
-        module: types.ModuleType,
+        name: str,
         tactics: lib.settings.JsonObject,
         party_state: Party,
         rng: random.Random,
         log: bool = False,
     ) -> None:
-        self.module, self.rng, self.party = module, rng, party_state
+        self.module, self.rng, self.party = peryton.peryton, rng, party_state
         # set by run()
         self.result: str | None = None
         self.round = 0
         self.lines: list[str] = []
         self.units: list[PerytonCharacter] = []
-        self.fight = module.Fight({"tactics": {**tactics, "party": party_state.ready()}}, log=log)
+        self.fight = self.module.Fight(
+            {"tactics": {**tactics, "party": party_state.ready()}},
+            log=log,
+            fight=name.replace(" ", "_"),  # its settings: lib/configs/fights/peryton_foyer.*
+        )
         for character in self.fight.pcs:
             pc = party_state.pcs[character.name]
             character.hp, character.max = pc["hp"], pc["max"]
@@ -423,7 +423,7 @@ class PerytonFight:
             self.fight.run()
         finally:
             self.module.RNG.reset(token)
-        self.result = {"escaped": "fled"}.get(self.fight.result, self.fight.result)
+        self.result = "fled" if self.fight.result == "escaped" else self.fight.result
         self.round, self.lines = self.fight.round, self.fight.lines
         self.units = [
             PerytonCharacter(

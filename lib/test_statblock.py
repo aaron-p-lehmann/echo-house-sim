@@ -1,7 +1,6 @@
 """python3 -m pytest lib/test_statblock.py"""
 
 import json
-import os
 import pathlib
 
 import pytest
@@ -30,7 +29,7 @@ class TestDDB:
 
     def test_dict_and_name_agree_and_text_matches_saved_sheet(self) -> None:
         assert lib.statblock.ddb("brass_peryton") == lib.statblock.ddb(
-            lib.statblock.load(os.path.join(lib.statblock.MONSTERS, "brass_peryton.json"))
+            lib.settings.monster("brass_peryton").as_dict()
         )
         assert lib.statblock.ddb_text("brass_peryton") == pathlib.Path(
             lib.statblock.MONSTERS, "..", "brass_peryton_ddb.md"

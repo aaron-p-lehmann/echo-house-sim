@@ -1,0 +1,38 @@
+{
+  "inherits": "fight",
+  "schema": "fights/peryton_foyer",
+  "description": "The brass peryton in the Foyer: it flees at half HP, slams into the Parlor ward and falls prone in the doorway (NPCs & Entities: Brass Peryton). Its flight counts as a win.",
+  "room": "2",
+  "era": "present",
+  "groups": [
+    {
+      "name": "peryton",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/brass_peryton"
+          },
+          "position": {
+            "from": "room",
+            "offset": [7, 5, 2]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "start": "foyer",
+  "tower": false,
+  "flee_to": "tower",
+  "barrier_tries": 2,
+  "flee_at": 0.5,
+  "flee_with_legendary": false,
+  "fall": "1d6",
+  "breath_cone_max": 3,
+  "target": "screen",
+  "tower_shove": false,
+  "tower_dc": 12,
+  "tower_fall": "2d6",
+  "max_rounds": 12
+}
