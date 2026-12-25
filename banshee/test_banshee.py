@@ -195,18 +195,25 @@ class TestFallen:  # Joseph, Dec 22 and 25
             unit.data = dict(unit.data, fallen=True)
             unit.pos = (0, 3)
 
-    def test_she_goes_after_the_fallen_while_they_are_up(self) -> None:
+    def test_everyone_up_she_goes_after_the_fallen_too(self) -> None:
         self.drop_all_but_the_first()
         banshee.banshee.patterned(self.fight, self.banshee)
         # one who attacks from range, though they fell, before the melee fighter on the steps
         assert self.banshee.target in self.pcs[1:]
 
-    def test_she_leaves_the_fallen_at_0_hp_alone(self) -> None:
-        self.drop_all_but_the_first()
+    def test_the_first_character_down(self) -> None:
+        """The first in line is the one she'd pick (the only one throwing, with the lowest AC)
+        until they're at 0 HP."""
+        first = self.pcs[0]
+        first.res["javelins"] = 3
+        first.ac = 10
         for unit in self.pcs[1:]:
-            unit.hp = 0
+            unit.data = dict(unit.data, **{"class": "monk"})
         banshee.banshee.patterned(self.fight, self.banshee)
-        assert self.banshee.target is self.pcs[0]
+        assert self.banshee.target is first
+        first.hp = 0
+        banshee.banshee.patterned(self.fight, self.banshee)
+        assert self.banshee.target is not None and self.banshee.target is not first
 
     def test_a_fall_from_the_last_flight_does_no_damage(self) -> None:
         for step, hurt in ((1, False), (2, False), (3, True)):
