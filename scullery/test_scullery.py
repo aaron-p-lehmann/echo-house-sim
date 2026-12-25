@@ -40,7 +40,7 @@ def test_the_fight_puts_the_party_in_the_hall_and_her_beside_the_hearth() -> Non
     cfg, tactics = scullery.scullery.setup()
     us, ground = scullery.scullery.units(cfg, lib.testkit.party(4))
     assert [unit.pos for unit in us[:4]] == [(10, 12), (10, 11), (9, 12), (9, 11)]
-    assert us[4].pos == (12, 11) and tactics == {"flee_at": 0.5, "hearth": [12, 12]}
+    assert us[4].pos == (12, 11) and tactics == {"flee_at": 1, "hearth": [12, 12]}
     assert (8, 7) in ground.cells  # the hall outside the kitchen door is part of the ground
 
 

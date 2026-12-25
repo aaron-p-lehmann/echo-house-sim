@@ -1,7 +1,7 @@
 {
   "inherits": "fight",
   "schema": "fights/scullery",
-  "description": "Mother Scullery comes out of the kitchen hearth and fights the party from beside it; the party comes in from the hall. She never fights to the end (Joseph, Dec 22).",
+  "description": "Mother Scullery comes out of the kitchen hearth and fights the party from beside it; the party comes in from the hall. She never fights to the end (Joseph, Dec 22), and for now she leaves up the chimney as soon as her turn comes (Joseph, Dec 25).",
   "room": "10",
   "era": "present",
   "party_formation": {
@@ -30,5 +30,5 @@
     }
   ],
   "hearth": [12, 12],
-  "flee_at": 0.5
+  "flee_at": 1
 }

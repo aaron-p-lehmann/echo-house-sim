@@ -9,8 +9,9 @@ level 2. From the repo's top folder:
     python3 -m scullery.scullery --log --seed 7          one fight, blow by blow
     python3 -m scullery.scullery --fights 2000           counts over many fights
     python3 -m scullery.scullery --party Thun,Nokka,Iver another party, in marching order
-    python3 -m scullery.scullery '{"flee_at": 0}'        she never leaves (by default she ducks up
-                                                         the chimney at half HP, counted as "fled")
+    python3 -m scullery.scullery '{"flee_at": 0.5}'      she leaves at half HP (by default she ducks
+                                                         up the chimney on her first turn, counted
+                                                         as "fled"); 0: she never leaves
 """
 
 import math
