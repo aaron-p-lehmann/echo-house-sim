@@ -4,7 +4,7 @@ state through.
     --seed 7]
 Names between commas, in the order they happen. Two fights with nothing between them run back to
 back.
-Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, banshee stairs,
+Fights:  gallery, gremlins, gremlins stronger, ghouls, scullery, spirits, iago, mara banshee,
          breakfast (Mara's echo, Room 15), tower (Mara's body, Room 26), golem (the first smash;
          level 2, last only), peryton foyer (it flees at half HP, a win), peryton tower (the tower
          shaft, Room 5a, the peryton at full HP)
@@ -31,7 +31,7 @@ import types
 import typing
 import pathlib
 
-import banshee.banshee
+import mara_banshee.mara_banshee
 import gallery.gallery
 import ghouls.ghouls
 import golem.golem_sim.fight
@@ -125,11 +125,11 @@ FIGHTS: dict[str, LineupFight] = {
     "iago": LineupFight(
         iago.iago, {}, "The grounds: Iago, level 5 at 90 HP", iago.iago.IagoFight
     ),
-    "banshee stairs": LineupFight(
-        banshee.banshee,
+    "mara banshee": LineupFight(
+        mara_banshee.mara_banshee,
         {},  # the tuned stairs fight (Dec 22) is its settings' defaults
-        lib.settings.fight(banshee.banshee.FIGHT).description,
-        banshee.banshee.Hooked,
+        lib.settings.fight(mara_banshee.mara_banshee.FIGHT).description,
+        mara_banshee.mara_banshee.Hooked,
     ),
     "breakfast": LineupFight(
         mara.mara,

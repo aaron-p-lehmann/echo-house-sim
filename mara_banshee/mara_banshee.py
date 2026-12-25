@@ -8,9 +8,9 @@ settings, her stat block and her Wail and Agonized Scream among them, are in
 party and its level aren't in its settings: they're given when it's run, single file down the stairs
 in marching order. On the command line they default to Joseph's party (party/load.py PARTY) at level
 2. From the repo's top folder:
-    python3 -m banshee.banshee --log --seed 7          one fight, blow by blow
-    python3 -m banshee.banshee --fights 2000           counts over many fights
-    python3 -m banshee.banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
+    python3 -m mara_banshee.mara_banshee --log --seed 7          one fight, blow by blow
+    python3 -m mara_banshee.mara_banshee --fights 2000           counts over many fights
+    python3 -m mara_banshee.mara_banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
                                                        the first and fourth in line are deaf
 With "belladonna_holder" set, the character at that place in the marching order carries the flower:
 when it's time, they pull it out at the start of their turn if she's within their 10 ft."""
