@@ -1,6 +1,6 @@
 {
   "inherits": "fight",
-  "schema": "fights/banshee",
+  "schema": "fights/mara_banshee",
   "description": "Mara's banshee comes up from the Amethyst Cavity (Room 31) and fights the party on the face-stairs of the buried tower, single file, once they are all on the stairs (Joseph, Dec 23). This is Joseph's Dec 22 version, with his Dec 23 belladonna default.",
   "room": "30",
   "area": [0, 0],

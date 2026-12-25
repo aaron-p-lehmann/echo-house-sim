@@ -1,12 +1,13 @@
 """Mara's banshee vs the party on the face-stairs (Room 30). She haunts the Amethyst Cavity (Room
 31) but comes up to the tower to fight them (Joseph, Dec 23); the old fight in the cavity is gone.
-Runs on ../lib/engine.py through ../lib/haunts.py. Its settings: ../lib/configs/fights/banshee.*
-(the banshee in one group, and the stairs' rules and her tactics), inheriting fight.defaults.json
-and checked against banshee.schema.json. Her own settings, her stat block and her Wail and Agonized
-Scream among them, are in ../lib/configs/monsters/mara_banshee.*, which inherits the plain banshee's
-(monsters/banshee.*). The party and its level aren't in its settings: they're given when it's run,
-single file down the stairs in marching order. On the command line they default to Joseph's party
-(party/load.py PARTY) at level 2. From the repo's top folder:
+Runs on ../lib/engine.py through ../lib/haunts.py. Its settings:
+../lib/configs/fights/mara_banshee.* (the banshee in one group, and the stairs' rules and her
+tactics), inheriting fight.defaults.json and checked against mara_banshee.schema.json. Her own
+settings, her stat block and her Wail and Agonized Scream among them, are in
+../lib/configs/monsters/mara_banshee.*, which inherits the plain banshee's (monsters/banshee.*). The
+party and its level aren't in its settings: they're given when it's run, single file down the stairs
+in marching order. On the command line they default to Joseph's party (party/load.py PARTY) at level
+2. From the repo's top folder:
     python3 -m banshee.banshee --log --seed 7          one fight, blow by blow
     python3 -m banshee.banshee --fights 2000           counts over many fights
     python3 -m banshee.banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
@@ -24,8 +25,8 @@ import lib.grid
 import lib.haunts
 import lib.settings
 
-# its settings: ../lib/configs/fights/banshee.*. lineup.py gives it the party when it runs it
-FIGHT = "banshee"
+# its settings: ../lib/configs/fights/mara_banshee.*. lineup.py gives it the party when it runs it
+FIGHT = "mara_banshee"
 # any banshee: Mara's (monsters/mara_banshee) inherits the plain one
 KIND = "monsters/banshee"
 
@@ -593,10 +594,10 @@ def step_line(cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]) -> list[
 def units(
     cfg: lib.settings.JsonObject, pcs: list[lib.engine.Unit]
 ) -> tuple[list[lib.engine.Unit], lib.grid.Grid]:
-    """The fight's combatants and the face-stairs, from its settings (cfg: settings.fight("banshee")
-    .as_dict()). pcs: the party's units, in marching order, given when the fight is run: single
-    file down the stairs, with the banshee (solid if the belladonna is out from the start), and
-    Iago when cfg says so."""
+    """The fight's combatants and the face-stairs, from its settings (cfg:
+    settings.fight("mara_banshee").as_dict()). pcs: the party's units, in marching order, given when
+    the fight is run: single file down the stairs, with the banshee (solid if the belladonna is out
+    from the start), and Iago when cfg says so."""
     for unit in pcs:
         unit.brain = going_down(descending(unit.brain))
     for unit in at_places(pcs, cfg["deaf"]):
