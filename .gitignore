@@ -3,6 +3,7 @@ __pycache__/
 results/
 reports/
 .venv/
+.tox/
 .pytest_cache/
 .coverage
 .coverage.*

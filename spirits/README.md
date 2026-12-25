@@ -2,7 +2,7 @@
 
 The angry spirits that wake when the nursery ward breaks, fought in the Children's Bedroom (Room 23) vs the party (by default Thun, Blaze, G'Norma, Nokka, Iver, in that marching order; Fauna out). The fight's code and tests name no character, and it works for any party size: the party stands in a formation by marching order, and the spirits come at it in a pincer (Joseph, Dec 23), a carrionette and a scarecrow at each end, the front team going for the first character and the back team for the last one still standing. The tests use plain test characters (`testkit.party`), in parties of 3 to 8. Joseph, 2026-12-22: two carrionettes and a scarecrow. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
-- `python3 spirits.py --log --seed 7`, `python3 spirits.py --fights 2000 --level 3`, `python3 spirits.py --party Thun,Nokka,Iver`. The party and its level aren't in the fight's settings (Joseph, Dec 23): they're given when it's run, and on the command line they default to Joseph's party (`party/load.py` `PARTY`) at level 2.
+- `python3 -m spirits.spirits --log --seed 7`, `python3 -m spirits.spirits --fights 2000 --level 3`, `python3 -m spirits.spirits --party Thun,Nokka,Iver`. The party and its level aren't in the fight's settings (Joseph, Dec 23): they're given when it's run, and on the command line they default to Joseph's party (`party/load.py` `PARTY`) at level 2.
 - Tests: `python3 -m pytest spirits` from the top folder (or `./run_tests.sh room_23`)
 
 ## Settings

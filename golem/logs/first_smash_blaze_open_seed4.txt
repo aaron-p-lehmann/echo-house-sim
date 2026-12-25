@@ -1,0 +1,296 @@
+R0 Initiative: lair 20, Thun 17, golem 17, G'Norma 16, Iver 14, Nokka 13, Blaze 8
+R1 Lair: QUAKE
+R1   Thun: Dex save vs Quake 14 vs DC 13 -> pass (+1)
+R1   Blaze: Dex save vs Quake 17 vs DC 13 -> pass (+4)
+R1   G'Norma: Dex save vs Quake 10 vs DC 13 -> FAIL (-3)
+R1   G'Norma is knocked prone
+R1   Nokka: Dex save vs Quake 9 vs DC 13 -> FAIL (-4)
+R1   Nokka is knocked prone
+R1   Iver: Dex save vs Quake 21 vs DC 13 -> pass (+8)
+R1 Thun (20 HP, ground, near):
+R1   Thun attacks the palm with dart: 2+6 vs AC 16 -> miss
+R1   LEGENDARY: Sweep (2d8) catches Blaze, Iver
+R1   Blaze: Dex save vs Sweep 7 vs DC 13 -> FAIL (-6)
+R1   Blaze takes 14 (sweep): 26 -> 12 HP
+R1   Iver: Dex save vs Sweep 5 vs DC 13 -> FAIL (-8)
+R1   Iver takes 3 (sweep): 12 -> 9 HP
+R1 Golem turn (seals {'palm': 18, 'forehead': 18}, crystal 25):
+R1   no shake-off this round
+R1   Crystal Bolt at Nokka: 20+5 vs AC 15 -> CRIT
+R1   Nokka takes 10 (crystal bolt): 22 -> 12 HP
+R1 G'Norma (24 HP, ground, far):
+R1   G'Norma stands up
+R1   G'Norma heals Iver with a potion of healing for 8: now 12 HP
+R1   LEGENDARY: Sweep (2d8) catches Thun, Blaze, G'Norma
+R1   Thun: Dex save vs Sweep 9 vs DC 13 -> FAIL (-4)
+R1   Thun takes 5 (sweep): 20 -> 15 HP
+R1   Blaze: Dex save vs Sweep 15 vs DC 13 -> pass (+2)
+R1   Blaze takes 5 (sweep): 12 -> 7 HP
+R1   G'Norma: Dex save vs Sweep 6 vs DC 13 -> FAIL (-7)
+R1   G'Norma takes 6 (sweep): 24 -> 18 HP
+R1 Iver (12 HP, ground, far):
+R1   Iver heals Blaze with a potion of healing for 7: now 14 HP
+R1 Nokka (12 HP, ground, far):
+R1   Nokka stands up
+R1   Nokka casts Faerie Fire on the golem: its save 2 vs DC 13 -> affected
+R1   Faerie Fire outlines the palm
+R1 Blaze (14 HP, ground, near):
+R1   Blaze Dashes (action)
+R1   Blaze: climb to Legs 6 vs DC 12 -> FAIL (-6)
+R1   Blaze falls off while getting on, prone
+R2 Thun (15 HP, ground, near):
+R2   Thun attacks the palm with dart: 15+6 vs AC 16 -> hit
+R2   4 to the palm seal (14 left)
+R2 Golem turn (seals {'palm': 14, 'forehead': 18}, crystal 25):
+R2   Broadsword at Thun: 10+6 vs AC 17 -> miss
+R2 G'Norma (18 HP, ground, far):
+R2   G'Norma gives Thun Bardic Inspiration (2 left)
+R2   G'Norma casts Bane on the golem: its save 1 vs DC 13 -> affected
+R2   LEGENDARY: Sweep (2d8) catches Thun, Blaze, G'Norma, Nokka
+R2   Thun: Dex save vs Sweep 24 vs DC 13 -> pass (+11)
+R2   Thun takes 3 (sweep): 15 -> 12 HP
+R2   Blaze: Dex save vs Sweep 13 vs DC 13 -> pass (+0)
+R2   Blaze takes 5 (sweep): 14 -> 9 HP
+R2   G'Norma: Dex save vs Sweep 9 vs DC 13 -> FAIL (-4)
+R2   G'Norma takes 11 (sweep): 18 -> 7 HP
+R2   G'Norma: concentration on Bane 24 vs DC 10 -> pass (+14)
+R2   Nokka: Dex save vs Sweep 15 vs DC 13 -> pass (+2)
+R2   Nokka takes 7 (sweep): 12 -> 5 HP
+R2   Nokka: concentration on Faerie Fire 17 vs DC 10 -> pass (+7)
+R2 Iver (12 HP, ground, far):
+R2   Iver attacks the palm with Sorcerous Burst: 19+5 vs AC 16 -> hit
+R2   1 to the palm seal (13 left)
+R2 Nokka (5 HP, ground, far):
+R2   Nokka heals Nokka with a potion of healing for 4: now 9 HP
+R2 Blaze (9 HP, ground, near):
+R2   Blaze heals G'Norma with a potion of healing for 8: now 15 HP
+R3 Lair: QUAKE
+R3   Thun: Dex save vs Quake 15 vs DC 13 -> pass (+2)
+R3   Blaze: Dex save vs Quake 21 vs DC 13 -> pass (+8)
+R3   G'Norma: Dex save vs Quake 15 vs DC 13 -> pass (+2)
+R3   Nokka: Dex save vs Quake 19 vs DC 13 -> pass (+6)
+R3   Iver: Dex save vs Quake 5 vs DC 13 -> FAIL (-8)
+R3   Iver is knocked prone
+R3 Thun (12 HP, ground, near):
+R3   Thun heals Blaze with a potion of healing for 10: now 19 HP
+R3 Golem turn (seals {'palm': 13, 'forehead': 18}, crystal 25):
+R3   no shake-off this round
+R3   Crystal Bolt at Iver: 7+5-1 bane vs AC 11 -> hit
+R3   Iver takes 7 (crystal bolt): 12 -> 5 HP
+R3 G'Norma (15 HP, ground, far):
+R3   G'Norma heals Iver with Cure Wounds for 9: now 12 HP
+R3   LEGENDARY: Sweep (2d8) catches Blaze, G'Norma, Nokka
+R3   Blaze: Dex save vs Sweep 3 vs DC 13 -> FAIL (-10)
+R3   Blaze takes 10 (sweep): 19 -> 9 HP
+R3   G'Norma: Dex save vs Sweep 13 vs DC 13 -> pass (+0)
+R3   G'Norma takes 4 (sweep): 15 -> 11 HP
+R3   G'Norma: concentration on Bane 24 vs DC 10 -> pass (+14)
+R3   Nokka: Dex save vs Sweep 9 vs DC 13 -> FAIL (-4)
+R3   Nokka takes 11 (sweep): 9 -> 0 HP
+R3   Nokka loses concentration on Faerie Fire
+R3   Nokka DROPS to 0 HP
+R3 Iver (12 HP, ground, far):
+R3   Iver stands up
+R3   Iver attacks the palm with Sorcerous Burst: 17+5 vs AC 16 -> hit
+R3   1 to the palm seal (12 left)
+R3   Nokka spends Inspiration (advantage)
+R3 Nokka: death save 16 (1 ok / 0 failed)
+R3 Blaze (9 HP, ground, near):
+R3   Blaze heals Nokka with Lay on Hands for 10: now 10 HP
+R4 Thun (12 HP, ground, near):
+R4   Thun attacks the palm with dart: 15+6 vs AC 16 -> hit
+R4   3 to the palm seal (9 left)
+R4 Golem turn (seals {'palm': 9, 'forehead': 18}, crystal 25):
+R4   Broadsword at Thun: 11+6-3 bane vs AC 17 -> miss
+R4 G'Norma (11 HP, ground, far):
+R4   G'Norma heals Blaze with Cure Wounds for 7: now 16 HP
+R4   LEGENDARY: Sweep (2d8) catches Thun, Blaze, Iver
+R4   Thun: Dex save vs Sweep 15 vs DC 13 -> pass (+2)
+R4   Thun takes 2 (sweep): 12 -> 10 HP
+R4   Blaze: Dex save vs Sweep 8 vs DC 13 -> FAIL (-5)
+R4   Blaze takes 11 (sweep): 16 -> 5 HP
+R4   Iver: Dex save vs Sweep 10 vs DC 13 -> FAIL (-3)
+R4   Iver takes 15 (sweep): 12 -> 0 HP
+R4   Iver DROPS to 0 HP
+R4   Iver spends Inspiration (advantage)
+R4 Iver: death save 18 (1 ok / 0 failed)
+R4 Nokka (10 HP, ground, far):
+R4   Nokka heals Iver with Cure Wounds for 8: now 8 HP
+R4 Blaze (5 HP, ground, near):
+R4   Blaze stands up
+R4   Blaze Dashes (action)
+R4   Blaze: climb to Legs 13 vs DC 12 -> pass (+1)
+R4   LEGENDARY: Swat (Legs) at Blaze: 13+6-2 bane vs AC 19 -> miss
+R5 Lair: QUAKE
+R5   Thun: Dex save vs Quake 24 vs DC 13 -> pass (+11)
+R5   Blaze: Dex save vs Quake 14 vs DC 13 -> pass (+1)
+R5   G'Norma: Dex save vs Quake 17 vs DC 13 -> pass (+4)
+R5   Nokka: Dex save vs Quake 23 vs DC 13 -> pass (+10)
+R5   Iver: Dex save vs Quake 15 vs DC 13 -> pass (+2)
+R5 Thun (10 HP, ground, near):
+R5   Thun attacks the palm with dart: 2+6 vs AC 16 -> miss
+R5 Golem turn (seals {'palm': 9, 'forehead': 18}, crystal 25):
+R5   no shake-off this round
+R5   Broadsword at Thun: 20+6-4 bane vs AC 17 -> CRIT
+R5   Thun takes 23 (broadsword): 10 -> 0 HP
+R5   Thun DROPS to 0 HP
+R5 The party RETREATS, carrying the fallen
+R5 FIGHT OVER: RETREAT after 5 rounds
+
+{
+ "seal_broken": {},
+ "staggers": 0,
+ "sweeps": 5,
+ "sweeps_blocked": 0,
+ "swats": 1,
+ "win": false,
+ "rounds": 5,
+ "dropped": [
+  "Iver",
+  "Nokka",
+  "Thun"
+ ],
+ "dead": [],
+ "damage_taken": {
+  "Thun": 33,
+  "Blaze": 45,
+  "G'Norma": 21,
+  "Nokka": 28,
+  "Iver": 25
+ },
+ "left": {
+  "Thun": {
+   "hp": 0,
+   "slots": {
+    "1": 0
+   },
+   "ki": 2,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Blaze": {
+   "hp": 5,
+   "slots": {
+    "1": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 11,
+   "slots": {
+    "1": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 2,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 10,
+   "slots": {
+    "1": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Iver": {
+   "hp": 8,
+   "slots": {
+    "1": 3
+   },
+   "ki": 0,
+   "sorcery_points": 2,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  }
+ },
+ "start": {
+  "Thun": {
+   "hp": 20,
+   "slots": {
+    "1": 0
+   },
+   "ki": 2,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Blaze": {
+   "hp": 26,
+   "slots": {
+    "1": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 10,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 24,
+   "slots": {
+    "1": 3
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 3,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 22,
+   "slots": {
+    "1": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Iver": {
+   "hp": 12,
+   "slots": {
+    "1": 3
+   },
+   "ki": 0,
+   "sorcery_points": 2,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  }
+ },
+ "outcome": "retreat"
+}

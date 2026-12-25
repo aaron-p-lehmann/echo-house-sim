@@ -1,0 +1,542 @@
+R0 (before the fight) Blaze casts Aid: +5 HP to Thun, Iver, Nokka
+R0 (before the fight) G'Norma casts Longstrider on Thun
+R0 (before the fight) Nokka casts Longstrider on Iver
+R0 Initiative: lair 20, Thun 17, golem 17, G'Norma 16, Iver 14, Nokka 13, Blaze 8
+R1   Thun: Con save vs the ghost-mist 3 vs DC 16 -> FAIL (-13)
+R1   Thun takes 8 (the ghost-mist): 75 -> 67 HP
+R1   Blaze: Con save vs the ghost-mist 16 vs DC 16 -> pass (+0)
+R1   Blaze takes 2 (the ghost-mist): 91 -> 89 HP
+R1   G'Norma: Con save vs the ghost-mist 24 vs DC 16 -> pass (+8)
+R1   G'Norma takes 4 (the ghost-mist): 84 -> 80 HP
+R1   Nokka: Con save vs the ghost-mist 25 vs DC 16 -> pass (+9)
+R1   Nokka takes 1 (the ghost-mist): 82 -> 81 HP
+R1   Iver: Con save vs the ghost-mist 10 vs DC 16 -> FAIL (-6)
+R1   Iver takes 7 (the ghost-mist): 47 -> 40 HP
+R1 Lair: QUAKE
+R1   Thun: Dex save vs Quake 19 vs DC 16 -> pass (+3)
+R1   Blaze: Dex save vs Quake 9 vs DC 16 -> FAIL (-7)
+R1   Blaze is knocked prone
+R1   G'Norma: Dex save vs Quake 7 vs DC 16 -> FAIL (-9)
+R1   G'Norma is knocked prone
+R1   Nokka: Dex save vs Quake 7 vs DC 16 -> FAIL (-9)
+R1   Nokka is knocked prone
+R1   Iver: Dex save vs Quake 7 vs DC 16 -> FAIL (-9)
+R1   Iver is knocked prone
+R1 Thun (67 HP, ground, near):
+R1   Thun: climb to Legs 16 vs DC 15 -> pass (+1)
+R1   Thun: climb to Torso 15 vs DC 15 -> pass (+0)
+R1   Thun smashes the back two-handed with Booming Blade
+R1   8 to the back seal (0 left)
+R1   THE BACK SEAL BREAKS
+R1   Thun: post-break shake-off save 15 vs DC 16 +Flash of Genius (Nokka) 3 -> pass (+2)
+R1   LEGENDARY: Swat (Torso) at Thun: 16+8 vs AC 17 -> hit
+R1   Thun takes 10 (swat): 67 -> 57 HP
+R1   Thun spends Inspiration (advantage)
+R1   Thun: save vs knock-off 22 vs DC 16 -> pass (+6)
+R1   Thun jumps onto the back of the hand, at the palm seal
+R1 Golem turn (seals {'palm': 6, 'forehead': 6, 'back': -2, 'shoulder': 6, 'chest': 6}, crystal 20):
+R1   no shake-off this round
+R1   Broadsword at Blaze: 15+6 vs AC 19 -> hit
+R1   Blaze takes 13 (broadsword): 89 -> 76 HP
+R1 G'Norma (80 HP, ground, far):
+R1   G'Norma stands up
+R1   G'Norma gives Thun Bardic Inspiration (2 left)
+R1   G'Norma casts Enhance Ability on Thun
+R1 Iver (40 HP, ground, far):
+R1   Iver stands up
+R1   Iver uses Empowered Spell (1 SP, 6 left)
+R1   Iver casts Shatter at the body: 16 thunder
+R1   16 to the body (16 this round)
+R1   LEGENDARY: Sweep (4d8) catches Blaze, G'Norma, Nokka
+R1   Blaze: Dex save vs Sweep 12 vs DC 16 -> FAIL (-4)
+R1   Blaze takes 19 (sweep): 76 -> 57 HP
+R1   G'Norma: Dex save vs Sweep 21 vs DC 16 -> pass (+5)
+R1   G'Norma takes 12 (sweep): 80 -> 68 HP
+R1   G'Norma: concentration on Enhance Ability 11 vs DC 10 -> pass (+1)
+R1   Nokka: Dex save vs Sweep 9 vs DC 16 -> FAIL (-7)
+R1   Nokka takes 12 (sweep): 81 -> 69 HP
+R1 Nokka (69 HP, ground, far):
+R1   Nokka stands up
+R1   Nokka casts Spider Climb on Thun
+R1 Blaze (57 HP, ground, near):
+R1   Blaze stands up
+R1   Blaze casts Divine Favor (+1d4 radiant on weapon hits)
+R1   Blaze attacks the body with quarterstaff +1: 5+7 vs AC 14 -> miss
+R1   Blaze attacks the body with quarterstaff +1: 11+7 vs AC 14 -> hit
+R1   10 to the body (26 this round)
+R2   Blaze: Con save vs the ghost-mist 23 vs DC 16 -> pass (+7)
+R2   Blaze takes 4 (the ghost-mist): 57 -> 53 HP
+R2   Blaze: concentration on Divine Favor 18 vs DC 10 -> pass (+8)
+R2   G'Norma: Con save vs the ghost-mist 5 vs DC 16 -> FAIL (-11)
+R2   G'Norma takes 6 (the ghost-mist): 68 -> 62 HP
+R2   G'Norma: concentration on Enhance Ability 23 vs DC 10 -> pass (+13)
+R2   Nokka: Con save vs the ghost-mist 23 vs DC 16 -> pass (+7)
+R2   Nokka takes 4 (the ghost-mist): 69 -> 65 HP
+R2   Nokka: concentration on Spider Climb 12 vs DC 10 -> pass (+2)
+R2   Iver: Con save vs the ghost-mist 5 vs DC 16 -> FAIL (-11)
+R2   Iver takes 7 (the ghost-mist): 40 -> 33 HP
+R2 Lair: the wind howls through the cavern; chains form out of the mist
+R2   Blaze: Str save vs the wind 25 vs DC 16 -> pass (+9)
+R2   G'Norma: Str save vs the wind 6 vs DC 16 -> FAIL (-10)
+R2   G'Norma is blown into the sword's reach
+R2   Nokka: Str save vs the wind 11 vs DC 16 -> FAIL (-5)
+R2   Nokka is blown into the sword's reach
+R2   Iver: Str save vs the wind 5 vs DC 16 -> FAIL (-11)
+R2   Iver is blown into the sword's reach
+R2   a loose chain swings at Iver: 20+5 -> hit
+R2   Iver takes 7 (a loose chain): 33 -> 26 HP
+R2 Thun (57 HP, Palm):
+R2   Thun smashes the palm two-handed with Booming Blade
+R2   15 to the palm seal (0 left)
+R2   THE PALM SEAL BREAKS
+R2   Thun: post-break shake-off save 13 vs DC 16 +BI 8 -> pass (+5)
+R2 Golem turn (seals {'palm': -9, 'forehead': 6, 'back': -2, 'shoulder': 6, 'chest': 6}, crystal 20):
+R2   Thun: shake-off save 10 vs DC 16 -> FAIL (-6)
+R2   Thun falls from Palm (shake-off)
+R2   Thun: Dex save to catch a lower zone 23 vs DC 15 -> pass (+8)
+R2   Thun catches hold at Legs
+R2   Broadsword at Iver: 16+6 vs AC 11 -> hit
+R2   Iver takes 30 (broadsword): 26 -> 0 HP
+R2   Iver DROPS to 0 HP
+R2 G'Norma (62 HP, ground, near):
+R2   G'Norma heals Iver with Iver's own potion of healing for 5: now 5 HP
+R2 Iver (5 HP, ground, near):
+R2   Iver uses Empowered Spell (1 SP, 5 left)
+R2   Iver casts Shatter at the body: 6 thunder (saved)
+R2   6 to the body (6 this round)
+R2 Nokka (65 HP, ground, near):
+R2   Nokka heals Iver with a potion of healing for 7: now 12 HP
+R2 Blaze (53 HP, ground, near):
+R2   Blaze attacks the body with quarterstaff +1: 6+7 vs AC 14 -> miss
+R2   Blaze attacks the body with quarterstaff +1: 16+7 vs AC 14 -> hit
+R2   14 to the body (20 this round)
+R3   Blaze: Con save vs the ghost-mist 20 vs DC 16 -> pass (+4)
+R3   Blaze takes 4 (the ghost-mist): 53 -> 49 HP
+R3   Blaze: concentration on Divine Favor 22 vs DC 10 -> pass (+12)
+R3   G'Norma: Con save vs the ghost-mist 16 vs DC 16 -> pass (+0)
+R3   G'Norma takes 1 (the ghost-mist): 62 -> 61 HP
+R3   G'Norma: concentration on Enhance Ability 16 vs DC 10 -> pass (+6)
+R3   Nokka: Con save vs the ghost-mist 15 vs DC 16 +Flash of Genius (Nokka) 3 -> pass (+2)
+R3   Nokka takes 3 (the ghost-mist): 65 -> 62 HP
+R3   Nokka: concentration on Spider Climb 9 vs DC 10 -> FAIL (-1)
+R3   Nokka loses concentration on Spider Climb
+R3   Iver: Con save vs the ghost-mist 13 vs DC 16 -> FAIL (-3)
+R3   Iver takes 4 (the ghost-mist): 12 -> 8 HP
+R3 Lair: QUAKE
+R3   Thun: Dex save vs Quake 20 vs DC 16 -> pass (+4)
+R3   Blaze: Dex save vs Quake 11 vs DC 16 -> FAIL (-5)
+R3   Blaze is knocked prone
+R3   G'Norma: Dex save vs Quake 20 vs DC 16 -> pass (+4)
+R3   Nokka: Dex save vs Quake 4 vs DC 16 -> FAIL (-12)
+R3   Nokka is knocked prone
+R3   Iver: Dex save vs Quake 10 vs DC 16 -> FAIL (-6)
+R3   Iver is knocked prone
+R3 Thun (57 HP, Legs):
+R3   Thun: climb to Torso 19 vs DC 15 -> pass (+4)
+R3   Thun smashes the chest two-handed with Booming Blade
+R3   14 to the chest seal (0 left)
+R3   THE CHEST SEAL BREAKS
+R3   Thun: post-break shake-off save 14 vs DC 16 -> FAIL (-2)
+R3   Thun falls from Torso (shaken off after the seal broke)
+R3   Thun: Dex save to catch a lower zone 25 vs DC 15 -> pass (+10)
+R3   Thun catches hold at Legs
+R3 Golem turn (seals {'palm': -9, 'forehead': 6, 'back': -2, 'shoulder': 6, 'chest': -8}, crystal 20):
+R3   no shake-off this round
+R3   Broadsword at Blaze: 9+6 vs AC 19 -> miss
+R3 G'Norma (61 HP, ground, near):
+R3   G'Norma heals Iver with a potion of healing for 7: now 15 HP
+R3 Iver (15 HP, ground, near):
+R3   Iver stands up
+R3   Iver uses Empowered Spell (1 SP, 4 left)
+R3   Iver casts Shatter at the body: 10 thunder (saved)
+R3   10 to the body (10 this round)
+R3 Nokka (62 HP, ground, near):
+R3   Nokka stands up
+R3   Nokka casts Spider Climb on Thun
+R3 Blaze (49 HP, ground, near):
+R3   Blaze stands up
+R3   Blaze attacks the body with quarterstaff +1: 19+7 vs AC 14 -> hit
+R3   9 to the body (19 this round)
+R3   Blaze attacks the body with quarterstaff +1: 4+7 vs AC 14 -> miss
+R4   Blaze: Con save vs the ghost-mist 6 vs DC 16 -> FAIL (-10)
+R4   Blaze takes 7 (the ghost-mist): 49 -> 42 HP
+R4   Blaze: concentration on Divine Favor 24 vs DC 10 -> pass (+14)
+R4   G'Norma: Con save vs the ghost-mist 17 vs DC 16 -> pass (+1)
+R4   G'Norma takes 4 (the ghost-mist): 61 -> 57 HP
+R4   G'Norma: concentration on Enhance Ability 6 vs DC 10 -> FAIL (-4)
+R4   G'Norma loses concentration on Enhance Ability
+R4   Nokka: Con save vs the ghost-mist 9 vs DC 16 -> FAIL (-7)
+R4   Nokka takes 10 (the ghost-mist): 62 -> 52 HP
+R4   Nokka: concentration on Spider Climb 19 vs DC 10 -> pass (+9)
+R4   Iver: Con save vs the ghost-mist 10 vs DC 16 -> FAIL (-6)
+R4   Iver takes 7 (the ghost-mist): 15 -> 8 HP
+R4 Lair: the wind howls through the cavern
+R4   Blaze holds on to a chain
+R4   G'Norma holds on to a chain
+R4   Nokka holds on to a chain
+R4   Iver holds on to a chain
+R4 Thun (57 HP, Legs):
+R4   Thun: climb to Torso (no check)
+R4   Thun: climb to Shoulders (no check)
+R4   Thun smashes the shoulder two-handed with Booming Blade
+R4   8 to the shoulder seal (0 left)
+R4   THE SHOULDER SEAL BREAKS
+R4   Thun: post-break shake-off save 11 vs DC 16 -> FAIL (-5)
+R4   Thun falls from Shoulders (shaken off after the seal broke)
+R4   Thun: Dex save to catch a lower zone 16 vs DC 15 -> pass (+1)
+R4   Thun catches hold at Torso
+R4 Golem turn (seals {'palm': -9, 'forehead': 6, 'back': -2, 'shoulder': -2, 'chest': -8}, crystal 20):
+R4   Thun: shake-off save 10 vs DC 16 -> FAIL (-6)
+R4   Thun falls from Torso (shake-off)
+R4   Thun: Dex save to catch a lower zone 16 vs DC 15 -> pass (+1)
+R4   Thun catches hold at Legs
+R4   Broadsword at Iver: 18+6 vs AC 11 -> hit
+R4   Iver takes 19 (broadsword): 8 -> 0 HP
+R4   Iver DROPS to 0 HP
+R4 G'Norma (57 HP, ground, near):
+R4   G'Norma heals Iver with Cure Wounds (level 4) for 20: now 20 HP
+R4 Iver (20 HP, ground, near):
+R4   Iver uses Empowered Spell (1 SP, 3 left)
+R4   Iver casts Shatter at the body: 12 thunder (saved)
+R4   12 to the body (12 this round)
+R4 Nokka (52 HP, ground, near):
+R4   Nokka attacks the body with light hammer: 16+4 vs AC 14 -> hit
+R4   5 to the body (17 this round)
+R4 Blaze (42 HP, ground, near):
+R4   Blaze attacks the body with quarterstaff +1: 5+7 vs AC 14 -> miss
+R4   Blaze attacks the body with quarterstaff +1: 14+7 vs AC 14 -> hit
+R4   10 to the body (27 this round)
+R5   Blaze: Con save vs the ghost-mist 9 vs DC 16 -> FAIL (-7)
+R5   Blaze takes 4 (the ghost-mist): 42 -> 38 HP
+R5   Blaze: concentration on Divine Favor 15 vs DC 10 -> pass (+5)
+R5   G'Norma: Con save vs the ghost-mist 15 vs DC 16 +Flash of Genius (Nokka) 3 -> pass (+2)
+R5   G'Norma takes 2 (the ghost-mist): 57 -> 55 HP
+R5   Nokka: Con save vs the ghost-mist 26 vs DC 16 -> pass (+10)
+R5   Nokka takes 3 (the ghost-mist): 52 -> 49 HP
+R5   Nokka: concentration on Spider Climb 21 vs DC 10 -> pass (+11)
+R5   Iver: Con save vs the ghost-mist 23 vs DC 16 -> pass (+7)
+R5   Iver takes 2 (the ghost-mist): 20 -> 18 HP
+R5 Lair: QUAKE
+R5   Thun: Dex save vs Quake 24 vs DC 16 -> pass (+8)
+R5   Blaze: Dex save vs Quake 8 vs DC 16 -> FAIL (-8)
+R5   Blaze is knocked prone
+R5   G'Norma: Dex save vs Quake 20 vs DC 16 -> pass (+4)
+R5   Nokka: Dex save vs Quake 16 vs DC 16 -> pass (+0)
+R5   Iver: Dex save vs Quake 19 vs DC 16 -> pass (+3)
+R5 Thun (57 HP, Legs):
+R5   Thun: climb to Torso (no check)
+R5   Thun: climb to Shoulders (no check)
+R5   Thun: climb to Head (no check)
+R5   Thun smashes the forehead two-handed with Booming Blade
+R5   9 to the forehead seal (0 left)
+R5   THE FOREHEAD SEAL BREAKS
+R5   Thun: post-break shake-off save 19 vs DC 16 -> pass (+3)
+R5 Golem turn (seals {'palm': -9, 'forehead': -3, 'back': -2, 'shoulder': -2, 'chest': -8}, crystal 20):
+R5   no shake-off this round
+R5   Crystal Bolt at Thun: 12+5 vs AC 17 -> hit
+R5   Thun takes 11 (crystal bolt): 57 -> 46 HP
+R5 G'Norma (55 HP, ground, near):
+R5   G'Norma casts Enhance Ability on Thun
+R5 Iver (18 HP, ground, near):
+R5   Iver uses Empowered Spell (1 SP, 2 left)
+R5   Iver casts Shatter at the body: 15 thunder (saved)
+R5   15 to the body (15 this round)
+R5 Nokka (49 HP, ground, near):
+R5   Nokka attacks the body with light hammer: 4+4 vs AC 14 -> miss
+R5 Blaze (38 HP, ground, near):
+R5   Blaze stands up
+R5   Blaze attacks the body with quarterstaff +1: 10+7 vs AC 14 -> hit
+R5   8 to the body (23 this round)
+R5   Blaze attacks the body with quarterstaff +1: 20+7 vs AC 14 -> CRIT
+R5   17 to the body (40 this round)
+R6   Blaze: Con save vs the ghost-mist 12 vs DC 16 -> FAIL (-4)
+R6   Blaze takes 6 (the ghost-mist): 38 -> 32 HP
+R6   Blaze: concentration on Divine Favor 6 vs DC 10 -> FAIL (-4)
+R6   Blaze loses concentration on Divine Favor
+R6   G'Norma: Con save vs the ghost-mist 5 vs DC 16 -> FAIL (-11)
+R6   G'Norma takes 9 (the ghost-mist): 55 -> 46 HP
+R6   G'Norma: concentration on Enhance Ability 19 vs DC 10 -> pass (+9)
+R6   Nokka: Con save vs the ghost-mist 26 vs DC 16 -> pass (+10)
+R6   Nokka takes 3 (the ghost-mist): 49 -> 46 HP
+R6   Nokka: concentration on Spider Climb 12 vs DC 10 -> pass (+2)
+R6   Iver: Con save vs the ghost-mist 5 vs DC 16 -> FAIL (-11)
+R6   Iver takes 10 (the ghost-mist): 18 -> 8 HP
+R6 Lair: the wind howls through the cavern
+R6   Blaze holds on to a chain
+R6   G'Norma holds on to a chain
+R6   Nokka holds on to a chain
+R6   Iver holds on to a chain
+R6 Thun (46 HP, Head):
+R6   Thun: climb to Shoulders (no check)
+R6   Thun: climb to Palm (no check)
+R6   Thun: climb to Blade (no check)
+R6   Thun smashes the crystal two-handed with Booming Blade
+R6   8 to the crystal (12 left)
+R6 Golem turn (seals {'palm': -9, 'forehead': -3, 'back': -2, 'shoulder': -2, 'chest': -8}, crystal 12):
+R6   Thun: shake-off save 20 vs DC 16 -> pass (+4)
+R6   Crystal Bolt at Thun: 1+5 vs AC 17 -> miss
+R6 G'Norma (46 HP, ground, near):
+R6   G'Norma heals Iver with Cure Wounds (level 3) for 18: now 26 HP
+R6 Iver (26 HP, ground, near):
+R6   Iver uses Empowered Spell (1 SP, 1 left)
+R6   Iver casts Shatter at the body: 10 thunder (saved)
+R6   10 to the body (10 this round)
+R6 Nokka (46 HP, ground, near):
+R6   Nokka attacks the body with light hammer: 1+4 vs AC 14 -> miss
+R6 Blaze (32 HP, ground, near):
+R6   Blaze casts Bless on Thun, Blaze, G'Norma
+R7   Thun: Con save vs the ghost-mist 6 vs DC 16 -> FAIL (-10)
+R7   Thun takes 11 (the ghost-mist): 46 -> 35 HP
+R7   Blaze: Con save vs the ghost-mist 16 vs DC 16 -> pass (+0)
+R7   Blaze takes 5 (the ghost-mist): 32 -> 27 HP
+R7   Blaze: concentration on Bless 15 vs DC 10 -> pass (+5)
+R7   G'Norma: Con save vs the ghost-mist 23 vs DC 16 -> pass (+7)
+R7   G'Norma takes 6 (the ghost-mist): 46 -> 40 HP
+R7   G'Norma: concentration on Enhance Ability 15 vs DC 10 -> pass (+5)
+R7   Nokka: Con save vs the ghost-mist 11 vs DC 16 -> FAIL (-5)
+R7   Nokka takes 7 (the ghost-mist): 46 -> 39 HP
+R7   Nokka: concentration on Spider Climb 11 vs DC 10 -> pass (+1)
+R7   Iver: Con save vs the ghost-mist 12 vs DC 16 -> FAIL (-4)
+R7   Iver takes 5 (the ghost-mist): 26 -> 21 HP
+R7 Lair: QUAKE
+R7   Thun: Dex save vs Quake 11 vs DC 16 -> FAIL (-5)
+R7   Thun slips back to Palm
+R7   Blaze: Dex save vs Quake 17 vs DC 16 -> pass (+1)
+R7   G'Norma: Dex save vs Quake 20 vs DC 16 -> pass (+4)
+R7   Nokka: Dex save vs Quake 17 vs DC 16 -> pass (+1)
+R7   Iver: Dex save vs Quake 5 vs DC 16 -> FAIL (-11)
+R7   Iver is knocked prone
+R7 Thun (35 HP, Palm):
+R7   Thun: climb to Blade (no check)
+R7   Thun smashes the crystal two-handed with Booming Blade
+R7   7 to the crystal (5 left)
+R7 Golem turn (seals {'palm': -9, 'forehead': -3, 'back': -2, 'shoulder': -2, 'chest': -8}, crystal 5):
+R7   no shake-off this round
+R7   Crystal Bolt at Thun: 11+5 vs AC 17 -> miss
+R7 G'Norma (40 HP, ground, near):
+R7   G'Norma casts Shatter at the body: 14 thunder
+R7   14 to the body (14 this round)
+R7 Iver (21 HP, ground, near):
+R7   Iver stands up
+R7   Iver uses Empowered Spell (1 SP, 0 left)
+R7   Iver casts Shatter at the body: 13 thunder (saved)
+R7   13 to the body (27 this round)
+R7 Nokka (39 HP, ground, near):
+R7   Nokka attacks the body with light hammer: 16+4 vs AC 14 -> hit
+R7   4 to the body (31 this round)
+R7 Blaze (27 HP, ground, near):
+R7   Blaze attacks the body with quarterstaff +1: 15+8 vs AC 14 -> hit
+R7   9 to the body (40 this round)
+R7   Blaze attacks the body with quarterstaff +1: 20+8 vs AC 14 -> CRIT
+R7   11 to the body (51 this round)
+R7   THE GOLEM IS STAGGERED: no Sweep until the end of its next turn, skips next shake-off
+R8   Thun: Con save vs the ghost-mist 8 vs DC 16 -> FAIL (-8)
+R8   Thun takes 9 (the ghost-mist): 35 -> 26 HP
+R8   Blaze: Con save vs the ghost-mist 14 vs DC 16 -> FAIL (-2)
+R8   Blaze takes 5 (the ghost-mist): 27 -> 22 HP
+R8   Blaze: concentration on Bless 24 vs DC 10 -> pass (+14)
+R8   G'Norma: Con save vs the ghost-mist 14 vs DC 16 -> FAIL (-2)
+R8   G'Norma takes 8 (the ghost-mist): 40 -> 32 HP
+R8   G'Norma: concentration on Enhance Ability 14 vs DC 10 -> pass (+4)
+R8   Nokka: Con save vs the ghost-mist 13 vs DC 16 -> FAIL (-3)
+R8   Nokka takes 7 (the ghost-mist): 39 -> 32 HP
+R8   Nokka: concentration on Spider Climb 19 vs DC 10 -> pass (+9)
+R8   Iver: Con save vs the ghost-mist 7 vs DC 16 -> FAIL (-9)
+R8   Iver takes 7 (the ghost-mist): 21 -> 14 HP
+R8 Lair: the wind howls through the cavern
+R8   Thun: Str save vs the wind 24 vs DC 16 -> pass (+8)
+R8   Blaze holds on to a chain
+R8   G'Norma holds on to a chain
+R8   Nokka holds on to a chain
+R8   Iver holds on to a chain
+R8 Thun (26 HP, Blade):
+R8   Thun smashes the crystal two-handed with Booming Blade
+R8   18 to the crystal (0 left)
+R8   THE CRYSTAL SHATTERS
+R8 FIGHT OVER: WIN after 8 rounds
+
+{
+ "seal_broken": {
+  "back": 1,
+  "palm": 2,
+  "chest": 3,
+  "shoulder": 4,
+  "forehead": 5
+ },
+ "staggers": 1,
+ "sweeps": 1,
+ "sweeps_blocked": 0,
+ "swats": 1,
+ "win": true,
+ "rounds": 8,
+ "dropped": [
+  "Iver"
+ ],
+ "dead": [],
+ "damage_taken": {
+  "Thun": 49,
+  "Blaze": 69,
+  "G'Norma": 52,
+  "Nokka": 50,
+  "Iver": 105
+ },
+ "left": {
+  "Thun": {
+   "hp": 26,
+   "slots": {
+    "1": 0
+   },
+   "ki": 7,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {
+    "aid": 5,
+    "longstrider": true
+   }
+  },
+  "Blaze": {
+   "hp": 22,
+   "slots": {
+    "1": 2,
+    "2": 2
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 35,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 32,
+   "slots": {
+    "1": 3,
+    "2": 0,
+    "3": 2,
+    "4": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 2,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 32,
+   "slots": {
+    "1": 3,
+    "2": 1
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5
+   }
+  },
+  "Iver": {
+   "hp": 14,
+   "slots": {
+    "1": 4,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 0,
+   "buffs": {
+    "aid": 5,
+    "longstrider": true
+   }
+  }
+ },
+ "start": {
+  "Thun": {
+   "hp": 70,
+   "slots": {
+    "1": 0
+   },
+   "ki": 7,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Blaze": {
+   "hp": 91,
+   "slots": {
+    "1": 4,
+    "2": 3
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 35,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "G'Norma": {
+   "hp": 84,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 1
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 3,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Nokka": {
+   "hp": 77,
+   "slots": {
+    "1": 4,
+    "2": 3
+   },
+   "ki": 0,
+   "sorcery_points": 0,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  },
+  "Iver": {
+   "hp": 42,
+   "slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 1
+   },
+   "ki": 0,
+   "sorcery_points": 7,
+   "lay_on_hands": 0,
+   "bardic_inspiration": 0,
+   "free_smite": 0,
+   "potions": 1,
+   "buffs": {}
+  }
+ },
+ "outcome": "win"
+}

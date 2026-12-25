@@ -3,8 +3,8 @@
 Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph moved her there from Room 68, 2026-12-13) vs the level-2 party, with fresh belladonna out so her echo is solid
 (Estate Metaphysics). Plain Python 3, stdlib only. Runs on the general engine in `../lib/engine.py`.
 
-- `python3 mara.py --log --seed 7`: one fight, blow by blow
-- `python3 mara.py '{"guards": 3, "haste": "always"}' --fights 2000`: counts over many fights
+- `python3 -m mara.mara --log --seed 7`: one fight, blow by blow
+- `python3 -m mara.mara '{"guards": 3}' --fights 2000`: counts over many fights
 - Tests: `./run_tests.sh breakfast` and `./run_tests.sh tower` from the top folder (or `python3 -m pytest mara`)
 
 ## Model (assumptions marked *)
@@ -23,7 +23,7 @@ Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph mo
 - Option `tactics.screen` (Joseph's what-if, 2026-12-19): until Chamas is free, the rescuer skips healing and goes straight for him, and everyone else attacks whoever is nearest the rescuer.
 - Option `tactics.focus`: a foe the whole party attacks first (`"Lady Mara Silva"`); by default each PC hits the weakest foe, which means the guards.
 - The door between Room 15 and the east guest bedroom is gone (Joseph, 2026-12-13; removed from the map). Room 15's other door leads to the Master Bedroom (16).
-- Options: `guards`, `haste` (a ring Joseph left off: "always" = +2 AC and one more attack every turn; "concentration" = like the spell: a Con save when hit, and a lost turn of lethargy if it drops).
+- Options: `guards`.
 - Echoes have hit points and can die (Joseph, 2026-12-13; Estate Metaphysics), but like owners they come back: the echo restarts the next time someone enters the room. Her guards give up when she falls.
 - Party: the shared sheets (`../party`), played by the table tactics in `engine.pc_brain`: Thun's Booming Blade + Martial Arts + Flurry, Blaze's javelins until she's on him (then smites), G'Norma's Laughter, Mockery and inspiration, Nokka's Faerie Fire then rifle, Iver's Magic Missile. Healing magic before potions; one potion each.
 - Positions (`../lib/grid.py`): Room 15 as 5-ft squares from the map; distance counts diagonals as 5 ft. Everyone moves 6 squares (30 ft); standing up from prone costs half. Opportunity attacks only when leaving a foe's reach (rules as written, so walking from 10 ft to 5 ft of a halberd doesn't provoke). Nobody ends in a friend's square. A ranged attack with a foe next to you has disadvantage; a prone target gives melee attackers advantage.
@@ -32,7 +32,7 @@ Mara's echo at breakfast in the Master's Library (Room 15, 20 x 30 ft; Joseph mo
 
 ## armor.py: Mara's physical form in the Tower Chamber (Room 26)
 
-If the candle ward comes down she reconstitutes in her body, inside the pentagram. `python3 armor.py --log --seed 7`; `python3 armor.py '{"held": false, "iago": true}' --fights 2000`.
+If the candle ward comes down she reconstitutes in her body, inside the pentagram. `python3 -m mara.armor --log --seed 7`; `python3 -m mara.armor '{"held": false, "iago": true}' --fights 2000`.
 - Her sheet as above (60 HP, AC 18, Battle Master, Action Surge, Second Wind), plus her lair actions from NPCs & Entities: Agonized Scream (everyone within 30 ft, 1d10 psychic per Hit Die she's missing, 12 HP each; DC 13 Wis half; Joseph, Dec 21) and Phantom Tactical Shift, alternating. Warlord's Command needs an ally, and she has none here.
 - `held` (on): the pentagram holds her body (*the middle 2 x 2 squares of the 4 x 4 chamber): she swings at whoever comes into reach, else shoots her light crossbow twice. Off: freed (a cat walked the lines again), she walks.
 - Joseph's powers for her (Dec 20; NPCs & Entities): `legendary` 2 a round (haunts.EdgeFight): Kick (costs 1: the character beside her, DC 15 Str save, her maneuver DC*) or Quake (costs 2: everyone on the platform, DC 13 Dex save or prone; failing by 5 or more goes over the edge), Quake when three or more are standing. Over the edge = down the open shaft to the tower base, 30 ft, 3d6, out of the fight; Iver's Feather Fall saves the damage once a round while he has a slot. `fortitude`: Undead Fortitude (Con save DC 5 + the damage to drop to 1 instead; radiant stops it; crits aren't seen by the sim). Thun has no potion (`no_potion`).

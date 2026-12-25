@@ -1,6 +1,6 @@
 {
   "name": "first_smash",
-  "note": "The first golem fight (level 2), as in the Crystal Golem — First Smash doc. Only what differs from the shared rules in golem_sim/settings.py, plus its own numbers.",
+  "note": "The first smash, from the Crystal Golem — First Smash doc.",
   "party_file": "parties/party_l2.json",
   "mutations": [],
   "stats": {

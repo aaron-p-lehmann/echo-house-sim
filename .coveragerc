@@ -6,6 +6,19 @@ omit =
     */test_*.py
     test_*.py
     */conftest.py
+    # Command-line scripts that no test runs. Before the folders were packages, coverage didn't see
+    # them (it only lists files nothing imported inside packages), so the 90% floor never counted
+    # them. Left out here so the floor still measures the same code (packaging PR #16).
+    chain/banshee_then_golem.py
+    golem/api.py
+    golem/compare.py
+    golem/report.py
+    golem/resources.py
+    golem/run.py
+    golem/run_one.py
+    golem/stats_sheet.py
+    lib/rooms/build_rooms.py
+    peryton/sweep.py
 
 [report]
 show_missing = False

@@ -2,7 +2,7 @@
 
 Four ghouls, two at a time, in the Family Room (Room 22, third floor) vs the level-2 party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out). Joseph, 2026-12-22: "4 modified ghouls (cause poisoned on scratch rather than paralyzed), two at a time". Not in the docs yet. Runs on `../lib/engine.py` through `../lib/haunts.py`.
 
-- `python3 ghouls.py --log --seed 7`, `python3 ghouls.py --fights 2000`, `python3 ghouls.py '{"waves": "trickle"}'`
+- `python3 -m ghouls.ghouls --log --seed 7`, `python3 -m ghouls.ghouls --fights 2000`, `python3 -m ghouls.ghouls '{"waves": "trickle"}'`
 - Tests: the checks every fight gets, in ../test_fights.py (`./run_tests.sh ghouls` from the top folder runs them)
 
 ## Model (assumptions marked *)

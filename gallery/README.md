@@ -2,7 +2,7 @@
 
 The first warden and the four gnashing death's heads in the Gallery (Room 4) vs the level-2 party (Thun, Blaze, G'Norma, Nokka, Iver; Fauna out), on the general engine (`../lib/engine.py` through `../lib/haunts.py`). The older `../peryton/gallery.py` ran the heads as part of the peryton chase; this is the Gallery fight on its own.
 
-- `python3 gallery.py --log --seed 7`, `python3 gallery.py --fights 2000`, `python3 gallery.py '{"heads": 0}'` (the warden alone)
+- `python3 -m gallery.gallery --log --seed 7`, `python3 -m gallery.gallery --fights 2000`, `python3 -m gallery.gallery '{"heads": 0}'` (the warden alone)
 - Tests: `./run_tests.sh gallery` from the top folder (or `python3 -m pytest gallery`)
 
 ## Model (assumptions marked *)

@@ -1,205 +1,121 @@
-"""python3 -m pytest test_fights.py   (one fight: -m ghouls; the checks for all of them: -m shared)
-Checks every fight in lineup.py gets, set up the way lineup.py runs it. A new fight gets them all by being added to
-lineup.FIGHTS and a line with its labels to FIGHTS below; nothing here needs copying.
+"""python3 -m pytest test_fights.py   (the tuned fights: -m banshee and so on)
 
-Every fight, through lineup.py (so the golem and the peryton too, on their own engines):
-- seeded lineup runs repeat, and every fight is counted under exactly one result
-- the party comes out with no one below 0 HP or over their maximum and no resource below 0
-- the fight still runs with one character missing (as after a death earlier in a lineup), and its log starts it
+The tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results,
+not targets). These run whole fights, so they're end-to-end. The engine's own rules are tested once,
+in lib/test_engine.py, and lineup.py's in test_lineup.py, each on a small test fight (Joseph,
+PR #21).
+"""
 
-The fights on lib/engine.py, as each sim runs on a fresh party:
-- seeded runs repeat, and every fight is counted under exactly one result
-- the log starts at round 1 and ends with the result
-- monsters start at full HP, and full means the stat block's maximum, unless Joseph said otherwise (HP_RULINGS)
-- the party starts fresh; nobody ends a fight below 0 HP, over their maximum or with resources below 0
-- no fight runs past the round cap without being called a timeout
-- each sim's api.simulate gives the same answers as its batch and one_fight
-- the tuned fights still give about what Joseph's picks gave when he chose them (STANDARDS: results, not targets)"""
-import os, random, sys
+import typing
+
 import pytest
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "lib"))
+
+import lib.settings
 import lineup
+import party.load
 
-RESULTS = ("win", "loss", "escaped", "withdrew", "timeout", "fled")
-LINEUP_RESULTS = ("win", "fled", "loss", "retreat", "timeout", "other")
-ALL = list(lineup.FIGHTS)
-RUNS = [n for n in ALL if n not in lineup.OWN_ENGINE]   # on lib/engine.py
 
-# Monsters that don't start at their stat block's maximum HP, and why. Joseph: "monsters are at full HP, unless I say otherwise."
-# A fight on the settings keeps its own in its monsters' changes (the bedroom's scarecrows at 48: Joseph, Dec 22), and
-# its monsters' HP already come with them.
-HP_RULINGS = {
-    ("gremlins stronger", "Gremlin"): (21, "back stronger once: +5 HP for each return"),
-    ("gallery", "the warden"): (41, "its life is its seals and crystal: 12, 12 and 17 (Joseph, Dec 23)"),
+class Standard(typing.TypedDict):
+    """What a tuned fight gave when Joseph picked it: a band of wins in 1000 fights, at most so many
+    deaths, a band of rounds to win, and why."""
+    wins: tuple[int, int]
+    deaths_at_most: typing.NotRequired[int]
+    rounds: typing.NotRequired[tuple[int, int]]
+    why: str
+
+
+# The results of the settings Joseph picked for the tuned fights, so a change that moves them by
+# accident shows. Not targets he set: each "why" is what his pick gave when he chose it. 1000 fights
+# at seed 11 on a fresh party, with lineup.py's settings. Bands are wide on purpose; move them when
+# a fight is retuned.
+STANDARDS: dict[str, Standard] = {
+    "gallery": {
+        "wins": (950, 1000),
+        "deaths_at_most": 250,
+        "why": (
+            "Joseph's Dec 23 pick (3 heads, seals and crystal 12, 12 and 17) gave 97.5% wins, 0.15"
+            " deaths; with staggering, about 97.8% and 0.13"
+        ),
+    },
+    "spirits": {
+        "wins": (930, 1000),
+        "deaths_at_most": 300,
+        "why": (
+            "Joseph's Dec 22 pick gave 96% wins, 0.20 deaths; the Dec 23 pincer gives 96.4% and"
+            " 0.20"
+        ),
+    },
+    "banshee stairs": {
+        "wins": (610, 750),
+        "rounds": (4, 6),
+        "why": (
+            "Joseph's Dec 22 pick with his Dec 23 default (belladonna after someone drops) gave"
+            " about 68% in about 5 rounds"
+        ),
+    },
 }
 
-# The results of the settings Joseph picked for the tuned fights, so a change that moves them by accident shows. Not
-# targets he set: each "why" is what his pick gave when he chose it. 1000 fights at seed 11 on a fresh party, with
-# lineup.py's settings. Bands are wide on purpose; move them when a fight is retuned.
-STANDARDS = {
-    "gallery": dict(wins=(950, 1000), deaths_at_most=250, why="Joseph's Dec 23 pick (3 heads, seals and crystal 12, 12 and 17) gave 97.5% wins, 0.15 deaths; with staggering, about 97.8% and 0.13"),
-    "spirits": dict(wins=(930, 1000), deaths_at_most=300, why="Joseph's Dec 22 pick gave 96% wins, 0.20 deaths; the Dec 23 pincer gives 96.4% and 0.20"),
-    "banshee stairs": dict(wins=(610, 750), rounds=(4, 6), why="Joseph's Dec 22 pick with his Dec 23 default (belladonna after someone drops) gave about 68% in about 5 rounds"),
-}
 
-
-def module(name):
-    folder, modname = lineup.FIGHTS[name][:2]
-    return lineup._mod(folder, modname)
-
-def settings(name): return dict(lineup.FIGHTS[name][2])
-
-def batch(name, n, seed):
-    """The fight's own batch(). A fight on the settings (its module has FIGHT) is given the party when it's run:
-    lineup.py's, at level 2."""
-    m = module(name)
-    return m.batch(lineup.PARTY, 2, settings(name), n, seed) if getattr(m, "FIGHT", None) else m.batch(settings(name), n, seed)
-
-def one_fight(name, seed):
-    m = module(name)
-    if getattr(m, "FIGHT", None): return m.one_fight(lineup.engine.party(2, lineup.PARTY), settings(name), seed)
-    return m.one_fight(settings(name), seed=seed)
-
-def start(name, seed=1):
-    """The fight as lineup.py sets it up on a fresh party, not yet run."""
-    party = lineup.Party(2)
-    return lineup.make_fight(name, {}, party, random.Random(seed))
-
-def everyone(f):
-    """Everyone in the fight, including those who come in later (ghoul reserves, toys still waking)."""
-    return list(f.units) + list(getattr(f, "reserves", [])) + list(getattr(f.grid, "late", []))
-
-
-# every lineup fight, with its labels written out (so -m ghoul or -m room_22 picks its checks)
-FIGHTS = [
-    pytest.param("gallery", marks=[pytest.mark.shared, pytest.mark.warden, pytest.mark.deaths_head, pytest.mark.room_4, pytest.mark.present]),
-    pytest.param("gremlins", marks=[pytest.mark.shared, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present]),
-    pytest.param("gremlins stronger", marks=[pytest.mark.shared, pytest.mark.gremlin, pytest.mark.room_27, pytest.mark.present]),
-    pytest.param("ghouls", marks=[pytest.mark.shared, pytest.mark.ghoul, pytest.mark.room_22, pytest.mark.present]),
-    pytest.param("scullery", marks=[pytest.mark.shared, pytest.mark.mother_scullery, pytest.mark.room_10, pytest.mark.present]),
-    pytest.param("spirits", marks=[pytest.mark.shared, pytest.mark.carrionette, pytest.mark.scarecrow, pytest.mark.room_23, pytest.mark.present]),
-    pytest.param("iago", marks=[pytest.mark.shared, pytest.mark.iago, pytest.mark.grounds, pytest.mark.present]),
-    pytest.param("banshee stairs", marks=[pytest.mark.shared, pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]),
-    pytest.param("breakfast", marks=[pytest.mark.shared, pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pytest.mark.present]),
-    pytest.param("tower", marks=[pytest.mark.shared, pytest.mark.mara, pytest.mark.room_26, pytest.mark.present]),
-    pytest.param("golem", marks=[pytest.mark.shared, pytest.mark.golem, pytest.mark.room_31, pytest.mark.present]),
-    pytest.param("peryton foyer", marks=[pytest.mark.shared, pytest.mark.peryton, pytest.mark.room_2, pytest.mark.present]),
-    pytest.param("peryton tower", marks=[pytest.mark.shared, pytest.mark.peryton, pytest.mark.room_5a, pytest.mark.present]),
+# the tuned fights, with their labels written out (so -m banshee or -m room_30 picks its check)
+TUNED = [
+    pytest.param(
+        "gallery",
+        marks=[
+            pytest.mark.warden,
+            pytest.mark.deaths_head,
+            pytest.mark.room_4,
+            pytest.mark.present,
+        ],
+    ),
+    pytest.param(
+        "spirits",
+        marks=[
+            pytest.mark.carrionette,
+            pytest.mark.scarecrow,
+            pytest.mark.room_23,
+            pytest.mark.present,
+        ],
+    ),
+    pytest.param(
+        "banshee stairs", marks=[pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
+    ),
 ]
 
-def each(names):
-    """The fights in names, as their pytest parameters from FIGHTS."""
-    return [p for p in FIGHTS if p.values[0] in names]
+
+def batch(name: str, runs: int, seed: int) -> lib.settings.JsonObject:
+    """The fight's own batch(), with lineup.py's settings for it. A fight on the settings (its
+    module has FIGHT) is given the party when it's run: lineup.py's, at level 2."""
+    entry = lineup.FIGHTS[name]
+    sim = entry.module
+    assert sim is not None, f"{name} runs on its own engine"
+    counts: lib.settings.JsonObject = (
+        sim.batch(party.load.PARTY, 2, dict(entry.settings), runs, seed)
+        if getattr(sim, "FIGHT", None)
+        else sim.batch(dict(entry.settings), runs, seed)
+    )
+    return counts
 
 
-@pytest.fixture
-def ready(fight):
-    """The fight as lineup.py sets it up on a fresh party, not yet run."""
-    return start(fight)
+# whole fights run, so it runs after the other tests (Joseph, issue #12)
+@pytest.mark.end_to_end
+@pytest.mark.parametrize("fight", TUNED)
+def test_near_what_joseph_picked(fight: str) -> None:
+    """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are
+    listed)."""
+    standard = STANDARDS[fight]
+    counts = batch(fight, 1000, 11)
+    lo, hi = standard["wins"]
+    assert lo <= counts["win"] <= hi, f"{counts['win']} wins in 1000 ({standard['why']})"
+    if "deaths_at_most" in standard:
+        assert counts["pc_deaths"] <= standard["deaths_at_most"], standard["why"]
+    if "rounds" in standard:
+        lo, hi = standard["rounds"]
+        assert (
+            lo <= counts["avg_rounds_to_win"] <= hi
+        ), f"{counts['avg_rounds_to_win']} rounds ({standard['why']})"
 
 
-@pytest.mark.parametrize("fight", each(ALL))
-class TestLineupChecks:
-    """Checks for every fight, run through lineup.py."""
-
-    def test_lineup_runs_repeat(self, fight):
-        assert lineup.runs(fight, n=12, seed=3)[1] == lineup.runs(fight, n=12, seed=3)[1]
-
-    def test_lineup_counts_every_fight_once(self, fight):
-        t = lineup.runs(fight, n=12, seed=4)[1][0]
-        assert sum(t[k] for k in LINEUP_RESULTS) == t["reached"], t
-
-    def test_party_comes_out_within_bounds(self, fight):
-        for seed in range(1, 7):
-            party = lineup.Party(2); result = lineup.run_fight(fight, {}, party, random.Random(seed))[0]
-            assert result in LINEUP_RESULTS + RESULTS
-            for n, p in party.pcs.items():
-                assert 0 <= p["hp"] <= p["max"], f"seed {seed}: {n} at {p['hp']}/{p['max']}"
-                assert all(v >= 0 for v in p["res"].values()), f"seed {seed}: {n} {p['res']}"
-
-    def test_runs_with_one_character_missing(self, fight):
-        party = lineup.Party(2); party.pcs["Iver"]["dead"] = True
-        result, f, _ = lineup.run_fight(fight, {}, party, random.Random(2))
-        assert result in LINEUP_RESULTS + RESULTS
-        if f is not None: assert "Iver" not in [u.name for u in f.units if u.pc]
-
-    def test_lineup_log(self, fight):
-        log = lineup.one_log(fight, seed=2).splitlines()
-        assert log[0].startswith("=== "); assert len(log) > 1
-
-
-@pytest.mark.parametrize("fight", each(RUNS))
-class TestEngineChecks:
-    """Checks for the fights on lib/engine.py."""
-
-    def test_seeded_runs_repeat(self, fight):
-        a, b = batch(fight, 30, 3), batch(fight, 30, 3)
-        assert a == b; assert a["fights"] == 30
-
-    def test_every_fight_has_one_result(self, fight):
-        r = batch(fight, 40, 5)
-        assert sum(r.get(k, 0) for k in RESULTS) == r["fights"], {k: r.get(k) for k in RESULTS}
-
-    def test_log_starts_at_round_1_and_ends_with_the_result(self, fight):
-        r = one_fight(fight, 2)
-        assert r["result"] in RESULTS
-        assert "-- Round 1" in r["log"]
-        assert r["log"][-1] == f"== {r['result']} after {r['rounds']} rounds"
-
-    def test_monsters_start_at_full_hp(self, fight, ready):
-        for u in everyone(ready):
-            if u.pc or u.side == "captive": continue
-            assert u.hp == u.max, f"{u.name} starts hurt"
-            ruling = next((v for (where, who), v in HP_RULINGS.items() if where == fight and u.name.startswith(who)), None)
-            want, why = ruling if ruling else (u.d["hp"], "its stat block's HP")
-            assert u.max == want, f"{u.name}: {why}"
-
-    def test_party_starts_fresh(self, fight, ready):
-        for u in ready.units:
-            if not u.pc: continue
-            assert u.hp == u.max, u.name; assert u.res == u.start, u.name
-            assert (u.ds, u.dead) == ([0, 0], False), u.name
-
-    def test_nothing_goes_below_zero_or_over_full(self, fight):
-        for seed in range(1, 9):
-            f = start(fight, seed).run()
-            for u in everyone(f):
-                assert 0 <= u.hp <= u.max, f"seed {seed}: {u.name} ends at {u.hp}/{u.max}"
-                assert all(v >= 0 for v in u.res.values()), f"seed {seed}: {u.name} {u.res}"
-                if u.dead: assert u.hp == 0, f"seed {seed}: {u.name} is dead with HP"
-
-    def test_round_cap(self, fight):
-        for seed in range(1, 9):
-            f = start(fight, seed).run()
-            if f.result == "timeout": assert f.round == f.t["max_rounds"] + 1
-            else: assert f.round <= f.t["max_rounds"]
-
-    def test_api_matches_batch_and_one_fight(self, fight):
-        folder, modname = lineup.FIGHTS[fight][:2]; m = module(fight)
-        api = lineup._mod(folder, "api")
-        if api.batch.__module__ != modname: pytest.skip(f"{folder}/api.py serves {api.batch.__module__}.py, not {modname}.py")
-        over = settings(fight)
-        assert api.simulate({"overrides": over, "fights": 20, "seed": 4}) == batch(fight, 20, 4)
-        assert api.simulate({"overrides": over, "seed": 4, "log": True}) == one_fight(fight, 4)
-
-
-@pytest.mark.parametrize("fight", each(STANDARDS))
-def test_near_what_joseph_picked(fight):
-    """A tuned fight still gives about what Joseph's pick gave (only the fights he has tuned are listed)."""
-    s = STANDARDS[fight]
-    r = batch(fight, 1000, 11)
-    lo, hi = s["wins"]; assert lo <= r["win"] <= hi, f"{r['win']} wins in 1000 ({s['why']})"
-    if "deaths_at_most" in s: assert r["pc_deaths"] <= s["deaths_at_most"], s["why"]
-    if "rounds" in s:
-        lo, hi = s["rounds"]; assert lo <= r["avg_rounds_to_win"] <= hi, f"{r['avg_rounds_to_win']} rounds ({s['why']})"
-
-
-class TestRegistry:
-    pytestmark = [pytest.mark.shared, pytest.mark.lineup]
-    def test_every_lineup_fight_is_listed_once(self):
-        names = [p.values[0] for p in FIGHTS]
-        assert sorted(names) == sorted(lineup.FIGHTS)
-    def test_rulings_and_standards_name_real_fights(self):
-        assert not {f for f, _ in HP_RULINGS} - set(RUNS); assert not set(STANDARDS) - set(RUNS)
-
+@pytest.mark.lineup
+def test_every_tuned_fight_is_a_lineup_fight() -> None:
+    assert sorted(str(param.values[0]) for param in TUNED) == sorted(STANDARDS)
+    assert not set(STANDARDS) - set(lineup.FIGHTS)
