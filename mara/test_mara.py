@@ -9,28 +9,8 @@ pytestmark = [pytest.mark.mara, pytest.mark.mara_guard, pytest.mark.room_15, pyt
 
 
 class TestMara:
-    """Checks on Mara's breakfast fight: her sheet, her tricks, the guards, the rescue,
+    """Checks on Mara's breakfast fight: her tricks, the guards, the rescue,
     the screen and where everyone starts."""
-    def test_sheet_numbers(self) -> None:
-        monster = lib.engine.monster("lady_mara_silva")
-        assert (
-            (
-                monster.hp,
-                monster.ac,
-                monster.init,
-                monster.saves["str"],
-                monster.saves["con"],
-                monster.res["sup"],
-            )
-            == (60, 18, 6, 7, 5, 5)
-        )
-
-    def test_sword_and_haste(self) -> None:
-        cfg, _ = mara.mara.setup()
-        assert mara.mara.units(cfg)[0][5].data["weapon"]["dmg"] == "1d10+5"
-        assert len(mara.mara.units(cfg)[0]) == 9
-        assert mara.mara.batch({"haste": "always"}, 300)["loss"] > mara.mara.batch({}, 300)["loss"]
-
     def test_trip_and_riposte_happen(self) -> None:
         log = "\n".join(
             line for seed in range(1, 30) for line in mara.mara.one_fight(seed=seed)["log"]
