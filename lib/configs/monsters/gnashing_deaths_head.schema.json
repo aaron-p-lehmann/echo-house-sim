@@ -1,0 +1,15 @@
+{
+  "title": "The gnashing death's head's settings, its stat block among them (Van Richten's Guide to Ravenloft)",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "hidden": {
+      "type": "boolean",
+      "description": "False Object: the party takes it for a stone bust until it moves, and it has advantage on initiative (Joseph, Dec 22)."
+    },
+    "shares_squares": {
+      "type": "boolean",
+      "description": "It can fly through a character's square and stop in it (Joseph, Dec 22: Tiny, in a tiny room)."
+    }
+  }
+}
