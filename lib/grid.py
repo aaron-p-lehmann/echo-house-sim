@@ -160,3 +160,18 @@ def nearest_open(
     if want in free:
         return want
     return min(free, key=lambda cell: (Grid.dist(cell, want), cell[1], cell[0]))
+
+
+def start_square(
+    pos: lib.settings.JsonObject, party_formation: lib.settings.JsonObject, party_size: int
+) -> Square:
+    """Where a monster wants to start (a fight's position): a square in the room, or offset from
+    the start of the row of the first or last character in the party's formation."""
+    offset_x, offset_y, _ = pos["offset"]  # z: the room's own level for now (issue #10)
+    if pos["from"] == "room":
+        return (offset_x, offset_y)
+    row = 0 if pos["from"] == "first" else (party_size - 1) // party_formation["width"]
+    return (
+        party_formation["front"][0] + row * party_formation["back"][0] + offset_x,
+        party_formation["front"][1] + row * party_formation["back"][1] + offset_y,
+    )

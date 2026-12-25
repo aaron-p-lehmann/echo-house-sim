@@ -1541,3 +1541,28 @@ def batch(
     out["win_rounds"] = {length: rounds.count(length) for length in sorted(set(rounds))}
     out["avg_pc_hp_lost"] = round(out.pop("pc_hp_lost") / runs, 1)
     return out
+
+
+# Accepted until Joseph's refactor (PR #14): a fight's pieces passed in one by one
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def party_batch(
+    setup: collections.abc.Callable[
+        [lib.settings.JsonObject | None], tuple[lib.settings.JsonObject, Tactics]
+    ],
+    units: collections.abc.Callable[
+        [lib.settings.JsonObject, list[Unit]], tuple[list[Unit], lib.grid.Grid]
+    ],
+    fight: collections.abc.Callable[..., Fight],
+    party_names: list[str],
+    level: int,
+    over: lib.settings.JsonObject | None = None,
+    runs: int = 2000,
+    seed: int = 1,
+) -> lib.settings.JsonObject:
+    """batch for a fight on the settings, which is given its party when it's run (Joseph, Dec 23):
+    setup(changes) -> (its settings, tactics), units(settings, pcs) -> (units, grid); a fresh party
+    of party_names at level each fight."""
+    cfg, tactics = setup(over)
+    return batch(
+        lambda: units(cfg, party_units(level, party_names)), tactics, runs, seed, fight=fight
+    )
