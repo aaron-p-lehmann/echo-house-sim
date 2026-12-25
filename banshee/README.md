@@ -10,7 +10,7 @@ Mara's banshee vs the party on the face-stairs (Room 30). She haunts the Amethys
 ## Settings
 
 - The fight: `../lib/configs/fights/banshee.defaults.json`, checked against `banshee.schema.json`, which says what each setting does. Its defaults are Joseph's Dec 22 version with his Dec 23 belladonna default (`belladonna_when` "after drop").
-- The banshee: `../lib/configs/monsters/mara_banshee.*`: the Monster Manual banshee with 80 HP (NPCs & Entities, Joseph's Dec 22 pick; it was 104), Agonized Scream held until it rolls 3d10 and recharging on a 6, and the Wail once a day. The fight's one group holds her; a change there (`{"inherits": "monsters/mara_banshee", "hp": 60}`) is checked like any monster.
+- The banshee: `../lib/configs/monsters/mara_banshee.*`, which inherits the plain Monster Manual banshee (`monsters/banshee.*`, at full HP) and changes what's hers: 80 HP (NPCs & Entities, Joseph's Dec 22 pick), the belladonna trait, and Agonized Scream held until it rolls 3d10 and recharging on a 6. The Wail is once a day for both. Any banshee can fight on the stairs; a plain one has no Agonized Scream. The fight's one group holds her; a change there (`{"inherits": "monsters/mara_banshee", "hp": 60}`) is checked like any monster.
 - The party and its level aren't in the settings: they're given when the fight is run. Settings about characters name places in the marching order (1 is the first). Whether the party has the belladonna is the fight's `belladonna` setting (Joseph, Dec 25), not a character's.
 
 ## Model (assumptions marked *)

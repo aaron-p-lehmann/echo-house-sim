@@ -3,10 +3,10 @@
 Runs on ../lib/engine.py through ../lib/haunts.py. Its settings: ../lib/configs/fights/banshee.*
 (the banshee in one group, and the stairs' rules and her tactics), inheriting fight.defaults.json
 and checked against banshee.schema.json. Her own settings, her stat block and her Wail and Agonized
-Scream among them, are in ../lib/configs/monsters/mara_banshee.*. The party and its level aren't in
-its settings: they're given when it's run, single file down the stairs in marching order. On the
-command line they default to Joseph's party (party/load.py PARTY) at level 2. From the repo's top
-folder:
+Scream among them, are in ../lib/configs/monsters/mara_banshee.*, which inherits the plain banshee's
+(monsters/banshee.*). The party and its level aren't in its settings: they're given when it's run,
+single file down the stairs in marching order. On the command line they default to Joseph's party
+(party/load.py PARTY) at level 2. From the repo's top folder:
     python3 -m banshee.banshee --log --seed 7          one fight, blow by blow
     python3 -m banshee.banshee --fights 2000           counts over many fights
     python3 -m banshee.banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
@@ -26,7 +26,8 @@ import lib.settings
 
 # its settings: ../lib/configs/fights/banshee.*. lineup.py gives it the party when it runs it
 FIGHT = "banshee"
-KIND = "monsters/mara_banshee"
+# any banshee: Mara's (monsters/mara_banshee) inherits the plain one
+KIND = "monsters/banshee"
 
 # Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
 CATCH_DC = None
@@ -659,16 +660,18 @@ def setup(
     plays by: the stairs' rules, her tactics, and her Wail and Scream from her own settings."""
     cfg = lib.settings.fight(FIGHT, changes).as_dict()
     _, her = banshee_unit(cfg)
+    her_values = her.as_dict()
     return cfg, {
         "on_stairs": True,
         "visage": cfg["visage"],
         "wail_at": 1 if cfg["pattern"] else cfg["wail_at"],
         "dampen_wail": cfg["dampen_wail"],
         "wail_recharge": her.wail_recharge,
-        "scream": her.scream,
-        "scream_once": her.scream_once,
         "wail_dc": her.wail_dc,
-        "scream_min_dice": her.scream_min_dice,
+        # Agonized Scream is Mara's banshee's own (monsters/mara_banshee); a plain banshee has none
+        "scream": her_values.get("scream", False),
+        "scream_once": her_values.get("scream_once", False),
+        "scream_min_dice": her_values.get("scream_min_dice", 1),
         "descend": cfg["descend"],
         "last_flight": cfg["last_flight"],
         "catch_dc": CATCH_DC,

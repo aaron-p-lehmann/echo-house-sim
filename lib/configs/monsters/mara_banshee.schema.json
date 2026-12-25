@@ -1,6 +1,6 @@
 {
-  "title": "Mara's banshee's settings, her stat block among them (the Monster Manual banshee; NPCs & Entities, Mara's banshee)",
-  "inherits": "monster",
+  "title": "Mara's banshee's settings: the banshee's, with her own Agonized Scream (NPCs & Entities, Mara's banshee)",
+  "inherits": "monsters/banshee",
   "type": "object",
   "properties": {
     "scream": {
@@ -16,16 +16,6 @@
       "minimum": 1,
       "maximum": 5,
       "description": "She holds Agonized Scream until it would roll this many d10 (Joseph, Dec 22: 3, so it's 3d10 at most at 80 HP)."
-    },
-    "wail_dc": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 30,
-      "description": "The Constitution save DC against her Wail (printed 13)."
-    },
-    "wail_recharge": {
-      "type": "boolean",
-      "description": "Her Wail comes back on a 5 or 6 at the start of her turn. Off: once a day (Joseph, Dec 21)."
     }
   }
 }

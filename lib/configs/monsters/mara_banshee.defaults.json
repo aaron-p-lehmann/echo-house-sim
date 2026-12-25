@@ -1,39 +1,8 @@
 {
-  "inherits": "monster",
+  "inherits": "monsters/banshee",
   "schema": "monsters/mara_banshee",
-  "description": "",
-  "source": "",
   "name": "Mara's Banshee",
-  "size": "Medium",
-  "type": "Undead",
-  "alignment": "Chaotic Evil",
-  "ac": 12,
-  "ac_type": "",
   "hp": 80,
-  "hit_dice": "13d8",
-  "speed": {
-    "walk": 0,
-    "fly": 40,
-    "climb": 0,
-    "swim": 0,
-    "burrow": 0
-  },
-  "cr": "4",
-  "abilities": {
-    "str": 1,
-    "dex": 14,
-    "con": 10,
-    "int": 12,
-    "wis": 11,
-    "cha": 17
-  },
-  "saves": "Wis +2, Cha +5",
-  "resist": "Acid, Fire, Lightning, Thunder; Bludgeoning, Piercing, and Slashing from Nonmagical Attacks",
-  "immune": "Cold, Necrotic, Poison",
-  "condition_immune": "Charmed, Exhaustion, Frightened, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained",
-  "senses": "Darkvision 60 ft.",
-  "languages": "Common, Elvish",
-  "passive": 10,
   "traits": [
     {
       "name": "Detect Life",
@@ -98,10 +67,8 @@
       "magic": false
     }
   ],
-  "notes": "The Monster Manual banshee with 80 HP (NPCs & Entities, Joseph's pick, Dec 22; it was 104, the 13d8 maximum). Horrifying Visage's aging effect isn't modelled.",
+  "notes": "NPCs & Entities, Mara's banshee: the Monster Manual banshee with 80 HP (Joseph's pick, Dec 22), Corrupting Touch at 3d6, the belladonna trait and Agonized Scream. Horrifying Visage's aging isn't modelled.",
   "scream": true,
   "scream_once": false,
-  "scream_min_dice": 3,
-  "wail_dc": 13,
-  "wail_recharge": false
+  "scream_min_dice": 3
 }

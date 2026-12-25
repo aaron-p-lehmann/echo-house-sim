@@ -69,6 +69,15 @@ class TestSettings:
         with pytest.raises(ValueError, match="one banshee, not 2"):
             banshee.banshee.banshee_unit(cfg)
 
+    def test_a_plain_banshee_has_no_agonized_scream(self) -> None:
+        """Any banshee can fight on the stairs; Agonized Scream is Mara's banshee's own."""
+        cfg, _ = banshee.banshee.setup()
+        entry = dict(cfg["groups"][0]["monsters"][0], monster={"inherits": "monsters/banshee"})
+        group = dict(cfg["groups"][0], monsters=[entry])
+        _, tactics = banshee.banshee.setup({"groups": [group]})
+        assert not tactics["scream"]
+        assert banshee.banshee.setup()[1]["scream"]
+
     def test_a_monster_that_is_no_banshee(self) -> None:
         """A fight whose group holds another kind of monster is refused when it's set up."""
         group = {
