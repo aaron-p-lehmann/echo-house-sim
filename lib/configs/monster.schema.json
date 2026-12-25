@@ -280,8 +280,13 @@
     },
     "legendary": {
       "type": "object",
-      "description": "Its legendary actions: the intro text (how many it takes a round) and each action, a name and the text. None is an empty intro and no actions.",
+      "description": "Its legendary actions: how many it takes a round, the intro text and each action, a name and the text. None is 0, an empty intro and no actions.",
       "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many legendary actions it takes a round; 0 when it has none."
+        },
         "intro": {
           "type": "string"
         },

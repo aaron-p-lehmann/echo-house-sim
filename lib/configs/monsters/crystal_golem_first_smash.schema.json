@@ -1,0 +1,13 @@
+{
+  "title": "The crystal golem's settings at its first smash, its stat block among them (Crystal Golem — First Smash, Claude Doc)",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "save_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The DC of the saves its attacks force (the shake-off, the swat, the sweep and Quake), unless a smash gives one its own."
+    }
+  }
+}

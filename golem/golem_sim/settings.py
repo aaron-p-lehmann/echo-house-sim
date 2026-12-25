@@ -9,12 +9,8 @@ import pathlib
 import lib.settings
 import lib.statblock
 
-SB = lib.statblock.load(
-    pathlib.Path(__file__).resolve().parents[2]
-    / "lib"
-    / "monsters"
-    / "crystal_golem_first_smash.json"
-)
+# its stat block: lib/configs/monsters/crystal_golem_first_smash.*
+SB = lib.statblock.find("crystal_golem_first_smash")
 
 # ---------- the golem's body ----------
 # climbing zones (RULES §0 Q1, TG zone table)
@@ -53,7 +49,7 @@ HIDDEN_FROM_COVER = ("back",)  # the golem's body blocks the shot from under the
 BB_TRIGGERS = ("crystal", "palm", "knee", "body")
 STAGGER = 15
 
-# ---------- the golem's numbers (stage "stats"); the first smash's come from its stat block in lib/
+# ---------- the golem's numbers (stage "stats"); the first smash's come from its monster settings
 # ----------
 DEFAULT_STATS: lib.settings.JsonObject = {
     "dc": SB["save_dc"],  # shake-off, swat, sweep, quake
