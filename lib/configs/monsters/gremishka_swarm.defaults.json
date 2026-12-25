@@ -1,0 +1,65 @@
+{
+  "inherits": "monster",
+  "schema": "monsters/gremishka_swarm",
+  "source": "https://www.dndbeyond.com/monsters/1680946-swarm-of-gremishkas",
+  "name": "Swarm of Gremishkas",
+  "size": "Medium",
+  "type": "Swarm of Tiny Monstrosities",
+  "alignment": "Chaotic Evil",
+  "ac": 12,
+  "hp": 42,
+  "hit_dice": "7d6",
+  "speed": {
+    "walk": 25
+  },
+  "cr": "2",
+  "abilities": {
+    "str": 12,
+    "dex": 14,
+    "con": 10,
+    "int": 12,
+    "wis": 14,
+    "cha": 4
+  },
+  "resist": "Bludgeoning, Piercing, Slashing",
+  "condition_immune": "Charmed, Frightened, Grappled, Paralyzed, Petrified, Prone, Restrained, Stunned",
+  "senses": "Darkvision 30 ft.",
+  "passive": 14,
+  "traits": [
+    {
+      "name": "Limited Spell Immunity",
+      "text": "It automatically succeeds on saves against spells of 3rd level or lower, and spell attack rolls against it always miss."
+    },
+    {
+      "name": "Swarm",
+      "text": "It can't regain hit points."
+    }
+  ],
+  "actions": [
+    {
+      "name": "Bites",
+      "text": "A target in its space: 3d6+2 piercing (1d6+2 at half HP or less) plus 2d6 force.",
+      "kind": "Melee Weapon",
+      "to_hit": 4,
+      "reach": 5,
+      "range": 0,
+      "damage": "3d6+2",
+      "type": "piercing",
+      "extra": "2d6",
+      "extra_type": "force",
+      "half_damage": "1d6+2",
+      "effect": "",
+      "target": "",
+      "magic": false
+    }
+  ],
+  "reactions": [
+    {
+      "name": "Spell Redirection",
+      "text": "When a spell attack misses it, the spell hits another creature of its choice within 30 ft."
+    }
+  ],
+  "notes": "Van Richten's Guide to Ravenloft, read from D&D Beyond's preview of the swarm (its stat block picture), 2026-12-22: 24 HP (7d6) printed; 42 at maximum, Joseph's rule. Its Bites reach 0 (a target in its space); the sim reaches 5 ft, since nobody shares a square.",
+  "limited_spell_immunity": true,
+  "spell_redirection": true
+}

@@ -1,0 +1,17 @@
+{
+  "inherits": "monsters/gremishka",
+  "schema": "monsters/cellar_gremlin",
+  "name": "Gremlin",
+  "description": "Kitten-meowing gremlins in the Wine Cellar (Room Directory, Room 27).",
+  "traits": [
+    {
+      "name": "Magic Allergy (1/Day, reaction)",
+      "text": "Right after a creature within 30 ft casts a spell, roll a d6. 1-2: each creature within 30 ft makes a DC 10 Con save or takes 3 (1d6) force damage. 3-4: it regains 3 (1d6) hit points. 5-6: it explodes and dies, and a swarm of gremishkas appears in its space on its initiative."
+    },
+    {
+      "name": "They come back",
+      "text": "Killed normally, they dissolve into goo and come back stronger. Only cold iron kills them for good (Room Directory, Room 27)."
+    }
+  ],
+  "notes": "Room Directory (Present Day), Room 27: the gremishka from Van Richten's Guide, as the gremlins in the Wine Cellar (Joseph calls them gremlins). Joseph, Dec 25: each time they come back stronger is a new settings file inheriting this one, with code for any new abilities."
+}

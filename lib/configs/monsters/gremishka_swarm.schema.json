@@ -1,0 +1,15 @@
+{
+  "title": "The swarm of gremishkas' settings, its stat block among them (Van Richten's Guide to Ravenloft)",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "limited_spell_immunity": {
+      "type": "boolean",
+      "description": "It passes saves against spells, and the party's spell attacks miss it."
+    },
+    "spell_redirection": {
+      "type": "boolean",
+      "description": "Its reaction: a spell attack that misses it hits the most hurt character within 30 ft instead."
+    }
+  }
+}

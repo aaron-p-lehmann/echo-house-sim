@@ -177,22 +177,16 @@ def party_units(
 
 
 def place_party(
-    ground: lib.grid.Grid, party_formation: lib.settings.JsonObject, pcs: list[Unit]
+    grid: lib.grid.Grid, party_formation: lib.settings.JsonObject, pcs: list[Unit]
 ) -> list[lib.grid.Square]:
-    """Stands pcs (in marching order) on ground in a fight's party_formation and marks each one's
-    place in the order (for goes_for). Returns the squares they took."""
-    squares = lib.grid.formation(
-        ground,
-        party_formation["front"],
-        party_formation["width"],
-        party_formation["row"],
-        party_formation["back"],
-        len(pcs),
-    )
+    """Stands pcs, in marching order, on their squares in a fight's party_formation (any party
+    size: grid.party_squares), and notes each one's place in the order ("order", 1 at the front,
+    for goes_for). -> their squares."""
+    squares = lib.grid.party_squares(grid, party_formation, len(pcs))
     for index, (unit, at) in enumerate(zip(pcs, squares)):
         unit.pos = at
         unit.data = dict(unit.data, order=index + 1)
-    return list(squares)
+    return squares
 
 
 def place_monsters(
