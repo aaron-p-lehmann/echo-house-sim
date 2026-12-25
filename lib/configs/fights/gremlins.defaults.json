@@ -5,9 +5,9 @@
   "room": "27",
   "era": "present",
   "party_formation": {
-    "front": [6, 12],
-    "width": 2,
-    "row": [-2, 0],
+    "front": [7, 12],
+    "width": 3,
+    "row": [2, 0],
     "back": [0, 2]
   },
   "surprise": "none",
@@ -22,7 +22,7 @@
           },
           "position": {
             "from": "room",
-            "offset": [11, 10, 0]
+            "offset": [4, 10, 0]
           },
           "goes_for": "",
           "wakes": 1
@@ -34,7 +34,7 @@
           },
           "position": {
             "from": "room",
-            "offset": [10, 10, 0]
+            "offset": [5, 10, 0]
           },
           "goes_for": "",
           "wakes": 1
@@ -46,7 +46,7 @@
           },
           "position": {
             "from": "room",
-            "offset": [11, 11, 0]
+            "offset": [4, 11, 0]
           },
           "goes_for": "",
           "wakes": 1
