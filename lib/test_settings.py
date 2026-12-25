@@ -176,6 +176,32 @@ class TestObject:
         )
 
 
+@pytest.mark.parametrize(
+    "base, over, merged",
+    [
+        ({"ac": 10, "hp": 4}, {"ac": 13}, {"ac": 13, "hp": 4}),
+        ({"ac": 10}, {"name": "Toy"}, {"ac": 10, "name": "Toy"}),
+        # a group merges, so only what's named inside it changes
+        (
+            {"speed": {"walk": 30, "fly": 0}},
+            {"speed": {"walk": 25}},
+            {"speed": {"walk": 25, "fly": 0}},
+        ),
+        # a list is replaced whole
+        ({"traits": ["a", "b"]}, {"traits": []}, {"traits": []}),
+        # a group over something that isn't one replaces it
+        ({"speed": 30}, {"speed": {"walk": 25}}, {"speed": {"walk": 25}}),
+    ],
+    ids=["a-value", "a-new-key", "a-group", "a-list", "a-group-over-a-value"],
+)
+def test_merge(
+    base: lib.settings.JsonObject, over: lib.settings.JsonObject, merged: lib.settings.JsonObject
+) -> None:
+    """merge(base, over) puts over on top of base, leaving base itself as it was."""
+    before = json.dumps(base)
+    assert lib.settings.merge(base, over) == merged and json.dumps(base) == before
+
+
 @pytest.fixture(name="write")
 def write_fixture(tmp_path: pathlib.Path) -> Writer:
     """write(name, data): a file in a fresh folder, JSON unless data is already text; gives its
@@ -458,30 +484,29 @@ class TestInherits:  # Joseph, Dec 23: the scarecrow's schema says "inherits": "
         )["properties"]["ac"]
         assert rule == {"type": "integer", "minimum": 13, "maximum": 30}
 
-    def test_a_name_with_no_file(self, write: Writer, tmp_path: pathlib.Path) -> None:
-        path = write("x.schema.json", dict(props(), inherits="monstr"))
+    @pytest.mark.parametrize(
+        "files, why",
+        [
+            (
+                {"x": "monstr"},
+                "{x}: inherits 'monstr', but there is no {folder}/monstr.schema.json",
+            ),
+            ({"a": "x", "x": "a"}, "{x}: inherits 'a', which leads back to it"),
+            ({"x": "x"}, "{x}: inherits 'x', which leads back to it"),
+        ],
+        ids=["a-name-with-no-file", "a-loop", "itself"],
+    )
+    def test_a_bad_chain(
+        self, write: Writer, tmp_path: pathlib.Path, files: dict[str, str], why: str
+    ) -> None:
+        """A chain that can't be built raises SchemaError naming the file where it breaks."""
+        paths = {
+            name: write(f"{name}.schema.json", dict(props(), inherits=parent))
+            for name, parent in files.items()
+        }
         with pytest.raises(lib.settings.SchemaError) as raised:
-            lib.settings.load_schema(path, str(tmp_path))
-        assert (
-            str(raised.value)
-            == f"{path}: inherits 'monstr', but there is no {tmp_path / 'monstr.schema.json'}"
-        )
-
-    def test_a_loop(self, write: Writer, tmp_path: pathlib.Path) -> None:
-        write("a.schema.json", dict(props(), inherits="b"))
-        path = write("b.schema.json", dict(props(), inherits="a"))
-        with pytest.raises(lib.settings.SchemaError) as raised:
-            lib.settings.load_schema(path, str(tmp_path))
-        assert (
-            str(raised.value)
-            == f"{tmp_path / 'b.schema.json'}: inherits 'a', which leads back to it"
-        )
-
-    def test_itself(self, write: Writer, tmp_path: pathlib.Path) -> None:
-        path = write("a.schema.json", dict(props(), inherits="a"))
-        with pytest.raises(lib.settings.SchemaError) as raised:
-            lib.settings.load_schema(path, str(tmp_path))
-        assert str(raised.value) == f"{path}: inherits 'a', which leads back to it"
+            lib.settings.load_schema(paths["x"], str(tmp_path))
+        assert str(raised.value) == why.format(folder=tmp_path, **paths)
 
 
 # Joseph, Dec 24: each data object inherits, down to a root with "" that names its schema
