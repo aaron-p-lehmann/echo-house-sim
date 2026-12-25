@@ -1,0 +1,1233 @@
+{
+  "title": "Settings every crystal golem fight has (The Golem, Claude Doc): the Amethyst Cavity (Room 31), on the golem sim's own engine (golem/golem_sim; Joseph, Dec 25, issue #30). The party, its level and its strategies aren't part of a fight: they're given when it runs (golem/scenarios). What each setting does: golem/CONFIG.md.",
+  "inherits": "",
+  "type": "object",
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "What the fight is, in a line, and the doc it comes from."
+    },
+    "era": {
+      "type": "string",
+      "enum": [
+        "present",
+        "antiquity"
+      ],
+      "description": "Which era of the house it belongs to."
+    },
+    "golem": {
+      "type": "object",
+      "description": "The golem itself: \"inherits\" names its kind (\"monsters/crystal_golem\") and the rest is what this smash changes (its DC, attacks, palm...). It's built and checked as a monster, against its own schema."
+    },
+    "golem_tactics": {
+      "type": "object",
+      "description": "How the golem fights.",
+      "properties": {
+        "max_swats_per_round": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Swats it may spend a round."
+        },
+        "sweep_if_bunched": {
+          "type": "boolean",
+          "description": "Whenever a conscious character not under the ceiling has two or more conscious others standing with them (shares_area) and it has its full legendary pool, it sweeps the biggest group, climbers or not (Joseph)."
+        },
+        "sweep_if_palm": {
+          "type": "boolean",
+          "description": "It sweeps while a climber is on the palm."
+        },
+        "swat_after_palm": {
+          "type": "boolean",
+          "description": "It keeps swatting after it goes two-handed."
+        },
+        "crush_after_palm": {
+          "type": "boolean",
+          "description": "The palm still crushes after the palm seal breaks."
+        },
+        "moves": {
+          "type": "boolean",
+          "description": "It walks up to 20 ft to reach characters out of its reach (Q8)."
+        },
+        "sweep_every_turn_after_palm": {
+          "type": "boolean",
+          "description": "Once the palm seal is broken, it sweeps every turn."
+        },
+        "sweep_if_catches_more_than": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "E.g. 3: it sweeps whenever the cone would catch 4 or more ground characters, even with a climber up; 0: off."
+        },
+        "spread_cone_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "The chance each ground character outside the cone's group (see shares_area) is inside the Sweep's cone too, rolled at each chance to sweep."
+        },
+        "no_sweep_while_climbing": {
+          "type": "boolean",
+          "description": "No sweeps while a climber is up (until the palm seal breaks)."
+        },
+        "swat_damage": {
+          "type": "boolean",
+          "description": "A swat does damage; false: it only risks knocking the climber off."
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "damage",
+            "casters",
+            "helpless"
+          ],
+          "description": "Who its sword goes for: \"damage\", whoever hurts it most; \"casters\", concentrating casters first, then anyone casting; \"helpless\", a stuck or prone character in reach first (advantage)."
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "description": "The fight's rules: its seals, staggering, the stake, the round limit, when the party retreats.",
+      "properties": {
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A fight still going after this is a loss, a timeout (Joseph: then the GM lost). A fight's outcome is win, retreat, wipe (everyone down) or timeout. 0: no rounds at all (resources.py uses that to read what the party starts with)."
+        },
+        "allow_flurry_on_seals": {
+          "type": "boolean",
+          "description": "A monk may use Flurry of Blows on seals and the crystal."
+        },
+        "potions_each": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Potions of healing each character has (2d4+2, an action to drink or give)."
+        },
+        "ground_high_damage": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Multiplier on ground damage to high seals (all but the knee) and the crystal; 0: only climbers can hurt them."
+        },
+        "smash_dice": {
+          "type": "string",
+          "description": "A climber's smash dice (plus Str)."
+        },
+        "melee_climb_to_crystal": {
+          "type": "boolean",
+          "description": "Once every seal is broken, melee fighters climb to the sword's tip for the crystal (Joseph; with the stake, only the stake hurts it)."
+        },
+        "crystal_after_seals": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Once every seal is broken the crystal has at least this many HP, a brawl to end (Joseph); 0: no such floor."
+        },
+        "climber_smash": {
+          "type": "boolean",
+          "description": "Climbers smash two-handed (Joseph: not at the Heart, which has no stake to smash with)."
+        },
+        "seal_hp": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Each seal's HP."
+        },
+        "crystal_hp": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The crystal's HP."
+        },
+        "seals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "knee",
+              "shoulder",
+              "palm",
+              "forehead",
+              "back",
+              "chest"
+            ]
+          },
+          "description": "Its seals. A party level that changes them does it in by_level."
+        },
+        "stagger_threshold": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Body damage in one round (all characters together) that staggers it."
+        },
+        "stagger_vulnerable": {
+          "type": "boolean",
+          "description": "While staggered (until the end of its next turn), seals and crystal take double damage."
+        },
+        "stagger_loses_action": {
+          "type": "boolean",
+          "description": "A stagger costs it its next action (no sword or bolt)."
+        },
+        "post_break_shake": {
+          "type": "boolean",
+          "description": "A broken seal tries to shake the climber off."
+        },
+        "shake_off_every": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Its shake-off comes every this many rounds (2: even rounds)."
+        },
+        "climb_full_speed": {
+          "type": "boolean",
+          "description": "The armor's handholds: climbers climb at full speed."
+        },
+        "cover_shoots_high": {
+          "type": "boolean",
+          "description": "Characters under cover may shoot the shoulder, palm and crystal at disadvantage."
+        },
+        "faerie_fire_one_target": {
+          "type": "boolean",
+          "description": "Faerie Fire lights one target (the lowest open seal, else the crystal; Joseph); false lights the whole golem."
+        },
+        "retreat_heals_left": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "When the party retreats, once retreat_when_down are down: \"fewer_than_down\" (fewer heals left than characters down), \"no_rescue\" (none at all, Joseph), or a number (that many heals left or fewer). Downed characters' spells and Lay on Hands don't count; potions do (an ally can pour them)."
+        },
+        "retreat_when_down": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The party retreats (a loss) once this many are down or dead and the heals left can't cover them (Joseph); 0: never."
+        },
+        "regen_from_round": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "From this round on, damaged unbroken seals (and the crystal, once exposed) heal at the start of each golem turn (Knitting); 0: never."
+        },
+        "regen_per_round": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "What Knitting heals at the start of each golem turn."
+        },
+        "stake": {
+          "type": "boolean",
+          "description": "The charged stake (every fight after the first): only a climber smashing with it hurts the seals and crystal; everyone else aims at the body."
+        },
+        "flyers_fly_to_seals": {
+          "type": "boolean",
+          "description": "A flyer crosses zones with no climb checks and makes one to land on the seal (the golem dodges); still shaken or swatted off (Joseph)."
+        },
+        "flyer_miss_falls": {
+          "type": "boolean",
+          "description": "A flyer who misses a landing by 5 or more falls (flutters to the floor); false: just hovers."
+        },
+        "climb_save": {
+          "type": "string",
+          "enum": [
+            "",
+            "str",
+            "dex",
+            "con",
+            "int",
+            "wis",
+            "cha"
+          ],
+          "description": "Climb checks are saves of this kind (the Heart golem's energy, Joseph, \"con\"); empty: checks."
+        },
+        "stun_stops_shake_off": {
+          "type": "boolean",
+          "description": "A stunned golem doesn't shake off climbers either."
+        },
+        "auto_loadout": {
+          "type": "boolean",
+          "description": "From level 3, casters' spells come from their tactics (spellbook.py)."
+        },
+        "prebuff": {
+          "type": "boolean",
+          "description": "Aid and Longstrider are cast before the fight (from level 3)."
+        },
+        "inspiration": {
+          "type": "string",
+          "enum": [
+            "",
+            "climb",
+            "death"
+          ],
+          "description": "2014 Inspiration, one each (Joseph: they always have it): \"death\", spent on the first death save; \"climb\", by a climber on the first climb save (shake-off, knock-off), else a death save; empty: no one has it."
+        },
+        "keep_heal_slot": {
+          "type": "boolean",
+          "description": "Healers don't spend their last spell slot on anything but healing."
+        },
+        "stakes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many stakes the party has (Joseph: 1; more for testing)."
+        },
+        "stake_drops_when_down": {
+          "type": "boolean",
+          "description": "A carrier at 0 HP drops the stake to the floor, where a climber (or a stake_backup character) can pick it up with an action."
+        },
+        "stake_fire": {
+          "type": "boolean",
+          "description": "A holder off the golem fires the stake at a seal or the crystal: one attack roll a turn, no Extra Attack, for stake_ground_dice (Joseph, every golem with the stake)."
+        },
+        "sword_hunts": {
+          "type": "boolean",
+          "description": "A flyer is always in the sword's reach; if it can't reach the top threat, it swings at whoever did the most damage plus healing since its last turn (Joseph, Mordent)."
+        },
+        "stake_ground_dice": {
+          "type": "string",
+          "description": "What a fired stake does instead of their damage (a totem, Joseph); not halved."
+        }
+      }
+    },
+    "mutations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "blood_mutation",
+          "mist_mutation",
+          "heart_mutation",
+          "wicker_mutation",
+          "poppets"
+        ]
+      },
+      "description": "The smash's mechanics (golem/golem_sim/mutations), in the order they act; empty: none (the first smash)."
+    },
+    "mutation_settings": {
+      "type": "object",
+      "description": "Each mutation's settings, used when it's in mutations.",
+      "properties": {
+        "blood_mutation": {
+          "type": "object",
+          "properties": {
+            "spread_rounds": {
+              "type": "string",
+              "enum": [
+                "even",
+                "odd",
+                "every"
+              ],
+              "description": "Lair action rounds it spreads the blood (the Quake keeps the other rounds; a lair action can't repeat)."
+            },
+            "obscures_seals": {
+              "type": "boolean",
+              "description": "Spread blood hides the seals."
+            },
+            "ground_disadvantage": {
+              "type": "boolean",
+              "description": "Ground attacks on hidden seals and the crystal are at disadvantage."
+            },
+            "find_seal_cost": {
+              "type": "string",
+              "enum": [
+                "action",
+                "bonus",
+                "check",
+                "none"
+              ],
+              "description": "What a climber's finding a hidden seal takes: \"action\", \"bonus\", \"check\" (a bonus action and a Perception check; on a failure the action finds it) or \"none\"."
+            },
+            "find_dc": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30,
+              "description": "That check's DC; 0: the golem's save_dc."
+            },
+            "marks_last": {
+              "type": "string",
+              "enum": [
+                "broken",
+                "spread"
+              ],
+              "description": "A seal a spotter marked stays visible until it's \"broken\", or until the blood \"spread\"s."
+            },
+            "faerie_fire_reveals": {
+              "type": "boolean",
+              "description": "The seal Faerie Fire outlines is visible through the blood (an option for Joseph)."
+            },
+            "web": {
+              "type": "boolean",
+              "description": "The blood works like web on characters."
+            },
+            "web_dc": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30,
+              "description": "Its save and escape DC; 0: the golem's save_dc."
+            },
+            "web_hits_climbers": {
+              "type": "boolean",
+              "description": "Climbers on the golem are caught too."
+            },
+            "web_reaches_cover": {
+              "type": "boolean",
+              "description": "The blood reaches characters under the ceiling."
+            },
+            "acid": {
+              "type": "string",
+              "description": "Acidic blood: dice each character in it takes at the end of their turn (Joseph's idea); empty: none."
+            },
+            "acid_hits_downed": {
+              "type": "boolean",
+              "description": "The acid hurts the downed too (a hit at 0 HP is a failed death save)."
+            },
+            "prone_stuck": {
+              "type": "boolean",
+              "description": "A character lying in the blood is stuck in it, no save (Joseph: it's a web)."
+            },
+            "deep": {
+              "type": "boolean",
+              "description": "The blood covers a prone character: no spells (Joseph's idea)."
+            },
+            "submerged_casting": {
+              "type": "string",
+              "enum": [
+                "no",
+                "drown"
+              ],
+              "description": "A submerged character casts \"no\" spells, or casts and starts to \"drown\" (still under after their Con modifier in rounds, at least 1: 0 HP)."
+            },
+            "flyers_above": {
+              "type": "boolean",
+              "description": "A character who can fly hovers over the blood on the ground (Joseph)."
+            },
+            "draw": {
+              "type": "boolean",
+              "description": "The blood-draw legendary action."
+            },
+            "draw_cost": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Legendary actions a draw costs."
+            },
+            "draw_ground_dice": {
+              "type": "string",
+              "description": "A draw's damage to each conscious character in the blood."
+            },
+            "draw_climber_dice": {
+              "type": "string",
+              "description": "A draw's damage to each climber."
+            },
+            "draw_heal_cap": {
+              "type": "number",
+              "minimum": 0,
+              "description": "The most a draw heals the crystal, as a share of its HP."
+            },
+            "draw_heals_seals": {
+              "type": "boolean",
+              "description": "Leftover healing goes to damaged seals too (Joseph: only the crystal)."
+            },
+            "keeps_found_seal": {
+              "type": [
+                "boolean",
+                "string"
+              ],
+              "enum": [
+                true,
+                false,
+                "always"
+              ],
+              "description": "New blood doesn't cover a seal a climber found and is still at (Joseph); \"always\": found seals stay found; false: new blood covers them all."
+            },
+            "draw_uncovers": {
+              "type": "boolean",
+              "description": "After a draw the seals are visible until the blood spreads again (the doc)."
+            },
+            "draw_covers": {
+              "type": "boolean",
+              "description": "The drawn blood covers the seals again (Joseph: it doesn't)."
+            },
+            "draw_clears_web": {
+              "type": "boolean",
+              "description": "Drawing the blood in frees anyone it restrained (Joseph)."
+            },
+            "sweep_splash": {
+              "type": "boolean",
+              "description": "The sweep throws blood: everyone it hits on the ground saves against the web."
+            },
+            "draw_when": {
+              "type": "string",
+              "enum": [
+                "damaged",
+                "always"
+              ],
+              "description": "\"damaged\": it draws only if the crystal (or a seal, if draws heal them) is hurt; \"always\"."
+            },
+            "draws_per_round": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The most draws a round."
+            }
+          }
+        },
+        "mist_mutation": {
+          "type": "object",
+          "properties": {
+            "ghostly": {
+              "type": "boolean",
+              "description": "It resists physical damage to seals, crystal and stagger."
+            },
+            "belladonna": {
+              "type": "boolean",
+              "description": "It's corporeal all fight, whoever has the belladonna (a quick switch)."
+            },
+            "belladonna_where": {
+              "type": "string",
+              "enum": [
+                "climber",
+                "open_or_climber",
+                "anywhere"
+              ],
+              "description": "Where a belladonna carrier (strategy belladonna) must be: \"climber\" (on the golem), \"open_or_climber\" (not under the ceiling) or \"anywhere\"."
+            },
+            "wind": {
+              "type": "boolean",
+              "description": "The wind (a lair action)."
+            },
+            "wind_rounds": {
+              "type": "string",
+              "enum": [
+                "even",
+                "odd",
+                "every"
+              ],
+              "description": "Rounds the wind blows (the Quake keeps the other rounds)."
+            },
+            "wind_dc": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30,
+              "description": "The Str save to keep your place; 0: the golem's save_dc."
+            },
+            "wind_moves_ground": {
+              "type": "boolean",
+              "description": "A ground character who fails is blown out of position: out of cover, or between in and out of sword reach."
+            },
+            "wind_hits_climbers": {
+              "type": "boolean",
+              "description": "A climber who fails is blown off (falls)."
+            },
+            "wind_damage": {
+              "type": "string",
+              "description": "Dice for anyone who fails, e.g. \"1d6\"; empty: no damage."
+            },
+            "wind_blows_drifters": {
+              "type": "string",
+              "description": "Dice (Joseph): anyone drifting through the storm (flying, Feather Fall, Slow Fall) is blown across the cavern for this damage, prone and out of reach; flyers can't hold the chains and save against the wind at disadvantage. Empty: off."
+            },
+            "solid_gusts": {
+              "type": "string",
+              "description": "Dice: while belladonna keeps the golem solid, the gusts turn solid too; at each round's start every flyer in the air makes a Str save at disadvantage or is slammed for this damage and knocked prone (test, Dec 6). Empty: off."
+            },
+            "cold": {
+              "type": "string",
+              "description": "Dice: at each round's start the ghost-mist chills every conscious character (Joseph, Dec 6, tests); empty: off."
+            },
+            "cold_save": {
+              "type": "boolean",
+              "description": "A Con save (the golem's DC) for half the cold."
+            },
+            "from_crystal": {
+              "type": [
+                "boolean",
+                "string"
+              ],
+              "enum": [
+                true,
+                false,
+                "cold"
+              ],
+              "description": "The storm blows out from the crystal on the sword's tip (Joseph): the cold and the wind miss climbers until they're at the crystal itself; \"cold\": only the cold does."
+            },
+            "obscure_seals": {
+              "type": [
+                "boolean",
+                "string"
+              ],
+              "enum": [
+                true,
+                false,
+                "ground"
+              ],
+              "description": "The seals and crystal are hidden in the mist: ground attacks at disadvantage, and a climber finds a seal with a Perception check (a bonus action; on a failure the action finds it); the wind swirls the mist and hides them again. \"ground\": only from the ground."
+            },
+            "obscure_crystal": {
+              "type": "boolean",
+              "description": "The crystal hides in the mist too."
+            },
+            "damp_healing": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The share healing is cut to, e.g. 0.5 (\"reverse turning\"); 0: healing isn't cut."
+            },
+            "damp_save": {
+              "type": "string",
+              "enum": [
+                "",
+                "str",
+                "dex",
+                "con",
+                "int",
+                "wis",
+                "cha"
+              ],
+              "description": "E.g. \"wis\": the healer saves (the golem's DC) to heal in full; empty: no save."
+            },
+            "chains": {
+              "type": "boolean",
+              "description": "Chains appear the first time the wind blows, and stay."
+            },
+            "climber_chains": {
+              "type": "boolean",
+              "description": "Chains hang from the golem too (Joseph, test): climbers have advantage on the wind's save and on holding on through the toss."
+            },
+            "hold_chain_cost": {
+              "type": "string",
+              "enum": [
+                "bonus",
+                "action",
+                "free"
+              ],
+              "description": "What holding a chain takes each turn."
+            },
+            "holders_auto_save": {
+              "type": "boolean",
+              "description": "Holding a chain means the wind can't move you."
+            },
+            "loose_chain_attacks": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Loose chains swinging into ground characters each wind."
+            },
+            "chain_attack": {
+              "type": "object",
+              "properties": {
+                "hit": {
+                  "type": "integer",
+                  "description": "Its bonus to hit."
+                },
+                "dice": {
+                  "type": "string",
+                  "description": "Its damage dice (\"2d4\")."
+                },
+                "bonus": {
+                  "type": "integer",
+                  "description": "What's added to the damage."
+                }
+              },
+              "description": "A loose chain's attack."
+            },
+            "toss": {
+              "type": "boolean",
+              "description": "The incorporeal toss (legendary)."
+            },
+            "toss_cost": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Legendary actions a toss costs."
+            },
+            "tosses_per_round": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The most tosses a round."
+            },
+            "toss_when": {
+              "type": "string",
+              "enum": [
+                "climbers",
+                "always"
+              ],
+              "description": "\"climbers\": it tosses only with a climber on it; \"always\"."
+            },
+            "stagger_blocks_toss": {
+              "type": "boolean",
+              "description": "A staggered golem can't turn incorporeal (Joseph)."
+            },
+            "toss_hold_dc": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "The Acrobatics DC to hold on at a seal."
+            },
+            "toss_others_catch": {
+              "type": "boolean",
+              "description": "Climbers not at a seal get the usual catch save as they fall."
+            },
+            "stone_chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The chance the toss passes through stone."
+            },
+            "stone_dice": {
+              "type": "string",
+              "description": "Being dragged through it."
+            },
+            "stone_choice": {
+              "type": "string",
+              "enum": [
+                "hold",
+                "let_go",
+                "smart"
+              ],
+              "description": "What a climber does: \"hold\", \"let_go\", or \"smart\" (let go if the drag could drop them)."
+            }
+          }
+        },
+        "heart_mutation": {
+          "type": "object",
+          "properties": {
+            "coverings": {
+              "type": "boolean",
+              "description": "Seals are coverings worked in steps (no HP)."
+            },
+            "steps_per_covering": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Rip it off, insert the piece: one climber action each."
+            },
+            "insert_bonus": {
+              "type": "boolean",
+              "description": "Test: setting the piece can be a bonus action right after ripping the covering off."
+            },
+            "climber_only": {
+              "type": "boolean",
+              "description": "Only a climber can work a covering; false (Joseph, test): from the ground too, where a hit rips a covering off or sends a piece up, one step a turn."
+            },
+            "covering_hp": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "HP a covering has against ground fire (Joseph); a climber still rips it off in a turn, and once it's gone a ground hit sends the piece up. 0: none."
+            },
+            "crystal_absorbs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The share of ground damage to a covering the crystal soaks instead (the Heart of Sorrow)."
+            },
+            "backlash_heals": {
+              "type": "number",
+              "minimum": 0,
+              "description": "The share of the backlash that heals the crystal."
+            },
+            "ground_steps_per_round": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The most covering steps the whole ground team makes a round; 0: one each."
+            },
+            "backlash": {
+              "type": "string",
+              "description": "Dice per piece placed (Joseph, test: \"1d8\"); empty: no backlash."
+            },
+            "backlash_grows": {
+              "type": "boolean",
+              "description": "The nth piece deals the dice n times; false: the same dice every piece (Joseph: 4d8)."
+            },
+            "backlash_save": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30,
+              "description": "The DC of a Con save for half the backlash (Joseph, test); 0: no save."
+            },
+            "climber_pieces": {
+              "type": "integer",
+              "minimum": -1,
+              "description": "Pieces the climbers carry (Joseph, test), and set from the ground after a fall by channeling; the ground team holds the rest. -1: anyone can set any piece."
+            },
+            "climber_rips": {
+              "type": "boolean",
+              "description": "False (Joseph, test): climbers only set pieces; the ground shoots coverings off."
+            },
+            "dc_per_piece": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Added to the climb DC for each piece the climber carries (Joseph, test)."
+            },
+            "backlash_to": {
+              "type": "string",
+              "enum": [
+                "setter",
+                "party"
+              ],
+              "description": "Who the backlash hits: the \"setter\" or the \"party\" (every conscious character)."
+            },
+            "legendary_per_piece": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Each piece placed adds this to its legendary actions a round (Joseph, test)."
+            },
+            "ground_channel": {
+              "type": "boolean",
+              "description": "Sending a piece up from the ground takes until the sender's next turn (Joseph); knocked prone meanwhile, it falls back. The golem swats channelers first."
+            },
+            "hit_bonus_at": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "+1 to hit at each of these piece counts."
+            },
+            "fire_at": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "description": "Extra fire dice on the sword at these piece counts: [count, dice]."
+            },
+            "fire_on_sweep": {
+              "type": "boolean",
+              "description": "The burning sword's fire also rides on the sweep."
+            },
+            "fire_on_bolt": {
+              "type": "boolean",
+              "description": "...and on the Crystal Bolt, if it has one (Joseph)."
+            },
+            "burning_blade": {
+              "type": "boolean",
+              "description": "Climbers on the blade take the fire on each golem turn."
+            },
+            "zap": {
+              "type": "boolean",
+              "description": "The zap (legendary)."
+            },
+            "zap_cost": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Legendary actions a zap costs."
+            },
+            "zaps_per_round": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The most zaps a round."
+            },
+            "zap_dc": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "The zap's Con save DC."
+            },
+            "zap_target": {
+              "type": "string",
+              "enum": [
+                "lowest_hp",
+                "random",
+                "stake_carrier"
+              ],
+              "description": "Who it zaps."
+            },
+            "bond_seal_dice": {
+              "type": "string",
+              "description": "The damage of a covering hit, for the bond (coverings have no HP)."
+            },
+            "bond_seal_share": {
+              "type": "number",
+              "minimum": 0,
+              "description": "The share a bound character takes from a seal hit."
+            },
+            "bond_crystal_share": {
+              "type": "number",
+              "minimum": 0,
+              "description": "The share a bound character takes from a crystal hit."
+            }
+          }
+        },
+        "wicker_mutation": {
+          "type": "object",
+          "properties": {
+            "difficult_terrain": {
+              "type": "boolean",
+              "description": "The wicker is hard to climb: climb checks are harder (Joseph)."
+            },
+            "terrain_dc": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "...by this much."
+            },
+            "burn": {
+              "type": "boolean",
+              "description": "It sets itself alight (a lair action)."
+            },
+            "burn_rounds": {
+              "type": "string",
+              "enum": [
+                "even",
+                "odd",
+                "every"
+              ],
+              "description": "Lair rounds it lights itself (the Quake keeps the rest)."
+            },
+            "burn_duration": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Rounds it stays alight once lit."
+            },
+            "climber_fire": {
+              "type": "string",
+              "description": "Fire on each climber."
+            },
+            "fire_tick": {
+              "type": "string",
+              "enum": [
+                "every_turn",
+                "golem_turn"
+              ],
+              "description": "When climbers burn: after \"every_turn\" in the initiative order, or the \"golem_turn\" only."
+            },
+            "sword_fire": {
+              "type": "string",
+              "description": "Added to the sword (and sweep) while it burns."
+            },
+            "fire_on_sweep": {
+              "type": "boolean",
+              "description": "The fire rides on the sweep."
+            },
+            "fire_on_bolt": {
+              "type": "boolean",
+              "description": "The fire rides on the Crystal Bolt."
+            },
+            "spread_round": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "From this round the fire never goes out and spreads to the wicker on the floor (Dec 5); 0: never."
+            },
+            "floor_fire": {
+              "type": "string",
+              "description": "The burning floor's damage to each character on the ground (not under the ceiling) at the end of their own turn, so a long fight gets deadly instead of just long."
+            },
+            "cage": {
+              "type": "boolean",
+              "description": "The cage (legendary)."
+            },
+            "cage_cost": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Legendary actions a cage costs."
+            },
+            "cages_per_round": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The most cages a round."
+            },
+            "cage_capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Characters it can hold at once."
+            },
+            "cage_hit": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The grab's attack bonus; 0: the Broadsword's."
+            },
+            "cage_targets": {
+              "type": "string",
+              "enum": [
+                "near",
+                "climber",
+                "near_or_climber"
+              ],
+              "description": "Who it can grab: \"near\" (on the ground in its reach; Joseph), \"climber\" or \"near_or_climber\"."
+            },
+            "swat_then_cage": {
+              "type": "boolean",
+              "description": "A climber swatted off onto the floor is picked up for the cage at once if it has the points (Joseph: a strategy it likes)."
+            },
+            "prisoner_smashes": {
+              "type": "boolean",
+              "description": "A prisoner smashes their way out as if the cage were a seal (Joseph)."
+            },
+            "cage_hp": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Damage to the cage that frees its prisoner (not toward stagger)."
+            },
+            "cage_ac": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "The cage's AC."
+            },
+            "cage_break_dc": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "The Strength check from inside (their action)."
+            },
+            "cage_fire": {
+              "type": "boolean",
+              "description": "A caged character burns while the golem does."
+            },
+            "free_caged": {
+              "type": "boolean",
+              "description": "Ground allies attack the cage to free a friend."
+            },
+            "freed_to": {
+              "type": "string",
+              "enum": [
+                "chest",
+                "drop"
+              ],
+              "description": "Where a freed character is: on the golem at the chest (Torso; Joseph), or they \"drop\" from it (20 ft, no catch)."
+            }
+          }
+        },
+        "poppets": {
+          "type": "object",
+          "properties": {
+            "spawn_round": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The lair action of this round brings them out."
+            },
+            "initiative": {
+              "type": "integer",
+              "description": "Their initiative bonus (ghoul Dex +2); one roll for all of them."
+            },
+            "hp": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Each poppet's HP."
+            },
+            "ac": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "Their AC (a ghoul's)."
+            },
+            "claws": {
+              "type": "object",
+              "properties": {
+                "hit": {
+                  "type": "integer",
+                  "description": "Its bonus to hit."
+                },
+                "dice": {
+                  "type": "string",
+                  "description": "Its damage dice (\"2d4\")."
+                },
+                "bonus": {
+                  "type": "integer",
+                  "description": "What's added to the damage."
+                }
+              },
+              "description": "Their claws."
+            },
+            "bite": {
+              "type": "object",
+              "properties": {
+                "hit": {
+                  "type": "integer",
+                  "description": "Its bonus to hit."
+                },
+                "dice": {
+                  "type": "string",
+                  "description": "Its damage dice (\"2d4\")."
+                },
+                "bonus": {
+                  "type": "integer",
+                  "description": "What's added to the damage."
+                }
+              },
+              "description": "Their bite."
+            },
+            "attack": {
+              "type": "string",
+              "enum": [
+                "claws",
+                "bite"
+              ],
+              "description": "What they attack with: \"claws\" (with its touch effect on the double) or \"bite\"."
+            },
+            "touch_effect": {
+              "type": "string",
+              "enum": [
+                "frightened",
+                "paralyzed",
+                ""
+              ],
+              "description": "What the claws do to its own double: \"frightened\" (Joseph, in place of the ghoul's paralysis), \"paralyzed\", or empty for nothing."
+            },
+            "touch_save": {
+              "type": "string",
+              "enum": [
+                "",
+                "str",
+                "dex",
+                "con",
+                "int",
+                "wis",
+                "cha"
+              ],
+              "description": "The save against it: \"wis\" for fear, \"con\" for paralysis."
+            },
+            "paralysis_dc": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "Its DC; the double repeats the save at the end of each of their turns."
+            },
+            "elves_immune": {
+              "type": "boolean",
+              "description": "Elves are immune to ghoul paralysis (not to fear)."
+            },
+            "unreachable_double": {
+              "type": "string",
+              "enum": [
+                "other",
+                "wait"
+              ],
+              "description": "With its double out of reach: attack the nearest \"other\" character, or \"wait\"."
+            },
+            "climb": {
+              "type": "boolean",
+              "description": "Poppets climb after a double on the golem (the doc: they can't)."
+            },
+            "grapple_bonus": {
+              "type": "integer",
+              "description": "Its grapple (Str +1, proficient: a ghoul's)."
+            },
+            "grapple_adv_climbing": {
+              "type": "boolean",
+              "description": "Advantage grappling a climber (hinder): they're climbing, it only has to hang on."
+            },
+            "cling_swat_disadvantage": {
+              "type": "boolean",
+              "description": "A poppet clinging to its climbing double gives them disadvantage on swat knock-off saves (Joseph's option)."
+            },
+            "own_fire": {
+              "type": "boolean",
+              "description": "A burning poppet burns its own double on a hit (Joseph): its own fire gets through the protection it gives."
+            },
+            "waits_at_feet": {
+              "type": "boolean",
+              "description": "A climber's poppet waits at the golem's feet (and so catches its fire); false: it goes after someone else on the ground."
+            },
+            "help_shooter": {
+              "type": "boolean",
+              "description": "A ground character with no poppet of their own to fight attacks the stake holder's poppet, while the party still fights poppets (Joseph)."
+            },
+            "ground_grab": {
+              "type": "boolean",
+              "description": "Beside its double on the ground and not holding them, it tries to grab them (its action, a contest) instead of clawing; then holds and claws (Joseph)."
+            },
+            "cling_burn": {
+              "type": "boolean",
+              "description": "A burning poppet beside its climbing double burns them at the end of every turn, like the burning wicker (Joseph)."
+            },
+            "hinder_smash": {
+              "type": "boolean",
+              "description": "A poppet beside its climbing double grapples them (a contest, not pulling them off); while it holds on, each smash needs an attack roll against the seal's or crystal's AC (Joseph)."
+            },
+            "hinder_disadvantage": {
+              "type": "boolean",
+              "description": "...and that attack roll is at disadvantage (Joseph)."
+            },
+            "hinder_contest": {
+              "type": "boolean",
+              "description": "The grapple is a contest; false: it latches on as soon as it reaches them."
+            },
+            "guard_seal": {
+              "type": "boolean",
+              "description": "A climbing poppet heads for the seal its double is going for and clings to it: their smash there needs an attack roll while it's there (Dec 5)."
+            },
+            "respawn_every": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "New poppets come every this many rounds after the first (keep it even: odd lair rounds)."
+            },
+            "respawn": {
+              "type": "boolean",
+              "description": "On later odd lair rounds (the fire takes the even ones) a new poppet steps off the golem for each living character whose poppet is destroyed (Joseph)."
+            },
+            "lesson": {
+              "type": "boolean",
+              "description": "The party fights its poppets until someone whose burning poppet is gone gets burned; then the climber's poppet strategy becomes after_lesson and the ground stops attacking their own poppets (Joseph)."
+            },
+            "after_lesson": {
+              "type": "string",
+              "enum": [
+                "ignore",
+                "strike",
+                "strike_first",
+                "shove",
+                "shove_first"
+              ],
+              "description": "The climber's poppet strategy once they've learned."
+            },
+            "climb_zones": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Zones a poppet climbs a turn after its double."
+            },
+            "climb_bonus": {
+              "type": "integer",
+              "description": "Their climb checks (ghoul Str +1)."
+            },
+            "climb_checks": {
+              "type": "boolean",
+              "description": "False: wicker poppets scramble up the wicker golem with no checks."
+            },
+            "catch_fire": {
+              "type": "string",
+              "enum": [
+                "at_golem",
+                "all",
+                "none"
+              ],
+              "description": "Who catches the golem's fire: \"at_golem\" (climbing it, or waiting at its feet for a climbing double), \"all\" (any poppet) or \"none\"."
+            },
+            "dm_lights_first": {
+              "type": "boolean",
+              "description": "The first time the golem burns, the DM lights a poppet if none caught."
+            },
+            "proxy_fire": {
+              "type": "string",
+              "description": "What a burning poppet takes instead of its double's fire (\"full\": the same)."
+            },
+            "dm_lights": {
+              "type": "string",
+              "enum": [
+                "climber",
+                "ground"
+              ],
+              "description": "Whose poppet the DM lights first: a \"climber\"'s or a \"ground\" character's."
+            },
+            "fight_poppets": {
+              "type": "boolean",
+              "description": "Ground characters attack the poppet attacking them."
+            }
+          }
+        }
+      }
+    },
+    "by_level": {
+      "type": "array",
+      "description": "What changes for a party of some levels: for a party whose highest level is from_level to to_level, changes (settings of this fight, as in this file) go on top, in order, and the result is checked again (Tepest's and Barovia's seals by party level). Empty: none.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from_level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "to_level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "changes": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

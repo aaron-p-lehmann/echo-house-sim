@@ -1,0 +1,97 @@
+{
+  "inherits": "fights/golem",
+  "description": "Tepest smash, from The Golem doc.",
+  "golem": {
+    "inherits": "monsters/crystal_golem",
+    "save_dc": 15,
+    "climb_dc": 14,
+    "swat": {
+      "hit": 8,
+      "dice": "4d4",
+      "bonus": 4
+    },
+    "sweep_dice": "4d8",
+    "sweep_dice_two_handed": "4d10",
+    "palm_crush": "2d6",
+    "palm_grabs": true,
+    "palm_throw": "2d6",
+    "palm_throw_dc": 15,
+    "swat_dc": 17,
+    "shake_dc": 17,
+    "seal_ac": 12
+  },
+  "rules": {
+    "stake": true,
+    "seals": [
+      "palm",
+      "forehead",
+      "back"
+    ],
+    "seal_hp": 6,
+    "crystal_hp": 12,
+    "stagger_threshold": 25
+  },
+  "mutations": [
+    "wicker_mutation",
+    "poppets"
+  ],
+  "mutation_settings": {
+    "wicker_mutation": {
+      "climber_fire": "1d4",
+      "terrain_dc": 0,
+      "spread_round": 5,
+      "cage_hp": 10
+    },
+    "poppets": {
+      "climb": true,
+      "climb_checks": false,
+      "cling_swat_disadvantage": true,
+      "claws": {
+        "hit": 4,
+        "dice": "3d4",
+        "bonus": 2
+      },
+      "hp": 22,
+      "respawn": true,
+      "lesson": true,
+      "cling_burn": true,
+      "hinder_smash": true,
+      "hinder_disadvantage": true,
+      "climb_zones": 2,
+      "guard_seal": true,
+      "ground_grab": true,
+      "respawn_every": 4,
+      "help_shooter": true
+    }
+  },
+  "by_level": [
+    {
+      "from_level": 7,
+      "to_level": 20,
+      "changes": {
+        "rules": {
+          "seals": [
+            "palm",
+            "forehead",
+            "back",
+            "shoulder"
+          ]
+        }
+      }
+    },
+    {
+      "from_level": 7,
+      "to_level": 7,
+      "changes": {
+        "mutation_settings": {
+          "wicker_mutation": {
+            "spread_round": 7
+          },
+          "poppets": {
+            "hp": 14
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "title": "The crystal golem's settings, its stat block among them (The Golem and Crystal Golem — First Smash, Claude Docs). Its stat block is the first smash's; each smash's fight settings change what's its own (fights/golem_*).",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "save_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The DC of the saves its attacks force (the shake-off, the swat, the sweep and Quake), unless a smash gives one its own."
+    },
+    "shake_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "The shake-off's own DC; 0: its save_dc."
+    },
+    "swat_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "The swat's knock-off DC; 0: its save_dc."
+    },
+    "climb_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Getting on it, moving zones and catching a lower zone."
+    },
+    "seal_ac": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Its seals' AC."
+    },
+    "crystal_ac": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The crystal's AC."
+    },
+    "broadsword_attacks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Sword attacks a turn (the Heart golem makes several: the doc)."
+    },
+    "broadsword_two_handed": {
+      "type": "string",
+      "description": "The Broadsword's dice once the palm seal is broken; empty: the same dice."
+    },
+    "bolt_after_seals": {
+      "type": "boolean",
+      "description": "The Crystal Bolt only fires once every seal is broken (all but the first fight). It has no bolt without a Crystal Bolt action."
+    },
+    "swat": {
+      "type": "object",
+      "properties": {
+        "hit": {
+          "type": "integer",
+          "description": "Its bonus to hit."
+        },
+        "dice": {
+          "type": "string",
+          "description": "Its damage dice (\"2d4\")."
+        },
+        "bonus": {
+          "type": "integer",
+          "description": "What's added to the damage."
+        }
+      },
+      "description": "The free hand's swat at a climber."
+    },
+    "sweep_dice": {
+      "type": "string",
+      "description": "The sweep's dice."
+    },
+    "sweep_dice_two_handed": {
+      "type": "string",
+      "description": "The sweep's dice once the palm seal is broken."
+    },
+    "palm_crush": {
+      "type": "string",
+      "description": "Dice when the palm closes on a climber; empty: it doesn't crush."
+    },
+    "palm_throw": {
+      "type": "string",
+      "description": "Dice when it throws a climber off the palm (Dex save for half, lands on their feet); empty: it doesn't throw."
+    },
+    "palm_grabs": {
+      "type": "boolean",
+      "description": "The palm crushes and holds a climber (restrained) and throws them on its next turn unless they break free (Tepest on; The Golem doc)."
+    },
+    "palm_throw_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "The throw's save DC; 0: its save_dc."
+    },
+    "swat_cant_reach": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "knee",
+          "shoulder",
+          "palm",
+          "forehead",
+          "back",
+          "chest"
+        ]
+      },
+      "description": "Seal spots the free hand can't reach (Joseph)."
+    },
+    "legendary_resistance": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Failed saves it turns into successes a fight (stuns, Slow, spells at the crystal; Joseph, test)."
+    }
+  }
+}
