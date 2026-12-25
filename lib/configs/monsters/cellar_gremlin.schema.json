@@ -1,0 +1,6 @@
+{
+  "title": "The Wine Cellar gremlins' settings: the gremishka's (Room Directory, Room 27)",
+  "inherits": "monsters/gremishka",
+  "type": "object",
+  "properties": {}
+}
