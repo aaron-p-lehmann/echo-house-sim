@@ -1,0 +1,84 @@
+{
+  "inherits": "fight",
+  "schema": "fights/mara_breakfast",
+  "description": "Mara's echo at breakfast in the Master's Library, solid with the belladonna out, and her two guards, one each side of the hall door (Joseph, 2026-12-13). The party is in the room on the door side of the screen, in two ranks stepping back from the door, there to free Chamas.",
+  "room": "15",
+  "era": "present",
+  "party_formation": {
+    "front": [3, 10],
+    "width": 2,
+    "row": [0, 1],
+    "back": [-1, -1]
+  },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "Mara and her guards",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/lady_mara_silva"
+          },
+          "position": {
+            "from": "room",
+            "offset": [3, 13, 0]
+          },
+          "goes_for": "",
+          "wakes": 1,
+          "leader": true,
+          "reaction": ""
+        },
+        {
+          "monster": {
+            "inherits": "monsters/mara_guard",
+            "name": "Guard 1"
+          },
+          "position": {
+            "from": "room",
+            "offset": [4, 9, 0]
+          },
+          "goes_for": "",
+          "wakes": 1,
+          "leader": false,
+          "reaction": "interception"
+        },
+        {
+          "monster": {
+            "inherits": "monsters/mara_guard",
+            "name": "Guard 2"
+          },
+          "position": {
+            "from": "room",
+            "offset": [4, 11, 0]
+          },
+          "goes_for": "",
+          "wakes": 1,
+          "leader": false,
+          "reaction": "sentinel"
+        }
+      ]
+    }
+  ],
+  "screen": true,
+  "rescue": {
+    "captive": true,
+    "at": [2, 13],
+    "exit": "13",
+    "dc": 15,
+    "rescuers": [
+      4
+    ],
+    "max_hp": 58,
+    "hp": 1,
+    "ac": 10
+  },
+  "mindless": true,
+  "focus": "",
+  "laugh_at": "",
+  "laugh_first": false,
+  "spare_laughing": false,
+  "cover_rescuer": false,
+  "fight_out": false,
+  "wait_behind_screen": false,
+  "commanders_strike": false
+}
