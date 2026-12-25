@@ -5,7 +5,7 @@
   "properties": {
     "harp": {
       "type": "object",
-      "description": "The tower ward's harp, a rule of this fight (Items, the cursed harp; Joseph, Dec 22 and 23). The party has come to play it, so its harper starts beside it. As the fight starts the harper makes a Wis save; on a failure they play it for the next minute (10 of their turns) and make a Performance check with advantage; if that fails too, the strings cut them for 1d2 slashing each of those turns. Playing isn't casting a spell, and dropping to 0 HP stops the song.",
+      "description": "The tower ward's harp, a rule of this fight (Items, the cursed harp; Joseph, Dec 22 and 23). The party has come to play it, so its harper starts beside it. As the fight starts the harper makes a Wis save; on a failure they play it for the next minute (10 of their turns) and make a Performance check; if that fails too, the strings cut them for 1d2 slashing each of those turns. Playing isn't casting a spell, and dropping to 0 HP stops the song.",
       "properties": {
         "harper": {
           "type": "integer",
@@ -33,6 +33,10 @@
           "minimum": 1,
           "maximum": 30,
           "description": "The Performance check to play the song without being cut."
+        },
+        "played_before": {
+          "type": "boolean",
+          "description": "Whether the harper has played this harp before: if so, they make the Performance check with advantage (Joseph, Dec 25)."
         },
         "perform_bonus": {
           "type": "integer",

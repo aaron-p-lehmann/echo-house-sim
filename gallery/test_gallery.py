@@ -307,6 +307,13 @@ class TestHarp:  # Joseph, Dec 22 and 23 (Items, the cursed harp)
         self.harp(monkeypatch, False, needed - 1)
         assert self.harper.data["cut"]
 
+    def test_no_advantage_on_the_performance_check_if_never_played_before(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self.harp_settings["played_before"] = False
+        _, seen = self.harp(monkeypatch, False, 20)
+        assert seen == [0]
+
     def test_cut_1d2_a_round_until_the_minute_is_up(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.harp(monkeypatch, False, 1)
         hp = self.harper.hp

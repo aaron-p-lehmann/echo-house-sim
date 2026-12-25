@@ -93,6 +93,7 @@
     "at": [3, 5],
     "save_dc": 14,
     "perform_dc": 16,
+    "played_before": true,
     "perform_bonus": 7,
     "pull_dc": 12,
     "pull_harper": "if_cut"

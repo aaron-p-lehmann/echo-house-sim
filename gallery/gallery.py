@@ -201,10 +201,11 @@ class GalleryFight(lib.haunts.HauntFight):
 
     def harp_start(self) -> None:
         """The harp's pull on the harper (Joseph, Dec 22): it's magic, so a Wis save (with advantage
-        for Gnome Cunning). On a failure they're stuck playing it for the next minute (10 of their
-        turns) and make a Performance check with advantage. If they fail that too, the strings cut
-        them: 1d2 slashing on each of those turns. Playing isn't casting a spell. Dropping to 0 HP
-        ends it*."""
+        for whoever has it on Wis saves against magic: Gnome Cunning). On a failure they're stuck
+        playing it for the next minute (10 of their turns) and make a Performance check, with
+        advantage if they've played it before (Joseph, Dec 25). If they fail that too, the strings
+        cut them: 1d2 slashing on each of those turns. Playing isn't casting a spell. Dropping to 0
+        HP ends it*."""
         harper = self.harper()
         if harper is None:
             return
@@ -214,7 +215,8 @@ class GalleryFight(lib.haunts.HauntFight):
             self.log(f"   the harp tugs at {harper.name}, who shakes it off")
             return
         harper.data["harping"] = 10
-        harper.data["cut"] = self.d20(1) + harp["perform_bonus"] < harp["perform_dc"]
+        practised = 1 if harp["played_before"] else 0
+        harper.data["cut"] = self.d20(practised) + harp["perform_bonus"] < harp["perform_dc"]
         self.log(
             f"   {harper.name} fails and starts to play the harp: "
             + (
