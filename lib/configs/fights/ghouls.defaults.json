@@ -1,0 +1,75 @@
+{
+  "inherits": "fight",
+  "schema": "fights/ghouls",
+  "description": "Four ghouls in the Family Room (Room 22, third floor), two at a time (Joseph, Dec 22). Not in the campaign docs yet.",
+  "room": "22",
+  "era": "present",
+  "party_formation": {
+    "front": [8, 6],
+    "width": 2,
+    "row": [1, 0],
+    "back": [0, -1]
+  },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "first pair",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/ghoul",
+            "name": "Ghoul 1"
+          },
+          "position": {
+            "from": "room",
+            "offset": [11, 5, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/ghoul",
+            "name": "Ghoul 2"
+          },
+          "position": {
+            "from": "room",
+            "offset": [11, 6, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    },
+    {
+      "name": "second pair",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/ghoul",
+            "name": "Ghoul 3"
+          },
+          "position": {
+            "from": "room",
+            "offset": [11, 5, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        },
+        {
+          "monster": {
+            "inherits": "monsters/ghoul",
+            "name": "Ghoul 4"
+          },
+          "position": {
+            "from": "room",
+            "offset": [11, 6, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "next_group": "once the group before is down"
+}

@@ -356,12 +356,7 @@ def units(
     room = BedroomGrid(lib.house.room(cfg["room"]))
     room.late = late
     pf = cfg["party_formation"]  # any party size (Joseph, Dec 23)
-    squares = lib.grid.formation(room, pf["front"], pf["width"], pf["row"], pf["back"], len(pcs))
-    # marching order
-    for index, (unit, at) in enumerate(zip(pcs, squares)):
-        unit.pos = at
-        unit.data = dict(unit.data, order=index + 1)
-    taken = list(squares)
+    taken = lib.engine.place_party(room, pf, pcs)
     for unit, pos in placed:
         unit.pos = lib.grid.nearest_open(room, lib.grid.start_square(pos, pf, len(pcs)), taken)
         taken.append(unit.pos)
