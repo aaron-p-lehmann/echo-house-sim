@@ -17,11 +17,11 @@ pytestmark = [pytest.mark.banshee, pytest.mark.room_30, pytest.mark.present]
 
 def line(count: int = 5) -> list[lib.engine.Unit]:
     """Plain characters in marching order, belonging to no real party: the first fights in melee,
-    the second can heal, the third carries the belladonna and the fourth can fly."""
+    the second can heal and the fourth can fly."""
     roles: list[lib.settings.JsonObject] = [
         {"class": "monk"},
         {"class": "paladin"},
-        {"carries": ["belladonna"]},
+        {},
         {"fly": 20},
         {},
     ]
@@ -296,8 +296,10 @@ class TestDropRulings:
         return battle, her, pcs
 
     @staticmethod
-    def carrier(pcs: list[lib.engine.Unit]) -> lib.engine.Unit:
-        return next(unit for unit in pcs if banshee.banshee.carries_belladonna(unit))
+    def in_reach(pcs: list[lib.engine.Unit]) -> lib.engine.Unit:
+        """A character who can pull out the flower: the third in line, whose turn comes with her in
+        reach."""
+        return pcs[2]
 
     def test_belladonna_makes_her_solid_and_drops_her_to_the_base(self) -> None:
         """Belladonna makes the banshee solid with no resistances, and drops her to the base of the
@@ -305,7 +307,7 @@ class TestDropRulings:
         battle, her, pcs = self.fight()
         assert her.data["incorporeal"]
         hp = her.hp
-        battle.drop(her, self.carrier(pcs))
+        battle.drop(her, self.in_reach(pcs))
         assert not her.data["incorporeal"]
         assert not her.data["resist_nonmagical"]
         assert her.data["resist_words"] == ()
@@ -317,7 +319,7 @@ class TestDropRulings:
 
     def test_no_resistance_once_solid(self) -> None:
         battle, her, pcs = self.fight(drop_fall="0")
-        battle.drop(her, self.carrier(pcs))
+        battle.drop(her, self.in_reach(pcs))
         hp = her.hp
         battle.hurt(her, 10, "a quarterstaff")
         assert her.hp == hp - 10
@@ -331,7 +333,7 @@ class TestDropRulings:
     def test_she_only_touches_whoever_is_beside_her(self) -> None:
         """Once dropped, she touches only someone beside her, and nobody is yet."""
         battle, her, pcs = self.fight(drop_fall="0")
-        battle.drop(her, self.carrier(pcs))
+        battle.drop(her, self.in_reach(pcs))
         her.turns = 3
         her.data["wailed"] = True
         battle.tactics = dict(battle.tactics, scream=False)
@@ -345,7 +347,7 @@ class TestDropRulings:
         """At the base of the stairs she leaves a fallen character alone and touches one who came
         down into the well."""
         battle, her, pcs = self.fight(drop_fall="0")
-        battle.drop(her, self.carrier(pcs))
+        battle.drop(her, self.in_reach(pcs))
         her.turns = 3
         her.data["wailed"] = True
         battle.tactics = dict(battle.tactics, scream=False)
@@ -358,7 +360,7 @@ class TestDropRulings:
 
     def test_melee_jump_down_from_the_last_flight_unhurt(self) -> None:
         battle, her, pcs = self.fight(drop_fall="0")
-        battle.drop(her, self.carrier(pcs))
+        battle.drop(her, self.in_reach(pcs))
         fighter = pcs[0]
         hp = fighter.hp
         fighter.move = 0
@@ -369,7 +371,7 @@ class TestDropRulings:
 
     def test_ranged_stay_on_the_steps(self) -> None:
         battle, her, pcs = self.fight(drop_fall="0")
-        battle.drop(her, self.carrier(pcs))
+        battle.drop(her, self.in_reach(pcs))
         caster = pcs[4]
         at = caster.pos
         caster.brain(battle, caster)
@@ -377,47 +379,52 @@ class TestDropRulings:
 
     def test_first_turn(self) -> None:
         battle, her, pcs = self.fight()
-        battle.turn(self.carrier(pcs))
+        battle.turn(self.in_reach(pcs))
         assert her.data.get("solid")
 
-    def test_only_whoever_carries_it(self) -> None:
+    def test_any_character_with_her_in_reach(self) -> None:
+        """With the belladonna in the party, whoever has her within its 10 ft pulls it out."""
         battle, her, pcs = self.fight()
+        battle.turn(pcs[0])
+        assert her.data.get("solid")
+
+    def test_not_without_the_belladonna(self) -> None:
+        battle, her, pcs = self.fight(belladonna=False)
         for unit in pcs:
-            if not banshee.banshee.carries_belladonna(unit):
-                battle.turn(unit)
+            battle.turn(unit)
         assert her.data["incorporeal"]
 
     def test_after_wail(self) -> None:
         battle, her, pcs = self.fight(belladonna_when="after wail")
-        battle.turn(self.carrier(pcs))
+        battle.turn(self.in_reach(pcs))
         assert her.data["incorporeal"]
         her.data["wailed"] = True
-        battle.turn(self.carrier(pcs))
+        battle.turn(self.in_reach(pcs))
         assert her.data.get("solid")
 
     def test_after_drop(self) -> None:
         """After someone drops: a Wail alone isn't enough."""
         battle, her, pcs = self.fight(belladonna_when="after drop")
-        carrier = self.carrier(pcs)
-        battle.turn(carrier)
+        puller = self.in_reach(pcs)
+        battle.turn(puller)
         assert her.data["incorporeal"]
         her.data["wailed"] = True
-        battle.turn(carrier)
+        battle.turn(puller)
         assert her.data["incorporeal"]
         battle.hurt(pcs[4], 99, "Corrupting Touch")
         assert not pcs[4].up
-        battle.turn(carrier)
+        battle.turn(puller)
         assert her.data.get("solid")
 
     def test_never(self) -> None:
         battle, her, pcs = self.fight(belladonna_when="never")
         battle.hurt(pcs[4], 99, "Corrupting Touch")
         her.data["wailed"] = True
-        battle.turn(self.carrier(pcs))
+        battle.turn(self.in_reach(pcs))
         assert her.data["incorporeal"]
 
     def test_the_drop_needs_her_within_10_ft(self) -> None:
         battle, her, pcs = self.fight()
         her.pos = (her.pos[0] + 6, her.pos[1])
-        battle.turn(self.carrier(pcs))
+        battle.turn(self.in_reach(pcs))
         assert her.data["incorporeal"]

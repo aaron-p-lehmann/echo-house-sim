@@ -11,7 +11,8 @@ folder:
     python3 -m banshee.banshee --fights 2000           counts over many fights
     python3 -m banshee.banshee '{"deaf": [1, 4]}'      any of the fight's settings changed: here
                                                        the first and fourth in line are deaf
-Whoever carries the belladonna (their character file's "carries") is the one who can pull it out."""
+With "belladonna" set, the party has the flower on the stairs: when it's time, the first character
+whose turn comes with her within its 10 ft pulls it out."""
 
 import collections.abc
 import functools
@@ -26,8 +27,6 @@ import lib.settings
 # its settings: ../lib/configs/fights/banshee.*. lineup.py gives it the party when it runs it
 FIGHT = "banshee"
 KIND = "monsters/mara_banshee"
-# what a character carries that makes her solid (Estate Metaphysics)
-BELLADONNA = "belladonna"
 
 # Puzzles & Secrets, Dec 22: the "catch yourself" save is gone; the hands are description only
 CATCH_DC = None
@@ -71,7 +70,7 @@ class BansheeFight(lib.haunts.EdgeFight):
 
     def turn(self, actor: lib.engine.Unit) -> None:
         when = self.tactics.get("belladonna_when") or "never"
-        if carries_belladonna(actor) and when != "never" and self.able(actor):
+        if actor.pc and self.tactics.get("belladonna") and when != "never" and self.able(actor):
             banshee = self.boss()
             ready = {
                 "first turn": True,
@@ -100,7 +99,7 @@ class BansheeFight(lib.haunts.EdgeFight):
             self.someone_dropped = True  # for belladonna_when "after drop"
 
     def drop(self, banshee: lib.engine.Unit, by: lib.engine.Unit) -> None:
-        """Joseph, Dec 23: whoever carries it pulls out the belladonna on the stairs. The banshee
+        """Joseph, Dec 23: a character pulls out the belladonna on the stairs. The banshee
         turns solid and loses her resistances (Estate Metaphysics), falls to the base of the stairs
         and takes the fall; there she can't move at all, her legs horribly broken (NPCs & Entities),
         but she can still touch whoever is beside her, wail and scream.
@@ -554,11 +553,6 @@ def arrive(fight: lib.engine.Fight, me: lib.engine.Unit, goal: lib.engine.Unit) 
     fight.log(f"  {me.name} reaches the bottom beside {goal.name}")
 
 
-def carries_belladonna(unit: lib.engine.Unit) -> bool:
-    """Whether unit is a character who carries the belladonna (their character file's "carries")."""
-    return unit.pc and BELLADONNA in unit.data.get("carries", ())
-
-
 def at_places(pcs: list[lib.engine.Unit], places: list[int]) -> list[lib.engine.Unit]:
     """The characters at those places in the marching order (1 is the first); a place past the end
     of the line, as in a lineup where some sit out, is nobody."""
@@ -688,6 +682,7 @@ def setup(
         "quake_dc": cfg["quake_dc"],
         "catch": cfg["catch"],
         "catch_check_dc": cfg["catch_check_dc"],
+        "belladonna": cfg["belladonna"],
         "belladonna_when": cfg["belladonna_when"] if not cfg["belladonna_start"] else "never",
         "drop_fall": cfg["drop_fall"],
         "quake_after_drop": cfg["quake_after_drop"],

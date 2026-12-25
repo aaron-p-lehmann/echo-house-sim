@@ -129,7 +129,7 @@ FIGHTS: dict[str, LineupFight] = {
         banshee.banshee,
         {},  # the tuned stairs fight (Dec 22) is its settings' defaults
         (
-            "Face-stairs: the banshee (Dec 22 version; G'Norma's belladonna drops her once someone"
+            "Face-stairs: the banshee (Dec 22 version; the party's belladonna drops her once someone"
             " drops)"
         ),
         banshee.banshee.Hooked,

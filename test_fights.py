@@ -50,7 +50,8 @@ STANDARDS: dict[str, Standard] = {
         "rounds": (4, 6),
         "why": (
             "Joseph's Dec 22 pick with his Dec 23 default (belladonna after someone drops) gave"
-            " about 68% in about 5 rounds"
+            " about 68% in about 5 rounds; with any character pulling it out (Dec 25), about 74% in"
+            " about 4.5"
         ),
     },
 }

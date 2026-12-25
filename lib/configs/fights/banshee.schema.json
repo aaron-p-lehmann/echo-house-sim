@@ -57,6 +57,10 @@
       "type": "boolean",
       "description": "A character who can fly flies down first and hangs in the well, off the steps: the Quake and the catch don't touch them (Joseph, Dec 22)."
     },
+    "belladonna": {
+      "type": "boolean",
+      "description": "The party has belladonna on the stairs (Joseph, Dec 25: a fight setting, not a character's). When belladonna_when comes, the first character whose turn comes with her within its 10 ft pulls it out. Off: nobody can."
+    },
     "belladonna_start": {
       "type": "boolean",
       "description": "The belladonna is out from the start: she's solid, lies on the step below the first of them, and loses her resistances (Estate Metaphysics). Off: Joseph, Dec 20, it's put away so the harp can be played."
@@ -73,7 +77,7 @@
         "after drop",
         "never"
       ],
-      "description": "When the character who carries the belladonna pulls it out on the stairs (Joseph, Dec 23; default after drop: on their first turn after any character has dropped to 0). A free object interaction at the start of their turn, if she's within its 10 ft: she turns solid, falls to the base of the stairs (still Room 30) and takes drop_fall."
+      "description": "When a character pulls out the belladonna on the stairs, if the party has it (Joseph, Dec 23; default after drop: on a character's first turn after any character has dropped to 0). A free object interaction at the start of their turn, if she's within its 10 ft: she turns solid, falls to the base of the stairs (still Room 30) and takes drop_fall."
     },
     "drop_fall": {
       "type": "string",

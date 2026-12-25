@@ -42,6 +42,7 @@
   "descend": true,
   "last_flight": 2,
   "fliers_hang": true,
+  "belladonna": true,
   "belladonna_start": false,
   "immobile": true,
   "belladonna_when": "after drop",
