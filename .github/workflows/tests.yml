@@ -1,5 +1,7 @@
 name: tests
-on: [push, pull_request]
+# Push only: a pull request's checks come from the push of its head commit, so tests run once
+# per push instead of twice. Pull requests from other people's copies of the repo get no run here.
+on: [push]
 permissions:
   contents: read
   code-quality: write
@@ -8,9 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          # The pull request's own commit, so coverage lines match the diff.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -19,9 +18,7 @@ jobs:
       - run: pip install tox==4.71.1
       - run: tox
       # GitHub's coverage report, which the code coverage rule on main reads.
-      # Skipped for pull requests from other people's copies of the repo, which can't upload.
-      - if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-code-coverage@v1
+      - uses: actions/upload-code-coverage@v1
         with:
           file: coverage.xml
           language: Python
