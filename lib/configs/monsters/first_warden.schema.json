@@ -1,0 +1,40 @@
+{
+  "title": "The first warden's settings, its stat block among them (The Golem)",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Its life, one part at a time, in the order they break: the palm seal, the forehead seal, then the crystal, which can't be hurt until both seals break (The Golem). Its hp is their total.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The part's name (\"palm\")."
+          },
+          "hp": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The part's hit points."
+          },
+          "ac": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The part's AC."
+          }
+        }
+      }
+    },
+    "stagger": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Damage to its body in one round that staggers it: it loses its next attack, and its seals and crystal take double damage until the end of its next turn (The Golem, Staggering; Joseph, Dec 23). 0: it can't be staggered."
+    },
+    "hidden": {
+      "type": "boolean",
+      "description": "False Object: the party takes it for a statue until it moves, and it has advantage on initiative (Joseph, Dec 22)."
+    }
+  }
+}
