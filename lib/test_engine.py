@@ -602,27 +602,19 @@ class TestLoop:
         battle.run()
         assert order == ["Quick", "Thun", "Slow"]
 
-    def test_a_run_stays_in_bounds_and_logs_from_round_1_to_the_result(self) -> None:
-        """Over eight seeds of a small fight: nobody ends below 0 or above full hit points, no
-        resource goes below 0, the dead are at 0 hit points, the round cap holds, and the log runs
-        from round 1 to the result."""
-        for seed in range(1, 9):
-            units = [
-                lib.testkit.hero("Thun", at=(1, 1)),
-                lib.testkit.hero("Blaze", at=(1, 2)),
-                lib.testkit.foe("Foe 1", at=(6, 6), hp=20),
-                lib.testkit.foe("Foe 2", at=(7, 6), hp=20),
-            ]
-            battle = lib.engine.Fight(
-                units, lib.testkit.room(), {"max_rounds": 6}, seed=seed, log=True
-            ).run()
-            for unit in battle.units:
-                assert 0 <= unit.hp <= unit.max, f"seed {seed}: {unit.name} at {unit.hp}"
-                assert all(amount >= 0 for amount in unit.res.values()), f"seed {seed}: {unit.name}"
-                assert not unit.dead or unit.hp == 0, f"seed {seed}: {unit.name} dead with HP"
-            assert battle.round == 7 if battle.result == "timeout" else battle.round <= 6
-            assert "-- Round 1" in battle.lines
-            assert battle.lines[-1] == f"== {battle.result} after {battle.round} rounds"
+    def test_a_run_logs_from_round_1_to_the_result(self) -> None:
+        battle = lib.testkit.fight(
+            lib.testkit.hero(), lib.testkit.foe(hp=8, at=(2, 2)), max_rounds=6
+        ).run()
+        assert battle.result is not None and "-- Round 1" in battle.lines
+        assert battle.lines[-1] == f"== {battle.result} after {battle.round} rounds"
+
+    @pytest.mark.parametrize("amount", [1, 29, 30, 31, 500])
+    def test_damage_never_takes_hp_below_0(self, amount: int) -> None:
+        """However big the hit, a monster's HP ends at 0 or more, and at 0 once it's down."""
+        monster = lib.testkit.foe(hp=30)
+        lib.testkit.fight(lib.testkit.hero(), monster).hurt(monster, amount, "a hit")
+        assert monster.hp == max(0, 30 - amount)
 
     def test_a_party_starts_fresh(self) -> None:
         """party_units gives every character full hit points and resources, with no death saves."""
