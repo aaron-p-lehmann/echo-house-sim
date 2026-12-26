@@ -6,6 +6,7 @@ import typing
 import pytest
 
 import lib.settings
+import lib.testkit
 import peryton.peryton
 
 pytestmark = [pytest.mark.peryton, pytest.mark.room_2, pytest.mark.room_5a, pytest.mark.present]
@@ -77,6 +78,31 @@ class TestRules:
         assert thun.floor == 1
         iver = next(pc for pc in battle.pcs if pc.name == "Iver")
         assert iver.res["slots"] == 2
+
+    def test_a_hit_on_a_character_is_published_then_its_damage(self) -> None:
+        battle = fight(gore="4", talons="0", plumage=None, heat_metal=None)
+        pc = battle.pcs[0]
+        pc.ac = -99
+        heard = lib.testkit.listen(pc, "hit", "damage")
+        battle.p_attack(pc)
+        # the gore hits for 4, then the talons hit for 0, which deals no damage
+        assert [message for message, _data in heard] == ["hit", "damage", "hit"]
+        assert heard[0][1]["damage"] == heard[1][1]["amount"] == 4
+
+    def test_a_fall_down_the_tower_stairs_is_published_then_the_move_to_the_bottom(self) -> None:
+        battle = fight()
+        battle.phase = "tower"
+        thun = next(pc for pc in battle.pcs if pc.name == "Thun")
+        thun.floor = 2
+        thun.checked = False
+        thun.data = {**thun.data, "ath": -99}
+        heard = lib.testkit.listen(thun, "fall", "moved")
+        battle.tower_pc(thun)
+        assert heard == [
+            ("moved", {"from": 2, "to": 3}),
+            ("fall", {"why": "pushed off the stairs"}),
+            ("moved", {"from": 3, "to": 1}),
+        ]
 
     def test_dive_adds_damage_once(self) -> None:
         battle = fight(gore="0", talons="0", plumage=None, dive="1d8", heat_metal=None)

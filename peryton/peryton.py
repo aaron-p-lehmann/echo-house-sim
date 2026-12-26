@@ -20,6 +20,7 @@ import pathlib
 import typing
 
 import lib.dice
+import lib.events
 import lib.statblock
 import lib.house
 import lib.settings
@@ -238,10 +239,11 @@ def d20(adv: int = 0) -> int:
 
 # Accepted until Joseph's refactor (PR #14): a record of one character
 @dataclasses.dataclass(eq=False)
-# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
-class PC:
+# pylint: disable-next=too-many-instance-attributes
+class PC(lib.events.Publisher, lib.events.Subscriber):
     """A party member in the peryton fight: their sheet, hit points, AC, resources (slots, ki,
-    potions and the like) and death saves."""
+    potions and the like) and death saves. It publishes "moved" whenever its floor in the tower
+    changes."""
     name: str
     data: JsonObject
     potions: dataclasses.InitVar[int]
@@ -270,9 +272,23 @@ class PC:
         self.res["potion"] = potions
         self.start = dict(self.res)
 
+    def __setattr__(self, name: str, value: object) -> None:
+        """Publishes "moved" (from, to: floors) when floor changes after it was first set."""
+        first = name not in self.__dict__
+        before = self.__dict__.get(name)
+        super().__setattr__(name, value)
+        if name == "floor" and not first and value != before:
+            self.publish("moved", {"from": before, "to": value})
+
     @property
     def up(self) -> bool:
         return self.hp > 0
+
+
+class Peryton(lib.events.Publisher, lib.events.Subscriber):
+    """The peryton itself, as something that publishes events. Its numbers stay in Fight.peryton
+    and its state on the Fight; it publishes "moved" whenever the fight's phase (where it is)
+    changes."""
 
 
 # the initiative order: (initiative, character), with None standing for the peryton
@@ -299,6 +315,7 @@ class Fight:
         }
         self.pcs = [PC(name, sheet, self.tactics["potions_each"]) for name, sheet in pd.items()]
         self.hp: int = self.peryton["hp"]
+        self.monster = Peryton()
         self.phase = "air"
         self.grappled_by: PC | None = None
         self.bane = self.ff = False
@@ -317,6 +334,15 @@ class Fight:
         self.bb_mark = self.laugh = self.mocked = False
         self.barrier_left: int = self.tactics["barrier_tries"]
 
+    def __setattr__(self, name: str, value: object) -> None:
+        """Publishes "moved" (from, to: phases) on the peryton when phase changes after it was
+        first set."""
+        first = name not in self.__dict__
+        before = self.__dict__.get(name)
+        super().__setattr__(name, value)
+        if name == "phase" and not first and value != before:
+            self.monster.publish("moved", {"from": before, "to": value})
+
     def log(self, *parts: object) -> None:
         if self.logon:
             self.lines.append(" ".join(str(part) for part in parts))
@@ -332,8 +358,14 @@ class Fight:
 
     # ---------- damage ----------
     def hurt_peryton(self, who: str, damage: int, magical: bool) -> None:
+        """Deal damage from who to the peryton, halved if nonmagical and it resists. Damage above 0
+        is published as "damage" first, and its subscribers can change the amount."""
         if self.peryton["resist_nonmagical"] and not magical:
             damage //= 2
+        if damage > 0:
+            damage_data: lib.events.Data = {"amount": damage, "source": who, "magic": magical}
+            self.monster.publish("damage", damage_data)
+            damage = damage_data["amount"]
         self.hp -= damage
         self.dmg_by[who] = self.dmg_by.get(who, 0) + damage
         self.log(f"   {who} deals {damage} -> peryton {max(self.hp, 0)}/{self.peryton['hp']}")
@@ -345,7 +377,12 @@ class Fight:
     def hurt_pc(self, pc: PC, damage: int, src: str) -> None:
         """Deal damage from src to character pc. A hit on a downed character is a failed death
         save; dropping to 0 ends their concentration and grapple, and a lighter hit may still break
-        concentration."""
+        concentration. Damage above 0 is published as "damage" first, and its subscribers can
+        change the amount."""
+        if damage > 0:
+            damage_data: lib.events.Data = {"amount": damage, "source": src}
+            pc.publish("damage", damage_data)
+            damage = damage_data["amount"]
         if not pc.up:
             pc.saves[1] += 1
             self.log(f"   {pc.name} (down) hit by {src}: failed death save")
@@ -406,7 +443,11 @@ class Fight:
                 if bonus_dice and not hit_any:
                     damage += roll(bonus_dice, crit)
                 hit_any = True
-                self.hurt_pc(pc, damage, name)
+                hit_data: lib.events.Data = {
+                    "attacker": self.monster, "weapon": name, "crit": crit, "damage": damage
+                }
+                pc.publish("hit", hit_data)
+                self.hurt_pc(pc, hit_data["damage"], name)
                 if name == "talons" and self.peryton["heat_metal"] and pc.up:
                     self.hurt_pc(pc, roll(self.peryton["heat_metal"]), "heat metal")
             else:
@@ -642,6 +683,7 @@ class Fight:
         if d20() + self.peryton["str_check"] <= d20() + max(pc.data["ath"], pc.data["dex_save"]):
             self.log("   it holds on")
             return True
+        pc.publish("fall", {"why": "shoved off the stairs"})
         pc.floor = 1
         pc.ready = False
         self.shoved += 1
@@ -671,6 +713,10 @@ class Fight:
     def flee(self) -> None:
         """The peryton flees: the house barrier knocks it prone to the floor, or, when fleeing to
         the tower, it slams into the Parlor ward and falls prone."""
+        self.monster.publish(
+            "fall",
+            {"why": "the Parlor ward" if self.tactics["flee_to"] == "tower" else "the barrier"},
+        )
         self.phase = "fallen"
         # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
         if self.tactics["flee_to"] != "tower":
@@ -722,7 +768,11 @@ class Fight:
         if not (crit or tot >= ac):
             self.log(f"   {pc.name} misses")
             return False
-        self.hurt_peryton(pc.name, roll(dmg, crit), magical)
+        hit_data: lib.events.Data = {
+            "attacker": pc, "weapon": weapon, "crit": crit, "damage": roll(dmg, crit)
+        }
+        self.monster.publish("hit", hit_data)
+        self.hurt_peryton(pc.name, hit_data["damage"], magical)
         if pc.name == "Thun" and weapon is pc.data["melee"] and self.tactics["booming_blade"]:
             self.bb_mark = True
         if smite and pc.name == "Blaze" and not self.result:
@@ -1016,6 +1066,7 @@ class Fight:
                 pc.checked = True
                 if d20() + pc.data["ath"] < self.tactics["tower_dc"]:
                     self.log(f"  {pc.name} is pushed off the stairs")
+                    pc.publish("fall", {"why": "pushed off the stairs"})
                     pc.floor = 1
                     if self.feather_fall():
                         return False
@@ -1120,9 +1171,11 @@ class Fight:
                 if actor is None:
                     self.log(" Peryton")
                     self.peryton_turn()
+                    self.monster.publish("turn_end", {})
                 else:
                     self.log(f" {actor.name}")
                     self.pc_turn(actor)
+                    actor.publish("turn_end", {})
                     self.end_of_turn(actor)
                 if not self.up() and self.result is None:
                     self.result = "loss"

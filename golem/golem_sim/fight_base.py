@@ -8,6 +8,7 @@ import typing
 
 import golem.golem_sim.pc
 import golem.golem_sim.mutations.mutation
+import lib.events
 import lib.settings
 
 if typing.TYPE_CHECKING:
@@ -22,6 +23,10 @@ type Actor = (
 )
 
 
+class Golem(lib.events.Publisher, lib.events.Subscriber):
+    """The golem itself, as something that publishes events. Its state stays on the fight."""
+
+
 # The helpers every part of Fight uses, and the methods one part calls on another
 # pylint: disable-next=too-many-public-methods
 class FightBase(metaclass=abc.ABCMeta):
@@ -33,6 +38,8 @@ class FightBase(metaclass=abc.ABCMeta):
     verbose: bool
     log_lines: list[str]
     pcs: list[golem.golem_sim.pc.PC]
+    # the golem, for events (lib/events.py)
+    monster: Golem
     stage: str
     st: lib.settings.JsonObject
     ground_steps: bool

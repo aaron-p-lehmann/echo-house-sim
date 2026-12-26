@@ -21,6 +21,7 @@ class ClimbingMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta)
         to catch a lower zone (CATCH), else take 1d6 per 10 ft and land prone."""
         zone = pc.zone_name
         self.log(f"  {pc.name} falls from {zone} ({why})")
+        pc.publish("fall", {"why": why})
         if pc.palm_held:  # out of the closed hand
             pc.palm_held = pc.restrained = False
         if pc.data["fly"]:

@@ -9,6 +9,7 @@ import golem.golem_sim.pc
 import golem.golem_sim.settings
 import golem.golem_sim.moves
 import golem.golem_sim.spellbook
+import lib.events
 import lib.settings
 
 
@@ -59,6 +60,10 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         for mutation in self.mutations:
             dmg, magic = mutation.target_damage(pc, target, dmg, magic)
         dmg += magic
+        if dmg > 0:
+            damage_data: lib.events.Data = {"amount": dmg, "source": pc.name, "target": target}
+            self.monster.publish("damage", damage_data)
+            dmg = damage_data["amount"]
         # anything it hits, for the sword's fallback target
         pc.window_out += dmg
         if target != "body" and not golem_part:
@@ -159,8 +164,12 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         )
         if not hit:
             return False
-        dmg, magic = self.hit_damage(pc, weapon, target, crit)
-        self.damage_target(pc, target, dmg, magic=magic)
+        hit_data: lib.events.Data = {
+            "attacker": pc, "weapon": weapon, "target": target, "crit": crit
+        }
+        hit_data["damage"], hit_data["magic"] = self.hit_damage(pc, weapon, target, crit)
+        self.monster.publish("hit", hit_data)
+        self.damage_target(pc, target, hit_data["damage"], magic=hit_data["magic"])
         for ft in pc.feats:  # e.g. Stunning Strike
             ft.after_hit(weapon, target)
         return True

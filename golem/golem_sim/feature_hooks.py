@@ -8,6 +8,7 @@ import golem.golem_sim.fight_base
 import golem.golem_sim.pc
 import golem.golem_sim.features.feature
 import golem.golem_sim.features.feature_list
+import lib.events
 import lib.settings
 
 
@@ -95,4 +96,8 @@ class FeatureMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         )
         if hit and not crit:
             hit = self.turn_aside(target, total - ac)
+        if hit:
+            # the damage comes after, from the attack's own code: a change to it listens for
+            # "damage"
+            target.publish("hit", {"attacker": self.monster, "weapon": label, "crit": crit})
         return hit, crit

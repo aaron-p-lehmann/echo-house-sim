@@ -8,6 +8,7 @@ import golem.golem_sim.pc
 import golem.golem_sim.settings
 import golem.golem_sim.healing
 import golem.golem_sim.spellcasting
+import lib.events
 
 
 # abstract: one part of Fight, which the other parts complete
@@ -98,6 +99,9 @@ class CharacterMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta
         save; dropping to 0 can kill (massive damage), drop the stake and make a climber fall."""
         if pc.dead or amount <= 0:
             return
+        damage_data: lib.events.Data = {"amount": amount, "source": source}
+        pc.publish("damage", damage_data)
+        amount = damage_data["amount"]
         if not pc.up:  # already at 0 HP: a hit is a failed death save
             pc.ds_fail += 1
             pc.stable = False

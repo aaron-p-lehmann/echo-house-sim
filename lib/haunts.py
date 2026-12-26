@@ -21,6 +21,7 @@ import typing
 
 import lib.dice
 import lib.engine
+import lib.events
 import lib.grid
 import lib.settings
 
@@ -119,6 +120,10 @@ class HauntFight(lib.engine.Fight):
         parts = data.get("parts_left")
         # its life is in its parts, one at a time; extra damage on a part is wasted
         if parts and target.up:
+            if amount > 0:  # as Fight.hurt would, which a creature in parts never reaches
+                damage_data: lib.events.Data = {"amount": amount, "source": src, "magic": magic}
+                target.publish("damage", damage_data)
+                amount = damage_data["amount"]
             actor = self.acting
             # part of the same hit
             if (

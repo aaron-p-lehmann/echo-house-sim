@@ -144,8 +144,9 @@ def damage(battle: lib.engine.Fight, amount: int) -> list[tuple[str, bool]]:
     return seen
 
 
-def listen(unit: lib.engine.Unit, *messages: str) -> list[tuple[str, lib.events.Data]]:
-    """Records each of messages published on unit, with a copy of its data, in the list returned."""
+def listen(unit: lib.events.Publisher, *messages: str) -> list[tuple[str, lib.events.Data]]:
+    """Records each of messages published on unit (a creature, or anything else that publishes),
+    with a copy of its data, in the list returned."""
     heard: list[tuple[str, lib.events.Data]] = []
 
     def recorder(message: str) -> lib.events.Response:

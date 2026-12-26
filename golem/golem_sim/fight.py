@@ -115,6 +115,7 @@ class Fight(
             golem.golem_sim.pc.PC(name, party_data[name], scenario["strategies"].get(name, {}))
             for name in scenario["party"]
         ]
+        self.monster = golem.golem_sim.fight_base.Golem()
         self.fight_key = scenario["fight"]
         self.st = copy.deepcopy(
             golem.golem_sim.settings.golem_numbers(golem.golem_sim.settings.golem_entry(settings))
@@ -386,6 +387,7 @@ class Fight(
             elif actor == "golem":
                 self.golem_turn()
                 self.slow_save()
+                self.monster.publish("turn_end", {})
             elif not isinstance(actor, golem.golem_sim.pc.PC):  # a mutation's creature
                 actor.turn()
                 if not self.end_check():
@@ -397,6 +399,7 @@ class Fight(
                     break
                 self.pc_turn(actor)
                 wear_off_stun(self, actor)
+                actor.publish("turn_end", {})
                 if not self.end_check():
                     self.legendary()
             if actor != "lair" and not self.end_check():
