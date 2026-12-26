@@ -8,6 +8,7 @@ import typing
 
 import golem.golem_sim.pc
 import golem.golem_sim.mutations.mutation
+import lib.events
 import lib.settings
 
 if typing.TYPE_CHECKING:
@@ -22,9 +23,13 @@ type Actor = (
 )
 
 
+class Golem(lib.events.Publisher, lib.events.Subscriber):
+    """The golem itself, as something that publishes events. Its state stays on the fight."""
+
+
 # The helpers every part of Fight uses, and the methods one part calls on another
 # pylint: disable-next=too-many-public-methods
-class FightBase(metaclass=abc.ABCMeta):
+class FightBase(lib.events.Subscriber, metaclass=abc.ABCMeta):
     """The fight's state and the helpers every part of it uses. Fight.__init__ (fight.py) sets every
     attribute, with what it means. The abstract methods at the end are the ones one mixin calls
     on another: each is defined in the mixin its group names."""
@@ -33,6 +38,8 @@ class FightBase(metaclass=abc.ABCMeta):
     verbose: bool
     log_lines: list[str]
     pcs: list[golem.golem_sim.pc.PC]
+    # the golem, for events (lib/events.py)
+    monster: Golem
     stage: str
     st: lib.settings.JsonObject
     ground_steps: bool
@@ -157,7 +164,9 @@ class FightBase(metaclass=abc.ABCMeta):
         ...
 
     @abc.abstractmethod
-    def hurt(self, pc: golem.golem_sim.pc.PC, amount: int, source: str) -> None:
+    def hurt(
+        self, pc: golem.golem_sim.pc.PC, amount: int, source: str, damage_type: str = "untyped"
+    ) -> None:
         ...
 
     @abc.abstractmethod
@@ -213,15 +222,16 @@ class FightBase(metaclass=abc.ABCMeta):
         ...
 
     @abc.abstractmethod
-    def damage_target(
+    def damage_target(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         pc: golem.golem_sim.pc.PC,
         target: str,
         dmg: int,
         smashed: bool = False,
         magic: int = 0,
+        types: tuple[str, str] = ("untyped", "magic"),
     ) -> None:
-        ...
+        """A hit from pc on target (attacks.py)."""
 
     @abc.abstractmethod
     def hit_target(self, pc: golem.golem_sim.pc.PC, target: str, climber: bool = False) -> None:

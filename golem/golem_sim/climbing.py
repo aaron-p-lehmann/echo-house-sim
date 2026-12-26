@@ -21,6 +21,7 @@ class ClimbingMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta)
         to catch a lower zone (CATCH), else take 1d6 per 10 ft and land prone."""
         zone = pc.zone_name
         self.log(f"  {pc.name} falls from {zone} ({why})")
+        pc.publish("fall", {"why": why})
         if pc.palm_held:  # out of the closed hand
             pc.palm_held = pc.restrained = False
         if pc.data["fly"]:
@@ -51,7 +52,7 @@ class ClimbingMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta)
             if cut < dmg and self.hook("blown", pc, "slowing their fall"):
                 return
             dmg = cut
-        self.hurt(pc, dmg, f"fall from {zone}, {dice}")
+        self.hurt(pc, dmg, f"fall from {zone}, {dice}", "bludgeoning")
 
     def climb_check(
         self, pc: golem.golem_sim.pc.PC, what: str, adv: int = 0, landing: bool = False

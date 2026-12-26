@@ -12,7 +12,9 @@ import golem.golem_sim.mutations.mist_mutation
 import golem.golem_sim.mutations.poppets
 import golem.golem_sim.mutations.wicker_mutation
 import golem.tests.helpers
+import lib.events
 import lib.settings
+import lib.testkit
 
 pytestmark = [pytest.mark.golem, pytest.mark.golem_engine, pytest.mark.room_31, pytest.mark.present]
 
@@ -79,6 +81,40 @@ def test_nokka_flutters_down() -> None:
     nokka.zone = ZONE_INDEX("Shoulders")
     fight.fall(nokka, "test")
     assert nokka.zone is None and nokka.hp == nokka.max_hp
+
+
+def test_a_fall_is_published_then_the_move_to_the_ground() -> None:
+    """A climber's fall goes out as "fall", then the change of zone as "moved"."""
+    fight = golem.tests.helpers.make_fight()
+    nokka = golem.tests.helpers.pc(fight, "Nokka")
+    nokka.zone = ZONE_INDEX("Shoulders")
+    heard = lib.testkit.listen(nokka, "fall", "moved")
+    fight.fall(nokka, "test")
+    assert heard == [
+        ("fall", {"why": "test"}),
+        ("moved", {"from": ZONE_INDEX("Shoulders"), "to": None}),
+    ]
+
+
+def test_damage_to_the_golem_is_published_and_a_subscriber_can_change_it() -> None:
+    """Damage to the golem goes out as "damage" first, and a subscriber that halves it halves
+    what the body takes."""
+    fight = golem.tests.helpers.make_fight()
+    blaze = golem.tests.helpers.pc(fight, "Blaze")
+
+    def halve(
+        _subscription: lib.events.Subscription,
+        _subscriber: lib.events.Subscriber,
+        _publisher: lib.events.Publisher,
+        _resubscribed: list[lib.events.Subscription],
+        data: lib.events.Data,
+    ) -> tuple[bool, lib.events.Data]:
+        data["amount"] //= 2
+        return True, {}
+
+    fight.monster.subscribe(lib.events.Subscription(lib.events.Subscriber(), {"damage": halve}))
+    fight.damage_target(blaze, "body", 10)
+    assert fight.body_dmg == 5
 
 
 # ---------- the palm ----------

@@ -21,6 +21,7 @@ import typing
 
 import lib.dice
 import lib.engine
+import lib.events
 import lib.grid
 import lib.settings
 
@@ -106,57 +107,55 @@ class HauntFight(lib.engine.Fight):
             self.log(f"  {actor.name} shakes off the fear")
 
     # ---------- damage ----------
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"hit": immunity_and_resistance}))
+
+    def take(self, target: lib.engine.Unit, amount: int, src: str) -> int:
+        """A creature whose life is in its parts (the warden) takes damage one part at a time, and
+        extra damage on a part is wasted; anyone else takes it as usual."""
         data = target.data
-        if any(word in src for word in data.get("immune_words", ())):
-            self.log(f"   {src}: {target.name} is unaffected")
-            return
-        if target.up and not target.pc:
-            if data.get("resist_nonmagical") and not magic:
-                amount //= 2
-            elif any(word in src for word in data.get("resist_words", ())):
-                amount //= 2
         parts = data.get("parts_left")
-        # its life is in its parts, one at a time; extra damage on a part is wasted
-        if parts and target.up:
-            actor = self.acting
-            # part of the same hit
-            if (
-                src.endswith("'s smite")
-                and actor is not None
-                and data.pop("just_broke", None) == actor.name
-            ):
-                self.log(f"   {src}: wasted, the {data['last_broken']} already broke")
-                return
-            data.pop("just_broke", None)
-            part = parts[0]
-            part["hp"] -= amount
-            if actor is not None and actor.pc:
-                data.setdefault("hurt_by", {})[actor.name] = data.get("hurt_by", {}).get(
-                    actor.name, 0
-                ) + min(amount, max(part["hp"] + amount, 0))
-            self.log(
-                f"   {src} deals {amount} to {target.name}'s {part['name']}"
-                f" -> {max(part['hp'], 0)}"
-            )
-            if part["hp"] <= 0:
-                parts.pop(0)
-                self.log(f"   {target.name}'s {part['name']} breaks")
-                if actor is not None:
-                    data["just_broke"], data["last_broken"] = actor.name, part["name"]
-                if parts:
-                    target.ac = parts[0]["ac"]
-            target.hp = sum(max(piece["hp"], 0) for piece in parts)
-            if not parts:
-                target.hp = 0
-                self.log(f"   {target.name} crumbles")
-            return
-        super().hurt(target, amount, src, magic)
+        if not (parts and target.up):
+            return super().take(target, amount, src)
+        actor = self.acting
+        # part of the same hit
+        if (
+            src.endswith("'s smite")
+            and actor is not None
+            and data.pop("just_broke", None) == actor.name
+        ):
+            self.log(f"   {src}: wasted, the {data['last_broken']} already broke")
+            return 0
+        data.pop("just_broke", None)
+        part = parts[0]
+        part["hp"] -= amount
+        if actor is not None and actor.pc:
+            data.setdefault("hurt_by", {})[actor.name] = data.get("hurt_by", {}).get(
+                actor.name, 0
+            ) + min(amount, max(part["hp"] + amount, 0))
+        self.log(
+            f"   {src} deals {amount} to {target.name}'s {part['name']}"
+            f" -> {max(part['hp'], 0)}"
+        )
+        if part["hp"] <= 0:
+            parts.pop(0)
+            self.log(f"   {target.name}'s {part['name']} breaks")
+            if actor is not None:
+                data["just_broke"], data["last_broken"] = actor.name, part["name"]
+            if parts:
+                target.ac = parts[0]["ac"]
+        target.hp = sum(max(piece["hp"], 0) for piece in parts)
+        if not parts:
+            target.hp = 0
+            self.log(f"   {target.name} crumbles")
+        return amount
 
     # ---------- the loop, with a lair and late arrivals ----------
     def join(self, unit: lib.engine.Unit, after: lib.engine.Unit) -> None:
-        """unit acts right after `after` from now on."""
+        """unit acts right after `after` from now on, under this fight's rules (file_rules)."""
         self.units.append(unit)
+        self.file_rules(unit)
         self.order.insert(self.order.index(after) + 1, unit)
 
     def run(self) -> typing.Self:
@@ -182,6 +181,7 @@ class HauntFight(lib.engine.Fight):
                 unit = self.order[index]
                 self.log(f" {unit.name}")
                 self.turn(unit)
+                unit.publish("turn_end", {})
                 self.check()
                 index += 1
         self.log(f"== {self.result} after {self.round} rounds")
@@ -241,6 +241,7 @@ class EdgeFight(HauntFight):
             if square not in {unit.pos for unit in self.units if unit is not faller}
         ]
         self.log(f"   {faller.name} goes over the edge ({why}) and falls")
+        faller.publish("fall", {"why": why})
         faller.pos = free[0] if free else landing[0]
         faller.fx.add("prone")
         faller.data = dict(faller.data, fallen=True)
@@ -260,7 +261,12 @@ class EdgeFight(HauntFight):
                 iver.res["sp"] -= 2
             self.log(f"   Iver: Feather Fall, {faller.name} floats down unhurt")
             return
-        self.hurt(faller, self.roll(self.tactics.get("fall_dice", "2d6")), "the fall")
+        self.hurt(
+            faller,
+            self.roll(self.tactics.get("fall_dice", "2d6")),
+            "the fall",
+            damage_type="bludgeoning",
+        )
 
     def legendary(self, boss: lib.engine.Unit) -> None:
         """The boss's legendary actions: Quake when three or more foes still stand (a bad miss sends
@@ -289,22 +295,60 @@ class EdgeFight(HauntFight):
             if not self.save(foe, "str", self.tactics.get("kick_dc", 13)):
                 self.over_edge(foe, "a kick")
 
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        if (
-            target.name == self.boss_name
-            and target.up
-            and self.tactics.get("fortitude")
-            and amount >= target.hp
-        ):
-            radiant = any(word in src for word in ("smite", "Starry Wisp"))
-            # Undead Fortitude; crits aren't seen here, so they don't stop it
-            if not radiant and self.save(target, "con", 5 + amount):
-                self.log(
-                    f"   {src} would finish {target.name}, but she clings on (Undead Fortitude)"
-                )
-                target.hp = 1
-                return
-        super().hurt(target, amount, src, magic)
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"damage": undead_fortitude}))
+
+
+def immunity_and_resistance(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """A haunt fight's rule on a hit: the creature is unaffected by a source its immune_words name;
+    a monster still up takes half from a nonmagical source when it resists nonmagical damage, or
+    from a source its resist_words name."""
+    assert isinstance(subscriber, HauntFight) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    unit, src = publisher, data["source"]
+    if any(word in src for word in unit.data.get("immune_words", ())):
+        subscriber.log(f"   {src}: {unit.name} is unaffected")
+        data["damage"] = 0
+    elif unit.up and not unit.pc:
+        if unit.data.get("resist_nonmagical") and not data["magic"]:
+            data["damage"] //= 2
+        elif any(word in src for word in unit.data.get("resist_words", ())):
+            data["damage"] //= 2
+    return True, {}
+
+
+def undead_fortitude(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """An edge fight's boss with fortitude (Undead Fortitude): damage that would drop it calls for
+    a Con save (DC 5 + the damage), and on a success it's left at 1 HP. Radiant damage (a smite,
+    Starry Wisp) stops it; crits aren't seen here, so they don't."""
+    assert isinstance(subscriber, EdgeFight) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    boss, amount, src = publisher, data["amount"], data["source"]
+    if not (boss.name == subscriber.boss_name and boss.up and subscriber.tactics.get("fortitude")):
+        return True, {}
+    if (
+        amount >= boss.hp
+        and not any(word in src for word in ("smite", "Starry Wisp"))
+        and subscriber.save(boss, "con", 5 + amount)
+    ):
+        subscriber.log(f"   {src} would finish {boss.name}, but she clings on (Undead Fortitude)")
+        data["amount"] = boss.hp - 1
+    return True, {}
 
 
 def critical_extra(
@@ -323,6 +367,7 @@ def critical_extra(
             fight.roll(dice),
             f"{attacker.name}'s critical on the {why} {target.name}",
             magic=weapon.get("magic", False),
+            damage_type=weapon.get("type", "untyped"),
         )
 
 
@@ -434,7 +479,7 @@ def banshee_wail(
         if fight.save(
             victim, "con", tactics.get("wail_dc", 13), 1 if "muffled" in victim.fx else 0
         ):
-            fight.hurt(victim, fight.roll("3d6"), "the Wail", magic=True)
+            fight.hurt(victim, fight.roll("3d6"), "the Wail", True, "psychic")
         else:
             fight.log(f"   {victim.name} fails and drops")
             fight.hurt(victim, victim.hp, "the Wail", magic=True)
@@ -445,7 +490,9 @@ def banshee_wail(
             if hasattr(fight, "fall"):
                 fight.fall(victim, "the Wail")
             else:
-                fight.hurt(victim, fight.roll("2d6"), "the fall down the face-stairs")
+                fight.hurt(
+                    victim, fight.roll("2d6"), "the fall down the face-stairs", False, "bludgeoning"
+                )
 
 
 def horrifying_visage(
@@ -494,7 +541,7 @@ def agonized_scream(
             if damp
             else (damage // 2 if made else damage)
         )
-        fight.hurt(victim, damage, "Agonized Scream", magic=True)
+        fight.hurt(victim, damage, "Agonized Scream", True, "psychic")
         if not victim.up:
             dropped.append(victim)
     if fight.tactics.get("on_stairs"):  # everyone takes it at once; the falls come after
@@ -582,10 +629,10 @@ def smite(fight: lib.engine.Fight, me: lib.engine.Unit, target: lib.engine.Unit)
     """A smite on a hit while he has slots, second-level ones (3d8) first."""
     if me.res.get("second_level_slots", 0):
         me.res["second_level_slots"] -= 1
-        fight.hurt(target, fight.roll("3d8"), "Iago's smite", magic=True)
+        fight.hurt(target, fight.roll("3d8"), "Iago's smite", True, "radiant")
     elif me.res.get("slots", 0):
         me.res["slots"] -= 1
-        fight.hurt(target, fight.roll("2d8"), "Iago's smite", magic=True)
+        fight.hurt(target, fight.roll("2d8"), "Iago's smite", True, "radiant")
 
 
 def blackguard(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:

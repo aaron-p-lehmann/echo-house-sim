@@ -20,6 +20,8 @@ import pathlib
 import typing
 
 import lib.dice
+import lib.events
+import lib.hits
 import lib.statblock
 import lib.house
 import lib.settings
@@ -27,15 +29,17 @@ import party.load
 
 # an object read from JSON (a scenario, a stat block, a character sheet) or built from one
 JsonObject = dict[str, typing.Any]
-# a weapon in this sim's shape: (attack bonus like "+5", damage dice, magical)
-Weapon = tuple[str, str, bool]
+# a weapon in this sim's shape: (attack bonus like "+5", damage dice, magical, damage type)
+Weapon = tuple[str, str, bool, str]
 
 
-def _weapon(weapon: JsonObject) -> Weapon:  # shared sheet weapon -> (bonus, damage, magical)
+# shared sheet weapon -> (bonus, damage, magical, damage type)
+def _weapon(weapon: JsonObject) -> Weapon:
     return (
         f"+{weapon['hit']}",
         weapon["dmg"],
         bool(weapon.get("magic") or weapon.get("magic_weapon") or "+1" in weapon.get("name", "")),
+        weapon["type"],
     )
 
 
@@ -160,13 +164,16 @@ def settings_of(
         )
     block = block_settings.as_dict()
     gore = lib.statblock.attack(block, "Gore")
+    talons = lib.statblock.attack(block, "Talons")
     peryton_numbers: JsonObject = {
         "hp": block["hp"],
         "ac": block["ac"],
         "dex": lib.statblock.mod(block["abilities"]["dex"]),
         "atk": gore["to_hit"],
         "gore": gore["damage"],
-        "talons": lib.statblock.attack(block, "Talons")["damage"],
+        "gore_type": gore["type"],
+        "talons": talons["damage"],
+        "talons_type": talons["type"],
         "dive": block["dive"],
         "dive_ok": bool(block["dive"]),
         "resist_nonmagical": "nonmagical" in block["resist"].lower(),
@@ -238,10 +245,11 @@ def d20(adv: int = 0) -> int:
 
 # Accepted until Joseph's refactor (PR #14): a record of one character
 @dataclasses.dataclass(eq=False)
-# pylint: disable-next=too-few-public-methods,too-many-instance-attributes
-class PC:
+# pylint: disable-next=too-many-instance-attributes
+class PC(lib.events.Publisher, lib.events.Subscriber):
     """A party member in the peryton fight: their sheet, hit points, AC, resources (slots, ki,
-    potions and the like) and death saves."""
+    potions and the like) and death saves. It publishes "moved" whenever its floor in the tower
+    changes."""
     name: str
     data: JsonObject
     potions: dataclasses.InitVar[int]
@@ -270,9 +278,25 @@ class PC:
         self.res["potion"] = potions
         self.start = dict(self.res)
 
+    def __setattr__(self, name: str, value: object) -> None:
+        """Publishes "moved" (from, to: floors) when floor changes."""
+        if name != "floor":
+            super().__setattr__(name, value)
+            return
+        before = self.floor
+        super().__setattr__(name, value)
+        if value != before:
+            self.publish("moved", {"from": before, "to": value})
+
     @property
     def up(self) -> bool:
         return self.hp > 0
+
+
+class Peryton(lib.events.Publisher, lib.events.Subscriber):
+    """The peryton itself, as something that publishes events. Its numbers stay in Fight.peryton
+    and its state on the Fight; it publishes "moved" whenever the fight's phase (where it is)
+    changes."""
 
 
 # the initiative order: (initiative, character), with None standing for the peryton
@@ -281,7 +305,7 @@ Order = list[tuple[int, PC | None]]
 
 # Accepted until Joseph's refactor (PR #14): the peryton fight's whole state and every action in it
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
-class Fight:
+class Fight(lib.events.Subscriber):
     """One fight against the brass peryton: a fight's settings by name ("peryton_foyer"), or the
     old chase (PERYTON and TACTICS) when fight is None; cfg overrides the peryton, party and tactics
     settings, and log keeps a blow-by-blow record."""
@@ -299,6 +323,7 @@ class Fight:
         }
         self.pcs = [PC(name, sheet, self.tactics["potions_each"]) for name, sheet in pd.items()]
         self.hp: int = self.peryton["hp"]
+        self.monster = Peryton()
         self.phase = "air"
         self.grappled_by: PC | None = None
         self.bane = self.ff = False
@@ -316,6 +341,21 @@ class Fight:
         self.p_turns = 0
         self.bb_mark = self.laugh = self.mocked = False
         self.barrier_left: int = self.tactics["barrier_tries"]
+        self.monster.subscribe(lib.events.Subscription(self, {"hit": resist_nonmagical}))
+        for pc in self.pcs:
+            pc.subscribe(lib.events.Subscription(self, {"damage": damaged_while_down}))
+
+    def __setattr__(self, name: str, value: object) -> None:
+        """Publishes "moved" (from, to: phases) on the peryton when phase changes after it was
+        first set."""
+        if name != "phase":
+            super().__setattr__(name, value)
+            return
+        # phase has no default: until __init__ sets it, there's none to read
+        before = getattr(self, "phase", None)
+        super().__setattr__(name, value)
+        if before is not None and value != before:
+            self.monster.publish("moved", {"from": before, "to": value})
 
     def log(self, *parts: object) -> None:
         if self.logon:
@@ -331,38 +371,121 @@ class Fight:
         return self.here()["height"] // 10  # the tower's top floor
 
     # ---------- damage ----------
-    def hurt_peryton(self, who: str, damage: int, magical: bool) -> None:
-        if self.peryton["resist_nonmagical"] and not magical:
-            damage //= 2
+    def hurt_peryton(
+        self, who: str, damage: int, magical: bool, damage_type: str = "untyped"
+    ) -> None:
+        """who deals damage of damage_type to the peryton, through deal_peryton()."""
+        self.deal_peryton(who, [(damage_type, damage)], magical)
+
+    # Accepted until Joseph's refactor (PR #14): a hit's facts, each its own keyword
+    # pylint: disable-next=too-many-arguments
+    def deal_peryton(
+        self,
+        who: str,
+        parts: list[tuple[str, int]],
+        magical: bool,
+        *,
+        attacker: PC | None = None,
+        weapon: object = None,
+        crit: bool = False,
+    ) -> int:
+        """A hit from who on the peryton (parts: damage by type, one part per type), part by part
+        (lib.hits.deal: "hit", where resist_nonmagical halves it, "damage", then take_peryton()).
+        After the parts: at 0 HP the party wins; laughing, it saves to snap out of it.
+        -> the damage taken."""
+        taken = lib.hits.deal(
+            self.monster,
+            parts,
+            who,
+            lambda damage: self.take_peryton(who, damage),
+            fight=self,
+            magic=magical,
+            attacker=attacker,
+            weapon=weapon,
+            crit=crit,
+        )
+        if self.hp <= 0 and not self.result:
+            self.result = "win"
+        self.laughter(taken)
+        return taken
+
+    def take_peryton(self, who: str, damage: int) -> int:
+        """damage from who comes off the peryton's HP -> what it took."""
         self.hp -= damage
         self.dmg_by[who] = self.dmg_by.get(who, 0) + damage
         self.log(f"   {who} deals {damage} -> peryton {max(self.hp, 0)}/{self.peryton['hp']}")
-        if self.hp <= 0 and not self.result:
-            self.result = "win"
+        return damage
+
+    def laughter(self, damage: int) -> None:
+        """The laughing peryton took damage: a Wis save to snap out of it."""
         if self.laugh and damage > 0 and d20(1) + self.peryton["wis"] >= self.gnorma_dc():
             self.end_laugh("the pain snaps it out of the laughter")
 
-    def hurt_pc(self, pc: PC, damage: int, src: str) -> None:
-        """Deal damage from src to character pc. A hit on a downed character is a failed death
-        save; dropping to 0 ends their concentration and grapple, and a lighter hit may still break
-        concentration."""
-        if not pc.up:
-            pc.saves[1] += 1
-            self.log(f"   {pc.name} (down) hit by {src}: failed death save")
-            self.check_dead(pc)
-            return
-        pc.hp -= damage
-        self.log(f"   {pc.name} takes {damage} from {src} -> {max(pc.hp, 0)}/{pc.max}")
-        if pc.hp <= 0:
-            if -pc.hp >= pc.max:
+    def hurt_pc(self, pc: PC, damage: int, src: str, damage_type: str = "untyped") -> None:
+        """src deals damage of damage_type to character pc, through deal_pc()."""
+        self.deal_pc(pc, [(damage_type, damage)], src)
+
+    # Accepted until Joseph's refactor (PR #14): a hit's facts, each its own keyword
+    # pylint: disable-next=too-many-arguments
+    def deal_pc(
+        self,
+        pc: PC,
+        parts: list[tuple[str, int]],
+        src: str,
+        *,
+        weapon: object = None,
+        crit: bool = False,
+    ) -> int:
+        """A hit from src on character pc (parts: damage by type, one part per type), part by part
+        (lib.hits.deal: "hit", "damage", where damaged_while_down makes it a failed death save for a
+        downed character, then take_pc(), unless they're down). After the parts: massive damage,
+        dropping (published as "dropped"), or a concentration save. -> the damage taken."""
+        was_down = not pc.up
+        hp_before = pc.hp
+        taken = lib.hits.deal(
+            pc,
+            parts,
+            src,
+            lambda damage: damage if was_down else self.take_pc(pc, damage, src),
+            fight=self,
+            was_down=was_down,
+            attacker=self.monster,
+            weapon=weapon,
+            crit=crit,
+        )
+        if was_down:
+            if taken >= pc.max and not pc.dead:
                 pc.dead = True
                 self.log(f"   {pc.name} DIES (massive damage)")
-            pc.hp = 0
-            self.drop_conc(pc)
-            if self.grappled_by is pc:
-                self.grappled_by = None
-            self.log(f"   {pc.name} drops")
-        elif pc.conc and d20() + pc.data["con"] < max(10, damage // 2):
+        elif pc.hp <= 0:
+            self.dropped(pc, taken - hp_before >= pc.max)
+        else:
+            self.concentration_save(pc, taken)
+        return taken
+
+    def take_pc(self, pc: PC, damage: int, src: str) -> int:
+        """damage from src comes off character pc's HP -> what they took."""
+        pc.hp -= damage
+        self.log(f"   {pc.name} takes {damage} from {src} -> {max(pc.hp, 0)}/{pc.max}")
+        return damage
+
+    def dropped(self, pc: PC, massive: bool) -> None:
+        """Character pc drops to 0 HP (or dies of massive damage): their concentration and grapple
+        end, and dropping is published as "dropped"."""
+        if massive:
+            pc.dead = True
+            self.log(f"   {pc.name} DIES (massive damage)")
+        pc.hp = 0
+        self.drop_conc(pc)
+        if self.grappled_by is pc:
+            self.grappled_by = None
+        self.log(f"   {pc.name} drops")
+        pc.publish("dropped", {"fight": self})
+
+    def concentration_save(self, pc: PC, damage: int) -> None:
+        """Character pc took damage while concentrating: a Con save (DC 10 or half the damage) or
+        the spell ends."""
+        if pc.conc and d20() + pc.data["con"] < max(10, damage // 2):
             self.drop_conc(pc)
 
     def drop_conc(self, pc: PC) -> None:
@@ -387,8 +510,9 @@ class Fight:
 
     # ---------- the peryton ----------
     def p_attack(self, pc: PC, bonus_dice: str | None = None) -> None:
-        """The peryton's gore and talons against character pc. bonus_dice (its dive) add to the
-        first hit, and red-hot plumage or Heat Metal add fire."""
+        """The peryton's gore and talons against character pc. bonus_dice (its dive, of the attack's
+        type) add to the first hit, and red-hot plumage or Heat Metal add fire. Each part of a hit's
+        damage, by its type, is published as "hit" on pc; the parts' total is dealt as one hit."""
         adv = 0
         hit_any = False
         for name, dmg in (("gore", self.peryton["gore"]), ("talons", self.peryton["talons"])):
@@ -398,17 +522,16 @@ class Fight:
             self.mocked = False
             tot = natural + self.peryton["atk"] - (roll("1d4") if self.bane else 0)
             if crit or tot >= pc.ac:
-                damage = roll(dmg, crit) + (
-                    roll(self.peryton["plumage"], crit)
-                    if self.peryton["plumage"] and self.plumage_left
-                    else 0
-                )
+                damage_type = self.peryton[f"{name}_type"]
+                dice = [(damage_type, dmg)]
+                if self.peryton["plumage"] and self.plumage_left:
+                    dice.append(("fire", self.peryton["plumage"]))
                 if bonus_dice and not hit_any:
-                    damage += roll(bonus_dice, crit)
+                    dice.append((damage_type, bonus_dice))
                 hit_any = True
-                self.hurt_pc(pc, damage, name)
+                self.deal_pc(pc, rolled_parts(dice, crit), name, weapon=name, crit=crit)
                 if name == "talons" and self.peryton["heat_metal"] and pc.up:
-                    self.hurt_pc(pc, roll(self.peryton["heat_metal"]), "heat metal")
+                    self.hurt_pc(pc, roll(self.peryton["heat_metal"]), "heat metal", "fire")
             else:
                 self.log(f"   {name} misses {pc.name}")
 
@@ -457,7 +580,7 @@ class Fight:
             # it moved willingly: Booming Blade thunder
             if self.bb_mark and not self.result and self.here()["airborne"]:
                 self.bb_mark = False
-                self.hurt_peryton("Thun (Booming Blade)", roll("1d8"), True)
+                self.hurt_peryton("Thun (Booming Blade)", roll("1d8"), True, "thunder")
         self.melee_on_it = set()
         if self.plumage_left:
             self.plumage_left -= 1
@@ -532,7 +655,7 @@ class Fight:
             self.peryton["plumage"] if self.plumage_left else None
         )
         if burn:
-            self.hurt_pc(grappler, roll(burn), "red-hot brass (grappling)")
+            self.hurt_pc(grappler, roll(burn), "red-hot brass (grappling)", "fire")
         if mine > theirs and self.result is None:
             self.log("  peryton breaks the grapple and flees toward the tower")
             self.result = "escaped"
@@ -587,6 +710,7 @@ class Fight:
                 target,
                 damage if save < self.peryton["breath_dc"] else damage // 2,
                 "fire breath",
+                "fire",
             )
 
     def _dive(self) -> None:
@@ -642,11 +766,12 @@ class Fight:
         if d20() + self.peryton["str_check"] <= d20() + max(pc.data["ath"], pc.data["dex_save"]):
             self.log("   it holds on")
             return True
+        pc.publish("fall", {"why": "shoved off the stairs"})
         pc.floor = 1
         pc.ready = False
         self.shoved += 1
         if not self.feather_fall():
-            self.hurt_pc(pc, roll(f"{self.perch() - 1}d6"), "the fall")
+            self.hurt_pc(pc, roll(f"{self.perch() - 1}d6"), "the fall", "bludgeoning")
         return True
 
     def feather_fall(self) -> bool:
@@ -671,6 +796,10 @@ class Fight:
     def flee(self) -> None:
         """The peryton flees: the house barrier knocks it prone to the floor, or, when fleeing to
         the tower, it slams into the Parlor ward and falls prone."""
+        self.monster.publish(
+            "fall",
+            {"why": "the Parlor ward" if self.tactics["flee_to"] == "tower" else "the barrier"},
+        )
         self.phase = "fallen"
         # it can't leave the house: the barrier ends its turn and drops it prone, unhurt (Joseph)
         if self.tactics["flee_to"] != "tower":
@@ -685,7 +814,7 @@ class Fight:
             "  peryton flees south and slams into the Parlor ward; it falls prone in the doorway"
         )
         if damage:
-            self.hurt_peryton("fall", damage, False)
+            self.hurt_peryton("fall", damage, False, "bludgeoning")
 
     def end_of_turn(self, who: PC) -> None:  # legendary Dash
         if self.result or self.phase != "air" or self.legendary <= 0:
@@ -704,7 +833,7 @@ class Fight:
     ) -> bool:
         """Character pc attacks the peryton with weapon (bonus, damage, magical), adding Bardic
         Inspiration to a near miss and Blaze's smite on a hit -> True if it hit."""
-        bonus, dmg, magical = weapon
+        bonus, dmg, magical, damage_type = weapon
         if weapon in (pc.data["melee"], pc.data.get("bonus")):
             self.melee_on_it.add(pc.name)
         melee = weapon in (pc.data["melee"], pc.data.get("bonus"))
@@ -722,16 +851,23 @@ class Fight:
         if not (crit or tot >= ac):
             self.log(f"   {pc.name} misses")
             return False
-        self.hurt_peryton(pc.name, roll(dmg, crit), magical)
+        self.deal_peryton(
+            pc.name,
+            [(damage_type, roll(dmg, crit))],
+            magical,
+            attacker=pc,
+            weapon=weapon,
+            crit=crit,
+        )
         if pc.name == "Thun" and weapon is pc.data["melee"] and self.tactics["booming_blade"]:
             self.bb_mark = True
         if smite and pc.name == "Blaze" and not self.result:
             if pc.res["free_smite"]:
                 pc.res["free_smite"] -= 1
-                self.hurt_peryton("Blaze (smite)", roll("2d8", crit), True)
+                self.hurt_peryton("Blaze (smite)", roll("2d8", crit), True, "radiant")
             elif pc.res["slots"]:
                 pc.res["slots"] -= 1
-                self.hurt_peryton("Blaze (smite)", roll("2d8", crit), True)
+                self.hurt_peryton("Blaze (smite)", roll("2d8", crit), True, "radiant")
         return True
 
     def shoot(self, pc: PC) -> bool | None:
@@ -745,7 +881,7 @@ class Fight:
             self.log("   G'Norma: Vicious Mockery")
             if d20() + self.peryton["wis"] < pc.data["bane_dc"]:
                 self.mocked = True
-                self.hurt_peryton("G'Norma", roll("1d4"), True)
+                self.hurt_peryton("G'Norma", roll("1d4"), True, "psychic")
             return None
         if pc.name == "Iver" and (pc.res["slots"] or pc.res["sp"] >= 2):
             if pc.res["slots"]:
@@ -753,7 +889,7 @@ class Fight:
             else:
                 pc.res["sp"] -= 2  # Flexible Casting: 2 sorcery points -> a 1st-level slot
             self.log("   Iver: Magic Missile")
-            self.hurt_peryton("Iver", roll("3d4+3"), True)
+            self.hurt_peryton("Iver", roll("3d4+3"), True, "force")
             return True
         return self.pc_attack(pc, pc.data["ranged"])
 
@@ -762,7 +898,7 @@ class Fight:
         drink a potion, retreat, cast a buff, or attack."""
         if pc.dead or pc.away: return  # noqa: E701  # pylint: disable=multiple-statements
         if not pc.up:
-            self._death_save(pc)
+            self.death_save(pc)
             return
         pc.ready = False
         # Booming Blade lasts until the start of his next turn
@@ -772,7 +908,7 @@ class Fight:
             return
         self._attack_turn(pc)
 
-    def _death_save(self, pc: PC) -> None:
+    def death_save(self, pc: PC) -> None:
         """Downed character pc rolls a death save: a 20 gets them up, a 1 counts as two failures,
         and three successes leave them stable."""
         natural = d20()
@@ -1016,10 +1152,11 @@ class Fight:
                 pc.checked = True
                 if d20() + pc.data["ath"] < self.tactics["tower_dc"]:
                     self.log(f"  {pc.name} is pushed off the stairs")
+                    pc.publish("fall", {"why": "pushed off the stairs"})
                     pc.floor = 1
                     if self.feather_fall():
                         return False
-                    self.hurt_pc(pc, roll(self.tactics["tower_fall"]), "the fall")
+                    self.hurt_pc(pc, roll(self.tactics["tower_fall"]), "the fall", "bludgeoning")
                     return False
             return True
 
@@ -1120,9 +1257,11 @@ class Fight:
                 if actor is None:
                     self.log(" Peryton")
                     self.peryton_turn()
+                    self.monster.publish("turn_end", {})
                 else:
                     self.log(f" {actor.name}")
                     self.pc_turn(actor)
+                    actor.publish("turn_end", {})
                     self.end_of_turn(actor)
                 if not self.up() and self.result is None:
                     self.result = "loss"
@@ -1165,6 +1304,47 @@ class BatchRow(typing.TypedDict):
     cat: dict[str, tuple[int, int]]
     drops: int
     dead: int
+
+
+def rolled_parts(dice: list[tuple[str, str]], crit: bool) -> list[tuple[str, int]]:
+    """Each (type, dice) rolled in turn, then added up by type: one part per type, in the order
+    the types first came."""
+    totals: dict[str, int] = {}
+    for damage_type, expr in dice:
+        totals[damage_type] = totals.get(damage_type, 0) + roll(expr, crit)
+    return list(totals.items())
+
+
+def resist_nonmagical(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    _publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The fight's rule on a hit on the peryton: it takes half from a nonmagical source when it
+    resists nonmagical damage."""
+    assert isinstance(subscriber, Fight)
+    if subscriber.peryton["resist_nonmagical"] and not data["magic"]:
+        data["damage"] //= 2
+    return True, {}
+
+
+def damaged_while_down(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The fight's rule on a character: damage while they're down is a failed death save, and three
+    failures kill them."""
+    assert isinstance(subscriber, Fight) and isinstance(publisher, PC)
+    if data["was_down"] and not publisher.dead:
+        publisher.saves[1] += 1
+        subscriber.log(f"   {publisher.name} (down) hit by {data['source']}: failed death save")
+        subscriber.check_dead(publisher)
+    return True, {}
 
 
 def batch(

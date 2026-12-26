@@ -492,7 +492,7 @@ class SpellMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
                     f"  {pc.name} casts {name(spell)} at the {target}: {dmg} thunder"
                     + (" (saved)" if saved else "")
                 )
-                self.damage_target(pc, target, 0, magic=dmg)
+                self.damage_target(pc, target, 0, magic=dmg, types=("untyped", "thunder"))
                 return True
         return None
 

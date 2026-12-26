@@ -18,19 +18,22 @@
     "melee": {
       "name": "quarterstaff",
       "hit": 6,
-      "dmg": "1d6+4"
+      "dmg": "1d6+4",
+      "type": "bludgeoning"
     },
     "ranged": {
       "name": "Radiant Sun Bolt",
       "hit": 6,
       "dmg": "1d4+4",
+      "type": "radiant",
       "range": 30,
       "magic": true
     },
     "bonus_attack": {
       "name": "unarmed strike",
       "hit": 6,
-      "dmg": "1d4+4"
+      "dmg": "1d4+4",
+      "type": "bludgeoning"
     },
     "ki": 3,
     "elf": true,
@@ -96,12 +99,14 @@
     "melee": {
       "name": "quarterstaff +1",
       "hit": 6,
-      "dmg": "1d6+4"
+      "dmg": "1d6+4",
+      "type": "bludgeoning"
     },
     "ranged": {
       "name": "javelin",
       "hit": 5,
       "dmg": "1d6+3",
+      "type": "piercing",
       "range": 30,
       "ammo": 6
     },
@@ -109,6 +114,7 @@
       "name": "Fire Bolt",
       "hit": 4,
       "dmg": "1d10",
+      "type": "fire",
       "range": 120,
       "magic": true,
       "cantrip": true
@@ -194,12 +200,14 @@
     "melee": {
       "name": "unarmed strike",
       "hit": 2,
-      "dmg": "1"
+      "dmg": "1",
+      "type": "bludgeoning"
     },
     "ranged": {
       "name": "Produce Flame",
       "hit": 6,
       "dmg": "1d8",
+      "type": "fire",
       "range": 60,
       "magic": true,
       "cantrip": true
@@ -265,12 +273,14 @@
     "melee": {
       "name": "dagger",
       "hit": 5,
-      "dmg": "1d4+3"
+      "dmg": "1d4+3",
+      "type": "piercing"
     },
     "ranged": {
       "name": "Starry Wisp",
       "hit": 5,
       "dmg": "1d8",
+      "type": "radiant",
       "range": 60,
       "magic": true,
       "cantrip": true
@@ -347,12 +357,14 @@
     "melee": {
       "name": "light hammer",
       "hit": 3,
-      "dmg": "1d4+1"
+      "dmg": "1d4+1",
+      "type": "bludgeoning"
     },
     "ranged": {
       "name": "antique rifle +1",
       "hit": 6,
       "dmg": "1d10+4",
+      "type": "piercing",
       "range": 30,
       "magic_weapon": true
     },
@@ -419,12 +431,14 @@
     "melee": {
       "name": "spear",
       "hit": 2,
-      "dmg": "1d6"
+      "dmg": "1d6",
+      "type": "piercing"
     },
     "ranged": {
       "name": "Sorcerous Burst",
       "hit": 5,
       "dmg": "1d8",
+      "type": "thunder",
       "range": 120,
       "magic": true,
       "cantrip": true

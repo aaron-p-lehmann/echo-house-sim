@@ -190,6 +190,15 @@ class TestEdge:
         assert "prone" in self.thun.fx
         assert self.thun.hp == self.thun.max - 7
 
+    def test_a_fall_is_published_before_the_landing(self) -> None:
+        heard = lib.testkit.listen(self.thun, "fall", "moved")
+        lib.testkit.damage(self.fight, 7)
+        self.fight.over_edge(self.thun, "a kick")
+        assert heard[:2] == [
+            ("fall", {"why": "a kick"}),
+            ("moved", {"from": (1, 1), "to": (5, 5)}),
+        ]
+
     def test_with_nowhere_to_fall_its_just_prone(self) -> None:
         battle = fight(self.thun, self.boss, cls=Stairs)
         battle.over_edge(self.thun, "a kick")

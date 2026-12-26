@@ -6,6 +6,7 @@ import types
 
 import pytest
 import lib.engine
+import lib.events
 import lib.grid
 import lib.testkit
 import party.load
@@ -202,6 +203,12 @@ class TestDeathSaves:
         blaze.hp, blaze.ds = 10, [0, 0]
         self.fight.hurt(blaze, 10 + blaze.max, "a bigger hit")
         assert blaze.dead
+
+    def test_damage_while_down_at_or_over_their_maximum_kills_outright(self) -> None:
+        self.fight.hurt(self.blaze, self.blaze.max - 1, "a big hit")
+        assert not self.blaze.dead
+        self.fight.hurt(self.blaze, self.blaze.max, "a bigger hit")
+        assert self.blaze.dead
 
     def test_monsters_make_no_death_saves(self) -> None:
         monster = self.fight.units[1]
@@ -721,3 +728,90 @@ class TestFormation:  # Joseph, Dec 23: a party of any size, placed by marching 
         room_grid = lib.testkit.room(1, 1)
         with pytest.raises(ValueError):
             lib.grid.nearest_open(room_grid, (0, 0), [(0, 0)])
+
+
+class TestEvents:
+    """What the engine publishes for subscribers to hear (issue 4)."""
+    def setup_method(self) -> None:
+        self.thun = lib.testkit.hero(at=(1, 1))
+        self.foe = lib.testkit.foe(at=(2, 1), ac=15)
+        self.fight = lib.testkit.fight(self.thun, self.foe)
+
+    def test_each_square_moved_is_published(self) -> None:
+        heard = lib.testkit.listen(self.thun, "moved")
+        self.thun.move = 6
+        self.fight.walk(self.thun, [(1, 1), (1, 2), (1, 3)])
+        assert heard == [
+            ("moved", {"from": (1, 1), "to": (1, 2)}),
+            ("moved", {"from": (1, 2), "to": (1, 3)}),
+        ]
+
+    def test_a_hit_is_published_then_its_damage_and_a_hit_subscriber_can_change_it(self) -> None:
+        """A hit goes out before its damage, and resistance listening for "hit" halves the damage
+        that's published and taken."""
+        heard = lib.testkit.listen(self.foe, "hit", "damage")
+
+        def halve(
+            _subscription: lib.events.Subscription,
+            _subscriber: lib.events.Subscriber,
+            _publisher: lib.events.Publisher,
+            _resubscribed: list[lib.events.Subscription],
+            data: lib.events.Data,
+        ) -> tuple[bool, lib.events.Data]:
+            data["damage"] //= 2
+            return True, {}
+
+        self.foe.subscribe(lib.events.Subscription(lib.events.Subscriber(), {"hit": halve}))
+        lib.testkit.d20s(self.fight, 15)
+        lib.testkit.damage(self.fight, 8)
+        staff = lib.engine.make_weapon(self.thun.data["melee"], True)
+        self.fight.attack(self.thun, self.foe, staff)
+        assert [message for message, _data in heard] == ["hit", "damage"]
+        assert heard[1][1]["amount"] == 4
+        assert self.foe.hp == self.foe.max - 4
+
+    def test_a_superiority_die_joins_the_weapons_own_part(self) -> None:
+        """A hit with a superiority die is one part, of the weapon's type: one "hit", then one
+        "damage", with both dice in it."""
+        heard = lib.testkit.listen(self.foe, "hit", "damage")
+        lib.testkit.d20s(self.fight, 15)
+        lib.testkit.damage(self.fight, 3)
+        staff = lib.engine.make_weapon(self.thun.data["melee"], True)
+        self.fight.attack(self.thun, self.foe, staff, extra="1d8")
+        assert [message for message, _data in heard] == ["hit", "damage"]
+        assert heard[0][1]["type"] == "bludgeoning"
+        assert heard[1][1]["amount"] == 6
+
+    def test_dropping_is_published(self) -> None:
+        heard = lib.testkit.listen(self.thun, "dropped")
+        self.fight.hurt(self.thun, self.thun.hp, "a claw")
+        assert [message for message, _data in heard] == ["dropped"]
+
+    def test_no_damage_is_published_for_0(self) -> None:
+        heard = lib.testkit.listen(self.foe, "damage")
+        self.fight.hurt(self.foe, 0, "a tickle")
+        assert not heard
+
+    def test_turn_end_is_published_after_each_turn(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Each unit's "turn_end" goes out right after its turn, before the next unit acts."""
+        happened: list[str] = []
+        monkeypatch.setattr(self.fight, "turn", lambda unit: happened.append(f"{unit.name} acts"))
+
+        def ends(
+            _subscription: lib.events.Subscription,
+            subscriber: lib.events.Subscriber,
+            _publisher: lib.events.Publisher,
+            _resubscribed: list[lib.events.Subscription],
+            _data: lib.events.Data,
+        ) -> tuple[bool, lib.events.Data]:
+            assert isinstance(subscriber, lib.engine.Unit)
+            happened.append(f"{subscriber.name} ends")
+            return True, {}
+
+        for unit in (self.thun, self.foe):
+            unit.subscribe(lib.events.Subscription(unit, {"turn_end": ends}))
+        self.fight.run()
+        assert happened[:4] in (
+            ["Thun acts", "Thun ends", "Foe acts", "Foe ends"],
+            ["Foe acts", "Foe ends", "Thun acts", "Thun ends"],
+        )

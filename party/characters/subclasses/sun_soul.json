@@ -10,6 +10,7 @@
           "name": "Radiant Sun Bolt",
           "hit": 6,
           "dmg": "1d4+4",
+          "type": "radiant",
           "range": 30,
           "magic": true
         }

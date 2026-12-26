@@ -256,6 +256,7 @@ class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
                             self.rng, weapon["dice"], weapon["bonus"], crit
                         ),
                         "broadsword",
+                        weapon["type"],
                     )
                     self.hook("sword_hit", top, crit, False)
                 self.blade_swing()
@@ -267,6 +268,7 @@ class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
                     top,
                     golem.golem_sim.dice.damage(self.rng, weapon["dice"], weapon["bonus"], crit),
                     "crystal bolt",
+                    weapon["type"],
                 )
 
     def blade_swing(self) -> None:
@@ -407,6 +409,7 @@ class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
                 climber,
                 golem.golem_sim.dice.damage(self.rng, weapon["dice"], weapon["bonus"], crit),
                 "swat",
+                "bludgeoning",  # the swat's settings give no type: it's the golem's hand
             )
         if not climber.up:
             return
@@ -455,6 +458,7 @@ class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
                             self.rng, weapon["dice"], weapon["bonus"], crit
                         ),
                         "swat",
+                        "bludgeoning",
                     )
                 if holder.up:
                     holder.prone = True
@@ -474,6 +478,7 @@ class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
                     holder,
                     golem.golem_sim.dice.damage(self.rng, weapon["dice"], weapon["bonus"], crit),
                     "crystal bolt",
+                    weapon.get("type", "bludgeoning"),  # the swat, when it has no Crystal Bolt
                 )
         else:
             return

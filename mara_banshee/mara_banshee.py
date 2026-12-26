@@ -22,6 +22,7 @@ import random
 
 import lib.command_line
 import lib.engine
+import lib.events
 import lib.grid
 import lib.haunts
 import lib.settings
@@ -96,10 +97,9 @@ class BansheeFight(lib.haunts.EdgeFight):
             actor.data["dampener_ready"] = True  # recharges on a 1 at the start of his turn
         super().turn(actor)
 
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        super().hurt(target, amount, src, magic)
-        if target.pc and not target.up:
-            self.someone_dropped = True  # for belladonna_when "after drop"
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"dropped": someone_dropped}))
 
     def drop(self, banshee: lib.engine.Unit, by: lib.engine.Unit) -> None:
         """Joseph, Dec 23: a character pulls out the belladonna on the stairs. The banshee
@@ -115,7 +115,12 @@ class BansheeFight(lib.haunts.EdgeFight):
         free = [cell for cell in landing if cell not in self.taken(banshee)] or landing
         banshee.pos = min(free, key=lambda cell: (abs(cell[0] - banshee.pos[0]), cell[0]))
         banshee.move = 0
-        self.hurt(banshee, self.roll(self.tactics.get("drop_fall", "2d6")), "the fall")
+        self.hurt(
+            banshee,
+            self.roll(self.tactics.get("drop_fall", "2d6")),
+            "the fall",
+            damage_type="bludgeoning",
+        )
 
     def lair(self) -> None:
         """Quake as a lair action at initiative 20 (Joseph, Dec 22): round 1, then from round 3
@@ -228,6 +233,7 @@ class BansheeFight(lib.haunts.EdgeFight):
                 " and drops safely to"
                 " the bottom"
             )
+            faller.publish("fall", {"why": why})
             faller.pos = free[0] if free else landing[0]
             faller.fx.add("prone")
             faller.data = dict(faller.data, fallen=True)
@@ -431,7 +437,7 @@ def fall_down_steps(
     fight.log(f"  {me.name} starts down, steps on a false face and falls the rest of the way")
     reach_bottom()
     me.fx.add("prone")
-    fight.hurt(me, fight.roll("2d6"), "the fall")
+    fight.hurt(me, fight.roll("2d6"), "the fall", damage_type="bludgeoning")
 
 
 def start_descent(fight: lib.engine.Fight, me: lib.engine.Unit, low: list[lib.engine.Unit]) -> str:
@@ -700,12 +706,45 @@ def setup(
 class Hooked(BansheeFight):
     """The banshee's fight with Iago's dampener able to cut the Wail when dampen_wail is on."""
 
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        if src == "the Wail" and self.tactics.get("dampen_wail"):
-            damp = lib.haunts.dampener(self, target)
-            if damp:
-                amount = int(amount * damp[0]) if amount >= target.hp else int(amount * damp[1])
-        super().hurt(target, amount, src, magic)
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"hit": dampened_wail}))
+
+
+def someone_dropped(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The face-stairs' rule: a character dropping counts for belladonna_when "after drop"."""
+    assert isinstance(subscriber, BansheeFight) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    if publisher.pc:
+        subscriber.someone_dropped = True
+    return True, {}
+
+
+def dampened_wail(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The Hooked fight's rule on a hit: with dampen_wail on, Iago's Scream Dampener soaks up the
+    Wail around him (half if it would drop them, none otherwise)."""
+    assert isinstance(subscriber, Hooked) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    if data["source"] == "the Wail" and subscriber.tactics.get("dampen_wail"):
+        damp = lib.haunts.dampener(subscriber, publisher)
+        if damp:
+            amount = data["damage"]
+            data["damage"] = int(amount * (damp[0] if amount >= publisher.hp else damp[1]))
+    return True, {}
 
 
 def batch(

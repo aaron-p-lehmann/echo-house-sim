@@ -45,7 +45,7 @@ def save(block: lib.settings.JsonObject, ability: str) -> int:
 def weapon(block: lib.settings.JsonObject, name: str) -> lib.settings.JsonObject:
     action = attack(block, name)
     dice, _, bonus = action["damage"].partition("+")
-    return {"hit": action["to_hit"], "dice": dice, "bonus": int(bonus or 0)}
+    return {"hit": action["to_hit"], "dice": dice, "bonus": int(bonus or 0), "type": action["type"]}
 
 
 def attack(block: lib.settings.JsonObject, name: str) -> lib.settings.JsonObject:

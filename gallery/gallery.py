@@ -19,6 +19,7 @@ import typing
 
 import lib.command_line
 import lib.engine
+import lib.events
 import lib.grid
 import lib.haunts
 import lib.house
@@ -95,6 +96,7 @@ def warden_unit(block: lib.settings.JsonObject, body_first: bool) -> lib.engine.
         "name": ray["name"],
         "hit": ray["to_hit"],
         "dmg": ray["damage"],
+        "type": ray["type"],
         "melee": False,
         "magic": ray["magic"],
         "reach": 5,
@@ -240,7 +242,7 @@ class GalleryFight(lib.haunts.HauntFight):
             unit.data["harping"] -= 1
             self.log(f"   {unit.name} plays the harp")
             if unit.data["cut"]:
-                self.hurt(unit, self.roll("1d2"), "the harp strings")
+                self.hurt(unit, self.roll("1d2"), "the harp strings", damage_type="slashing")
             if unit.data["harping"] == 0:
                 self.log(f"   the minute is up: {unit.name} lets go of the harp")
             return True
@@ -328,12 +330,14 @@ class GalleryFight(lib.haunts.HauntFight):
             target.data["attacked_by"] = attacker.name  # what's trying to kill the target
         return super().attack(attacker, target, weapon, adv, extra)
 
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        if (
-            is_warden(target)
-            and target.up
-            and not any(word in src for word in target.data.get("immune_words", ()))
-        ):
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"dropped": song_stops}))
+
+    def take(self, target: lib.engine.Unit, amount: int, src: str) -> int:
+        """The warden: its first hit lands on its body and does nothing (and the smite riding on
+        it), and it takes double while staggered."""
+        if is_warden(target) and target.up:
             data = target.data
             acting = getattr(self, "acting", None)
             # part of the hit on the body
@@ -351,16 +355,12 @@ class GalleryFight(lib.haunts.HauntFight):
                         f"   {src} lands on the warden's body and does nothing: the party turns to"
                         " the seals"
                     )
-                return self.body(target, amount, src)
+                self.body(target, amount, src)
+                return amount
             if data.get("staggered"):
                 amount *= 2
                 self.log("   (staggered: double damage)")
-        super().hurt(target, amount, src, magic)
-        # she drops: the song stops (finishing it isn't simulated)
-        if target.pc and not target.up and target.data.get("harping"):
-            target.data["harping"] = 0
-            self.log(f"   {target.name} drops and the harp falls silent")
-        return None
+        return super().take(target, amount, src)
 
     def body(self, target: lib.engine.Unit, amount: int, src: str) -> None:
         """Damage to the warden's body: no harm, but 10 in a round staggers it (The Golem,
@@ -380,6 +380,23 @@ class GalleryFight(lib.haunts.HauntFight):
     def foes_of(self, who: lib.engine.Unit) -> list[lib.engine.Unit]:
         foes = super().foes_of(who)
         return [foe for foe in foes if not foe.data.get("hidden")] if who.pc else foes
+
+
+def song_stops(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The Gallery's rule: a harper who drops stops playing (finishing the song isn't simulated)."""
+    assert isinstance(subscriber, GalleryFight) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    if publisher.pc and publisher.data.get("harping"):
+        publisher.data["harping"] = 0
+        subscriber.log(f"   {publisher.name} drops and the harp falls silent")
+    return True, {}
 
 
 def setup(

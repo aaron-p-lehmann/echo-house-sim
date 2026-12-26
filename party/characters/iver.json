@@ -42,12 +42,14 @@
     "melee": {
       "name": "spear",
       "hit": 2,
-      "dmg": "1d6"
+      "dmg": "1d6",
+      "type": "piercing"
     },
     "ranged": {
       "name": "Sorcerous Burst",
       "hit": 5,
       "dmg": "1d8",
+      "type": "thunder",
       "range": 120,
       "magic": true,
       "cantrip": true

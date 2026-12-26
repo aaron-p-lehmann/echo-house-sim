@@ -24,6 +24,8 @@ import re
 import typing
 
 import lib.dice
+import lib.events
+import lib.hits
 import lib.grid
 import lib.settings
 import lib.statblock
@@ -82,9 +84,10 @@ class Spot:
 # Accepted until Joseph's refactor (PR #14): a record of one combatant
 @dataclasses.dataclass(eq=False, repr=False)
 # pylint: disable-next=too-few-public-methods,too-many-instance-attributes
-class Unit:
+class Unit(lib.events.Publisher, lib.events.Subscriber):
     """One combatant: a character, monster or captive, with its hit points, resources, effects and
-    position. Its square (pos) is set when it's placed in a fight."""
+    position. Its square (pos) is set when it's placed in a fight. It publishes "moved" whenever
+    its square changes, however that happens (a step, a shove, a fall)."""
     name: str
     side: str
     hp: int
@@ -116,6 +119,17 @@ class Unit:
         self.res = {key: self.res.get(key, 0) for key in RES}
         self.start = dict(self.res)
 
+    def __setattr__(self, name: str, value: object) -> None:
+        """Publishes "moved" (from, to) when pos changes after the unit was first placed."""
+        if name != "pos":
+            super().__setattr__(name, value)
+            return
+        # pos has no default: until the unit is first placed, there's none to read
+        before = getattr(self, "pos", None)
+        super().__setattr__(name, value)
+        if before is not None and value != before:
+            self.publish("moved", {"from": before, "to": value})
+
     @property
     def up(self) -> bool:
         return self.hp > 0 and not self.dead and not self.gone
@@ -135,6 +149,7 @@ def make_weapon(sheet_weapon: lib.settings.JsonObject, melee: bool) -> Weapon:
         "name": sheet_weapon["name"],
         "hit": sheet_weapon["hit"],
         "dmg": sheet_weapon["dmg"],
+        "type": sheet_weapon["type"],
         "melee": melee,
         "reach": sheet_weapon.get("reach", 5),
         "magic": bool(
@@ -233,6 +248,7 @@ def monster(
             "name": weapon_action["name"],
             "hit": weapon_action["to_hit"],
             "dmg": weapon_action["damage"],
+            "type": weapon_action["type"],
             "melee": bool(weapon_action.get("reach")),
             "magic": bool(weapon_action.get("magic")),
             "reach": weapon_action.get("reach") or 5,
@@ -271,9 +287,10 @@ def monster(
 
 # Accepted until Joseph's refactor (PR #14): the fight's whole state and every action in it
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
-class Fight:
+class Fight(lib.events.Subscriber):
     """One fight on a grid: initiative, movement, attacks, saves, damage, death saves and healing,
-    with each unit played by its brain (see the top of this file)."""
+    with each unit played by its brain (see the top of this file). It files its own rules on its
+    units as subscriptions (file_rules), with itself as their subscriber."""
     # Accepted until Joseph's refactor (PR #14): the fight takes its units, grid and settings one by
     # one
     # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -297,6 +314,21 @@ class Fight:
         # someone the party came to free
         self.captive = next((unit for unit in units if unit.side == "captive"), None)
         self.out = self.leaving = False
+        for unit in units:
+            self.file_rules(unit)
+
+    def file_rules(self, unit: Unit) -> None:
+        """Files this fight's own rules on unit as subscriptions, with the fight as their
+        subscriber, so a later fight's units (lineup.py carries the party on) drop the old ones
+        (see current). A fight with rules of its own adds them. Every fight's: damage to a
+        character or captive who's down is a failed death save (damaged_while_down)."""
+        if unit.pc or unit.side == "captive":
+            unit.subscribe(lib.events.Subscription(self, {"damage": damaged_while_down}))
+
+    def current(self, subscriber: lib.events.Subscriber, data: lib.events.Data) -> bool:
+        """Whether a rule filed by subscriber is this message's fight's: an earlier fight's rule
+        stops listening (lineup.py carries the party from fight to fight)."""
+        return subscriber is data["fight"] is self
 
     # ---------- dice ----------
     def roll(self, expr: str, crit: bool = False) -> int:
@@ -433,7 +465,7 @@ class Fight:
         if moved and "bb_mark" in mover.fx:
             mover.fx.discard("bb_mark")
             self.log(f"   {mover.name} moves: Booming Blade")
-            self.hurt(mover, self.roll("1d8"), "Booming Blade", magic=True)
+            self.hurt(mover, self.roll("1d8"), "Booming Blade", True, "thunder")
         return goal is not None and self.within(mover, goal, sq)
 
     def gets_opportunity_attack(
@@ -473,7 +505,8 @@ class Fight:
         self, attacker: Unit, target: Unit, weapon: Weapon, adv: int = 0, extra: str | None = None
     ) -> bool:
         """One attack roll (the attacker must already be within reach, or see the target for a
-        ranged attack). True on a hit. extra(crit) -> bonus damage dice on a hit."""
+        ranged attack). True on a hit. extra: bonus damage dice of the weapon's type on a hit (a
+        superiority die). The damage is dealt by deal()."""
         if not attacker.up or not attackable(attacker, target):
             return False
         adv = self.attack_advantage(attacker, target, weapon["melee"], adv)
@@ -488,9 +521,18 @@ class Fight:
             self.log(f"   {attacker.name}'s {weapon['name']} misses {target.name}")
             self.try_riposte(attacker, target, weapon["melee"])
         else:
+            # the superiority die is the weapon's own type, so the hit is one part
             damage = self.roll(weapon["dmg"], crit) + (self.roll(extra, crit) if extra else 0)
             damage = self.intercept(attacker, target, damage)
-            self.hurt(target, damage, f"{attacker.name}'s {weapon['name']}", magic=weapon["magic"])
+            self.deal(
+                target,
+                [(weapon["type"], damage)],
+                f"{attacker.name}'s {weapon['name']}",
+                magic=weapon["magic"],
+                attacker=attacker,
+                weapon=weapon,
+                crit=crit,
+            )
         self.sentinel_strikes(attacker, target)
         return hit
 
@@ -572,32 +614,68 @@ class Fight:
     def save(self, target: Unit, ab: str, dc: int, adv: int = 0) -> bool:
         return self.d20(adv) + target.saves.get(ab, 0) >= dc
 
-    # magic matters only to the fights that override hurt() with resistances (lib/haunts.py)
-    # pylint: disable-next=unused-argument
-    def hurt(self, target: Unit, amount: int, src: str, magic: bool = False) -> None:
-        """target takes amount damage from src: a character already down fails a death save
-        instead; at 0 HP the target drops, or dies of massive damage."""
-        if not target.up and (target.pc or target.side == "captive"):
-            target.ds[1] += 1
-            target.fx.discard("stable")
-            self.log(f"   {target.name} (down) hit by {src}: a failed death save")
-            if target.ds[1] >= 3:
+    def hurt(
+        self,
+        target: Unit,
+        amount: int,
+        src: str,
+        magic: bool = False,
+        damage_type: str = "untyped",
+    ) -> None:
+        """target takes amount damage of damage_type from src, through deal()."""
+        self.deal(target, [(damage_type, amount)], src, magic)
+
+    # Accepted until Joseph's refactor (PR #14): a hit's facts, each its own keyword
+    # pylint: disable-next=too-many-arguments
+    def deal(
+        self,
+        target: Unit,
+        parts: list[tuple[str, int]],
+        src: str,
+        magic: bool = False,
+        *,
+        attacker: Unit | None = None,
+        weapon: Weapon | None = None,
+        crit: bool = False,
+    ) -> int:
+        """target takes a hit (parts: damage by type, one part per type) from src, part by part
+        (lib.hits.deal: "hit", "damage", then take() takes it off target's HP). After the parts
+        (after_hit): a character already down may die of massive damage (each part's "damage" was
+        a failed death save: damaged_while_down); one who drops this hit may die of massive damage,
+        and dropping is published as "dropped"; one still up makes its laughter and concentration
+        saves on the total. -> the damage taken."""
+        was_down = not target.up
+        hp_before = target.hp
+        taken = lib.hits.deal(
+            target,
+            parts,
+            src,
+            lambda amount: self.take(target, amount, src),
+            fight=self,
+            magic=magic,
+            was_down=was_down,
+            attacker=attacker,
+            weapon=weapon,
+            crit=crit,
+        )
+        self.after_hit(target, src, was_down, hp_before, taken)
+        return taken
+
+    def after_hit(self, target: Unit, src: str, was_down: bool, hp_before: int, taken: int) -> None:
+        """What a hit of taken damage from src leaves target with, once all its parts are dealt:
+        massive damage, dropping, or laughter and concentration saves."""
+        dying = target.pc or target.side == "captive"
+        if was_down:
+            if dying and taken >= target.max and not target.dead:
                 target.dead = True
-                self.log(f"   {target.name} DIES")
+                self.log(f"   {target.name} DIES (massive damage)")
+            target.hp = 0
             return
-        target.hp -= amount
-        self.log(f"   {src} deals {amount} to {target.name} -> {max(target.hp, 0)}/{target.max}")
-        if (
-            "laughing" in target.fx
-            and amount > 0
-            and target.up
-            and self.save(target, "wis", target.laughed_dc, 1)
-        ):
-            self.end_laughter(target, "the pain snaps it out")
-        if target.conc and target.up and not self.save(target, "con", max(10, amount // 2)):
-            self.drop_conc(target)
-        if target.hp > 0: return  # noqa: E701  # pylint: disable=multiple-statements
-        if (target.pc or target.side == "captive") and -target.hp >= target.max:
+        if target.hp > 0:
+            self.laughter(target, taken)
+            self.concentration_save(target, taken)
+            return
+        if dying and taken - hp_before >= target.max:
             target.dead = True
             self.log(f"   {target.name} DIES (massive damage)")
         target.hp = 0
@@ -607,10 +685,57 @@ class Fight:
             f"   {target.name}"
             + (
                 " drops"
-                if target.pc or target.side == "captive"
+                if dying
                 else " is beaten" if target.killable else " is overwhelmed by the pain"
             )
         )
+        target.publish("dropped", {"fight": self, "source": src})
+
+    def take(self, target: Unit, amount: int, src: str) -> int:
+        """amount comes off target's HP -> what it took. A character or captive already down takes
+        none: the hit is a failed death save (damaged_while_down)."""
+        if not target.up and (target.pc or target.side == "captive"):
+            return amount
+        target.hp -= amount
+        self.log(f"   {src} deals {amount} to {target.name} -> {max(target.hp, 0)}/{target.max}")
+        return amount
+
+    def laughter(self, target: Unit, amount: int) -> None:
+        """A laughing target that took amount damage: a Wis save with advantage to snap out of
+        it."""
+        if (
+            "laughing" in target.fx
+            and amount > 0
+            and target.up
+            and self.save(target, "wis", target.laughed_dc, 1)
+        ):
+            self.end_laughter(target, "the pain snaps it out")
+
+    def concentration_save(self, target: Unit, amount: int) -> None:
+        """A concentrating target that took amount damage: a Con save (DC 10 or half the damage)
+        or its spell ends."""
+        if target.conc and target.up and not self.save(target, "con", max(10, amount // 2)):
+            self.drop_conc(target)
+
+    def death_save(self, actor: Unit) -> None:
+        """A downed character's death save at the start of their turn: 10 or more succeeds, a
+        natural 1 is two failures, a natural 20 gets them up at 1 HP; three failures and they die,
+        three successes and they're stable."""
+        die_roll = self.d20()
+        if die_roll == 20:
+            actor.hp = 1
+            actor.ds = [0, 0]
+            self.log(f"  {actor.name} rolls a 20 and gets up")
+            return
+        actor.ds[1] += 2 if die_roll == 1 else 1 if die_roll < 10 else 0
+        actor.ds[0] += die_roll >= 10
+        if actor.ds[1] >= 3:
+            actor.dead = True
+            self.log(f"  {actor.name} DIES")
+        elif actor.ds[0] >= 3:
+            actor.ds = [0, 0]
+            actor.fx.add("stable")
+            self.log(f"  {actor.name} is stable")
 
     def heal(self, target: Unit, amount: int, src: str) -> None:
         if target.dead: return  # noqa: E701  # pylint: disable=multiple-statements
@@ -654,21 +779,7 @@ class Fight:
             # Joseph: Chamas makes death saves too
             if not (actor.pc or actor.side == "captive") or "stable" in actor.fx:
                 return
-            die_roll = self.d20()
-            if die_roll == 20:
-                actor.hp = 1
-                actor.ds = [0, 0]
-                self.log(f"  {actor.name} rolls a 20 and gets up")
-                return
-            actor.ds[1] += 2 if die_roll == 1 else 1 if die_roll < 10 else 0
-            actor.ds[0] += die_roll >= 10
-            if actor.ds[1] >= 3:
-                actor.dead = True
-                self.log(f"  {actor.name} DIES")
-            elif actor.ds[0] >= 3:
-                actor.ds = [0, 0]
-                actor.fx.add("stable")
-                self.log(f"  {actor.name} is stable")
+            self.death_save(actor)
             return
         actor.turns += 1
         actor.reacted = False
@@ -721,10 +832,33 @@ class Fight:
             for unit in order:
                 self.log(f" {unit.name}")
                 self.turn(unit)
+                unit.publish("turn_end", {})
                 self.check()
                 if self.result: break  # noqa: E701  # pylint: disable=multiple-statements
         self.log(f"== {self.result} after {self.round} rounds")
         return self
+
+
+def damaged_while_down(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """Every fight's rule on a character or captive: damage while they're down is a failed death
+    save, and three failures kill them."""
+    assert isinstance(subscriber, Fight) and isinstance(publisher, Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    if data["was_down"] and not publisher.dead:
+        publisher.ds[1] += 1
+        publisher.fx.discard("stable")
+        subscriber.log(f"   {publisher.name} (down) hit by {data['source']}: a failed death save")
+        if publisher.ds[1] >= 3:
+            publisher.dead = True
+            subscriber.log(f"   {publisher.name} DIES")
+    return True, {}
 
 
 # ---------- brains ----------
@@ -1321,7 +1455,7 @@ def strike_in_melee(situation: Situation, foe: Unit) -> None:
     hit = fight.attack(me, foe, make_weapon(sheet["melee"], True))
     if hit and can_smite(me, foe):
         me.res["free_smite" if me.res["free_smite"] else "slots"] -= 1
-        fight.hurt(foe, fight.roll("2d8"), f"{me.name}'s smite", magic=True)
+        fight.hurt(foe, fight.roll("2d8"), f"{me.name}'s smite", True, "radiant")
 
 
 def can_smite(me: Unit, foe: Unit) -> bool:
@@ -1494,7 +1628,7 @@ def try_mockery(situation: Situation, foe: Unit) -> bool:
         fight.log("  G'Norma: Vicious Mockery")
         if not fight.save(foe, "wis", situation.sheet["spell_dc"]):
             foe.fx.add("mocked")
-            fight.hurt(foe, fight.roll("1d4"), "Vicious Mockery", magic=True)
+            fight.hurt(foe, fight.roll("1d4"), "Vicious Mockery", True, "psychic")
         return True
     return False
 
@@ -1534,7 +1668,7 @@ def try_magic_missile(situation: Situation, foe: Unit) -> bool:
     else:
         me.res["sp"] -= 2  # Flexible Casting
     fight.log(f"  {me.name}: Magic Missile")
-    fight.hurt(foe, fight.roll("3d4+3"), "Magic Missile", magic=True)
+    fight.hurt(foe, fight.roll("3d4+3"), "Magic Missile", True, "force")
     return True
 
 

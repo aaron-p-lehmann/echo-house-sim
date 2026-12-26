@@ -4,6 +4,7 @@ wants."""
 import collections.abc
 
 import lib.engine
+import lib.events
 import lib.grid
 import lib.haunts
 import lib.settings
@@ -34,6 +35,7 @@ def foe(
             "name": "claw",
             "hit": hit,
             "dmg": dmg,
+            "type": "slashing",
             "melee": melee,
             "reach": reach,
             "magic": False,
@@ -61,7 +63,7 @@ def character(
     """A plain party member, belonging to no real party: one melee weapon, +0 saves unless saves
     says otherwise, no class features, spells or potions. Its brain walks up to its target and
     attacks (engine.brute)."""
-    sword = {"name": "sword", "hit": hit, "dmg": dmg, "magic": False}
+    sword = {"name": "sword", "hit": hit, "dmg": dmg, "type": "slashing", "magic": False}
     data = {
         "melee": sword,
         "ranged": dict(sword, name="sling"),
@@ -141,3 +143,28 @@ def damage(battle: lib.engine.Fight, amount: int) -> list[tuple[str, bool]]:
 
     battle.roll = roll  # type: ignore[method-assign]
     return seen
+
+
+def listen(unit: lib.events.Publisher, *messages: str) -> list[tuple[str, lib.events.Data]]:
+    """Records each of messages published on unit (a creature, or anything else that publishes),
+    with a copy of its data, in the list returned."""
+    heard: list[tuple[str, lib.events.Data]] = []
+
+    def recorder(message: str) -> lib.events.Response:
+        def record(
+            _subscription: lib.events.Subscription,
+            _subscriber: lib.events.Subscriber,
+            _publisher: lib.events.Publisher,
+            _resubscribed: list[lib.events.Subscription],
+            data: lib.events.Data,
+        ) -> tuple[bool, lib.events.Data]:
+            heard.append((message, dict(data)))
+            return True, {}
+        return record
+
+    unit.subscribe(
+        lib.events.Subscription(
+            lib.events.Subscriber(), {message: recorder(message) for message in messages}
+        )
+    )
+    return heard

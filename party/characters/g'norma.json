@@ -48,12 +48,14 @@
     "melee": {
       "name": "dagger",
       "hit": 5,
-      "dmg": "1d4+3"
+      "dmg": "1d4+3",
+      "type": "piercing"
     },
     "ranged": {
       "name": "Starry Wisp",
       "hit": 5,
       "dmg": "1d8",
+      "type": "radiant",
       "range": 60,
       "magic": true,
       "cantrip": true

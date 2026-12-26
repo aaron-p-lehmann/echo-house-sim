@@ -39,12 +39,14 @@
     "melee": {
       "name": "light hammer",
       "hit": 3,
-      "dmg": "1d4+1"
+      "dmg": "1d4+1",
+      "type": "bludgeoning"
     },
     "ranged": {
       "name": "antique rifle +1",
       "hit": 6,
       "dmg": "1d10+4",
+      "type": "piercing",
       "range": 30,
       "magic_weapon": true
     },

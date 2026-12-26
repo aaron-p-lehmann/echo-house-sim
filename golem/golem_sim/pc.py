@@ -4,6 +4,7 @@ import dataclasses
 import typing
 
 import golem.golem_sim.settings
+import lib.events
 import lib.settings
 
 if typing.TYPE_CHECKING:
@@ -13,9 +14,10 @@ if typing.TYPE_CHECKING:
 @dataclasses.dataclass(eq=False)
 # Accepted until Joseph's refactor (PR #14): a whole character sheet and its state
 # pylint: disable-next=too-many-instance-attributes
-class PC:
+class PC(lib.events.Publisher, lib.events.Subscriber):
     """A player character in a fight: name, their data sheet, their strategy (what it changes from
-    lib/configs/strategies/golem.defaults.json) and their state as the fight goes."""
+    lib/configs/strategies/golem.defaults.json) and their state as the fight goes. It publishes
+    "moved" whenever its zone on the golem changes."""
     name: str
     data: lib.settings.JsonObject
     strategy: lib.settings.JsonObject
@@ -136,6 +138,16 @@ class PC:
                 self.slots -= 1
                 return lvl
         return 0
+
+    def __setattr__(self, name: str, value: object) -> None:
+        """Publishes "moved" (from, to: zones, None for the ground) when zone changes."""
+        if name != "zone":
+            super().__setattr__(name, value)
+            return
+        before = self.zone
+        super().__setattr__(name, value)
+        if value != before:
+            self.publish("moved", {"from": before, "to": value})
 
     @property
     def up(self) -> bool:

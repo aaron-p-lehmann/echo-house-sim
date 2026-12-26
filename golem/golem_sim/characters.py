@@ -8,6 +8,8 @@ import golem.golem_sim.pc
 import golem.golem_sim.settings
 import golem.golem_sim.healing
 import golem.golem_sim.spellcasting
+import lib.events
+import lib.hits
 
 
 # abstract: one part of Fight, which the other parts complete
@@ -93,18 +95,36 @@ class CharacterMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta
             pc, max(pc.data["athletics"], pc.data["acrobatics"]), dc, what, max(-1, adv)
         )
 
-    def hurt(self, pc: golem.golem_sim.pc.PC, amount: int, source: str) -> None:
-        """Deal amount damage from source to pc, temp HP first. A hit while down is a failed death
-        save; dropping to 0 can kill (massive damage), drop the stake and make a climber fall."""
-        if pc.dead or amount <= 0:
-            return
-        if not pc.up:  # already at 0 HP: a hit is a failed death save
-            pc.ds_fail += 1
-            pc.stable = False
-            self.log(f"  {pc.name} is hit while down ({source}): death save failure {pc.ds_fail}/3")
-            if pc.ds_fail >= 3:
-                self.die(pc, source)
-            return
+    def hurt(
+        self, pc: golem.golem_sim.pc.PC, amount: int, source: str, damage_type: str = "untyped"
+    ) -> None:
+        """source deals amount damage of damage_type to pc, through deal_pc()."""
+        self.deal_pc(pc, [(damage_type, amount)], source)
+
+    def deal_pc(
+        self, pc: golem.golem_sim.pc.PC, parts: list[tuple[str, int]], source: str
+    ) -> int:
+        """A hit from source on pc (parts: damage by type, one part per type), part by part
+        (lib.hits.deal: "hit", where fire_rules may absorb or halve it, "damage", where
+        damaged_while_down makes it a failed death save for a downed character, then take(), unless
+        they're down). After the parts: concentration, then dropping (after_hit).
+        -> the damage taken past temp HP."""
+        was_down = not pc.up
+        before = pc.hp
+        taken = lib.hits.deal(
+            pc,
+            parts,
+            source,
+            lambda amount: 0 if was_down else self.take(pc, amount, source),
+            fight=self,
+            was_down=was_down,
+        )
+        if not (was_down or pc.dead):
+            self.after_hit(pc, before, taken)
+        return taken
+
+    def take(self, pc: golem.golem_sim.pc.PC, amount: int, source: str) -> int:
+        """amount comes off pc's temp HP first, then HP -> what came off HP."""
         absorbed = min(pc.temp, amount)
         pc.temp -= absorbed
         amount -= absorbed
@@ -115,6 +135,33 @@ class CharacterMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta
             f"  {pc.name} takes {amount + absorbed}"
             f" ({source}){f', {absorbed} to temp HP' if absorbed else ''}: {before} -> {pc.hp} HP"
         )
+        return amount
+
+    def after_hit(self, pc: golem.golem_sim.pc.PC, before: int, taken: int) -> None:
+        """What a hit that took taken HP leaves pc with: a concentration save, and at 0 HP death
+        (massive damage) or dropping: the stake falls and a climber lets go. Dropping is published
+        as "dropped"."""
+        self.concentration_save(pc, taken)
+        if pc.hp:
+            return
+        pc.dropped = True
+        if taken - before >= pc.max_hp:
+            self.die(pc, "massive damage")
+            return
+        pc.ds_ok = pc.ds_fail = 0
+        pc.stable = False
+        self.log(f"  {pc.name} DROPS to 0 HP")
+        if pc.has_stake and self.rules["stake_drops_when_down"]:
+            pc.has_stake = False
+            self.stake_on_ground += 1
+            self.log(f"  the stake falls from {pc.name}'s hand to the cavern floor")
+        pc.publish("dropped", {"fight": self})
+        if pc.zone is not None:  # unconscious climbers let go
+            self.fall(pc, "unconscious")
+
+    def concentration_save(self, pc: golem.golem_sim.pc.PC, amount: int) -> None:
+        """pc took amount damage while concentrating: dropping to 0 ends the spell, and otherwise a
+        Con save (DC 10 or half the damage) or it ends."""
         if pc.conc and amount > 0:
             if (
                 pc.hp == 0
@@ -127,33 +174,13 @@ class CharacterMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta
                 < 0
             ):
                 self.drop_conc(pc)
-        if pc.hp == 0:
-            pc.dropped = True
-            if amount - before >= pc.max_hp:
-                self.die(pc, "massive damage")
-                return
-            pc.ds_ok = pc.ds_fail = 0
-            pc.stable = False
-            self.log(f"  {pc.name} DROPS to 0 HP")
-            if pc.has_stake and self.rules["stake_drops_when_down"]:
-                pc.has_stake = False
-                self.stake_on_ground += 1
-                self.log(f"  the stake falls from {pc.name}'s hand to the cavern floor")
-            if pc.zone is not None:  # unconscious climbers let go
-                self.fall(pc, "unconscious")
 
     def burn(self, pc: golem.golem_sim.pc.PC, amount: int | str, source: str) -> None:
-        """Deal fire damage to pc: a mutation may absorb it (a burning poppet); fire resistance
-        halves it. amount is a number or a dice string."""
+        """Deal fire damage to pc (fire_rules: a mutation may absorb it, fire resistance halves
+        it). amount is a number or a dice string."""
         if isinstance(amount, str):
             amount = golem.golem_sim.dice.roll(self.rng, amount)
-        # every mutation sees the fire
-        absorbed = [mutation.absorb_fire(pc, amount) for mutation in self.mutations]
-        if any(absorbed):
-            return
-        if "fire" in pc.data.get("resist", []) or "fire_resistance" in pc.fx:
-            amount //= 2
-        self.hurt(pc, amount, source)
+        self.hurt(pc, amount, source, "fire")
 
     def die(self, pc: golem.golem_sim.pc.PC, why: str) -> None:
         pc.dead = True
@@ -242,3 +269,51 @@ class CharacterMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta
         self.heal(
             pc, who or pc, golem.golem_sim.dice.roll(self.rng, "2d4+2"), "a potion of healing"
         )
+
+
+def fire_rules(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The fight's rule on a fire hit on a character: every mutation sees the fire, and one may
+    absorb it (a burning poppet); else fire resistance halves it."""
+    assert isinstance(subscriber, CharacterMixin) and isinstance(publisher, golem.golem_sim.pc.PC)
+    if subscriber is not data["fight"]:
+        return False, {}
+    if data["type"] != "fire":
+        return True, {}
+    absorbed = [
+        mutation.absorb_fire(publisher, data["damage"]) for mutation in subscriber.mutations
+    ]
+    if any(absorbed):
+        data["damage"] = 0
+    elif "fire" in publisher.data.get("resist", []) or "fire_resistance" in publisher.fx:
+        data["damage"] //= 2
+    return True, {}
+
+
+def damaged_while_down(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The fight's rule on a character: a hit while they're at 0 HP is a failed death save, and
+    three failures kill them."""
+    assert isinstance(subscriber, CharacterMixin) and isinstance(publisher, golem.golem_sim.pc.PC)
+    if subscriber is not data["fight"]:
+        return False, {}
+    if data["was_down"] and not publisher.dead:
+        publisher.ds_fail += 1
+        publisher.stable = False
+        subscriber.log(
+            f"  {publisher.name} is hit while down ({data['source']}):"
+            f" death save failure {publisher.ds_fail}/3"
+        )
+        if publisher.ds_fail >= 3:
+            subscriber.die(publisher, data["source"])
+    return True, {}

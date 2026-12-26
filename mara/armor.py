@@ -65,7 +65,7 @@ class TowerFight(lib.haunts.EdgeFight):
             damp = lib.haunts.dampener(self, target)
             if damp:
                 damage = int(damage * (damp[1] if made else damp[0]))
-            self.hurt(target, damage, "Agonized Scream", magic=True)
+            self.hurt(target, damage, "Agonized Scream", True, "psychic")
 
     last_lair: str | None = None
 
@@ -78,6 +78,7 @@ def arm(unit: lib.engine.Unit, held_to: list[list[int]] | None) -> None:
         "name": "light crossbow",
         "hit": xb["to_hit"],
         "dmg": xb["damage"],
+        "type": xb["type"],
         "melee": False,
         "magic": False,
         "reach": 5,

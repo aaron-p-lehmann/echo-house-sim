@@ -9,6 +9,7 @@ import golem.golem_sim.pc
 import golem.golem_sim.settings
 import golem.golem_sim.moves
 import golem.golem_sim.spellbook
+import lib.events
 import lib.settings
 
 
@@ -24,7 +25,7 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
                 pc.bb_mark = None
                 dmg = golem.golem_sim.dice.roll(self.rng, "1d8")
                 self.log(f"  Booming Blade thunder on the {part} ({pc.name}): {dmg}")
-                self.damage_target(pc, part, 0, magic=dmg)  # thunder: not physical
+                self.damage_target(pc, part, 0, magic=dmg, types=("untyped", "thunder"))
 
     def palm_up(self) -> bool:
         # the off hand is free (one-handed sword) until a palm seal breaks
@@ -33,6 +34,8 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     def target_hp(self, target: str) -> int:
         return self.crystal if target == "crystal" else self.seals.get(target, 99)
 
+    # Accepted until Joseph's refactor (PR #14): a hit's facts, each its own keyword
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def damage_target(
         self,
         pc: golem.golem_sim.pc.PC,
@@ -40,10 +43,14 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         dmg: int,
         smashed: bool = False,
         magic: int = 0,
+        types: tuple[str, str] = ("untyped", "magic"),
     ) -> None:
-        """Deal dmg physical damage and magic non-physical damage (spells, smite, thunder) from pc
-        to a seal, the crystal or the body, after the stake and mutation rules; this may stagger the
-        golem or break a seal."""
+        """A hit from pc on a seal, the crystal or the body: dmg physical damage and magic
+        non-physical damage (spells, smite, thunder), of the types in types. Each part is published
+        as "hit" on the golem, whose subscribers can change it; then come the stake and mutation
+        rules, then each part above 0 is published as "damage" (whose subscribers can change it
+        too) and their total is dealt; this may stagger the golem or break a seal."""
+        dmg, magic = publish_hit(self.monster, pc, target, (dmg, magic), types)
         golem_part = target == "crystal" or target in self.seals
         totem = False
         if self.rules["stake"] and golem_part and not (pc.has_stake and pc.zone is not None):
@@ -58,7 +65,10 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
             )
         for mutation in self.mutations:
             dmg, magic = mutation.target_damage(pc, target, dmg, magic)
-        dmg += magic
+        dmg = sum(
+            publish_damage(self.monster, pc, target, damage_type, amount)
+            for damage_type, amount in zip(types, (dmg, magic))
+        )
         # anything it hits, for the sword's fallback target
         pc.window_out += dmg
         if target != "body" and not golem_part:
@@ -160,7 +170,7 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         if not hit:
             return False
         dmg, magic = self.hit_damage(pc, weapon, target, crit)
-        self.damage_target(pc, target, dmg, magic=magic)
+        self.damage_target(pc, target, dmg, magic=magic, types=weapon_types(weapon))
         for ft in pc.feats:  # e.g. Stunning Strike
             ft.after_hit(weapon, target)
         return True
@@ -288,7 +298,7 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         )
         if bb_smash:
             pc.bb_mark = target
-        self.damage_target(pc, target, dmg, smashed=True)
+        self.damage_target(pc, target, dmg, smashed=True, types=("bludgeoning", "magic"))
 
     def choose_weapon(
         self, pc: golem.golem_sim.pc.PC, target: str, climber: bool
@@ -390,3 +400,56 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
     def threat(self, pc: golem.golem_sim.pc.PC) -> float:
         # pc -> average damage of their best attack (used only to break ties in K)
         return max(self.avg_dmg(pc.data["melee"]), self.avg_dmg(pc.data["ranged"]))
+
+
+def weapon_types(weapon: lib.settings.JsonObject) -> tuple[str, str]:
+    """The types of a hit with weapon: (its physical part, its magic part). The magic part is the
+    weapon's own type for a spell attack, and "magic" for what features add (it carries no type
+    yet)."""
+    return weapon["type"], weapon["type"] if weapon.get("magic") else "magic"
+
+
+def publish_hit(
+    monster: lib.events.Publisher,
+    pc: golem.golem_sim.pc.PC,
+    target: str,
+    amounts: tuple[int, int],
+    types: tuple[str, str],
+) -> tuple[int, int]:
+    """Publish pc's hit on the golem's target as "hit" on monster, one part per type: amounts are
+    (physical, magic); the physical part goes out even at 0 when there's no magic part. Its
+    subscribers can change each part -> (physical, magic) after them."""
+    after = list(amounts)
+    for index, (damage_type, amount) in enumerate(zip(types, amounts)):
+        if not amount and (index or amounts[1]):
+            continue
+        hit_data: lib.events.Data = {
+            "attacker": pc,
+            "target": target,
+            "type": damage_type,
+            "damage": amount,
+        }
+        monster.publish("hit", hit_data)
+        after[index] = hit_data["damage"]
+    return after[0], after[1]
+
+
+def publish_damage(
+    monster: lib.events.Publisher,
+    pc: golem.golem_sim.pc.PC,
+    target: str,
+    damage_type: str,
+    amount: int,
+) -> int:
+    """Publish one part of pc's damage to the golem's target as "damage" on monster, if it's above
+    0; its subscribers can change it -> the amount after them."""
+    if amount <= 0:
+        return amount
+    damage_data: lib.events.Data = {
+        "amount": amount,
+        "source": pc.name,
+        "target": target,
+        "type": damage_type,
+    }
+    monster.publish("damage", damage_data)
+    return int(damage_data["amount"])

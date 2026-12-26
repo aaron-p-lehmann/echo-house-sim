@@ -57,7 +57,8 @@ class Subscription:
         return packet
 
 
-@dataclasses.dataclass(eq=False)
+# kw_only, so a dataclass with fields of its own (a creature, lib/engine.py's Unit) can be one
+@dataclasses.dataclass(eq=False, kw_only=True)
 class Publisher:
     """Something that sends messages: a creature, or anything else subscriptions listen to."""
     subscribers: dict[str, list[Subscription]] = dataclasses.field(default_factory=dict)
