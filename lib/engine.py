@@ -83,7 +83,7 @@ class Spot:
 # Accepted until Joseph's refactor (PR #14): a record of one combatant
 @dataclasses.dataclass(eq=False, repr=False)
 # pylint: disable-next=too-few-public-methods,too-many-instance-attributes
-class Unit(lib.events.Publisher):
+class Unit(lib.events.Publisher, lib.events.Subscriber):
     """One combatant: a character, monster or captive, with its hit points, resources, effects and
     position. Its square (pos) is set when it's placed in a fight. It publishes "moved" whenever
     its square changes, however that happens (a step, a shove, a fall)."""

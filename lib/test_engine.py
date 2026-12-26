@@ -747,7 +747,7 @@ class TestEvents:
 
         def halve(
             _subscription: lib.events.Subscription,
-            _subscriber: object,
+            _subscriber: lib.events.Subscriber,
             _publisher: lib.events.Publisher,
             _resubscribed: list[lib.events.Subscription],
             data: lib.events.Data,
@@ -755,7 +755,7 @@ class TestEvents:
             data["damage"] //= 2
             return True, {}
 
-        self.foe.subscribe(lib.events.Subscription("resistance", {"hit": halve}))
+        self.foe.subscribe(lib.events.Subscription(lib.events.Subscriber(), {"hit": halve}))
         lib.testkit.d20s(self.fight, 15)
         lib.testkit.damage(self.fight, 8)
         staff = lib.engine.make_weapon(self.thun.data["melee"], True)
@@ -776,16 +776,17 @@ class TestEvents:
 
         def ends(
             _subscription: lib.events.Subscription,
-            subscriber: object,
+            subscriber: lib.events.Subscriber,
             _publisher: lib.events.Publisher,
             _resubscribed: list[lib.events.Subscription],
             _data: lib.events.Data,
         ) -> tuple[bool, lib.events.Data]:
-            happened.append(f"{subscriber} ends")
+            assert isinstance(subscriber, lib.engine.Unit)
+            happened.append(f"{subscriber.name} ends")
             return True, {}
 
         for unit in (self.thun, self.foe):
-            unit.subscribe(lib.events.Subscription(unit.name, {"turn_end": ends}))
+            unit.subscribe(lib.events.Subscription(unit, {"turn_end": ends}))
         self.fight.run()
         assert happened[:4] in (
             ["Thun acts", "Thun ends", "Foe acts", "Foe ends"],

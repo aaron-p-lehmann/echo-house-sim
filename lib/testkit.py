@@ -151,7 +151,7 @@ def listen(unit: lib.engine.Unit, *messages: str) -> list[tuple[str, lib.events.
     def recorder(message: str) -> lib.events.Response:
         def record(
             _subscription: lib.events.Subscription,
-            _subscriber: object,
+            _subscriber: lib.events.Subscriber,
             _publisher: lib.events.Publisher,
             _resubscribed: list[lib.events.Subscription],
             data: lib.events.Data,
@@ -161,6 +161,8 @@ def listen(unit: lib.engine.Unit, *messages: str) -> list[tuple[str, lib.events.
         return record
 
     unit.subscribe(
-        lib.events.Subscription("listener", {message: recorder(message) for message in messages})
+        lib.events.Subscription(
+            lib.events.Subscriber(), {message: recorder(message) for message in messages}
+        )
     )
     return heard
