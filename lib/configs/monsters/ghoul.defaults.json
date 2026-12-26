@@ -60,7 +60,7 @@
       "magic": false
     }
   ],
-  "notes": "Monster Manual (2014). 22 HP (5d8) printed; 40 at maximum, Joseph's rule. Joseph, Dec 22: the Family Room ghouls' claws poison instead of paralyzing. Not in the campaign docs yet.",
-  "claw_effect": "poisoned",
+  "notes": "Monster Manual (2014). 22 HP (5d8) printed; 40 at maximum, Joseph's rule. Joseph, Dec 25: the Family Room ghouls' claws paralyze (on Dec 22 they poisoned instead). Not in the campaign docs yet.",
+  "claw_effect": "paralyzed",
   "claw_dc": 10
 }

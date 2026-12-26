@@ -11,11 +11,38 @@ import lib.testkit
 pytestmark = [pytest.mark.ghoul, pytest.mark.room_22, pytest.mark.present]
 
 
+def two_pairs(effect: str = "poisoned") -> list[lib.settings.JsonObject]:
+    """Groups for a test fight, whatever the fight's own settings hold: two pairs of plain ghouls
+    whose claws give effect, the second pair coming in by next_group."""
+    def entry(number: int, square: list[int]) -> lib.settings.JsonObject:
+        return {
+            "monster": {
+                "inherits": "monsters/ghoul",
+                "name": f"Ghoul {number}",
+                "claw_effect": effect,
+            },
+            "position": {"from": "room", "offset": [*square, 0]},
+            "goes_for": "",
+            "wakes": 1,
+        }
+    return [
+        {"name": "first pair", "monsters": [entry(1, [11, 5]), entry(2, [11, 6])]},
+        {"name": "second pair", "monsters": [entry(3, [11, 5]), entry(4, [11, 6])]},
+    ]
+
+
 def fight(
     over: lib.settings.JsonObject | None = None, count: int = 5
 ) -> tuple[ghouls.ghouls.GhoulFight, dict[str, lib.engine.Unit]]:
-    """A ghouls fight set up as it starts, with count plain characters, ready for single turns."""
-    cfg, tactics = ghouls.ghouls.setup(over)
+    """A ghouls fight set up as it starts, with count plain characters, ready for single turns:
+    two pairs of poisoning ghouls and no tactics, with over on top."""
+    plain: lib.settings.JsonObject = {
+        "groups": two_pairs(),
+        "next_group": ghouls.ghouls.WHOLE_GROUP,
+        "avoid_elves": False,
+        "painting": {"at": [11, 6], "shove": False},
+    }
+    cfg, tactics = ghouls.ghouls.setup({**plain, **(over or {})})
     us, room = ghouls.ghouls.units(cfg, lib.testkit.party(count))
     battle = ghouls.ghouls.GhoulFight(us, room, tactics, seed=1, log=True)
     battle.order = list(us)
@@ -24,11 +51,7 @@ def fight(
 
 def paralyzing(over: lib.settings.JsonObject | None = None) -> lib.settings.JsonObject:
     """Fight changes: every ghoul's claws paralyze, with over on top."""
-    groups = ghouls.ghouls.setup()[0]["groups"]
-    for group in groups:
-        for entry in group["monsters"]:
-            entry["monster"]["claw_effect"] = "paralyzed"
-    return {"groups": groups, **(over or {})}
+    return {"groups": two_pairs("paralyzed"), **(over or {})}
 
 
 def ghoul_entry(**changes: lib.settings.JsonValue) -> lib.settings.JsonObject:
@@ -163,7 +186,7 @@ class TestComingIn:  # Joseph, Dec 22: two at a time
         """A group that wakes on round 2 comes in at its start, whatever next_group says, and the
         fight doesn't end before it does (Joseph, Dec 25: groups of three, the second on round
         2)."""
-        groups = ghouls.ghouls.setup()[0]["groups"]
+        groups = two_pairs()
         for entry in groups[1]["monsters"]:
             entry["wakes"] = 2
         battle, by = fight({"groups": groups})

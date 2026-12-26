@@ -37,6 +37,14 @@ STANDARDS: dict[str, Standard] = {
             " deaths; with staggering, about 97.8% and 0.13"
         ),
     },
+    "ghouls": {
+        "wins": (910, 990),
+        "deaths_at_most": 350,
+        "why": (
+            "Joseph's Dec 25 pick (6 paralyzing ghouls, 3 and 3 on round 2, avoiding elves and"
+            " going for casters, no painting) gave 94.7% wins, 0.22 deaths"
+        ),
+    },
     "spirits": {
         "wins": (930, 1000),
         "deaths_at_most": 300,
@@ -59,6 +67,10 @@ STANDARDS: dict[str, Standard] = {
 
 # the tuned fights, with their labels written out (so -m mara_banshee or -m room_30 picks its check)
 TUNED = [
+    pytest.param(
+        "ghouls",
+        marks=[pytest.mark.ghoul, pytest.mark.room_22, pytest.mark.present],
+    ),
     pytest.param(
         "gallery",
         marks=[
