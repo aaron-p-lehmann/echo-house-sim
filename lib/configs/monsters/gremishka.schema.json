@@ -1,0 +1,15 @@
+{
+  "title": "The gremishka's settings, its stat block among them (Van Richten's Guide to Ravenloft)",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "allergy": {
+      "type": "boolean",
+      "description": "Magic Allergy: right after a spell is cast within 30 ft, it rolls a d6 once a day (a burst of force, a heal, or it explodes into a swarm)."
+    },
+    "swarm": {
+      "type": "string",
+      "description": "The monster its Magic Allergy explodes it into, by its settings' name (lib/configs/monsters/<swarm>.*)."
+    }
+  }
+}

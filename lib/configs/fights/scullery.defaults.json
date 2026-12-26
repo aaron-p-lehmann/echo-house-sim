@@ -1,0 +1,34 @@
+{
+  "inherits": "fight",
+  "schema": "fights/scullery",
+  "description": "Mother Scullery comes out of the kitchen hearth and fights the party from beside it; the party comes in from the hall. She never fights to the end (Joseph, Dec 22), and for now she leaves up the chimney as soon as her turn comes (Joseph, Dec 25).",
+  "room": "10",
+  "era": "present",
+  "party_formation": {
+    "front": [10, 12],
+    "width": 2,
+    "row": [0, -1],
+    "back": [-1, 0]
+  },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "hearth",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/mother_scullery"
+          },
+          "position": {
+            "from": "room",
+            "offset": [12, 11, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "hearth": [12, 12],
+  "flee_at": 1
+}

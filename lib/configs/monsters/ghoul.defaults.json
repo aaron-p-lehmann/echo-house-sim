@@ -1,0 +1,66 @@
+{
+  "inherits": "monster",
+  "schema": "monsters/ghoul",
+  "source": "https://www.dndbeyond.com/monsters/16872-ghoul",
+  "name": "Ghoul",
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "Chaotic Evil",
+  "ac": 12,
+  "hp": 40,
+  "hit_dice": "5d8",
+  "speed": {
+    "walk": 30
+  },
+  "cr": "1",
+  "abilities": {
+    "str": 13,
+    "dex": 15,
+    "con": 10,
+    "int": 7,
+    "wis": 10,
+    "cha": 6
+  },
+  "immune": "Poison",
+  "condition_immune": "Charmed, Exhaustion, Poisoned",
+  "senses": "Darkvision 60 ft.",
+  "languages": "Common",
+  "passive": 10,
+  "actions": [
+    {
+      "name": "Claws",
+      "text": "A creature hit makes a DC 10 save or suffers the claws' effect for 1 minute, repeating the save at the end of each of its turns.",
+      "kind": "Melee Weapon",
+      "to_hit": 4,
+      "reach": 5,
+      "range": 0,
+      "damage": "2d4+2",
+      "type": "slashing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    },
+    {
+      "name": "Bite",
+      "text": "",
+      "kind": "Melee Weapon",
+      "to_hit": 2,
+      "reach": 5,
+      "range": 0,
+      "damage": "2d6+2",
+      "type": "piercing",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "",
+      "magic": false
+    }
+  ],
+  "notes": "Monster Manual (2014). 22 HP (5d8) printed; 40 at maximum, Joseph's rule. Joseph, Dec 22: the Family Room ghouls' claws poison instead of paralyzing. Not in the campaign docs yet.",
+  "claw_effect": "poisoned",
+  "claw_dc": 10
+}

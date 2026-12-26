@@ -1,0 +1,21 @@
+{
+  "title": "The ghoul's settings, its stat block among them (Monster Manual)",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "claw_effect": {
+      "type": "string",
+      "enum": [
+        "poisoned",
+        "frightened"
+      ],
+      "description": "What a hit with its claws does on a failed save: poisoned (a Con save) or frightened (a Wis save), for 1 minute, saving again at the end of each of the target's turns. Never paralyzed (Joseph, Dec 22)."
+    },
+    "claw_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "The save against its claws' effect (the Monster Manual's paralysis DC, 10)."
+    }
+  }
+}

@@ -176,6 +176,42 @@ def party_units(
     ]
 
 
+def place_party(
+    grid: lib.grid.Grid, party_formation: lib.settings.JsonObject, pcs: list[Unit]
+) -> list[lib.grid.Square]:
+    """Stands pcs, in marching order, on their squares in a fight's party_formation (any party
+    size: grid.party_squares), and notes each one's place in the order ("order", 1 at the front,
+    for goes_for). -> their squares."""
+    squares = lib.grid.party_squares(grid, party_formation, len(pcs))
+    for index, (unit, at) in enumerate(zip(pcs, squares)):
+        unit.pos = at
+        unit.data = dict(unit.data, order=index + 1)
+    return squares
+
+
+def place_monsters(
+    ground: lib.grid.Grid,
+    fight_settings: lib.settings.JsonObject,
+    party_size: int,
+    taken: list[lib.grid.Square],
+    make: collections.abc.Callable[[lib.settings.JsonObject], Unit],
+) -> list[Unit]:
+    """Every monster in a fight's groups, made from its entry by make(entry) and stood on the open
+    square nearest the entry's position (from the room, or from the party's first or last row).
+    taken: the squares already taken; each monster's is added to it."""
+    foes = []
+    for group in fight_settings["groups"]:
+        for entry in group["monsters"]:
+            unit = make(entry)
+            want = lib.grid.start_square(
+                entry["position"], fight_settings["party_formation"], party_size
+            )
+            unit.pos = lib.grid.nearest_open(ground, want, taken)
+            taken.append(unit.pos)
+            foes.append(unit)
+    return foes
+
+
 def monster(
     key: str | lib.settings.JsonObject,
     side: str = "foes",

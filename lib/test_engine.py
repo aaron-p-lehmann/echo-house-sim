@@ -594,7 +594,7 @@ class TestLoading:
         assert (guard.saves["str"], guard.saves["con"]) == (5, 2)
 
     def test_its_first_attack_with_a_bonus_is_its_weapon(self) -> None:
-        claws = lib.engine.monster("ghoul_poison").data["weapon"]
+        claws = lib.engine.monster("ghoul").data["weapon"]
         assert (claws["name"], claws["hit"], claws["dmg"], claws["melee"]) == (
             "Claws",
             4,
