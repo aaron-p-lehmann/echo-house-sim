@@ -1,8 +1,8 @@
-"""Summarise saved results: python3 -m golem.report [--stage first_smash | --all]
+"""Summarise saved results: python3 -m golem.report [--fight golem_first_smash | --all]
 
 Reads the newest results folder of every scenario under results/ and writes
-reports/report.md, reports/summary.csv and reports/chart.svg. By default only scenarios on the
-first_smash stage (the current rules) are included; --all includes every stage.
+reports/report.md, reports/summary.csv and reports/chart.svg. By default only scenarios of the
+golem_first_smash fight (the current rules) are included; --all includes every fight.
 """
 
 import argparse
@@ -118,7 +118,7 @@ def scenario_bars(row: Row, row_y: int, left: int, width: int, bar_height: int) 
 def main() -> None:
     """The command line (see the top of this file)."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", default="first_smash")
+    ap.add_argument("--fight", default="golem_first_smash")
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
     rows, chars = collect_rows(args)
@@ -145,8 +145,8 @@ def main() -> None:
 
 
 def collect_rows(args: argparse.Namespace) -> tuple[list[Row], list[str]]:
-    """The summary row of the newest results folder of each scenario on the stage asked for (or
-    every stage), and all the characters in them."""
+    """The summary row of the newest results folder of each scenario of the fight asked for (or
+    every fight), and all the characters in them."""
     rows: list[Row] = []
     chars: list[str] = []
     for scen in sorted((ROOT / "results").iterdir()):
@@ -159,7 +159,7 @@ def collect_rows(args: argparse.Namespace) -> tuple[list[Row], list[str]]:
             continue
         newest = max(versions, key=lambda version: (version / "scenario.json").stat().st_mtime)
         meta = json.loads((newest / "scenario.json").read_text())
-        if not args.all and meta.get("stage") != args.stage:
+        if not args.all and meta.get("fight") != args.fight:
             continue
         note = meta.get("note", "")
         row, cs = summarise(scen.name, load(newest), note)
@@ -174,7 +174,7 @@ def scenario_table(args: argparse.Namespace, rows: list[Row]) -> list[str]:
         "# Golem fight report",
         "",
         (
-            f"Stage: {'all' if args.all else args.stage}. Newest results of each scenario, best win"
+            f"Fight: {'all' if args.all else args.fight}. Newest results of each scenario, best win"
             " rate first. Rounds are for won fights only."
         ),
         "",

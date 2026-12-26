@@ -212,7 +212,7 @@ def test_inspiration_die_grows(level: int, die: str) -> None:
 def test_countercharm_gives_advantage_on_fear_saves() -> None:
     """With the poppets out, G'Norma's Countercharm gives a frightened ally advantage on fear
     saves."""
-    fight = golem.tests.helpers.make_fight(level=6, stage="first_smash_wicker_poppets")
+    fight = golem.tests.helpers.make_fight(level=6, fight="golem_first_smash_wicker_poppets")
     gnorma, thun = golem.tests.helpers.pc(fight, "G'Norma"), golem.tests.helpers.pc(fight, "Thun")
     thun.frightened = True
     fight.ground_turn(gnorma)

@@ -27,12 +27,13 @@ def room(rid: str) -> "lib.settings.JsonObject":
 
 
 def height(rid: str) -> int:
-    """Feet of open air above the floor: 10 per storey, more where the room is open to the floors
-    above."""
+    """Feet of open air above the floor: its ceiling (10 ft unless its file says otherwise: the
+    Amethyst Cavity's is 60), plus 10 for each storey above it that it's open to."""
     floors: list[int] = [ROOMS[rid]["floor"]] + [
         ROOMS[other_id]["floor"] for other_id in ROOMS[rid].get("open_to", [])
     ]
-    return 10 * (max(floors) - floors[0] + 1)
+    ceiling: int = ROOMS[rid].get("ceiling_ft", 10)
+    return 10 * (max(floors) - floors[0]) + ceiling
 
 
 def exits(rid: str, indoor: bool = False) -> set[str]:

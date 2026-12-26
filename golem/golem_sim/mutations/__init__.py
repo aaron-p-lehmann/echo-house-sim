@@ -1,4 +1,5 @@
-"""Stage mutations (blood, wicker, mist, heart...). A stage file lists the ones it uses by name.
+"""Stage mutations (blood, wicker, mist, heart...). A fight's settings list the ones it uses by
+name.
 
 Each mutation is a class that overrides whichever hooks it needs. self.fight is the Fight, so a
 mutation can use its rng, log(), pcs, seals, crystal, hurt(), save(), check() and so on.

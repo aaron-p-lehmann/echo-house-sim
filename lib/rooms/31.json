@@ -1,0 +1,23 @@
+{
+  "id": "31",
+  "name": "Amethyst Cavity",
+  "floor": -1,
+  "squares": [8, 8],
+  "area": 40.5,
+  "ceiling_ft": 60,
+  "stairs": [
+    "30"
+  ],
+  "note": "The face-staircase comes down inside the buried tower, in the lower-left corner. Beside it the ceiling drops low (the cover in the golem fights); in the upper right it rises to 60 ft, high enough for the tallest golem, which stands there.",
+  "exits": [],
+  "corners": [
+    [-1, 2],
+    [3, 2],
+    [7, 6],
+    [7, 10],
+    [3, 10],
+    [3, 7],
+    [2, 6],
+    [-1, 6]
+  ]
+}

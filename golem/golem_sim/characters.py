@@ -233,9 +233,7 @@ class CharacterMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta
 
     def low(self, pc: golem.golem_sim.pc.PC) -> bool:
         return pc.up and pc.hp <= (
-            pc.strategy["cover_at"]
-            if pc.strategy["cover_at"] is not None
-            else pc.strategy["heal_at"]
+            pc.strategy["cover_at"] or pc.strategy["heal_at"]
         )
 
     def drink(self, pc: golem.golem_sim.pc.PC, who: golem.golem_sim.pc.PC | None = None) -> None:

@@ -72,7 +72,7 @@ class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         """From rules.regen_from_round on: damaged seals regain rules.regen_per_round hit points
         each golem turn, and so does the crystal once every seal is broken."""
         if (
-            self.rules["regen_from_round"] is not None
+            self.rules["regen_from_round"]  # 0: never
             and self.round >= self.rules["regen_from_round"]
         ):
             # the crystal knits its unbroken parts back together
@@ -313,7 +313,7 @@ class GolemMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
             ]
         caught = sum(pc.up for pc in self.cone)
         many = (
-            self.golem_settings["sweep_if_catches_more_than"] is not None
+            self.golem_settings["sweep_if_catches_more_than"]  # 0: off
             and caught > self.golem_settings["sweep_if_catches_more_than"]
         )
         quiet = climbers and self.golem_settings["no_sweep_while_climbing"] and not palm_gone

@@ -25,16 +25,15 @@ def fight(
     dice: collections.abc.Iterable[int] = (),
     subclasses: dict[str, str] | None = None,
 ) -> golem.golem_sim.fight.Fight:
-    """A fresh first_smash Fight at level on round 1, with subclasses by file name
+    """A fresh golem_first_smash Fight at level on round 1, with subclasses by file name
     ({"blaze": "vengeance"}) and whose next dice rolls are `dice`."""
     sc = {
         "name": "test",
-        "stage": "first_smash",
+        "fight": "golem_first_smash",
+        "level": level,
         "party": ["Thun", "Blaze", "G'Norma", "Nokka"],
         "strategies": strategies or {},
-        "rules": {},
-        "golem": {},
-        "stats": {},
+        "changes": {},
     }
     battle = golem.golem_sim.fight.Fight(
         party.build_parties.party(level, None, **(subclasses or {})), sc, 0

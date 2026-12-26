@@ -1,0 +1,261 @@
+{
+  "title": "A character's strategy against the crystal golem (golem/CONFIG.md, Roles and moves). The party's side, so it's given when the fight runs, in golem/scenarios, never in a fight's settings.",
+  "inherits": "",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "seals",
+        "climb",
+        "body",
+        "attack",
+        "support",
+        "heal",
+        "debuff",
+        "spot"
+      ],
+      "description": "A ready-made move list (CONFIG.md, Roles and moves): \"seals\" or \"attack\" (attack seals, then the crystal), \"body\" (hit the body to stagger it), \"climb\", \"support\" (heals, then Faerie Fire, Bane or Heroism, then attack), \"heal\", \"debuff\" (Faerie Fire or Bane, then attack), or \"spot\" (a flyer in the blood marks hidden seals)."
+    },
+    "area": {
+      "type": "string",
+      "enum": [
+        "golem",
+        "sword",
+        "open",
+        "ceiling",
+        "air"
+      ],
+      "description": "Where they are: \"golem\" (climbing it; the same as role climb), \"sword\" (on the ground in its 20-ft reach; melee on the knee and body), \"open\" (on the ground outside its reach), \"ceiling\" (under a ceiling: can't be hit, can only shoot the knee and body) or \"air\" (a flyer hovering off the floor: out of the sword's reach, Sweeps, the cage and the burning floor; the bolt still reaches)."
+    },
+    "shares_area": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string"
+      },
+      "description": "Up to four other characters standing with them, by name. Either one listing the other is enough. The sword's reach and the open count as one stretch of floor, so those two mix; the ceiling only goes with the ceiling (the sim stops with an error otherwise). They count as together only while both are on the ground. Together = within 10 ft for auras. A conscious character not under the ceiling with two or more conscious others standing with them always draws a Sweep, aimed at the biggest group."
+    },
+    "tactics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "heal",
+          "support",
+          "debuff",
+          "attack"
+        ]
+      },
+      "description": "Their spell loadout and turn order, e.g. [\"heal\", \"support\", \"debuff\", \"attack\"]; empty: their role's."
+    },
+    "moves": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "duck",
+          "stand",
+          "class_action",
+          "take_stake",
+          "heal_low",
+          "rescue",
+          "pull_up",
+          "inspire",
+          "faerie_fire",
+          "bane",
+          "heroism",
+          "buff",
+          "debuff",
+          "attack_spell",
+          "attack",
+          "climb",
+          "spot"
+        ]
+      },
+      "description": "Their own move list, in order, in place of their role's; empty: their role's."
+    },
+    "heal_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "potion",
+          "healing_word",
+          "cure_wounds",
+          "lay_on_hands"
+        ]
+      },
+      "description": "heal_low's sources: the first usable one wins."
+    },
+    "climber_attack": {
+      "type": "string",
+      "enum": [
+        "smash",
+        "weapon"
+      ],
+      "description": "What a climber hits seals with: \"smash\" (the smash dice + Str, no roll) or \"weapon\" (a normal attack roll)."
+    },
+    "poppet": {
+      "type": "string",
+      "enum": [
+        "ignore",
+        "strike",
+        "strike_first",
+        "shove",
+        "shove_first"
+      ],
+      "description": "A climber's own poppet beside them: \"ignore\", \"strike\", \"strike_first\" (only the first time it reaches them), \"shove\" or \"shove_first\" (throw it off the golem: an Athletics contest)."
+    },
+    "palm": {
+      "type": "string",
+      "enum": [
+        "hop",
+        "stay"
+      ],
+      "description": "After smashing the palm seal: \"hop\" back to the shoulders if there's movement left, or \"stay\" on the palm."
+    },
+    "swat_jump": {
+      "type": "boolean",
+      "description": "A climber tries the swat jump onto the hand."
+    },
+    "ki_dash": {
+      "type": "boolean",
+      "description": "A monk spends ki on Step of the Wind to climb faster."
+    },
+    "seal_order": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "knee",
+          "shoulder",
+          "palm",
+          "forehead",
+          "back",
+          "chest"
+        ]
+      },
+      "description": "Which seal a climber goes for next: \"nearest_down\", \"highest_first\", or a list of seal names such as [\"shoulder\", \"palm\", \"knee\"]."
+    },
+    "heal_at": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "HP at or below which they count as wounded when they have no cover_at (Joseph)."
+    },
+    "cover_at": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "A ground character with this many HP or fewer ducks under the ceiling, and comes back out once healed above it; 0: they don't."
+    },
+    "booming_blade": {
+      "type": [
+        "boolean",
+        "string"
+      ],
+      "enum": [
+        true,
+        false,
+        "smart",
+        "smash"
+      ],
+      "description": "true: every melee attack is Booming Blade, on the ground or on the golem instead of smashing; \"smart\": only on the crystal, palm or knee, else smash; \"smash\": a climber smashes as normal and the smash also carries Booming Blade's thunder; false: none. It's a spell, so no Martial Arts strike or Flurry afterwards. The thunder (1d8) goes off when the part moves: the crystal when it swings its sword, the palm when it swats, the knee and the body when it walks (thunder on the body counts toward a stagger)."
+    },
+    "stake": {
+      "type": "boolean",
+      "description": "They start with the stake (else the first climbers in party order do)."
+    },
+    "stake_backup": {
+      "type": "boolean",
+      "description": "A ground character who picks up a dropped stake."
+    },
+    "stake_pickup": {
+      "type": "string",
+      "enum": [
+        "climb",
+        "ground"
+      ],
+      "description": "With a picked-up stake: \"climb\", or keep fighting from the \"ground\" with it (needs rule stake_ground_dice)."
+    },
+    "stake_focus": {
+      "type": "boolean",
+      "description": "A stake holder on the ground only stands and fires at seals and the crystal (no spells): its poppet or the cage when they call, else fires."
+    },
+    "belladonna": {
+      "type": "boolean",
+      "description": "They carry belladonna (the mist)."
+    },
+    "hold_chain": {
+      "type": "boolean",
+      "description": "They hold a mist chain when there are some."
+    },
+    "hold_chain_with_action": {
+      "type": "boolean",
+      "description": "They spend their action to hold a chain, when holding one takes an action."
+    },
+    "checkless_climb": {
+      "type": "boolean",
+      "description": "They climb between zones with no checks (testing)."
+    },
+    "stunning_strike": {
+      "type": "boolean",
+      "description": "Monk: spend ki to stun the golem after a melee hit on it."
+    },
+    "sun_bolt_bonus": {
+      "type": "boolean",
+      "description": "Sun Soul: 1 ki for two more Sun Bolts after attacking with one."
+    },
+    "searing_arc_strike": {
+      "type": "boolean",
+      "description": "Sun Soul (6): 2 ki for Burning Hands at the golem's body after a ground attack."
+    },
+    "stillness_of_mind": {
+      "type": "boolean",
+      "description": "Monk: use the action to end being frightened."
+    },
+    "countercharm": {
+      "type": "boolean",
+      "description": "Bard: use the action to steady frightened allies."
+    },
+    "sacred_weapon": {
+      "type": "boolean",
+      "description": "Devotion: on the first turn on the ground, Channel Divinity (the action) for +Cha to weapon attacks all fight."
+    },
+    "vow_of_enmity": {
+      "type": "boolean",
+      "description": "Vengeance: Channel Divinity (a bonus action) for advantage on the golem."
+    },
+    "hunters_mark": {
+      "type": "boolean",
+      "description": "Vengeance: Hunter's Mark (a bonus action, a slot, concentration): +1d6 on weapon hits."
+    },
+    "cutting_words": {
+      "type": "boolean",
+      "description": "Lore: spend Bardic Inspiration (a reaction) on a golem hit the die could turn into a miss."
+    },
+    "cannon": {
+      "type": "string",
+      "enum": [
+        "ballista",
+        "protector",
+        ""
+      ],
+      "description": "Artillerist: build an Eldritch Cannon on the first ground turn (the action), then fire it each turn (a bonus action): \"ballista\" (2d8 force at their target) or \"protector\" (1d8 + Int temp HP to them and whoever stands with them); empty: none."
+    },
+    "steel_defender": {
+      "type": "boolean",
+      "description": "Battle Smith: the defender rends the golem's legs each turn (a bonus action) and deflects one attack a round on someone in the sword's reach."
+    },
+    "arcane_jolt": {
+      "type": "boolean",
+      "description": "Battle Smith (9): +2d6 force on a hit, Int-mod times a day."
+    },
+    "shield": {
+      "type": "boolean",
+      "description": "Artillerist or Battle Smith: cast Shield (a reaction, a slot) on a golem hit that +5 AC would turn."
+    }
+  }
+}

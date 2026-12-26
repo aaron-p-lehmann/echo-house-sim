@@ -1,8 +1,0 @@
-{
-  "name": "first_smash_mist",
-  "note": "Test stage: the first smash plus the mist mutation (preview at level 2).",
-  "extends": "first_smash",
-  "mutations": [
-    "mist_mutation"
-  ]
-}

@@ -1,5 +1,5 @@
 """A general fight: any combatants on two sides, each played by a brain. Plain Python 3, stdlib
-only. PCs come from party/parties (party.load), monsters from their settings or lib/monsters/*.json
+only. PCs come from party/parties (party.load), monsters from their settings in lib/configs/monsters
 (statblock.find). A sim picks the combatants, the brains and the tactics; the engine does
 initiative, attacks, saves, damage, death saves, healing and the counts.
 
@@ -219,7 +219,7 @@ def monster(
     killable: bool = True,
     name: str | None = None,
 ) -> Unit:
-    """A monster by its key (its settings, or lib/monsters/<key>.json: statblock.find), or its stat
+    """A monster by its key (its settings: statblock.find), or its stat
     block itself as a dict (a monster's settings with a fight's changes, as settings.monster(key,
     changes).as_dict() gives). Its first attack with to_hit is its weapon."""
     block = lib.statblock.find(key) if isinstance(key, str) else key

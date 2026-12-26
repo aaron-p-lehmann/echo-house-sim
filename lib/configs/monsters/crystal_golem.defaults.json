@@ -1,4 +1,8 @@
 {
+  "inherits": "monster",
+  "schema": "monsters/crystal_golem",
+  "description": "",
+  "source": "",
   "name": "Crystal Golem (First Smash)",
   "size": "Gargantuan",
   "type": "Construct",
@@ -8,7 +12,11 @@
   "hp": 61,
   "hit_dice": "seals 2 x 18 (AC 16) + crystal 25 (AC 14); its body can't be harmed",
   "speed": {
-    "walk": 20
+    "walk": 20,
+    "fly": 0,
+    "climb": 0,
+    "swim": 0,
+    "burrow": 0
   },
   "cr": "",
   "abilities": {
@@ -24,25 +32,38 @@
   "senses": "Blindsight 60 ft.",
   "passive": 8,
   "languages": "None",
-  "save_dc": 13,
   "actions": [
     {
       "name": "Broadsword",
+      "text": "",
+      "kind": "Melee Weapon",
       "to_hit": 6,
       "reach": 20,
+      "range": 0,
       "damage": "2d8+4",
       "type": "slashing",
-      "target": "one creature on the ground"
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
+      "target": "one creature on the ground",
+      "magic": false
     },
     {
       "name": "Crystal Bolt",
+      "text": "The crystal fires at whoever is hurting it most.",
       "kind": "Ranged Spell",
       "to_hit": 5,
+      "reach": 0,
       "range": 120,
       "damage": "2d6",
       "type": "force",
+      "extra": "",
+      "extra_type": "",
+      "half_damage": "",
+      "effect": "",
       "target": "one creature, including a climber",
-      "text": "The crystal fires at whoever is hurting it most."
+      "magic": false
     }
   ],
   "legendary": {
@@ -59,5 +80,30 @@
       }
     ]
   },
-  "notes": "Home: Crystal Golem — First Smash (Claude Doc), which also has its traits, lair action and climbing rules. The golem sim reads its AC, initiative, saves, DC, Broadsword, Crystal Bolt and legendary pool from this file; later stages change them in golem/golems/*.json."
+  "save_dc": 13,
+  "shake_dc": 0,
+  "swat_dc": 0,
+  "climb_dc": 12,
+  "seal_ac": 16,
+  "crystal_ac": 14,
+  "broadsword_attacks": 1,
+  "broadsword_two_handed": "",
+  "bolt_after_seals": true,
+  "swat": {
+    "hit": 6,
+    "dice": "1d4",
+    "bonus": 4
+  },
+  "sweep_dice": "2d8",
+  "sweep_dice_two_handed": "2d10",
+  "palm_crush": "1d6",
+  "palm_throw": "",
+  "palm_grabs": false,
+  "palm_throw_dc": 0,
+  "swat_cant_reach": [
+    "shoulder",
+    "back"
+  ],
+  "legendary_resistance": 0,
+  "notes": "Home: Crystal Golem — First Smash (Claude Doc), which also has its traits, lair action and climbing rules. The golem sim reads its AC, initiative, saves, DC, Broadsword, Crystal Bolt and legendary actions from this stat block; each smash's fight settings (lib/configs/fights/golem_*) change them for that smash."
 }

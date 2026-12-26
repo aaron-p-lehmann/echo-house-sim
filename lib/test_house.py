@@ -12,6 +12,7 @@ class TestHouse:
         assert lib.house.height("2") == 20  # the Foyer is open to the second-floor hall
         assert lib.house.height("5a") == 40  # the tower shaft, four storeys
         assert lib.house.height("14-west") == 10  # the large guest room
+        assert lib.house.height("31") == 60  # the Amethyst Cavity's own ceiling
 
     def test_parlor_ward_is_off_the_foyer(self) -> None:
         assert lib.house.warded("3")

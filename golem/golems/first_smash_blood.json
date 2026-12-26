@@ -1,8 +1,0 @@
-{
-  "name": "first_smash_blood",
-  "note": "Test stage: the first smash plus the blood mutation (preview at level 2).",
-  "extends": "first_smash",
-  "mutations": [
-    "blood_mutation"
-  ]
-}

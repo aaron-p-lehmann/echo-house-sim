@@ -1,20 +1,11 @@
-"""Constants and defaults. The DEFAULT_* dicts are the golem's shared rules, the same in every fight
-(Joseph: fights stay as similar as possible). Each stage file (golems/*.json) adds its own numbers
-and mechanics; a scenario can override anything.
-Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
+"""The golem's body (zones, heights, seals) and how a fight reads its settings. The settings are in
+lib/configs: fights/golem.defaults.json holds the golem's shared rules, the same in every fight
+(Joseph: fights stay as similar as possible), and each smash's file (fights/golem_<smash>) only
+what's its own. Rules and their sources: RULES.md. What each setting means: CONFIG.md."""
 
-import json
-import pathlib
 
 import lib.settings
 import lib.statblock
-
-SB = lib.statblock.load(
-    pathlib.Path(__file__).resolve().parents[2]
-    / "lib"
-    / "monsters"
-    / "crystal_golem_first_smash.json"
-)
 
 # ---------- the golem's body ----------
 # climbing zones (RULES §0 Q1, TG zone table)
@@ -51,185 +42,131 @@ HIGH = ("shoulder", "palm", "forehead", "back", "chest", "crystal")
 HIDDEN_FROM_COVER = ("back",)  # the golem's body blocks the shot from under the ceiling (Joseph)
 # parts that move willingly: swing, swat, walking (Joseph)
 BB_TRIGGERS = ("crystal", "palm", "knee", "body")
-STAGGER = 15
 
-# ---------- the golem's numbers (stage "stats"); the first smash's come from its stat block in lib/
-# ----------
-DEFAULT_STATS: lib.settings.JsonObject = {
-    "dc": SB["save_dc"],  # shake-off, swat, sweep, quake
-    "shake_dc": None,  # the shake-off's own DC (None = dc)
-    "swat_dc": None,  # the swat's knock-off DC (None = dc)
-    "climb_dc": 12,  # getting on, moving zones, catching a lower zone
-    "body_ac": SB["ac"],
-    "seal_ac": 16,
-    "crystal_ac": 14,
-    "initiative": lib.statblock.save(SB, "dex"),
-    "legendary_pool": SB["legendary"]["count"],
-    "broadsword": lib.statblock.weapon(SB, "Broadsword"),
-    "broadsword_attacks": 1,  # sword attacks a turn (the Heart golem makes several: the doc)
-    "broadsword_two_handed": None,  # dice once the palm seal is broken (None = the same)
-    "bolt": lib.statblock.weapon(SB, "Crystal Bolt"),  # null = no Crystal Bolt
-    # the bolt only fires once every seal is broken (all but the first fight)
-    "bolt_after_seals": True,
-    "swat": {"hit": 6, "dice": "1d4", "bonus": 4},
-    "sweep_dice": "2d8",
-    "sweep_dice_two_handed": "2d10",
-    "palm_crush": "1d6",
-    # dice when it throws a climber off the palm (Dex save for half, lands on feet)
-    "palm_throw": None,
-    # Tepest on: the palm crushes and holds a climber (restrained), and throws them
-    "palm_grabs": False,
-    # on its next turn unless they break free (The Golem doc)
-    "palm_throw_dc": None,  # that save's DC (None = the golem's usual DC)
-    "swat_cant_reach": ["shoulder", "back"],  # seal spots the free hand can't reach (Joseph)
-    "con_save": lib.statblock.save(SB, "con"),  # vs Stunning Strike (CON 20)
-    # Joseph (test): failed saves it turns into successes a fight (stuns, Slow, spells at the
-    # crystal)
-    "legendary_resistance": 0,
-    "dex_save": lib.statblock.save(SB, "dex"),  # vs Searing Arc Strike (DEX 6)
-    "wis_save": lib.statblock.save(SB, "wis"),  # vs Slow (WIS 7)
-}
+# ---------- a fight's settings ----------
+# Every setting is in lib/configs (Joseph, Dec 25, issue #30): the golem in
+# monsters/crystal_golem.*, each smash in fights/golem_*.defaults.json (on fights/golem.*), and a
+# character's strategy in strategies/golem.*. What each setting does: CONFIG.md.
+MONSTER = "monsters/crystal_golem"
+POPPET = "monsters/wicker_poppet"
+STRATEGY = "strategies/golem"
+# rules.retreat_heals_left takes a number or one of these
+RETREAT_WORDS = ("fewer_than_down", "no_rescue")
 
-# ---------- per-character strategy (scenario "strategies") ----------
-DEFAULT_STRATEGY: lib.settings.JsonObject = {
-    # climb / seals / body / support / spot (a flyer marks seals in the blood)
-    "role": "seals",
-    # where they are ("air": a flyer hovering, out of sword reach, sweeps and floor fire): "golem"
-    # (climbing it; same as role "climb"), "sword" (on the ground
-    "area": "open",
-    # in its reach), "open" (on the ground out of reach), "ceiling" (under cover)
-    # up to four other characters standing with them (in the same area)
-    "shares_area": [],
-    # e.g. ["heal", "support", "debuff", "attack"]: spell loadout and turn order
-    "tactics": None,
-    # heal_low's sources, first usable wins
-    "heal_with": ["potion", "healing_word", "cure_wounds", "lay_on_hands"],
-    "climber_attack": "smash",  # smash / weapon
-    # a climber's own poppet beside them: ignore / strike / strike_first (only the first
-    "poppet": "ignore",
-    # time it reaches them) / shove / shove_first (throw it off the golem: Athletics contest)
-    "palm": "hop",  # hop: climb back off the palm after smashing it; stay
-    "swat_jump": True,
-    "ki_dash": True,
-    "seal_order": "nearest_down",  # nearest_down / highest_first / a list of seal names
-    # HP at or below which they count as wounded when they have no cover_at (Joseph)
-    "heal_at": 9,
-    "cover_at": None,  # HP at or below which a ground character ducks under the ceiling
-    "booming_blade": False,  # True / "smart" / "smash" (Thun)
-    # starts with the stake (else the first climbers in party order do)
-    "stake": False,
-    # a ground character who picks up a dropped stake and starts climbing
-    "stake_backup": False,
-    # ...or "ground": keeps fighting from below with it (needs rule stake_ground_dice)
-    "stake_pickup": "climb",
-    # a stake holder on the ground only stands and attacks (no spells): its poppet or the cage when
-    # they call, else fires
-    "stake_focus": False,
-    "belladonna": False,  # carries belladonna (mist)
-    "hold_chain": True,  # holds a mist chain when there are some
-    "checkless_climb": False,  # this character climbs between zones with no checks (testing)
-    "stunning_strike": True,  # monk: spend ki to stun the golem after a melee hit on it
-    "sun_bolt_bonus": True,  # Sun Soul: 1 ki for two more Sun Bolts after attacking with one
-    # Sun Soul (6): 2 ki, Burning Hands at the golem's body after a ground attack
-    "searing_arc_strike": False,
-    "stillness_of_mind": True,  # monk: use the action to end being frightened
-    "countercharm": True,  # bard: use the action to steady frightened allies
-    # Devotion: Channel Divinity (the action) for +Cha to weapon attacks
-    "sacred_weapon": True,
-    # Vengeance: Channel Divinity (bonus action) for advantage on the golem
-    "vow_of_enmity": True,
-    "hunters_mark": True,  # Vengeance: Hunter's Mark (bonus action, a slot, concentration)
-    "cutting_words": True,  # Lore: spend Bardic Inspiration to turn aside the golem's hits
-    "cannon": "ballista",  # Artillerist: "ballista", "protector", or null (don't build one)
-    # Battle Smith: command the defender (bonus action) and let it deflect
-    "steel_defender": True,
-    "arcane_jolt": True,  # Battle Smith (9): +2d6 force on a hit, Int-mod times a day
-    "shield": True,  # cast Shield (reaction) when it would turn a hit
-}
 
-# ---------- golem tactics (stage or scenario "golem") ----------
-DEFAULT_GOLEM: lib.settings.JsonObject = {
-    "max_swats_per_round": 3,
-    "sweep_if_bunched": True,
-    "sweep_if_palm": True,
-    "swat_after_palm": False,
-    "crush_after_palm": False,
-    "moves": False,  # walks up to 20 ft to reach "far" characters (Q8)
-    "sweep_every_turn_after_palm": False,
-    "sweep_if_catches_more_than": None,  # e.g. 3: sweep whenever it would catch 4+
-    "spread_cone_chance": 0.5,  # chance each spread-out ground character is in the cone
-    "no_sweep_while_climbing": False,
-    "swat_damage": True,  # False: a swat only risks knocking the climber off
-    "target": "damage",  # "casters": concentrating casters first, then anyone casting;
-    # "helpless": a stuck or prone character in reach first (advantage)
-}
+def fight(
+    key: str, changes: lib.settings.JsonObject | None = None, level: int = 0
+) -> lib.settings.JsonObject:
+    """A golem fight's settings (lib/configs/fights/<key>.defaults.json and what it inherits), as a
+    plain dict, checked like any fight's (lib.settings.fight): by_level's changes for a party whose
+    highest level is level, then changes on top. Raises SettingError (or SchemaError for a file
+    that's missing or isn't JSON)."""
+    by_level: lib.settings.JsonObject = {}
+    for entry in lib.settings.fight(key).by_level:
+        if entry["from_level"] <= level <= entry["to_level"]:
+            by_level = lib.settings.merge(by_level, entry["changes"])
+    values = lib.settings.fight(key, lib.settings.merge(by_level, changes or {})).as_dict()
+    low = values["rules"]["retreat_heals_left"]
+    if isinstance(low, str) and low not in RETREAT_WORDS:
+        raise lib.settings.SettingError(
+            "rules.retreat_heals_left",
+            low,
+            "should be a number or one of: " + ", ".join(RETREAT_WORDS),
+        )
+    golem_entry(values)
+    mutation_settings(values)  # checks the poppet, a monster
+    return values
 
-# ---------- rules switches (stage or scenario "rules") ----------
-DEFAULT_RULES: lib.settings.JsonObject = {
-    # past this, a loss: a "timeout" (Joseph: a fight this long means the GM lost)
-    "max_rounds": 12,
-    "allow_flurry_on_seals": False,
-    "potions_each": 1,  # potions of healing, 2d4+2, an action to drink or give
-    "ground_high_damage": 0.5,  # multiplier on ground damage to high seals and the crystal
-    "smash_dice": "4d4",
-    # Joseph: once every seal is broken, melee fighters climb to the sword's tip for the
-    "melee_climb_to_crystal": True,
-    # crystal (without a stake rule; with one, only the stake hurts it)
-    # Joseph: once every seal is broken the crystal has at least this many HP (a brawl to end)
-    "crystal_after_seals": None,
-    # climbers smash two-handed (Joseph: not at the Heart, which has no stake to smash with)
-    "climber_smash": True,
-    "seal_hp": 18,
-    "crystal_hp": 25,
-    # any of SEAL_ZONE's keys; or by party level {"6": [...], "7": [...]}
-    "seals": ["knee", "shoulder", "palm"],
-    "stagger_threshold": STAGGER,
-    "stagger_vulnerable": True,  # while staggered, seals and crystal take double damage
-    "stagger_loses_action": True,  # a stagger costs it its next action
-    "post_break_shake": True,  # a broken seal tries to shake the climber off
-    "shake_off_every": 2,  # 2 = shake-off only on even rounds
-    "climb_full_speed": True,  # the armor's handholds: climb at full speed
-    "cover_shoots_high": True,  # covered characters may shoot high targets at disadvantage
-    "faerie_fire_one_target": True,  # lights one seal, the crystal or the body (Joseph)
-    # ...and the party has this many heals left or fewer (None: none at all, Joseph;
-    "retreat_heals_left": "fewer_than_down",
-    # "fewer_than_down": fewer heals than characters down). Downed characters' spells
-    # and Lay on Hands don't count; potions do (an ally can pour them)
-    # the party retreats (a loss) once this many are down or dead (Joseph: any number,
-    "retreat_when_down": 1,
-    # as long as the heals left can't cover them; see retreat_heals_left). None: never
-    "regen_from_round": 13,  # from this round, damaged unbroken seals (and the crystal) heal
-    "regen_per_round": 8,  # ...this much at the start of each golem turn
-    # the charged stake (every fight after the first): only a climber's smash with it hurts seals
-    # and crystal
-    "stake": True,
-    # a flyer crosses zones with no climb checks and makes one to land on the seal (the
-    "flyers_fly_to_seals": True,
-    # golem dodges); still shaken or swatted off (Joseph)
-    # a flyer who misses a landing by 5+ falls (flutters to the floor); False: just hovers
-    "flyer_miss_falls": True,
-    # e.g. "con": climb checks are saves of this kind (the Heart golem's energy, Joseph)
-    "climb_save": None,
-    "stun_stops_shake_off": True,  # a stunned golem doesn't shake off climbers either
-    # from level 3, casters' spells come from their tactics (spellbook.py)
-    "auto_loadout": True,
-    "prebuff": True,  # Aid and Longstrider are cast before the fight (from level 3)
-    # (Joseph: they always have it) 2014 Inspiration, one each: spent on the first "death" save, or
-    # by a climber on
-    "inspiration": "climb",
-    # the first "climb" save (shake-off, knock-off; else a death save). None: no one has it
-    "keep_heal_slot": False,  # healers keep their last spell slot for healing
-    "stakes": 1,  # how many stakes the party has (Joseph: 1; more for testing)
-    "stake_drops_when_down": True,  # a carrier who drops to 0 HP lets it fall to the ground
-    # (Joseph, every golem with the stake) a holder off the golem fires it at a seal or the
-    "stake_fire": True,
-    # crystal: one attack roll a turn (no Extra Attack), for stake_ground_dice
-    # Joseph (Mordent): a flyer is always in the sword's reach; if it can't reach the
-    "sword_hunts": False,
-    # top threat, it swings at whoever did the most damage plus healing since its last turn
-    # what a fired stake does instead of their damage (a totem, Joseph); not halved
-    "stake_ground_dice": "3d6",
-}
+
+def golem_entry(fight_settings: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """The golem in a golem fight's settings: its one group's one monster ("inherits" and what the
+    fight changes). Raises SettingError when the groups hold anything else."""
+    groups = fight_settings["groups"]
+    if len(groups) != 1 or len(groups[0]["monsters"]) != 1:
+        raise lib.settings.SettingError(
+            "groups", groups, "should be one group holding one monster, the golem"
+        )
+    entry: lib.settings.JsonObject = groups[0]["monsters"][0]["monster"]
+    if MONSTER not in lib.settings.monster_of(entry, "golem")[1]:
+        raise lib.settings.SettingError(
+            "groups[0].monsters[0].monster", entry, f"should inherit {MONSTER!r}: the golem"
+        )
+    return entry
+
+
+def golem_numbers(entry: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """The golem's numbers as the fight uses them (Fight.st), from a fight's golem (golem_entry:
+    "inherits" and what the fight changes): its own settings, and what its stat block says (DC,
+    AC, initiative, saves, legendary actions, Broadsword and Crystal Bolt; no Crystal Bolt action:
+    no bolt)."""
+    block = lib.settings.monster_of(entry, "golem")[0].as_dict()
+    own = set(lib.settings.load_schema(lib.settings.schema_file(MONSTER))["properties"])
+    own -= set(lib.settings.load_schema(lib.settings.schema_file("monster"))["properties"])
+    names = {action["name"] for action in block["actions"]}
+    return {
+        **{key: block[key] for key in sorted(own - {"save_dc"})},
+        "dc": block["save_dc"],  # shake-off, swat, sweep, quake
+        "body_ac": block["ac"],
+        "initiative": lib.statblock.save(block, "dex"),
+        "legendary_pool": block["legendary"]["count"],
+        "broadsword": lib.statblock.weapon(block, "Broadsword"),
+        "bolt": (
+            lib.statblock.weapon(block, "Crystal Bolt") if "Crystal Bolt" in names else None
+        ),
+        "con_save": lib.statblock.save(block, "con"),  # vs Stunning Strike (CON 20)
+        "dex_save": lib.statblock.save(block, "dex"),  # vs Searing Arc Strike (DEX 6)
+        "wis_save": lib.statblock.save(block, "wis"),  # vs Slow (WIS 7)
+    }
+
+
+def mutation_settings(fight_settings: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """Each mutation's settings as the fight uses them, from a fight's mutation_settings: the
+    poppets' with their poppet's numbers in place of the monster (poppet_numbers)."""
+    out = dict(fight_settings["mutation_settings"])
+    poppets = dict(out["poppets"])
+    out["poppets"] = {**poppets, **poppet_numbers(poppets.pop("poppet"))}
+    del out["poppets"]["poppet"]
+    return out
+
+
+def poppet_numbers(entry: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """A poppet's numbers as the poppets use them, from its monster ("inherits" and what the fight
+    changes): HP, AC, initiative (Dex), climbing (Str), Claws, Bite, and its own settings. Raises
+    SettingError if it isn't a wicker poppet."""
+    try:
+        block, kinds = lib.settings.monster_of(entry, "poppet")
+    except lib.settings.SettingError as error:
+        raise lib.settings.SettingError(
+            f"mutation_settings.poppets.poppet.{error.setting}", error.value, error.why
+        ) from None
+    if POPPET not in kinds:
+        raise lib.settings.SettingError(
+            "mutation_settings.poppets.poppet", entry, f"should inherit {POPPET!r}"
+        )
+    values = block.as_dict()
+    own = set(lib.settings.load_schema(lib.settings.schema_file(POPPET))["properties"])
+    own -= set(lib.settings.load_schema(lib.settings.schema_file("monster"))["properties"])
+    return {
+        **{key: values[key] for key in sorted(own)},
+        "hp": values["hp"],
+        "ac": values["ac"],
+        "initiative": lib.statblock.save(values, "dex"),  # one roll for all of them
+        "climb_bonus": lib.statblock.save(values, "str"),
+        "claws": lib.statblock.weapon(values, "Claws"),
+        "bite": lib.statblock.weapon(values, "Bite"),
+    }
+
+
+def strategy(name: str, changes: lib.settings.JsonObject | None = None) -> lib.settings.JsonObject:
+    """A character's strategy (strategies/golem.defaults.json with changes, the scenario's for
+    them) as a plain dict, checked. A bad one raises SettingError naming the character."""
+    try:
+        settings = lib.settings.checked({"inherits": STRATEGY}, changes, where=STRATEGY)[0]
+    except lib.settings.SettingError as error:
+        raise lib.settings.SettingError(
+            f"strategies.{name}.{error.setting}", error.value, error.why
+        ) from None
+    return settings.as_dict()
 
 
 def lineage(zone: str | None) -> list[str | None]:
@@ -246,45 +183,3 @@ def route(start: int | None, end: int | None) -> list[int | None]:
         shared += 1
     steps = la[shared - 1:-1][::-1] + lb[shared:]  # up to the common zone, then down to end
     return [None if zone is None else ZONES.index(zone) for zone in steps]
-
-
-def load_stage(name: str | None) -> lib.settings.JsonObject:
-    """Stage name -> its settings from golems/<name>.json ({} for none). A stage can say "extends":
-    "<other stage>" to start from that one and change only what it lists."""
-    if not name:
-        return {}
-    stage: lib.settings.JsonObject = json.loads(
-        (pathlib.Path(__file__).parent.parent / "golems" / f"{name}.json").read_text()
-    )
-    if "extends" not in stage:
-        return stage
-    parent = load_stage(stage["extends"])
-    merged = {
-        **parent,
-        **{
-            key: value
-            for key, value in stage.items()
-            if key not in ("stats", "golem", "rules", "mutation_settings", "strategies")
-        },
-    }
-    for key in ("stats", "golem", "rules", "mutation_settings"):
-        merged[key] = {**parent.get(key, {}), **stage.get(key, {})}
-    ps, cs = parent.get("strategies", {}), stage.get("strategies", {})  # per character
-    merged["strategies"] = {
-        character: {**ps.get(character, {}), **cs.get(character, {})} for character in {*ps, *cs}
-    }
-    return merged
-
-
-def at_level(stage: lib.settings.JsonObject, level: int) -> lib.settings.JsonObject:
-    """A stage's "by_level": {"5": {"rules": {...}, "mutation_settings": {...}}} changes it at that
-    party level only."""
-    over = stage.get("by_level", {}).get(str(level), {})
-    stage = {**stage}
-    for key in ("stats", "golem", "rules"):
-        stage[key] = {**stage.get(key, {}), **over.get(key, {})}
-    ms, mo = stage.get("mutation_settings", {}), over.get("mutation_settings", {})
-    stage["mutation_settings"] = {
-        mutation: {**ms.get(mutation, {}), **mo.get(mutation, {})} for mutation in {*ms, *mo}
-    }
-    return stage

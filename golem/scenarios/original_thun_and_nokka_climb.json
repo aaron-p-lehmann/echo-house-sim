@@ -1,7 +1,8 @@
 {
   "name": "original_thun_and_nokka_climb",
   "note": "Two climbers.",
-  "stage": "first_smash_original",
+  "fight": "golem_first_smash_original",
+  "level": 2,
   "party": [
     "Thun",
     "Blaze",
@@ -24,6 +25,5 @@
       "role": "climb"
     }
   },
-  "golem": {},
-  "rules": {}
+  "changes": {}
 }

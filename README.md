@@ -5,17 +5,17 @@ Joseph's encounter sims for Echo House. Plain Python 3; only the golem tests nee
 
 Every code folder is a Python package (it has an `__init__.py`), and everything runs from this top folder. A script in a folder runs as a module, named by its folder and file: `python3 -m mara_banshee.mara_banshee --log --seed 7` runs `mara_banshee/mara_banshee.py`. Code imports the same way, by full path (`import lib.engine`, then `lib.engine.batch(...)`; see STYLE.md), with no changes to Python's import path. `lineup.py` and `house_fights.py` stay plain scripts at the top: `python3 lineup.py ...`.
 
-- `lib/`: shared code. `statblock.py` loads a stat block from `lib/monsters/*.json` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. `python3 -m lib.statblock brass_peryton` prints one. Tests: `python3 -m pytest lib/test_statblock.py`
+- `lib/`: shared code. `statblock.py` loads a monster's stat block from its settings in `lib/configs/monsters/` and prints it in D&D Beyond's Create Monster form order; the sims read their numbers from the same files. `statblock.ddb(name)` returns the D&D Beyond fields as JSON-ready data. `python3 -m lib.statblock brass_peryton` prints one. Tests: `python3 -m pytest lib/test_statblock.py`
 - `party/`: the characters, shared by every sim: sheets, build plans, and the built party at each level (its own README).
 - `golem/`: the golem fights (its own README). Tests: `python3 -m pytest golem` (or `./run_tests.sh golem`)
 - `peryton/`: the brass peryton (its own README and engine): a Foyer fight and a tower fight, `peryton foyer` and `peryton tower` in `lineup.py`. There's no peryton fight in the Gallery (Joseph, Dec 23). Tests: `./run_tests.sh peryton`
 - `mara/`: Mara's echo in Room 15, on the general engine (its own README). Tests: `./run_tests.sh breakfast` and `./run_tests.sh tower`
-- `lib/engine.py`: a general fight engine for any combatants on two sides (PCs from `party/`, monsters from `lib/monsters/`). New sims should use it.
+- `lib/engine.py`: a general fight engine for any combatants on two sides (PCs from `party/`, monsters from `lib/configs/monsters/`). New sims should use it.
 - `gremlins/`, `mara_banshee/`, `iago/` and `mara/armor.py`: the Wine Cellar gremlins, Mara's banshee, Iago, and Mara's physical form. They run on `lib/engine.py` through `lib/haunts.py` (resistances, parts, Magic Allergy, fear, deafness, lair actions).
 - `gallery/`, `ghouls/`, `scullery/`, `spirits/`: the Gallery warden and death's heads (Room 4), Joseph's poison ghouls in the Family Room (Room 22), Mother Scullery in the Kitchen (Room 10), and the angry spirits from the nursery ward in the Children's Bedroom (Room 23), on `lib/engine.py`. Tests that check Joseph's rulings for the tuned fights: `./run_tests.sh gallery`, likewise `spirits`, `ghoul` and `mara_banshee` (the face-stairs fight as `lineup.py` runs it).
 - `lineup.py`: fights in any order, back to back or with rests, carrying HP, slots, Lay on Hands, potions and deaths from one to the next: `python3 lineup.py "gallery, gremlins, short rest, ghouls" --runs 2000` (run it with no arguments for the fight and rest names). `house_fights.py` runs each lineup fight on its own.
 - Each sim on `lib/engine.py` has `batch(settings, runs, seed)` (counts over many fights) and `one_fight(settings, seed)` (one fight with its log); its command line calls them.
-- A new monster gets its own folder next to these and its stat block in `lib/monsters/`.
+- A new monster gets its own folder next to these and its stat block and settings in `lib/configs/monsters/`.
 
 ## Necessary tools
 

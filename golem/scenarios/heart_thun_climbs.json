@@ -1,7 +1,8 @@
 {
   "name": "heart_thun_climbs",
   "note": "Heart smash: Thun climbs and works the coverings; Blaze in sword reach, the rest in the open (copied from Mordent 2026-12-06).",
-  "stage": "heart",
+  "fight": "golem_heart",
+  "level": 8,
   "party": [
     "Thun",
     "Blaze",
@@ -30,5 +31,6 @@
       "role": "seals",
       "area": "open"
     }
-  }
+  },
+  "changes": {}
 }

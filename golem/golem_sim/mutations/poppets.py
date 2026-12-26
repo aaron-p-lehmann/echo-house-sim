@@ -10,8 +10,8 @@ golem catches fire. While a character's poppet burns, that character is immune t
 they would take fire damage, the poppet takes 1d4 instead, so it burns until that destroys it. The
 DM sets someone's poppet on fire early so the party sees it.
 
-Every open question in Open Questions (Tepest) is a setting in DEFAULTS. Override them in a stage or
-scenario: "mutation_settings": {"poppets": {"climb": true, ...}}.
+Every open question in Open Questions (Tepest) is a setting: mutation_settings.poppets in
+a fight's settings (lib/configs/fights/golem.schema.json), which a smash or a scenario can change.
 """
 
 import collections.abc
@@ -91,85 +91,9 @@ def helps_stake_holder(
 # Accepted until Joseph's refactor (PR #14): the hooks plus the poppets' own steps
 # pylint: disable-next=too-many-public-methods
 class Poppets(golem.golem_sim.mutations.mutation.Mutation):
-    """Tepest's wicker poppets; every setting is in DEFAULTS."""
-    DEFAULTS = {
-        "spawn_round": 1,  # the lair action of this round brings them out (the first)
-        "initiative": 2,  # ghoul Dex +2; one roll for all of them
-        "hp": 40,
-        "ac": 12,  # ghoul, max HP
-        "claws": {"hit": 4, "dice": "2d4", "bonus": 2},
-        "bite": {"hit": 2, "dice": "2d6", "bonus": 2},
-        "attack": "claws",  # "claws" (its touch effect on the double) or "bite"
-        # what the claws do to its own double: "frightened" (Joseph, in place
-        "touch_effect": "frightened",
-        # of the ghoul's paralysis), "paralyzed", or None
-        "touch_save": "wis",  # the save against it: "wis" for fear, "con" for paralysis
-        # its DC; the double repeats the save at the end of each of their turns
-        "paralysis_dc": 10,
-        "elves_immune": True,  # elves are immune to ghoul paralysis (not to fear)
-        # double out of reach: attack the nearest "other" character, or "wait"
-        "unreachable_double": "other",
-        # poppets climb after a double on the golem (the doc: they can't)
-        "climb": False,
-        "grapple_bonus": 3,  # its grapple: Str +1, proficient (ghoul)
-        # advantage grappling a climber (hinder): they're climbing, it only has to hang on
-        "grapple_adv_climbing": True,
-        # a poppet clinging to its climbing double gives them disadvantage on swat
-        "cling_swat_disadvantage": False,
-        # knock-off saves (Joseph's option)
-        "own_fire": True,  # a burning poppet burns its own double on a hit
-        # (Joseph): its own fire gets through the protection it gives
-        # a climber's poppet waits at the golem's feet (and so catches its fire);
-        "waits_at_feet": True,
-        # False: it goes after someone else on the ground
-        # (Joseph) a ground character with no poppet of their own to fight attacks the
-        "help_shooter": False,
-        # stake holder's poppet (while the party still fights poppets)
-        # (Joseph) beside its double on the ground and not holding them: it tries to
-        "ground_grab": False,
-        # grab them (its action, contest) instead of clawing; then holds and claws
-        # (Joseph) a burning poppet beside its climbing double burns them at the end of
-        "cling_burn": False,
-        # every turn, like the burning wicker (its own fire gets through)
-        # (Joseph) a poppet beside its climbing double grapples them (contest, not pulling
-        "hinder_smash": False,
-        # them off); while it holds on, each smash needs an attack roll against the
-        # seal's (or crystal's) AC
-        "hinder_disadvantage": False,  # (Joseph) ...and that attack roll is at disadvantage
-        # False: it latches on as soon as it reaches them, no contest
-        "hinder_contest": True,
-        # (2026-12-05) a climbing poppet heads for the seal its double is going for and
-        "guard_seal": False,
-        # clings to it: their smash there needs an attack roll while it's there
-        # ...every this many rounds after the first (keep it even: odd lair rounds)
-        "respawn_every": 2,
-        # (Joseph) on later odd lair rounds (the fire takes the even ones) a new poppet
-        "respawn": False,
-        # steps off the golem for each living character whose poppet is destroyed
-        # (Joseph) the party fights its poppets until someone whose burning poppet is gone
-        "lesson": False,
-        # gets burned; then the climber's "poppet" strategy becomes after_lesson and the
-        # ground stops attacking their own poppets
-        # the climber's poppet strategy once they've learned (ignore / shove / ...)
-        "after_lesson": "ignore",
-        "climb_zones": 1,  # zones a poppet climbs a turn after its double
-        "climb_bonus": 1,  # their climb checks (ghoul Str +1)
-        # False: wicker poppets scramble up the wicker golem with no checks
-        "climb_checks": True,
-        # who catches the golem's fire: "at_golem" (climbing it, or waiting at its
-        "catch_fire": "at_golem",
-        # feet for a climbing double), "all" (any poppet), or "none"
-        # the first time the golem burns, the DM lights a poppet if none caught
-        "dm_lights_first": True,
-        # what a burning poppet takes instead of its double's fire ("full": the same)
-        "proxy_fire": "1d4",
-        # whose poppet the DM lights first: a "climber"'s, or a "ground" character's
-        "dm_lights": "climber",
-        "fight_poppets": True,  # ground characters attack the poppet attacking them
-    }
-
+    """Tepest's wicker poppets; its settings are mutation_settings in a fight's settings."""
     def __init__(
-        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject
     ) -> None:
         super().__init__(fight, settings)
         self.poppets: dict[str, Poppet] = {}  # double's name -> Poppet

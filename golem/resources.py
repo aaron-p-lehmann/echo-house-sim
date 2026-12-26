@@ -56,11 +56,11 @@ def main() -> None:
     args = parse_args()
     scenario = load_scenario(args)
     party_data = party.build_parties.party(args.level, load_plan(args.plan))
-    no_rounds = {**scenario.get("rules", {}), "max_rounds": 0}
+    no_rounds = lib.settings.merge(scenario["changes"], {"rules": {"max_rounds": 0}})
     full = golem.golem_sim.fight.campaign(
-        party_data, {**scenario, "start": {}, "rules": no_rounds}, 0
+        party_data, {**scenario, "start": {}, "changes": no_rounds}, 0
     )[0]["start"]
-    start = golem.golem_sim.fight.campaign(party_data, {**scenario, "rules": no_rounds}, 0)[0][
+    start = golem.golem_sim.fight.campaign(party_data, {**scenario, "changes": no_rounds}, 0)[0][
         "start"
     ]
     with multiprocessing.Pool() as pool:
@@ -96,7 +96,9 @@ def load_scenario(args: argparse.Namespace) -> lib.settings.JsonObject:
     if args.start:
         scenario["start"] = json.loads(pathlib.Path(args.start).read_text(encoding="utf-8"))
     if args.rounds:
-        scenario["rules"] = {**scenario.get("rules", {}), "max_rounds": args.rounds}
+        scenario["changes"] = lib.settings.merge(
+            scenario["changes"], {"rules": {"max_rounds": args.rounds}}
+        )
     return scenario
 
 

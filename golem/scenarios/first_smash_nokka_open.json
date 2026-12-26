@@ -1,7 +1,8 @@
 {
   "name": "first_smash_nokka_open",
   "note": "Nokka climbs; everyone else in the open. Iver (Paul) added 2026-12-06, placed like Nokka.",
-  "stage": "first_smash",
+  "fight": "golem_first_smash",
+  "level": 2,
   "party": [
     "Thun",
     "Blaze",
@@ -29,5 +30,6 @@
     "Iver": {
       "role": "seals"
     }
-  }
+  },
+  "changes": {}
 }

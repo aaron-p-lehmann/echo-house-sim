@@ -42,6 +42,7 @@
   "bonus_actions": [],
   "reactions": [],
   "legendary": {
+    "count": 0,
     "intro": "",
     "actions": []
   },

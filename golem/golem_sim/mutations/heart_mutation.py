@@ -8,8 +8,9 @@ another 1d6. Anyone on the blade takes the sword's fire on each of its turns.
 Legendary action (2): the Heart zaps one character (DC 17 Con). A bound character takes half the
 damage of the next hit on a seal, or all of a hit on the crystal; the bond then ends. One at a time.
 
-Every open question in Open Questions (Heart smash) is a setting in DEFAULTS. Override them in a
-stage or scenario: "mutation_settings": {"heart_mutation": {"zap_dc": 16, ...}}.
+Every open question in Open Questions (Heart smash) is a setting: mutation_settings.heart_mutation
+in a fight's settings (lib/configs/fights/golem.schema.json), which a smash or a scenario can
+change.
 """
 
 import typing
@@ -32,64 +33,9 @@ def climber_back_on_floor(pc: golem.golem_sim.pc.PC) -> bool:
 # Accepted until Joseph's refactor (PR #14): the Heart smash's state
 # pylint: disable-next=too-many-instance-attributes
 class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
-    """The Heart smash mutation; every setting is in DEFAULTS."""
-    DEFAULTS = {
-        # the coverings
-        "coverings": True,  # seals are coverings worked in steps (no HP)
-        "steps_per_covering": 2,  # rip it off, insert the piece: one climber action each
-        # test: setting the piece can be a bonus action right after ripping it off
-        "insert_bonus": False,
-        # only a climber can work a covering; False (Joseph, test): from the ground too,
-        "climber_only": True,
-        # a hit with an attack rips a covering off or sends a piece up, one step a turn
-        # Joseph: HP a covering has against ground fire (a climber still rips it off in a turn);
-        "covering_hp": None,
-        # once it's gone, a ground hit sends the piece up
-        # share of ground damage to a covering the crystal soaks instead (the Heart of Sorrow)
-        "crystal_absorbs": 0.5,
-        "backlash_heals": 0.5,  # share of the backlash that heals the crystal
-        # cap on covering steps the whole ground team makes a round (None = one each)
-        "ground_steps_per_round": None,
-        # dice per piece placed (Joseph, test: "1d8"): setting the nth piece deals n of them
-        "backlash": None,
-        # nth piece deals n of the dice; False: the same dice every piece (Joseph: 4d8)
-        "backlash_grows": True,
-        "backlash_save": None,  # Joseph (test): DC of a Con save for half the backlash
-        # Joseph (test): pieces the climbers carry (and set from the ground after a fall,
-        "climber_pieces": None,
-        # by channeling); the ground team holds the rest
-        # (None: anyone can set any piece)
-        # False (Joseph, test): climbers only set pieces; the ground shoots coverings off
-        "climber_rips": True,
-        # Joseph (test): +climb DC for each piece the climber carries
-        "dc_per_piece": 0,
-        "backlash_to": "setter",  # "setter" or "party" (every conscious character)
-        # Joseph (test): each piece placed adds this to its legendary actions a round
-        "legendary_per_piece": 0,
-        # Joseph: sending a piece up from the ground takes until the sender's next turn
-        "ground_channel": False,
-        # (backlash as it starts); knocked prone meanwhile, it falls back. The golem
-        # swats channelers first
-        # escalation per Heart piece placed
-        "hit_bonus_at": [2, 4, 6],  # +1 to hit at each of these piece counts
-        "fire_at": [[3, "1d6"], [6, "1d6"]],  # extra fire dice on the sword at these piece counts
-        "fire_on_sweep": True,  # the burning sword's fire also rides on the sweep
-        "fire_on_bolt": True,  # ...and on the Crystal Bolt, if this stage has one (Joseph)
-        "burning_blade": True,  # climbers on the blade take the fire on each golem turn
-        # the zap (legendary)
-        "zap": True,
-        "zap_cost": 2,
-        "zaps_per_round": 1,
-        "zap_dc": 17,  # Con save
-        "zap_target": "lowest_hp",  # "lowest_hp", "random" or "stake_carrier"
-        # damage of a covering hit, for the bond (coverings have no HP)
-        "bond_seal_dice": "4d4",
-        "bond_seal_share": 0.5,  # share a bound character takes from a seal hit
-        "bond_crystal_share": 1.0,  # share from a crystal hit
-    }
-
+    """The Heart smash mutation; its settings are mutation_settings in a fight's settings."""
     def __init__(
-        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject | None = None
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject
     ) -> None:
         super().__init__(fight, settings)
         self.base: dict[str, lib.settings.JsonObject] = {
@@ -117,7 +63,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
             else 0
         )
         self.held: dict[str, int] | None = (
-            None if cp is None else {"climb": min(cp, count), "ground": count - min(cp, count)}
+            None if cp < 0 else {"climb": min(cp, count), "ground": count - min(cp, count)}
         )
         if self.settings["coverings"]:
             fight.seal_steps = True
@@ -225,7 +171,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
             fight.crystal = max(1, fight.crystal - soak)
             fight.log(f"  the crystal soaks {soak} ({fight.crystal} left)")
         self.cover_hp[target] = (
-            self.cover_hp.get(target, self.settings["covering_hp"]) - (dmg - soak)
+            self.cover_hp.get(target, int(self.settings["covering_hp"])) - (dmg - soak)
         )
         if self.cover_hp[target] > 0:
             fight.log(f"  the {target} covering has {self.cover_hp[target]} HP left")
@@ -285,7 +231,7 @@ class HeartMutation(golem.golem_sim.mutations.mutation.Mutation):
         if pc.step_round == fight.round:
             return False  # one covering step a turn from the ground
         cap = self.settings["ground_steps_per_round"]
-        if cap is not None:
+        if cap:  # 0: one step each
             if self.ground_round != fight.round:
                 self.ground_round, self.ground_used = fight.round, 0
             if self.ground_used >= cap:

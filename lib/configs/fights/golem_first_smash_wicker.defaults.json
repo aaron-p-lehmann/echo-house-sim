@@ -1,0 +1,7 @@
+{
+  "inherits": "fights/golem_first_smash",
+  "description": "Test stage: the first smash plus the wicker mutation, no poppets (preview at level 2).",
+  "mutations": [
+    "wicker_mutation"
+  ]
+}

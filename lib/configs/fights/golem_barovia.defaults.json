@@ -1,0 +1,80 @@
+{
+  "inherits": "fights/golem",
+  "description": "Barovia smash, from The Golem doc.",
+  "groups": [
+    {
+      "name": "golem",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/crystal_golem",
+            "save_dc": 14,
+            "swat": {
+              "hit": 6,
+              "dice": "2d4",
+              "bonus": 4
+            },
+            "sweep_dice": "4d8",
+            "sweep_dice_two_handed": "4d10",
+            "palm_crush": "",
+            "palm_throw": "2d6"
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 8, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "stake": true,
+    "seals": [
+      "palm",
+      "forehead",
+      "back"
+    ],
+    "seal_hp": 6,
+    "crystal_hp": 12,
+    "stagger_threshold": 20
+  },
+  "mutations": [
+    "blood_mutation"
+  ],
+  "mutation_settings": {
+    "blood_mutation": {
+      "deep": true,
+      "sweep_splash": true,
+      "acid": "1d6",
+      "web_dc": 16,
+      "acid_hits_downed": false
+    }
+  },
+  "by_level": [
+    {
+      "from_level": 5,
+      "to_level": 5,
+      "changes": {
+        "rules": {
+          "crystal_hp": 16
+        }
+      }
+    },
+    {
+      "from_level": 6,
+      "to_level": 20,
+      "changes": {
+        "rules": {
+          "seals": [
+            "palm",
+            "forehead",
+            "back",
+            "shoulder"
+          ]
+        }
+      }
+    }
+  ]
+}

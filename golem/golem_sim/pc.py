@@ -14,8 +14,8 @@ if typing.TYPE_CHECKING:
 # Accepted until Joseph's refactor (PR #14): a whole character sheet and its state
 # pylint: disable-next=too-many-instance-attributes
 class PC:
-    """A player character in a fight: name, their data sheet, their strategy (over DEFAULT_STRATEGY)
-    and their state as the fight goes."""
+    """A player character in a fight: name, their data sheet, their strategy (what it changes from
+    lib/configs/strategies/golem.defaults.json) and their state as the fight goes."""
     name: str
     data: lib.settings.JsonObject
     strategy: lib.settings.JsonObject
@@ -105,7 +105,8 @@ class PC:
 
     def __post_init__(self) -> None:
         # (flyers went highest first; Joseph: nearest, like anyone)
-        self.strategy = {**golem.golem_sim.settings.DEFAULT_STRATEGY, **self.strategy}
+        # their strategy as given (the scenario's) on strategies/golem.defaults.json, checked
+        self.strategy = golem.golem_sim.settings.strategy(self.name, self.strategy)
         self.max_hp = self.hp = self.data["hp"]
         # a climber (Joseph: area "golem")
         if self.strategy["area"] == "golem" or self.strategy["role"] == "climb":

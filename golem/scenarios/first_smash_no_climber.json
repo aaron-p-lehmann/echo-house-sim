@@ -1,7 +1,8 @@
 {
   "name": "first_smash_no_climber",
   "note": "Nobody climbs; others duck at 9 HP. Iver (Paul) added 2026-12-06, placed like Nokka.",
-  "stage": "first_smash",
+  "fight": "golem_first_smash",
+  "level": 2,
   "party": [
     "Thun",
     "Blaze",
@@ -36,5 +37,6 @@
       "area": "open",
       "role": "seals"
     }
-  }
+  },
+  "changes": {}
 }

@@ -1,7 +1,8 @@
 {
   "name": "heart_iver_climbs",
   "note": "Heart smash: Iver climbs (Con-save climbing, test 2026-12-06); Thun fights from the ground.",
-  "stage": "heart",
+  "fight": "golem_heart",
+  "level": 8,
   "party": [
     "Thun",
     "Blaze",
@@ -29,5 +30,6 @@
     "Iver": {
       "role": "climb"
     }
-  }
+  },
+  "changes": {}
 }

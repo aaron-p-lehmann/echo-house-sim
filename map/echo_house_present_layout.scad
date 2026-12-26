@@ -25,7 +25,7 @@
 // cell it rises from); a chimney that ended under a room above is carried up through it as a plain breast.
 //
 // Render one floor:   openscad -D 'FLOOR="first"' echo_house_present_layout.scad
-//   FLOOR = "basement" | "first" | "second" | "third" | "attic"
+//   FLOOR = "cavity" | "basement" | "first" | "second" | "third" | "attic"
 // Flat 2-D plan view: add -D FLAT=true.   Without FLOOR all floors are tiled.
 // =====================================================================
 real_unit      = 25.4;   // mm per 5-ft square
@@ -513,7 +513,20 @@ basement = [
         doors=wine_cellar_doors,
         corners=wine_cellar_corners),
 ];
-//    [["label", "31"], ["corners", []], ["circles", []]] // Amber Cavity
+
+// the Amethyst Cavity (Joseph, PR 37), below the basement: the buried tower comes down into its
+// lower-left corner, the face-staircase inside it.  The ceiling drops low beside the tower (the
+// cover in the golem fights) and rises again in the upper right, high enough for the tallest
+// golem, which stands there.  No doors: the only way in is the stairs.
+amethyst_cavity_corners = path(buried_tower_corners[0], [[4,0], [4,4], [0,4], [-4,0], [0,-3], [-1,-1], [-3,0]]);
+amethyst_cavity_label = ["31", amethyst_cavity_corners[2] + [-2,2]];
+
+cavity = [
+    room_data(
+        name="amethyst cavity",
+        label_=amethyst_cavity_label,
+        corners=amethyst_cavity_corners),
+];
 
 
 // ---------------- Chimney hearths, from the antiquity file ---------------
@@ -657,7 +670,9 @@ module show_floor(rooms, stacks, stairs, garderobes, rings, wall_color, floor_co
 
 module show(which)
 {
-    if (which == "basement")
+    if (which == "cavity")
+        show_floor(cavity, [], [], [], [], "purple", "white", "purple", title="AMETHYST CAVITY");
+    else if (which == "basement")
         show_floor(basement, bs_stacks, bs_stairs, bs_garderobes, bs_wall_rings, "dimgray", "white", "dimgray", windows=bs_windows, title="BASEMENT");
     else if (which == "first")
         show_floor(first_floor, f1_stacks, f1_stairs, f1_garderobes, f1_wall_rings, "blue", "white", "blue", windows=f1_windows, title="FIRST FLOOR");
@@ -678,6 +693,7 @@ if (is_undef(FLOOR)) {
     translate([0, pitch_y, 0]) show("third");
     translate([pitch_x, pitch_y, 0]) show("attic");
     translate([2 * pitch_x, 0, 0]) show("basement");
+    translate([2 * pitch_x, pitch_y, 0]) show("cavity");
 } else {
     show(FLOOR);
 }

@@ -1,9 +1,0 @@
-{
-  "name": "first_smash_wicker_poppets",
-  "note": "Test stage: the first smash plus the wicker mutation and its poppets (preview at level 2).",
-  "extends": "first_smash",
-  "mutations": [
-    "wicker_mutation",
-    "poppets"
-  ]
-}

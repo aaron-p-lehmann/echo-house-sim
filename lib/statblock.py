@@ -3,8 +3,8 @@ python3 -m lib.statblock brass_peryton  (or a .json path)  prints the form field
 In code: ddb("brass_peryton") gives them as JSON-ready data, ddb_text() as Markdown.
 In code: block = find("brass_peryton"); block["hp"], attack(block, "Gore") etc. give the sims
 their numbers.
-find() reads a monster's checked settings (lib/configs/monsters, settings.py) when it has them, and
-lib/monsters/<key>.json when it doesn't yet.
+find() reads a monster's checked settings (lib/configs/monsters, settings.py); every monster has
+them now that the crystal golem's are in (issue #30).
 """
 
 import json
@@ -53,9 +53,9 @@ def attack(block: lib.settings.JsonObject, name: str) -> lib.settings.JsonObject
 
 
 def is_attack(action: lib.settings.JsonObject) -> bool:
-    """Whether an action is an attack. A monster with settings says so with kind ("" when it isn't:
-    every action gives every field); an old stat block in lib/monsters, by having a to_hit."""
-    return bool(action["kind"]) if "kind" in action else "to_hit" in action
+    """Whether an action is an attack: its kind says so ("" when it isn't: every action gives every
+    field, and a to_hit of 0 is a real +0)."""
+    return bool(action["kind"])
 
 
 def render_action(action: lib.settings.JsonObject) -> str:
@@ -78,29 +78,19 @@ def render_action(action: lib.settings.JsonObject) -> str:
     )
 
 
-MONSTERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monsters")
-
-
 def find(key: str) -> lib.settings.JsonObject:
-    """A monster's stat block as a plain dict: its settings (defaults, checked) if it has a settings
-    file, otherwise lib/monsters/<key>.json. A monster's settings also hold its own settings beside
-    the stat block (the scarecrow's glare).
-    """
-    if os.path.exists(lib.settings.monster_files(key)[0]):
-        return lib.settings.monster(key).as_dict()
-    return load(os.path.join(MONSTERS, key + ".json"))
+    """A monster's stat block as a plain dict: its settings (defaults, checked), which also hold its
+    own settings beside the stat block (the scarecrow's glare)."""
+    return lib.settings.monster(key).as_dict()
 
 
 def keys() -> list[str]:
-    """Every monster with a stat block: the ones in lib/monsters and the ones with settings
-    files."""
-    old = [name[:-5] for name in os.listdir(MONSTERS) if name.endswith(".json")]
-    new = [
+    """Every monster with a stat block: the ones with settings files."""
+    return sorted(
         name[: -len(".defaults.json")]
         for name in os.listdir(os.path.join(lib.settings.CONFIGS, "monsters"))
         if name.endswith(".defaults.json")
-    ]
-    return sorted(set(old) | set(new))
+    )
 
 
 def ddb(monster: str | lib.settings.JsonObject) -> lib.settings.JsonObject:

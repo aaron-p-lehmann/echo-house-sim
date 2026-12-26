@@ -1,6 +1,7 @@
 """python3 -m pytest lib/test_statblock.py"""
 
 import json
+import os
 import pathlib
 
 import pytest
@@ -32,7 +33,7 @@ class TestDDB:
             lib.settings.monster("brass_peryton").as_dict()
         )
         assert lib.statblock.ddb_text("brass_peryton") == pathlib.Path(
-            lib.statblock.MONSTERS, "..", "brass_peryton_ddb.md"
+            os.path.dirname(os.path.abspath(lib.statblock.__file__)), "brass_peryton_ddb.md"
         ).read_text(encoding="utf-8")
 
 
@@ -83,10 +84,7 @@ def test_a_speed_of_0_is_left_off_the_form_but_walking_is_not() -> None:
 @pytest.mark.parametrize(
     "action, attack",
     [
-        # an old stat block in lib/monsters: an attack has a to_hit
-        ({"name": "Claw", "to_hit": 3}, True),
-        ({"name": "Glare", "text": "Frightened."}, False),
-        # a monster with settings: its kind says so, +0 or not
+        # its kind says so, +0 or not
         ({"name": "Claw", "kind": "Melee Weapon", "to_hit": 0}, True),
         ({"name": "Glare", "kind": "", "to_hit": 0}, False),
     ],

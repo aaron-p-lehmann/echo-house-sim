@@ -12,13 +12,14 @@ GOLDEN = golem.tests.helpers.ROOT / "tests" / "golden.json"
 
 
 def fingerprints() -> dict[str, str]:
-    """A short hash of 60 fights for every scenario file, and for each first_smash one on the blood
-    test stage too."""
+    """A short hash of 60 fights for every scenario file, and for each golem_first_smash one on the
+    blood test fight too (its key ends :first_smash_blood)."""
     out = {}
     for path in sorted((golem.tests.helpers.ROOT / "scenarios").glob("*.json")):
         base = json.loads(path.read_text())
-        for stage in [None] + (["first_smash_blood"] if base.get("stage") == "first_smash" else []):
-            sc = {**base, **({"stage": stage} if stage else {})}
+        blood = ["first_smash_blood"] if base["fight"] == "golem_first_smash" else []
+        for stage in [None] + blood:
+            sc = {**base, **({"fight": f"golem_{stage}"} if stage else {})}
             hasher = hashlib.sha256()
             for seed in range(60):
                 hasher.update(

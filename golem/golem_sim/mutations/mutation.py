@@ -25,22 +25,17 @@ class Creature(typing.Protocol):
 # Accepted until Joseph's refactor (PR #14): one method per hook, by design
 # pylint: disable-next=too-many-public-methods
 class Mutation:
-    """The base stage mutation: every hook leaves the fight as it is until a subclass overrides it;
-    settings override DEFAULTS."""
+    """The base stage mutation: every hook leaves the fight as it is until a subclass overrides
+    it."""
 
     # Each hook takes what a mutation's own version needs; these do-nothing versions use none of it.
     # pylint: disable=unused-argument
-    # every setting, overridable per stage or scenario under
-    # "mutation_settings": {"<mutation name>": {...}}
-    DEFAULTS: typing.ClassVar[lib.settings.JsonObject] = {}
-
     def __init__(
-        self,
-        fight: "golem.golem_sim.fight.Fight",
-        settings: lib.settings.JsonObject | None = None,
+        self, fight: "golem.golem_sim.fight.Fight", settings: lib.settings.JsonObject
     ) -> None:
+        # every one of its settings: the fight's mutation_settings for it (lib/configs/fights)
         self.fight = fight
-        self.settings = {**self.DEFAULTS, **(settings or {})}
+        self.settings = settings
 
     def round_start(self) -> None:
         pass  # top of each round

@@ -1,7 +1,8 @@
 {
   "name": "tepest_no_thun",
   "note": "Tepest smash with no climber (Joseph, 2026-12-05): Nokka holds the stake and fires it while flying (area air); his poppet flies after him; Blaze and G'Norma pick it up if it drops. Iver (Paul, joined 2026-12-05) shoots from the open and can take up the stake.",
-  "stage": "tepest",
+  "fight": "golem_tepest",
+  "level": 6,
   "party": [
     "Blaze",
     "G'Norma",
@@ -38,5 +39,6 @@
       "stake_pickup": "ground",
       "stake_focus": true
     }
-  }
+  },
+  "changes": {}
 }

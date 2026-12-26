@@ -1,0 +1,7 @@
+{
+  "inherits": "fights/golem_first_smash",
+  "description": "Test stage: the first smash plus the mist mutation (preview at level 2).",
+  "mutations": [
+    "mist_mutation"
+  ]
+}
