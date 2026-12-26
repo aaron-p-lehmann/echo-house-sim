@@ -68,7 +68,7 @@ def test_the_fight_takes_only_gremishkas() -> None:
 
 
 def caster_with_slots() -> lib.engine.Unit:
-    dagger = {"name": "dagger", "hit": 4, "dmg": "1d4+2", "magic": False}
+    dagger = {"name": "dagger", "hit": 4, "dmg": "1d4+2", "type": "piercing", "magic": False}
     caster = lib.testkit.character(ranged={"name": "Fire Bolt", "cantrip": True}, melee=dagger)
     caster.res["slots"] = 2
     return caster
@@ -136,7 +136,7 @@ def test_the_swarm_turns_a_spell_attack_on_the_most_hurt_character_once() -> Non
     hurt.hp = 10
     target = swarm()
     battle = fight(caster, hurt, target, d6=4)
-    bolt = {"name": "Fire Bolt", "hit": 5, "dmg": "1d10", "melee": False}
+    bolt = {"name": "Fire Bolt", "hit": 5, "dmg": "1d10", "type": "fire", "melee": False}
     assert not battle.attack(caster, target, bolt)
     assert (hurt.hp, target.hp, target.reacted) == (6, 42, True)
     battle.attack(caster, target, bolt)

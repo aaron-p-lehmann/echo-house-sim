@@ -35,18 +35,21 @@
     "melee": {
       "name": "quarterstaff",
       "hit": 6,
-      "dmg": "1d6+4"
+      "dmg": "1d6+4",
+      "type": "bludgeoning"
     },
     "ranged": {
       "name": "dart",
       "hit": 6,
       "dmg": "1d4+4",
+      "type": "piercing",
       "range": 20
     },
     "bonus_attack": {
       "name": "unarmed strike",
       "hit": 6,
-      "dmg": "1d4+4"
+      "dmg": "1d4+4",
+      "type": "bludgeoning"
     },
     "ki": 2,
     "elf": true,

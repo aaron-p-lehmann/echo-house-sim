@@ -190,6 +190,7 @@ def scullery_unit(entry: lib.settings.JsonObject) -> lib.engine.Unit:
         "name": "Scorching Cinders",
         "hit": cinders["to_hit"],
         "dmg": cinders["damage"],
+        "type": cinders["type"],
         "melee": False,
         "magic": True,
         "reach": 5,

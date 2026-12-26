@@ -78,6 +78,7 @@ def arm(unit: lib.engine.Unit, held_to: list[list[int]] | None) -> None:
         "name": "light crossbow",
         "hit": xb["to_hit"],
         "dmg": xb["damage"],
+        "type": xb["type"],
         "melee": False,
         "magic": False,
         "reach": 5,

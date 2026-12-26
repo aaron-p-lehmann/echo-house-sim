@@ -40,6 +40,7 @@ class BattleSmith(golem.golem_sim.features.feature.Feature):
             "name": "Steel Defender's Rend",
             "hit": pc.data["spell_dc"] - 8,
             "dmg": f"1d8+{pc.data['proficiency_bonus']}",
+            "type": "force",
             "magic": True,
             "defender": True,
         }

@@ -46,6 +46,7 @@ class Artillerist(golem.golem_sim.features.feature.Feature):
             "name": "Force Ballista",
             "hit": pc.data["spell_dc"] - 8,
             "dmg": dice,
+            "type": "force",
             "magic": True,
         }
         fight.weapon_attack(pc, weapon, target)

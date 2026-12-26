@@ -35,6 +35,7 @@ def foe(
             "name": "claw",
             "hit": hit,
             "dmg": dmg,
+            "type": "slashing",
             "melee": melee,
             "reach": reach,
             "magic": False,
@@ -62,7 +63,7 @@ def character(
     """A plain party member, belonging to no real party: one melee weapon, +0 saves unless saves
     says otherwise, no class features, spells or potions. Its brain walks up to its target and
     attacks (engine.brute)."""
-    sword = {"name": "sword", "hit": hit, "dmg": dmg, "magic": False}
+    sword = {"name": "sword", "hit": hit, "dmg": dmg, "type": "slashing", "magic": False}
     data = {
         "melee": sword,
         "ranged": dict(sword, name="sling"),

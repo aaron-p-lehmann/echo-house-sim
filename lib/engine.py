@@ -148,6 +148,7 @@ def make_weapon(sheet_weapon: lib.settings.JsonObject, melee: bool) -> Weapon:
         "name": sheet_weapon["name"],
         "hit": sheet_weapon["hit"],
         "dmg": sheet_weapon["dmg"],
+        "type": sheet_weapon["type"],
         "melee": melee,
         "reach": sheet_weapon.get("reach", 5),
         "magic": bool(
@@ -246,6 +247,7 @@ def monster(
             "name": weapon_action["name"],
             "hit": weapon_action["to_hit"],
             "dmg": weapon_action["damage"],
+            "type": weapon_action["type"],
             "melee": bool(weapon_action.get("reach")),
             "magic": bool(weapon_action.get("magic")),
             "reach": weapon_action.get("reach") or 5,
@@ -486,7 +488,9 @@ class Fight:
         self, attacker: Unit, target: Unit, weapon: Weapon, adv: int = 0, extra: str | None = None
     ) -> bool:
         """One attack roll (the attacker must already be within reach, or see the target for a
-        ranged attack). True on a hit. extra(crit) -> bonus damage dice on a hit."""
+        ranged attack). True on a hit. extra: bonus damage dice of the weapon's type on a hit (a
+        superiority die). Each part of the damage, by its type, is published as "hit" on the target
+        (its subscribers can change it); the parts' total is dealt as one hit."""
         if not attacker.up or not attackable(attacker, target):
             return False
         adv = self.attack_advantage(attacker, target, weapon["melee"], adv)
@@ -501,17 +505,21 @@ class Fight:
             self.log(f"   {attacker.name}'s {weapon['name']} misses {target.name}")
             self.try_riposte(attacker, target, weapon["melee"])
         else:
-            damage = self.roll(weapon["dmg"], crit) + (self.roll(extra, crit) if extra else 0)
+            parts = [(weapon["type"], weapon["dmg"])] + ([(weapon["type"], extra)] if extra else [])
+            damage = 0
+            for damage_type, dice in parts:
+                hit_data: lib.events.Data = {
+                    "attacker": attacker,
+                    "weapon": weapon,
+                    "crit": crit,
+                    "type": damage_type,
+                    "damage": self.roll(dice, crit),
+                }
+                target.publish("hit", hit_data)
+                damage += hit_data["damage"]
             damage = self.intercept(attacker, target, damage)
-            hit_data: lib.events.Data = {
-                "attacker": attacker, "weapon": weapon, "crit": crit, "damage": damage
-            }
-            target.publish("hit", hit_data)
             self.hurt(
-                target,
-                hit_data["damage"],
-                f"{attacker.name}'s {weapon['name']}",
-                magic=weapon["magic"],
+                target, damage, f"{attacker.name}'s {weapon['name']}", magic=weapon["magic"]
             )
         self.sentinel_strikes(attacker, target)
         return hit

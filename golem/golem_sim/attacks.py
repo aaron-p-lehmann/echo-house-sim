@@ -164,15 +164,39 @@ class AttackMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         )
         if not hit:
             return False
-        hit_data: lib.events.Data = {
-            "attacker": pc, "weapon": weapon, "target": target, "crit": crit
-        }
-        hit_data["damage"], hit_data["magic"] = self.hit_damage(pc, weapon, target, crit)
-        self.monster.publish("hit", hit_data)
-        self.damage_target(pc, target, hit_data["damage"], magic=hit_data["magic"])
+        dmg, magic = self.publish_hit(pc, weapon, target, crit)
+        self.damage_target(pc, target, dmg, magic=magic)
         for ft in pc.feats:  # e.g. Stunning Strike
             ft.after_hit(weapon, target)
         return True
+
+    def publish_hit(
+        self, pc: golem.golem_sim.pc.PC, weapon: lib.settings.JsonObject, target: str, crit: bool
+    ) -> tuple[int, int]:
+        """Roll pc's hit with weapon on target (hit_damage) and publish each part of it as "hit" on
+        the golem, by its type: the physical damage of the weapon's type, and the magic, which is
+        the weapon's type for a spell attack and "magic" for what features add (they don't carry
+        types yet). Its subscribers can change each part -> (physical, magic) after them."""
+        physical, magic = self.hit_damage(pc, weapon, target, crit)
+        spell = bool(weapon.get("magic"))
+        parts = []
+        if physical or not spell:
+            parts.append((weapon["type"], physical, False))
+        if magic:
+            parts.append((weapon["type"] if spell else "magic", magic, True))
+        totals = {False: 0, True: 0}
+        for damage_type, amount, is_magic in parts:
+            hit_data: lib.events.Data = {
+                "attacker": pc,
+                "weapon": weapon,
+                "target": target,
+                "crit": crit,
+                "type": damage_type,
+                "damage": amount,
+            }
+            self.monster.publish("hit", hit_data)
+            totals[is_magic] += hit_data["damage"]
+        return totals[False], totals[True]
 
     def attack_modifiers(
         self, pc: golem.golem_sim.pc.PC, weapon: lib.settings.JsonObject, target: str, adv: int

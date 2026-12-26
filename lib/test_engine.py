@@ -764,6 +764,18 @@ class TestEvents:
         assert heard[1][1]["amount"] == 4
         assert self.foe.hp == self.foe.max - 4
 
+    def test_each_part_of_a_hit_is_published_by_its_type_and_dealt_as_one(self) -> None:
+        """A hit with a superiority die is two parts of the weapon's type, each its own "hit", then
+        one "damage" for their total."""
+        heard = lib.testkit.listen(self.foe, "hit", "damage")
+        lib.testkit.d20s(self.fight, 15)
+        lib.testkit.damage(self.fight, 3)
+        staff = lib.engine.make_weapon(self.thun.data["melee"], True)
+        self.fight.attack(self.thun, self.foe, staff, extra="1d8")
+        assert [message for message, _data in heard] == ["hit", "hit", "damage"]
+        assert heard[0][1]["type"] == heard[1][1]["type"] == "bludgeoning"
+        assert heard[2][1]["amount"] == 6
+
     def test_no_damage_is_published_for_0(self) -> None:
         heard = lib.testkit.listen(self.foe, "damage")
         self.fight.hurt(self.foe, 0, "a tickle")

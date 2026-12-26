@@ -28,15 +28,17 @@ import party.load
 
 # an object read from JSON (a scenario, a stat block, a character sheet) or built from one
 JsonObject = dict[str, typing.Any]
-# a weapon in this sim's shape: (attack bonus like "+5", damage dice, magical)
-Weapon = tuple[str, str, bool]
+# a weapon in this sim's shape: (attack bonus like "+5", damage dice, magical, damage type)
+Weapon = tuple[str, str, bool, str]
 
 
-def _weapon(weapon: JsonObject) -> Weapon:  # shared sheet weapon -> (bonus, damage, magical)
+# shared sheet weapon -> (bonus, damage, magical, damage type)
+def _weapon(weapon: JsonObject) -> Weapon:
     return (
         f"+{weapon['hit']}",
         weapon["dmg"],
         bool(weapon.get("magic") or weapon.get("magic_weapon") or "+1" in weapon.get("name", "")),
+        weapon["type"],
     )
 
 
@@ -161,13 +163,16 @@ def settings_of(
         )
     block = block_settings.as_dict()
     gore = lib.statblock.attack(block, "Gore")
+    talons = lib.statblock.attack(block, "Talons")
     peryton_numbers: JsonObject = {
         "hp": block["hp"],
         "ac": block["ac"],
         "dex": lib.statblock.mod(block["abilities"]["dex"]),
         "atk": gore["to_hit"],
         "gore": gore["damage"],
-        "talons": lib.statblock.attack(block, "Talons")["damage"],
+        "gore_type": gore["type"],
+        "talons": talons["damage"],
+        "talons_type": talons["type"],
         "dive": block["dive"],
         "dive_ok": bool(block["dive"]),
         "resist_nonmagical": "nonmagical" in block["resist"].lower(),
@@ -429,8 +434,9 @@ class Fight:
 
     # ---------- the peryton ----------
     def p_attack(self, pc: PC, bonus_dice: str | None = None) -> None:
-        """The peryton's gore and talons against character pc. bonus_dice (its dive) add to the
-        first hit, and red-hot plumage or Heat Metal add fire."""
+        """The peryton's gore and talons against character pc. bonus_dice (its dive, of the attack's
+        type) add to the first hit, and red-hot plumage or Heat Metal add fire. Each part of a hit's
+        damage, by its type, is published as "hit" on pc; the parts' total is dealt as one hit."""
         adv = 0
         hit_any = False
         for name, dmg in (("gore", self.peryton["gore"]), ("talons", self.peryton["talons"])):
@@ -440,23 +446,36 @@ class Fight:
             self.mocked = False
             tot = natural + self.peryton["atk"] - (roll("1d4") if self.bane else 0)
             if crit or tot >= pc.ac:
-                damage = roll(dmg, crit) + (
-                    roll(self.peryton["plumage"], crit)
-                    if self.peryton["plumage"] and self.plumage_left
-                    else 0
-                )
+                damage_type = self.peryton[f"{name}_type"]
+                parts = [(damage_type, dmg)]
+                if self.peryton["plumage"] and self.plumage_left:
+                    parts.append(("fire", self.peryton["plumage"]))
                 if bonus_dice and not hit_any:
-                    damage += roll(bonus_dice, crit)
+                    parts.append((damage_type, bonus_dice))
                 hit_any = True
-                hit_data: lib.events.Data = {
-                    "attacker": self.monster, "weapon": name, "crit": crit, "damage": damage
-                }
-                pc.publish("hit", hit_data)
-                self.hurt_pc(pc, hit_data["damage"], name)
+                self.hurt_pc(pc, self.publish_hit(pc, name, crit, parts), name)
                 if name == "talons" and self.peryton["heat_metal"] and pc.up:
                     self.hurt_pc(pc, roll(self.peryton["heat_metal"]), "heat metal")
             else:
                 self.log(f"   {name} misses {pc.name}")
+
+    def publish_hit(
+        self, pc: PC, weapon: str, crit: bool, parts: list[tuple[str, str]]
+    ) -> int:
+        """Roll each part (type, dice) of the peryton's hit with weapon on pc and publish it as
+        "hit" on pc; its subscribers can change it -> the parts' total after them."""
+        damage = 0
+        for damage_type, dice in parts:
+            hit_data: lib.events.Data = {
+                "attacker": self.monster,
+                "weapon": weapon,
+                "crit": crit,
+                "type": damage_type,
+                "damage": roll(dice, crit),
+            }
+            pc.publish("hit", hit_data)
+            damage += hit_data["damage"]
+        return damage
 
     def pick_target(self) -> PC:
         """Pick the character the peryton attacks, by the tactics' target setting: screen, random,
@@ -755,7 +774,7 @@ class Fight:
     ) -> bool:
         """Character pc attacks the peryton with weapon (bonus, damage, magical), adding Bardic
         Inspiration to a near miss and Blaze's smite on a hit -> True if it hit."""
-        bonus, dmg, magical = weapon
+        bonus, dmg, magical, damage_type = weapon
         if weapon in (pc.data["melee"], pc.data.get("bonus")):
             self.melee_on_it.add(pc.name)
         melee = weapon in (pc.data["melee"], pc.data.get("bonus"))
@@ -774,7 +793,11 @@ class Fight:
             self.log(f"   {pc.name} misses")
             return False
         hit_data: lib.events.Data = {
-            "attacker": pc, "weapon": weapon, "crit": crit, "damage": roll(dmg, crit)
+            "attacker": pc,
+            "weapon": weapon,
+            "crit": crit,
+            "type": damage_type,
+            "damage": roll(dmg, crit),
         }
         self.monster.publish("hit", hit_data)
         self.hurt_peryton(pc.name, hit_data["damage"], magical)

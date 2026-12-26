@@ -61,7 +61,8 @@ class TestRules:
         battle.phase = "fallen"
         pc = battle.pcs[0]
         battle.ff = False
-        hit = sum(battle.pc_attack(pc, ("+0", "0", True)) for _ in range(4000) if not battle.result)
+        staff = ("+0", "0", True, "bludgeoning")
+        hit = sum(battle.pc_attack(pc, staff) for _ in range(4000) if not battle.result)
         assert hit > 0  # AC 14 while prone: a +0 attack hits about 35%
 
     def test_stair_fall_feather_fall(self) -> None:

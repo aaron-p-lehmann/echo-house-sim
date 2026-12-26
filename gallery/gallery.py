@@ -95,6 +95,7 @@ def warden_unit(block: lib.settings.JsonObject, body_first: bool) -> lib.engine.
         "name": ray["name"],
         "hit": ray["to_hit"],
         "dmg": ray["damage"],
+        "type": ray["type"],
         "melee": False,
         "magic": ray["magic"],
         "reach": 5,

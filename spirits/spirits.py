@@ -221,6 +221,7 @@ def carrionette(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
                         "name": melee["name"],
                         "hit": melee["hit"],
                         "dmg": melee["dmg"],
+                        "type": melee["type"],
                         "melee": True,
                         "reach": melee.get("reach", 5),
                         "magic": bool(melee.get("magic") or "+1" in melee["name"]),

@@ -42,12 +42,14 @@
     "melee": {
       "name": "unarmed strike",
       "hit": 2,
-      "dmg": "1"
+      "dmg": "1",
+      "type": "bludgeoning"
     },
     "ranged": {
       "name": "Produce Flame",
       "hit": 6,
       "dmg": "1d8",
+      "type": "fire",
       "range": 60,
       "magic": true,
       "cantrip": true
