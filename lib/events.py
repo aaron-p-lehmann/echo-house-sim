@@ -21,6 +21,11 @@ type Response = collections.abc.Callable[
 ]
 
 
+class PublishError(RuntimeError):
+    """A message was published on a publisher while that same message was still going out on it.
+    A change that follows from another is a message of its own."""
+
+
 @dataclasses.dataclass(eq=False)
 class Subscription:
     """What a subscriber does for each message it listens for. The keys of responses are the
@@ -64,16 +69,23 @@ class Publisher:
 
     def publish(self, message: str, data: Data) -> list[Data]:
         """Sends message with data to its subscriptions and returns their packets (empty ones
-        left out)."""
+        left out). Raises PublishError if message is already being published here."""
+        if message in self.publishing:
+            raise PublishError(
+                f"{message!r} is already being published on this publisher; a change that follows"
+                " from it should publish a message of its own"
+            )
         queue = self.subscribers.setdefault(message, [])
         resubscribed: list[Subscription] = []
         self.publishing[message] = resubscribed
         packets = []
-        while queue:
-            subscription = queue.pop()
-            packet = subscription(message, self, resubscribed, data)
-            if packet:
-                packets.append(packet)
-        del self.publishing[message]
-        queue.extend(resubscribed)
+        try:
+            while queue:
+                subscription = queue.pop()
+                packet = subscription(message, self, resubscribed, data)
+                if packet:
+                    packets.append(packet)
+        finally:
+            del self.publishing[message]
+            queue.extend(resubscribed)
         return packets

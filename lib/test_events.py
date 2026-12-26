@@ -67,3 +67,24 @@ def test_a_response_that_ends_the_subscription_ends_it_for_every_message() -> No
         ([], []),
         ([], []),
     ]
+
+
+def test_publishing_a_message_again_while_it_is_going_out_is_refused() -> None:
+    """A response that publishes its own message again on the same publisher raises PublishError,
+    and the publisher no longer counts that message as going out."""
+    def hit_again(
+        _subscription: lib.events.Subscription,
+        _subscriber: object,
+        publisher: lib.events.Publisher,
+        _resubscribed: list[lib.events.Subscription],
+        data: lib.events.Data,
+    ) -> tuple[bool, lib.events.Data]:
+        if data["again"]:
+            publisher.publish("hit", {"again": False})
+        return True, {}
+
+    publisher = lib.events.Publisher()
+    publisher.subscribe(lib.events.Subscription("striker", {"hit": hit_again}))
+    with pytest.raises(lib.events.PublishError, match="'hit' is already being published"):
+        publisher.publish("hit", {"again": True})
+    assert not publisher.publishing
