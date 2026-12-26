@@ -78,18 +78,11 @@ def units(
         ground = lib.grid.Grid(lib.haunts.box(width, depth, "the grounds"))
     else:
         ground = lib.grid.Grid(lib.house.room(cfg["room"]))
-    formation = cfg["party_formation"]
-    taken = lib.engine.place_party(ground, formation, pcs)
-    foes = []
-    for group in cfg["groups"]:
-        for entry in group["monsters"]:
-            unit = iago_unit(entry)
-            if cfg["gasping"]:
-                unit.hp = unit.max // 2
-            want = lib.grid.start_square(entry["position"], formation, len(pcs))
-            unit.pos = lib.grid.nearest_open(ground, want, taken)
-            taken.append(unit.pos)
-            foes.append(unit)
+    taken = lib.engine.place_party(ground, cfg["party_formation"], pcs)
+    foes = lib.engine.place_monsters(ground, cfg, len(pcs), taken, iago_unit)
+    if cfg["gasping"]:
+        for unit in foes:
+            unit.hp = unit.max // 2
     return pcs + foes, ground
 
 
