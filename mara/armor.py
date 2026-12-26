@@ -65,7 +65,7 @@ class TowerFight(lib.haunts.EdgeFight):
             damp = lib.haunts.dampener(self, target)
             if damp:
                 damage = int(damage * (damp[1] if made else damp[0]))
-            self.hurt(target, damage, "Agonized Scream", magic=True)
+            self.hurt(target, damage, "Agonized Scream", True, "psychic")
 
     last_lair: str | None = None
 

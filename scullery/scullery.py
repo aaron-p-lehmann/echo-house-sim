@@ -18,6 +18,7 @@ import math
 
 import lib.command_line
 import lib.engine
+import lib.events
 import lib.grid
 import lib.haunts
 import lib.house
@@ -30,6 +31,22 @@ KIND = "monsters/mother_scullery"
 HALL = "9"
 
 FIRE = ("skillet's fire", "Cinders", "Grease", "Soot")
+
+
+def fire_resistance(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The kitchen's rule on a hit: a creature that resists fire takes half from fire."""
+    assert isinstance(subscriber, KitchenFight) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    if resists_fire(publisher) and any(word in data["source"] for word in FIRE):
+        data["damage"] //= 2
+    return True, {}
 
 
 class KitchenFight(lib.haunts.HauntFight):
@@ -49,10 +66,9 @@ class KitchenFight(lib.haunts.HauntFight):
         if "blinded" in target.fx: adv += 1  # noqa: E701  # pylint: disable=multiple-statements
         return super().attack(attacker, target, weapon, adv, extra)
 
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        if resists_fire(target) and any(word in src for word in FIRE):
-            amount //= 2
-        super().hurt(target, amount, src, magic)
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"hit": fire_resistance}))
 
     def check(self) -> None:
         super().check()
@@ -110,7 +126,9 @@ def scullery(fight: lib.engine.Fight, me: lib.engine.Unit) -> None:
     if try_cones(fight, me, target):
         return
     if close and fight.attack(me, target, data["weapon"]) and target.up:
-        fight.hurt(target, fight.roll("1d6"), "Mother Scullery's skillet's fire", magic=True)
+        fight.hurt(
+            target, fight.roll("1d6"), "Mother Scullery's skillet's fire", True, "fire"
+        )
     if target.up and fight.sees(me, target) and fight.dist(me, target) <= 6:
         fight.attack(me, target, data["cinders"])
 

@@ -96,8 +96,5 @@ class FeatureMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta):
         )
         if hit and not crit:
             hit = self.turn_aside(target, total - ac)
-        if hit:
-            # the damage comes after, from the attack's own code: a change to it listens for
-            # "damage"
-            target.publish("hit", {"attacker": self.monster, "weapon": label, "crit": crit})
+        # the damage comes after, from the attack's own code, and hurt() publishes it as "hit"
         return hit, crit

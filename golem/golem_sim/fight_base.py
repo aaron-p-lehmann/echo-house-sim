@@ -29,7 +29,7 @@ class Golem(lib.events.Publisher, lib.events.Subscriber):
 
 # The helpers every part of Fight uses, and the methods one part calls on another
 # pylint: disable-next=too-many-public-methods
-class FightBase(metaclass=abc.ABCMeta):
+class FightBase(lib.events.Subscriber, metaclass=abc.ABCMeta):
     """The fight's state and the helpers every part of it uses. Fight.__init__ (fight.py) sets every
     attribute, with what it means. The abstract methods at the end are the ones one mixin calls
     on another: each is defined in the mixin its group names."""
@@ -164,7 +164,9 @@ class FightBase(metaclass=abc.ABCMeta):
         ...
 
     @abc.abstractmethod
-    def hurt(self, pc: golem.golem_sim.pc.PC, amount: int, source: str) -> None:
+    def hurt(
+        self, pc: golem.golem_sim.pc.PC, amount: int, source: str, damage_type: str = "untyped"
+    ) -> None:
         ...
 
     @abc.abstractmethod
@@ -220,15 +222,16 @@ class FightBase(metaclass=abc.ABCMeta):
         ...
 
     @abc.abstractmethod
-    def damage_target(
+    def damage_target(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         pc: golem.golem_sim.pc.PC,
         target: str,
         dmg: int,
         smashed: bool = False,
         magic: int = 0,
+        types: tuple[str, str] = ("untyped", "magic"),
     ) -> None:
-        ...
+        """A hit from pc on target (attacks.py)."""
 
     @abc.abstractmethod
     def hit_target(self, pc: golem.golem_sim.pc.PC, target: str, climber: bool = False) -> None:

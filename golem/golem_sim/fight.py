@@ -22,6 +22,7 @@ import golem.golem_sim.spellcasting
 import golem.golem_sim.spellbook
 import golem.golem_sim.moves
 import golem.golem_sim.healing
+import lib.events
 import lib.settings
 
 # one turn in the initiative order: (score, tiebreak, who acts)
@@ -82,8 +83,9 @@ def wear_off_stun(fight: "Fight", pc: golem.golem_sim.pc.PC) -> None:
             fight.log("  the golem is no longer stunned")
 
 
-# Accepted until Joseph's refactor (PR #14): the golem fight's whole state
-# pylint: disable-next=too-many-instance-attributes
+# Accepted until Joseph's refactor (PR #14): the golem fight's whole state, in one mixin per part
+# (and an events subscriber, for its own rules)
+# pylint: disable-next=too-many-instance-attributes,too-many-ancestors
 class Fight(
     golem.golem_sim.characters.CharacterMixin,
     golem.golem_sim.climbing.ClimbingMixin,
@@ -116,6 +118,16 @@ class Fight(
             for name in scenario["party"]
         ]
         self.monster = golem.golem_sim.fight_base.Golem()
+        for pc in self.pcs:
+            pc.subscribe(
+                lib.events.Subscription(
+                    self,
+                    {
+                        "hit": golem.golem_sim.characters.fire_rules,
+                        "damage": golem.golem_sim.characters.damaged_while_down,
+                    },
+                )
+            )
         self.fight_key = scenario["fight"]
         self.st = copy.deepcopy(
             golem.golem_sim.settings.golem_numbers(golem.golem_sim.settings.golem_entry(settings))

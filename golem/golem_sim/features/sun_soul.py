@@ -44,6 +44,6 @@ class SunSoul(golem.golem_sim.features.feature.Feature):
                 f"  {pc.name} uses Searing Arc Strike (ki left {pc.ki}): {dmg} fire"
                 + (" (saved)" if saved else "")
             )
-            fight.damage_target(pc, "body", 0, magic=dmg)
+            fight.damage_target(pc, "body", 0, magic=dmg, types=("untyped", "fire"))
             return True
         return False

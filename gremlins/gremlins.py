@@ -18,6 +18,7 @@ A gremlin in the fight's group is its kind and what this fight changes, such as
 
 import lib.command_line
 import lib.engine
+import lib.events
 import lib.grid
 import lib.haunts
 import lib.house
@@ -70,7 +71,9 @@ class CellarFight(lib.haunts.HauntFight):
                     if unit.up and unit is not gremlin and self.dist(unit, gremlin) <= 6
                 ]:
                     if not self.save(unit, "con", 10):
-                        self.hurt(unit, self.roll("1d6"), f"{gremlin.name}'s burst", magic=True)
+                        self.hurt(
+                            unit, self.roll("1d6"), f"{gremlin.name}'s burst", True, "force"
+                        )
             elif roll <= 4:
                 self.heal(gremlin, self.roll("1d6"), f"{gremlin.name} feeds on the spell")
             else:
@@ -120,16 +123,35 @@ class CellarFight(lib.haunts.HauntFight):
                         self.roll(weapon["dmg"]),
                         f"{attacker.name}'s {weapon['name']} (turned by the swarm)",
                         magic=True,
+                        damage_type=weapon["type"],
                     )
             return False
         return super().attack(attacker, target, weapon, adv, extra)
 
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        if target.data.get("resist_physical") and target.up:
-            # weapons do half
-            if not any(word in src for word in lib.haunts.SPELL_WORDS + ("smite", "burst")):
-                amount //= 2
-        super().hurt(target, amount, src, magic)
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"hit": swarm_resistance}))
+
+
+def swarm_resistance(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The cellar's rule on a hit: a swarm still up takes half from weapons (anything but a spell,
+    a smite or a burst)."""
+    assert isinstance(subscriber, CellarFight) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    if (
+        publisher.data.get("resist_physical")
+        and publisher.up
+        and not any(word in data["source"] for word in lib.haunts.SPELL_WORDS + ("smite", "burst"))
+    ):
+        data["damage"] //= 2
+    return True, {}
 
 
 def swarm_unit(kind: str, name: str) -> lib.engine.Unit:
@@ -138,7 +160,7 @@ def swarm_unit(kind: str, name: str) -> lib.engine.Unit:
     settings = lib.settings.monster(kind)
     unit = lib.engine.monster(settings.as_dict(), brain=lib.haunts.gremlin, name=name)
     resist = settings.resist.lower()
-    # a swarm: weapons do half (CellarFight.hurt)
+    # a swarm: weapons do half (swarm_resistance)
     unit.data["resist_physical"] = all(
         word in resist for word in ("bludgeoning", "piercing", "slashing")
     )

@@ -52,7 +52,7 @@ class ClimbingMixin(golem.golem_sim.fight_base.FightBase, metaclass=abc.ABCMeta)
             if cut < dmg and self.hook("blown", pc, "slowing their fall"):
                 return
             dmg = cut
-        self.hurt(pc, dmg, f"fall from {zone}, {dice}")
+        self.hurt(pc, dmg, f"fall from {zone}, {dice}", "bludgeoning")
 
     def climb_check(
         self, pc: golem.golem_sim.pc.PC, what: str, adv: int = 0, landing: bool = False

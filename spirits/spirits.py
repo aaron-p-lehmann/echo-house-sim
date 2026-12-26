@@ -25,10 +25,30 @@ import typing
 
 import lib.command_line
 import lib.engine
+import lib.events
 import lib.grid
 import lib.haunts
 import lib.house
 import lib.settings
+
+
+def vulnerability(
+    _subscription: lib.events.Subscription,
+    subscriber: lib.events.Subscriber,
+    publisher: lib.events.Publisher,
+    _resubscribed: list[lib.events.Subscription],
+    data: lib.events.Data,
+) -> tuple[bool, lib.events.Data]:
+    """The spirits' rule on a hit: a creature still up takes double from a source its
+    vulnerable_words name (the scarecrow burns)."""
+    assert isinstance(subscriber, SpiritFight) and isinstance(publisher, lib.engine.Unit)
+    if not subscriber.current(subscriber, data):
+        return False, {}
+    if publisher.up and any(
+        word in data["source"] for word in publisher.data.get("vulnerable_words", ())
+    ):
+        data["damage"] *= 2
+    return True, {}
 
 
 class SpiritFight(lib.haunts.HauntFight):
@@ -447,11 +467,9 @@ class BedroomFight(SpiritFight):
                 self.join(unit, self.order[-1])
         super().lair()
 
-    def hurt(self, target: lib.engine.Unit, amount: int, src: str, magic: bool = False) -> None:
-        # the scarecrow burns
-        if target.up and any(word in src for word in target.data.get("vulnerable_words", ())):
-            amount *= 2
-        super().hurt(target, amount, src, magic)
+    def file_rules(self, unit: lib.engine.Unit) -> None:
+        super().file_rules(unit)
+        unit.subscribe(lib.events.Subscription(self, {"hit": vulnerability}))
 
 
 # its settings: ../lib/configs/fights/spirits.*. lineup.py gives it the party when it runs it
