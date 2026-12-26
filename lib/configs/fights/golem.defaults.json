@@ -231,28 +231,13 @@
       "freed_to": "chest"
     },
     "poppets": {
+      "poppet": {
+        "inherits": "monsters/wicker_poppet"
+      },
       "spawn_round": 1,
-      "initiative": 2,
-      "hp": 40,
-      "ac": 12,
-      "claws": {
-        "hit": 4,
-        "dice": "2d4",
-        "bonus": 2
-      },
-      "bite": {
-        "hit": 2,
-        "dice": "2d6",
-        "bonus": 2
-      },
       "attack": "claws",
-      "touch_effect": "frightened",
-      "touch_save": "wis",
-      "paralysis_dc": 10,
-      "elves_immune": true,
       "unreachable_double": "other",
       "climb": false,
-      "grapple_bonus": 3,
       "grapple_adv_climbing": true,
       "cling_swat_disadvantage": false,
       "own_fire": true,
@@ -269,7 +254,6 @@
       "lesson": false,
       "after_lesson": "ignore",
       "climb_zones": 1,
-      "climb_bonus": 1,
       "climb_checks": true,
       "catch_fire": "at_golem",
       "dm_lights_first": true,

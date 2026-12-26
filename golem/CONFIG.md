@@ -89,7 +89,7 @@ Each mutation's settings are in a fight's `mutation_settings` (`lib/configs/figh
 "changes": {"mutation_settings": {"blood_mutation": {"web_dc": 14, "web_hits_climbers": true}}}
 ```
 
-The mutations: `blood_mutation` (Barovia; test fight `golem_first_smash_blood`), `mist_mutation` (Mordent; `golem_first_smash_mist`), `heart_mutation` (the Heart smash; `golem_first_smash_heart`), `wicker_mutation` (Tepest, its difficult terrain, fire and cage; `golem_first_smash_wicker`) and `poppets` (Tepest, listed with `wicker_mutation`; `golem_first_smash_wicker_poppets`).
+The mutations: `blood_mutation` (Barovia; test fight `golem_first_smash_blood`), `mist_mutation` (Mordent; `golem_first_smash_mist`), `heart_mutation` (the Heart smash; `golem_first_smash_heart`), `wicker_mutation` (Tepest, its difficult terrain, fire and cage; `golem_first_smash_wicker`) and `poppets` (Tepest, listed with `wicker_mutation`; `golem_first_smash_wicker_poppets`). The poppet itself is a monster, `lib/configs/monsters/wicker_poppet.*` (a ghoul's stat block, with its grapple and what its claws do), which a fight's `mutation_settings.poppets.poppet` changes (Joseph, PR 37).
 
 A mutation (blood, wicker, mist, heart) is a small class with hooks: start of round, start of a character's turn, start of the golem's turn, end of any turn, the lair action, legendary actions, damage to a target, a ground character's target, and extra creatures with their own initiative (for the wicker poppets). Written so far: `blood_mutation`, `mist_mutation`, `heart_mutation`, `wicker_mutation`, `poppets`.
 

@@ -158,9 +158,10 @@ class Fight(
             "swats": 0,
         }
         self.over = None  # "win", or a loss: "wipe", "retreat", "timeout"
+        mutation_settings = golem.golem_sim.settings.mutation_settings(settings)
         self.mutations = [
             golem.golem_sim.mutations.mutation_list.MUTATIONS[mutation](
-                self, settings["mutation_settings"][mutation]
+                self, mutation_settings[mutation]
             )
             for mutation in settings["mutations"]
         ]

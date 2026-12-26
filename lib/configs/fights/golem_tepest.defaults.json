@@ -58,15 +58,47 @@
       "cage_hp": 10
     },
     "poppets": {
+      "poppet": {
+        "inherits": "monsters/wicker_poppet",
+        "hp": 22,
+        "actions": [
+          {
+            "name": "Bite",
+            "text": "",
+            "kind": "Melee Weapon",
+            "to_hit": 2,
+            "reach": 5,
+            "range": 0,
+            "damage": "2d6+2",
+            "type": "piercing",
+            "extra": "",
+            "extra_type": "",
+            "half_damage": "",
+            "effect": "",
+            "target": "",
+            "magic": false
+          },
+          {
+            "name": "Claws",
+            "text": "",
+            "kind": "Melee Weapon",
+            "to_hit": 4,
+            "reach": 5,
+            "range": 0,
+            "damage": "3d4+2",
+            "type": "slashing",
+            "extra": "",
+            "extra_type": "",
+            "half_damage": "",
+            "effect": "Its own double is frightened instead of paralyzed: touch_effect, touch_save and paralysis_dc.",
+            "target": "",
+            "magic": false
+          }
+        ]
+      },
       "climb": true,
       "climb_checks": false,
       "cling_swat_disadvantage": true,
-      "claws": {
-        "hit": 4,
-        "dice": "3d4",
-        "bonus": 2
-      },
-      "hp": 22,
       "respawn": true,
       "lesson": true,
       "cling_burn": true,
@@ -103,7 +135,9 @@
             "spread_round": 7
           },
           "poppets": {
-            "hp": 14
+            "poppet": {
+              "hp": 14
+            }
           }
         }
       }

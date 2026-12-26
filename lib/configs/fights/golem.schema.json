@@ -965,61 +965,14 @@
         "poppets": {
           "type": "object",
           "properties": {
+            "poppet": {
+              "type": "object",
+              "description": "The poppet itself, as a monster: \"inherits\" names its kind (\"monsters/wicker_poppet\") and the rest is what this fight changes (its HP, its claws). Each character's poppet is one of these."
+            },
             "spawn_round": {
               "type": "integer",
               "minimum": 1,
               "description": "The lair action of this round brings them out."
-            },
-            "initiative": {
-              "type": "integer",
-              "description": "Their initiative bonus (ghoul Dex +2); one roll for all of them."
-            },
-            "hp": {
-              "type": "integer",
-              "minimum": 1,
-              "description": "Each poppet's HP."
-            },
-            "ac": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 30,
-              "description": "Their AC (a ghoul's)."
-            },
-            "claws": {
-              "type": "object",
-              "properties": {
-                "hit": {
-                  "type": "integer",
-                  "description": "Its bonus to hit."
-                },
-                "dice": {
-                  "type": "string",
-                  "description": "Its damage dice (\"2d4\")."
-                },
-                "bonus": {
-                  "type": "integer",
-                  "description": "What's added to the damage."
-                }
-              },
-              "description": "Their claws."
-            },
-            "bite": {
-              "type": "object",
-              "properties": {
-                "hit": {
-                  "type": "integer",
-                  "description": "Its bonus to hit."
-                },
-                "dice": {
-                  "type": "string",
-                  "description": "Its damage dice (\"2d4\")."
-                },
-                "bonus": {
-                  "type": "integer",
-                  "description": "What's added to the damage."
-                }
-              },
-              "description": "Their bite."
             },
             "attack": {
               "type": "string",
@@ -1028,38 +981,6 @@
                 "bite"
               ],
               "description": "What they attack with: \"claws\" (with its touch effect on the double) or \"bite\"."
-            },
-            "touch_effect": {
-              "type": "string",
-              "enum": [
-                "frightened",
-                "paralyzed",
-                ""
-              ],
-              "description": "What the claws do to its own double: \"frightened\" (Joseph, in place of the ghoul's paralysis), \"paralyzed\", or empty for nothing."
-            },
-            "touch_save": {
-              "type": "string",
-              "enum": [
-                "",
-                "str",
-                "dex",
-                "con",
-                "int",
-                "wis",
-                "cha"
-              ],
-              "description": "The save against it: \"wis\" for fear, \"con\" for paralysis."
-            },
-            "paralysis_dc": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 30,
-              "description": "Its DC; the double repeats the save at the end of each of their turns."
-            },
-            "elves_immune": {
-              "type": "boolean",
-              "description": "Elves are immune to ghoul paralysis (not to fear)."
             },
             "unreachable_double": {
               "type": "string",
@@ -1072,10 +993,6 @@
             "climb": {
               "type": "boolean",
               "description": "Poppets climb after a double on the golem (the doc: they can't)."
-            },
-            "grapple_bonus": {
-              "type": "integer",
-              "description": "Its grapple (Str +1, proficient: a ghoul's)."
             },
             "grapple_adv_climbing": {
               "type": "boolean",
@@ -1149,10 +1066,6 @@
               "type": "integer",
               "minimum": 1,
               "description": "Zones a poppet climbs a turn after its double."
-            },
-            "climb_bonus": {
-              "type": "integer",
-              "description": "Their climb checks (ghoul Str +1)."
             },
             "climb_checks": {
               "type": "boolean",

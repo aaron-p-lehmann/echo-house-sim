@@ -1,0 +1,43 @@
+{
+  "title": "A wicker poppet's settings, its stat block among them: a wicker double of one character that steps off the golem at the Tepest smash and fights like a ghoul (The Golem; Joseph, PR 37).",
+  "inherits": "monster",
+  "type": "object",
+  "properties": {
+    "grapple_bonus": {
+      "type": "integer",
+      "description": "Its grapple, a Strength (Athletics) check: Str +1 and proficient, as a ghoul."
+    },
+    "touch_effect": {
+      "type": "string",
+      "enum": [
+        "frightened",
+        "paralyzed",
+        ""
+      ],
+      "description": "What its claws do to its own double: \"frightened\" (Joseph, in place of the ghoul's paralysis), \"paralyzed\", or empty for nothing."
+    },
+    "touch_save": {
+      "type": "string",
+      "enum": [
+        "",
+        "str",
+        "dex",
+        "con",
+        "int",
+        "wis",
+        "cha"
+      ],
+      "description": "The save against it: \"wis\" for fear, \"con\" for paralysis."
+    },
+    "paralysis_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Its DC; the double repeats the save at the end of each of their turns."
+    },
+    "elves_immune": {
+      "type": "boolean",
+      "description": "Elves are immune to ghoul paralysis (not to fear)."
+    }
+  }
+}

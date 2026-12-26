@@ -48,6 +48,7 @@ BB_TRIGGERS = ("crystal", "palm", "knee", "body")
 # monsters/crystal_golem.*, each smash in fights/golem_*.defaults.json (on fights/golem.*), and a
 # character's strategy in strategies/golem.*. What each setting does: CONFIG.md.
 MONSTER = "monsters/crystal_golem"
+POPPET = "monsters/wicker_poppet"
 STRATEGY = "strategies/golem"
 # rules.retreat_heals_left takes a number or one of these
 RETREAT_WORDS = ("fewer_than_down", "no_rescue")
@@ -73,6 +74,7 @@ def fight(
             "should be a number or one of: " + ", ".join(RETREAT_WORDS),
         )
     golem_entry(values)
+    mutation_settings(values)  # checks the poppet, a monster
     return values
 
 
@@ -114,6 +116,44 @@ def golem_numbers(entry: lib.settings.JsonObject) -> lib.settings.JsonObject:
         "con_save": lib.statblock.save(block, "con"),  # vs Stunning Strike (CON 20)
         "dex_save": lib.statblock.save(block, "dex"),  # vs Searing Arc Strike (DEX 6)
         "wis_save": lib.statblock.save(block, "wis"),  # vs Slow (WIS 7)
+    }
+
+
+def mutation_settings(fight_settings: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """Each mutation's settings as the fight uses them, from a fight's mutation_settings: the
+    poppets' with their poppet's numbers in place of the monster (poppet_numbers)."""
+    out = dict(fight_settings["mutation_settings"])
+    poppets = dict(out["poppets"])
+    out["poppets"] = {**poppets, **poppet_numbers(poppets.pop("poppet"))}
+    del out["poppets"]["poppet"]
+    return out
+
+
+def poppet_numbers(entry: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """A poppet's numbers as the poppets use them, from its monster ("inherits" and what the fight
+    changes): HP, AC, initiative (Dex), climbing (Str), Claws, Bite, and its own settings. Raises
+    SettingError if it isn't a wicker poppet."""
+    try:
+        block, kinds = lib.settings.monster_of(entry, "poppet")
+    except lib.settings.SettingError as error:
+        raise lib.settings.SettingError(
+            f"mutation_settings.poppets.poppet.{error.setting}", error.value, error.why
+        ) from None
+    if POPPET not in kinds:
+        raise lib.settings.SettingError(
+            "mutation_settings.poppets.poppet", entry, f"should inherit {POPPET!r}"
+        )
+    values = block.as_dict()
+    own = set(lib.settings.load_schema(lib.settings.schema_file(POPPET))["properties"])
+    own -= set(lib.settings.load_schema(lib.settings.schema_file("monster"))["properties"])
+    return {
+        **{key: values[key] for key in sorted(own)},
+        "hp": values["hp"],
+        "ac": values["ac"],
+        "initiative": lib.statblock.save(values, "dex"),  # one roll for all of them
+        "climb_bonus": lib.statblock.save(values, "str"),
+        "claws": lib.statblock.weapon(values, "Claws"),
+        "bite": lib.statblock.weapon(values, "Bite"),
     }
 
 

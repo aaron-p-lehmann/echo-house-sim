@@ -48,7 +48,8 @@ def block(name: str, level: int) -> list[str]:
         settings["rules"],
         settings["golem_tactics"],
     )
-    ms = {mutation: settings["mutation_settings"][mutation] for mutation in settings["mutations"]}
+    all_ms = golem.golem_sim.settings.mutation_settings(settings)
+    ms = {mutation: all_ms[mutation] for mutation in settings["mutations"]}
     seals = rules["seals"]
     swat_dc = st["swat_dc"] or st["dc"]
     shake = f", shake-off {st['shake_dc']}" if st["shake_dc"] and st["shake_dc"] != swat_dc else ""
