@@ -24,6 +24,7 @@ import re
 import typing
 
 import lib.dice
+import lib.events
 import lib.grid
 import lib.settings
 import lib.statblock
@@ -82,9 +83,10 @@ class Spot:
 # Accepted until Joseph's refactor (PR #14): a record of one combatant
 @dataclasses.dataclass(eq=False, repr=False)
 # pylint: disable-next=too-few-public-methods,too-many-instance-attributes
-class Unit:
+class Unit(lib.events.Publisher):
     """One combatant: a character, monster or captive, with its hit points, resources, effects and
-    position. Its square (pos) is set when it's placed in a fight."""
+    position. Its square (pos) is set when it's placed in a fight. It publishes "moved" whenever
+    its square changes, however that happens (a step, a shove, a fall)."""
     name: str
     side: str
     hp: int
@@ -115,6 +117,13 @@ class Unit:
         self.max = self.hp
         self.res = {key: self.res.get(key, 0) for key in RES}
         self.start = dict(self.res)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        """Publishes "moved" (from, to) when pos changes after the unit was first placed."""
+        before = self.__dict__.get("pos")
+        super().__setattr__(name, value)
+        if name == "pos" and before is not None and value != before:
+            self.publish("moved", {"from": before, "to": value})
 
     @property
     def up(self) -> bool:
