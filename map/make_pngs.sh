@@ -14,4 +14,4 @@ render() {   # file prefix floor...
     done
 }
 render echo_house_antiquity_layout.scad antiquity basement first second third roofs
-render echo_house_present_layout.scad present basement first second third attic
+render echo_house_present_layout.scad present cavity basement first second third attic

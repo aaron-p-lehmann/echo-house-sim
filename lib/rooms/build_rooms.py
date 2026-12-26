@@ -15,7 +15,7 @@ import lib.grid
 import lib.jsonfmt
 import lib.settings
 
-FLOORS = {"basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
+FLOORS = {"cavity": -1, "basement": 0, "first": 1, "second": 2, "third": 3, "attic": 4}
 # map name -> (id, name in the Room Directory, hearth stack)
 ROOMS = {
     "porch": ("1", "Porch", None),
@@ -56,6 +56,7 @@ ROOMS = {
     "storage": ("28", "Storage", None),
     "buried ruins": ("29", "Buried Ruins", None),
     "buried tower": ("30", "Buried Tower", None),
+    "amethyst cavity": ("31", "Amethyst Cavity", None),
 }
 OUTDOORS = {"1", "19", "25"}
 SHAFT = ["5a", "5b-2", "5b-3", "26"]  # the NE tower's open stone shaft
@@ -70,7 +71,16 @@ EXTRA: dict[str, lib.settings.JsonObject] = {  # links the map doesn't draw, fro
     "3": {"ward": True},  # the Parlor ward keeps monsters and malevolent spirits out
     "30": {
         "stairs": ["31"],
-        "note": "The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map).",
+        "note": "The face-staircase leads down to Room 31, the Amethyst Cavity.",
+    },
+    # Joseph, PR 37: the ceiling drops low beside the tower and rises again in the upper right,
+    # high enough for the tallest golem (55-60 ft at the Heart smash: The Golem)
+    "31": {
+        "stairs": ["30"],
+        "ceiling_ft": 60,
+        "note": "The face-staircase comes down inside the buried tower, in the lower-left corner."
+        " Beside it the ceiling drops low (the cover in the golem fights); in the upper right it"
+        " rises to 60 ft, high enough for the tallest golem, which stands there.",
     },
 }
 # door gaps whose far side isn't a room on the map: the second-floor stair's landing on the third
@@ -85,8 +95,8 @@ def dump(folder: str) -> tuple[lib.settings.JsonValue, lib.settings.JsonValue]:
         scad = os.path.join(tmp_dir, "dump.scad")
         pathlib.Path(scad).write_text(
             f'FLOOR="none";\ninclude <{src}>\n'
-            'echo(DUMP=[["basement",basement],["first",first_floor],["second",second_floor],'
-            '["third",third_floor],["attic",attic]]);\n'
+            'echo(DUMP=[["cavity",cavity],["basement",basement],["first",first_floor],'
+            '["second",second_floor],["third",third_floor],["attic",attic]]);\n'
             'echo(FURNITURE=[["second",f2_furniture]]);\n',
             encoding="utf-8",
         )

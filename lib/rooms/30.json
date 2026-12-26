@@ -8,7 +8,7 @@
   "stairs": [
     "31"
   ],
-  "note": "The face-staircase leads down to Room 31, the Amethyst Cavity (not on the map).",
+  "note": "The face-staircase leads down to Room 31, the Amethyst Cavity.",
   "exits": [
     {
       "to": "29",
