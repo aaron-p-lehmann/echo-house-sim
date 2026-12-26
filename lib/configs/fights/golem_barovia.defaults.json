@@ -1,19 +1,34 @@
 {
   "inherits": "fights/golem",
   "description": "Barovia smash, from The Golem doc.",
-  "golem": {
-    "inherits": "monsters/crystal_golem",
-    "save_dc": 14,
-    "swat": {
-      "hit": 6,
-      "dice": "2d4",
-      "bonus": 4
-    },
-    "sweep_dice": "4d8",
-    "sweep_dice_two_handed": "4d10",
-    "palm_crush": "",
-    "palm_throw": "2d6"
-  },
+  "groups": [
+    {
+      "name": "golem",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/crystal_golem",
+            "save_dc": 14,
+            "swat": {
+              "hit": 6,
+              "dice": "2d4",
+              "bonus": 4
+            },
+            "sweep_dice": "4d8",
+            "sweep_dice_two_handed": "4d10",
+            "palm_crush": "",
+            "palm_throw": "2d6"
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 8, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
   "rules": {
     "stake": true,
     "seals": [

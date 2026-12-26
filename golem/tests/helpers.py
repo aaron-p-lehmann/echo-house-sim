@@ -9,6 +9,7 @@ import golem.shared
 import golem.golem_sim.fight
 import golem.golem_sim.mutations.mutation
 import golem.golem_sim.pc
+import golem.golem_sim.settings
 import lib.settings
 
 ROOT = pathlib.Path(__file__).parent.parent
@@ -43,6 +44,9 @@ def make_fight(
     """A fresh Fight on round 1 whose next dice rolls are `dice`: the fight (lib/configs/fights)
     with rules, golem_settings (its golem_tactics) and stats (changes to its golem, a monster) on
     top."""
+    groups = golem.golem_sim.settings.fight(fight)["groups"]
+    entry = groups[0]["monsters"][0]
+    entry["monster"] = lib.settings.merge(entry["monster"], stats or {})
     sc = {
         "name": "test",
         "fight": fight,
@@ -52,7 +56,7 @@ def make_fight(
         "changes": {
             "rules": rules or {},
             "golem_tactics": golem_settings or {},
-            "golem": stats or {},
+            "groups": groups,
         },
     }
     party_data = (

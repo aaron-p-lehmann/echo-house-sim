@@ -1,11 +1,35 @@
 {
-  "inherits": "",
+  "inherits": "fight",
   "schema": "fights/golem",
-  "description": "",
+  "description": "The crystal golem in the Amethyst Cavity (The Golem): the shared rules every smash starts from.",
+  "room": "31",
+  "area": [0, 0],
   "era": "present",
-  "golem": {
-    "inherits": "monsters/crystal_golem"
+  "party_formation": {
+    "front": [1, 5],
+    "width": 2,
+    "row": [1, 0],
+    "back": [0, -1]
   },
+  "surprise": "none",
+  "groups": [
+    {
+      "name": "golem",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/crystal_golem"
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 8, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
   "golem_tactics": {
     "max_swats_per_round": 3,
     "sweep_if_bunched": true,

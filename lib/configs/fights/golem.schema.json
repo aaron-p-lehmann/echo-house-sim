@@ -1,24 +1,8 @@
 {
-  "title": "Settings every crystal golem fight has (The Golem, Claude Doc): the Amethyst Cavity (Room 31), on the golem sim's own engine (golem/golem_sim; Joseph, Dec 25, issue #30). The party, its level and its strategies aren't part of a fight: they're given when it runs (golem/scenarios). What each setting does: golem/CONFIG.md.",
-  "inherits": "",
+  "title": "Settings every crystal golem fight has, on top of every fight's (The Golem, Claude Doc): the Amethyst Cavity (Room 31), with the golem as its one monster, on the golem sim's own engine (golem/golem_sim; Joseph, Dec 25, issue #30), which fights by climbing zones and areas, not squares, so the party's formation and the golem's position place them in the room but the engine doesn't use them. The party, its level and its strategies aren't part of a fight: they're given when it runs (golem/scenarios). What each setting does: golem/CONFIG.md.",
+  "inherits": "fight",
   "type": "object",
   "properties": {
-    "description": {
-      "type": "string",
-      "description": "What the fight is, in a line, and the doc it comes from."
-    },
-    "era": {
-      "type": "string",
-      "enum": [
-        "present",
-        "antiquity"
-      ],
-      "description": "Which era of the house it belongs to."
-    },
-    "golem": {
-      "type": "object",
-      "description": "The golem itself: \"inherits\" names its kind (\"monsters/crystal_golem\") and the rest is what this smash changes (its DC, attacks, palm...). It's built and checked as a monster, against its own schema."
-    },
     "golem_tactics": {
       "type": "object",
       "description": "How the golem fights.",

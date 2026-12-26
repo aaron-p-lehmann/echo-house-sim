@@ -1,12 +1,27 @@
 {
   "inherits": "fights/golem",
   "description": "The first smash, from the Crystal Golem — First Smash doc.",
-  "golem": {
-    "inherits": "monsters/crystal_golem",
-    "bolt_after_seals": false,
-    "palm_crush": "",
-    "palm_throw": "2d6"
-  },
+  "groups": [
+    {
+      "name": "golem",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/crystal_golem",
+            "bolt_after_seals": false,
+            "palm_crush": "",
+            "palm_throw": "2d6"
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 8, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
   "golem_tactics": {
     "swat_damage": false
   },

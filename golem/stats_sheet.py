@@ -44,7 +44,7 @@ def block(name: str, level: int) -> list[str]:
     crystal, DCs, attacks and legendary actions."""
     settings = golem.golem_sim.settings.fight(f"golem_{name}", level=level)
     st, rules, golem_settings = (
-        golem.golem_sim.settings.golem_numbers(settings["golem"]),
+        golem.golem_sim.settings.golem_numbers(golem.golem_sim.settings.golem_entry(settings)),
         settings["rules"],
         settings["golem_tactics"],
     )

@@ -1,25 +1,40 @@
 {
   "inherits": "fights/golem",
   "description": "Tepest smash, from The Golem doc.",
-  "golem": {
-    "inherits": "monsters/crystal_golem",
-    "save_dc": 15,
-    "climb_dc": 14,
-    "swat": {
-      "hit": 8,
-      "dice": "4d4",
-      "bonus": 4
-    },
-    "sweep_dice": "4d8",
-    "sweep_dice_two_handed": "4d10",
-    "palm_crush": "2d6",
-    "palm_grabs": true,
-    "palm_throw": "2d6",
-    "palm_throw_dc": 15,
-    "swat_dc": 17,
-    "shake_dc": 17,
-    "seal_ac": 12
-  },
+  "groups": [
+    {
+      "name": "golem",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/crystal_golem",
+            "save_dc": 15,
+            "climb_dc": 14,
+            "swat": {
+              "hit": 8,
+              "dice": "4d4",
+              "bonus": 4
+            },
+            "sweep_dice": "4d8",
+            "sweep_dice_two_handed": "4d10",
+            "palm_crush": "2d6",
+            "palm_grabs": true,
+            "palm_throw": "2d6",
+            "palm_throw_dc": 15,
+            "swat_dc": 17,
+            "shake_dc": 17,
+            "seal_ac": 12
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 8, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
   "rules": {
     "stake": true,
     "seals": [

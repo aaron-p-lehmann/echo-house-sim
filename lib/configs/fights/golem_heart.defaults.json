@@ -1,61 +1,76 @@
 {
   "inherits": "fights/golem",
   "description": "Heart smash, from The Golem doc.",
-  "golem": {
-    "inherits": "monsters/crystal_golem",
-    "save_dc": 17,
-    "climb_dc": 16,
-    "swat": {
-      "hit": 10,
-      "dice": "4d4",
-      "bonus": 10
-    },
-    "broadsword_two_handed": "4d10",
-    "broadsword_attacks": 2,
-    "sweep_dice": "4d8",
-    "sweep_dice_two_handed": "4d10",
-    "palm_crush": "2d6",
-    "palm_grabs": true,
-    "palm_throw": "2d6",
-    "palm_throw_dc": 17,
-    "swat_dc": 17,
-    "shake_dc": 17,
-    "legendary_resistance": 3,
-    "actions": [
-      {
-        "name": "Broadsword",
-        "text": "",
-        "kind": "Melee Weapon",
-        "to_hit": 6,
-        "reach": 20,
-        "range": 0,
-        "damage": "4d8+4",
-        "type": "slashing",
-        "extra": "",
-        "extra_type": "",
-        "half_damage": "",
-        "effect": "",
-        "target": "one creature on the ground",
-        "magic": false
-      },
-      {
-        "name": "Crystal Bolt",
-        "text": "The crystal fires at whoever is hurting it most.",
-        "kind": "Ranged Spell",
-        "to_hit": 5,
-        "reach": 0,
-        "range": 120,
-        "damage": "2d6",
-        "type": "force",
-        "extra": "",
-        "extra_type": "",
-        "half_damage": "",
-        "effect": "",
-        "target": "one creature, including a climber",
-        "magic": false
-      }
-    ]
-  },
+  "groups": [
+    {
+      "name": "golem",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/crystal_golem",
+            "save_dc": 17,
+            "climb_dc": 16,
+            "swat": {
+              "hit": 10,
+              "dice": "4d4",
+              "bonus": 10
+            },
+            "broadsword_two_handed": "4d10",
+            "broadsword_attacks": 2,
+            "sweep_dice": "4d8",
+            "sweep_dice_two_handed": "4d10",
+            "palm_crush": "2d6",
+            "palm_grabs": true,
+            "palm_throw": "2d6",
+            "palm_throw_dc": 17,
+            "swat_dc": 17,
+            "shake_dc": 17,
+            "legendary_resistance": 3,
+            "actions": [
+              {
+                "name": "Broadsword",
+                "text": "",
+                "kind": "Melee Weapon",
+                "to_hit": 6,
+                "reach": 20,
+                "range": 0,
+                "damage": "4d8+4",
+                "type": "slashing",
+                "extra": "",
+                "extra_type": "",
+                "half_damage": "",
+                "effect": "",
+                "target": "one creature on the ground",
+                "magic": false
+              },
+              {
+                "name": "Crystal Bolt",
+                "text": "The crystal fires at whoever is hurting it most.",
+                "kind": "Ranged Spell",
+                "to_hit": 5,
+                "reach": 0,
+                "range": 120,
+                "damage": "2d6",
+                "type": "force",
+                "extra": "",
+                "extra_type": "",
+                "half_damage": "",
+                "effect": "",
+                "target": "one creature, including a climber",
+                "magic": false
+              }
+            ]
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 8, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
   "golem_tactics": {
     "sweep_if_catches_more_than": 1
   },

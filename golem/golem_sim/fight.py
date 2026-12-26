@@ -116,7 +116,9 @@ class Fight(
             for name in scenario["party"]
         ]
         self.fight_key = scenario["fight"]
-        self.st = copy.deepcopy(golem.golem_sim.settings.golem_numbers(settings["golem"]))
+        self.st = copy.deepcopy(
+            golem.golem_sim.settings.golem_numbers(golem.golem_sim.settings.golem_entry(settings))
+        )
         # heart: the ground team can work coverings too (one step a turn)
         self.ground_steps = False
         # heart: seals are coverings worked in fixed steps, not HP

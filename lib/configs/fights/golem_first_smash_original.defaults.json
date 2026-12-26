@@ -1,12 +1,28 @@
 {
   "inherits": "fights/golem_first_smash",
   "description": "The first fight as originally written (three seals, before the climbing package). Kept for comparison.",
-  "golem": {
-    "inherits": "monsters/crystal_golem",
-    "swat_cant_reach": [],
-    "palm_crush": "1d6",
-    "palm_throw": ""
-  },
+  "groups": [
+    {
+      "name": "golem",
+      "monsters": [
+        {
+          "monster": {
+            "inherits": "monsters/crystal_golem",
+            "bolt_after_seals": false,
+            "palm_crush": "1d6",
+            "palm_throw": "",
+            "swat_cant_reach": []
+          },
+          "position": {
+            "from": "room",
+            "offset": [5, 8, 0]
+          },
+          "goes_for": "",
+          "wakes": 1
+        }
+      ]
+    }
+  ],
   "golem_tactics": {
     "swat_damage": true,
     "sweep_every_turn_after_palm": true

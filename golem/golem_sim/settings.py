@@ -57,16 +57,14 @@ def fight(
     key: str, changes: lib.settings.JsonObject | None = None, level: int = 0
 ) -> lib.settings.JsonObject:
     """A golem fight's settings (lib/configs/fights/<key>.defaults.json and what it inherits), as a
-    plain dict, checked: by_level's changes for a party whose highest level is level, then changes
-    on top. Raises SettingError (or SchemaError for a file that's missing or isn't JSON)."""
-    where = f"fights/{key}"
-    values, schema_name, _ = lib.settings.build({"inherits": where}, where=where)
-    schema = lib.settings.load_schema(lib.settings.schema_file(schema_name))
-    settings = lib.settings.Settings(values, schema)
-    for entry in settings.by_level:
+    plain dict, checked like any fight's (lib.settings.fight): by_level's changes for a party whose
+    highest level is level, then changes on top. Raises SettingError (or SchemaError for a file
+    that's missing or isn't JSON)."""
+    by_level: lib.settings.JsonObject = {}
+    for entry in lib.settings.fight(key).by_level:
         if entry["from_level"] <= level <= entry["to_level"]:
-            settings = lib.settings.Settings(settings.as_dict(), schema, entry["changes"])
-    values = lib.settings.Settings(settings.as_dict(), schema, changes).as_dict()
+            by_level = lib.settings.merge(by_level, entry["changes"])
+    values = lib.settings.fight(key, lib.settings.merge(by_level, changes or {})).as_dict()
     low = values["rules"]["retreat_heals_left"]
     if isinstance(low, str) and low not in RETREAT_WORDS:
         raise lib.settings.SettingError(
@@ -74,15 +72,32 @@ def fight(
             low,
             "should be a number or one of: " + ", ".join(RETREAT_WORDS),
         )
+    golem_entry(values)
     return values
 
 
-def golem_numbers(golem_entry: lib.settings.JsonObject) -> lib.settings.JsonObject:
-    """The golem's numbers as the fight uses them (Fight.st), from a fight's golem (a monster
-    object: "inherits" and what the fight changes): its own settings, and what its stat block says
-    (DC, AC, initiative, saves, legendary actions, Broadsword and Crystal Bolt; no Crystal Bolt
-    action: no bolt)."""
-    block = lib.settings.monster_of(golem_entry, "golem")[0].as_dict()
+def golem_entry(fight_settings: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """The golem in a golem fight's settings: its one group's one monster ("inherits" and what the
+    fight changes). Raises SettingError when the groups hold anything else."""
+    groups = fight_settings["groups"]
+    if len(groups) != 1 or len(groups[0]["monsters"]) != 1:
+        raise lib.settings.SettingError(
+            "groups", groups, "should be one group holding one monster, the golem"
+        )
+    entry: lib.settings.JsonObject = groups[0]["monsters"][0]["monster"]
+    if MONSTER not in lib.settings.monster_of(entry, "golem")[1]:
+        raise lib.settings.SettingError(
+            "groups[0].monsters[0].monster", entry, f"should inherit {MONSTER!r}: the golem"
+        )
+    return entry
+
+
+def golem_numbers(entry: lib.settings.JsonObject) -> lib.settings.JsonObject:
+    """The golem's numbers as the fight uses them (Fight.st), from a fight's golem (golem_entry:
+    "inherits" and what the fight changes): its own settings, and what its stat block says (DC,
+    AC, initiative, saves, legendary actions, Broadsword and Crystal Bolt; no Crystal Bolt action:
+    no bolt)."""
+    block = lib.settings.monster_of(entry, "golem")[0].as_dict()
     own = set(lib.settings.load_schema(lib.settings.schema_file(MONSTER))["properties"])
     own -= set(lib.settings.load_schema(lib.settings.schema_file("monster"))["properties"])
     names = {action["name"] for action in block["actions"]}
