@@ -273,11 +273,13 @@ class PC(lib.events.Publisher, lib.events.Subscriber):
         self.start = dict(self.res)
 
     def __setattr__(self, name: str, value: object) -> None:
-        """Publishes "moved" (from, to: floors) when floor changes after it was first set."""
-        first = name not in self.__dict__
-        before = self.__dict__.get(name)
+        """Publishes "moved" (from, to: floors) when floor changes."""
+        if name != "floor":
+            super().__setattr__(name, value)
+            return
+        before = self.floor
         super().__setattr__(name, value)
-        if name == "floor" and not first and value != before:
+        if value != before:
             self.publish("moved", {"from": before, "to": value})
 
     @property
@@ -337,10 +339,13 @@ class Fight:
     def __setattr__(self, name: str, value: object) -> None:
         """Publishes "moved" (from, to: phases) on the peryton when phase changes after it was
         first set."""
-        first = name not in self.__dict__
-        before = self.__dict__.get(name)
+        if name != "phase":
+            super().__setattr__(name, value)
+            return
+        # phase has no default: until __init__ sets it, there's none to read
+        before = getattr(self, "phase", None)
         super().__setattr__(name, value)
-        if name == "phase" and not first and value != before:
+        if before is not None and value != before:
             self.monster.publish("moved", {"from": before, "to": value})
 
     def log(self, *parts: object) -> None:

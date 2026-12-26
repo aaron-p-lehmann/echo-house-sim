@@ -140,12 +140,13 @@ class PC(lib.events.Publisher, lib.events.Subscriber):
         return 0
 
     def __setattr__(self, name: str, value: object) -> None:
-        """Publishes "moved" (from, to: zones, None for the ground) when zone changes after it was
-        first set."""
-        first = name not in self.__dict__
-        before = self.__dict__.get(name)
+        """Publishes "moved" (from, to: zones, None for the ground) when zone changes."""
+        if name != "zone":
+            super().__setattr__(name, value)
+            return
+        before = self.zone
         super().__setattr__(name, value)
-        if name == "zone" and not first and value != before:
+        if value != before:
             self.publish("moved", {"from": before, "to": value})
 
     @property

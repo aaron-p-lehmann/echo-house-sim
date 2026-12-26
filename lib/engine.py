@@ -120,9 +120,13 @@ class Unit(lib.events.Publisher, lib.events.Subscriber):
 
     def __setattr__(self, name: str, value: object) -> None:
         """Publishes "moved" (from, to) when pos changes after the unit was first placed."""
-        before = self.__dict__.get("pos")
+        if name != "pos":
+            super().__setattr__(name, value)
+            return
+        # pos has no default: until the unit is first placed, there's none to read
+        before = getattr(self, "pos", None)
         super().__setattr__(name, value)
-        if name == "pos" and before is not None and value != before:
+        if before is not None and value != before:
             self.publish("moved", {"from": before, "to": value})
 
     @property
