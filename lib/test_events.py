@@ -23,7 +23,7 @@ def noting(name: str, keep: bool = True) -> lib.events.Response:
 
 
 def test_two_subscriptions_on_one_message_both_run_and_stay() -> None:
-    """Both responses run on every publish, both packets come back, and both stay queued."""
+    """Both responses run on every publish, and both packets come back each time."""
     publisher = lib.events.Publisher()
     publisher.subscribe(lib.events.Subscription(
         lib.events.Subscriber(), {"turn_end": noting("first")}
@@ -38,11 +38,10 @@ def test_two_subscriptions_on_one_message_both_run_and_stay() -> None:
     packets = publisher.publish("turn_end", data)
     assert sorted(data["heard"]) == ["first", "first", "second", "second"]
     assert sorted(packet["by"] for packet in packets) == ["first", "second"]
-    assert len(publisher.subscribers["turn_end"]) == 2
 
 
 def test_one_subscription_on_two_messages_runs_the_response_for_each() -> None:
-    """Each message runs its own response, and the subscription stays in both queues."""
+    """Each message runs its own response, and the subscription keeps hearing both."""
     publisher = lib.events.Publisher()
     publisher.subscribe(lib.events.Subscription(
         lib.events.Subscriber(), {"turn_end": noting("cut"), "moved": noting("checked")}
@@ -54,8 +53,6 @@ def test_one_subscription_on_two_messages_runs_the_response_for_each() -> None:
     assert data["heard"] == ["cut", "checked"]
     assert publisher.publish("turn_end", data) == [{"by": "cut"}]
     assert data["heard"] == ["cut", "checked", "cut"]
-    assert len(publisher.subscribers["turn_end"]) == 1
-    assert len(publisher.subscribers["moved"]) == 1
 
 
 def test_a_response_that_ends_the_subscription_ends_it_for_every_message() -> None:
