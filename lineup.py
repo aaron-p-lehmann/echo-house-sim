@@ -98,7 +98,7 @@ FIGHTS: dict[str, LineupFight] = {
     "ghouls": LineupFight(
         ghouls.ghouls,
         {},
-        "Family Room: 4 ghouls, two at a time",
+        "Family Room: 6 paralyzing ghouls, 3 at the start and 3 on round 2",
         ghouls.ghouls.GhoulFight,
     ),
     "scullery": LineupFight(

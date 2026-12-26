@@ -1,7 +1,7 @@
 {
   "inherits": "fight",
   "schema": "fights/ghouls",
-  "description": "Four ghouls in the Family Room (Room 22, third floor), two at a time (Joseph, Dec 22). Not in the campaign docs yet.",
+  "description": "Six ghouls in the Family Room (Room 22, third floor), in groups of three: the first from the start, the second on round 2 (Joseph, Dec 25). Their claws paralyze; they leave elves alone and go for casters. Not in the campaign docs yet.",
   "room": "22",
   "era": "present",
   "party_formation": {
@@ -13,7 +13,7 @@
   "surprise": "none",
   "groups": [
     {
-      "name": "first pair",
+      "name": "first three",
       "monsters": [
         {
           "monster": {
@@ -24,7 +24,7 @@
             "from": "room",
             "offset": [11, 5, 0]
           },
-          "goes_for": "",
+          "goes_for": "casters",
           "wakes": 1
         },
         {
@@ -36,14 +36,9 @@
             "from": "room",
             "offset": [11, 6, 0]
           },
-          "goes_for": "",
+          "goes_for": "casters",
           "wakes": 1
-        }
-      ]
-    },
-    {
-      "name": "second pair",
-      "monsters": [
+        },
         {
           "monster": {
             "inherits": "monsters/ghoul",
@@ -51,11 +46,16 @@
           },
           "position": {
             "from": "room",
-            "offset": [11, 5, 0]
+            "offset": [10, 6, 0]
           },
-          "goes_for": "",
+          "goes_for": "casters",
           "wakes": 1
-        },
+        }
+      ]
+    },
+    {
+      "name": "second three",
+      "monsters": [
         {
           "monster": {
             "inherits": "monsters/ghoul",
@@ -63,13 +63,42 @@
           },
           "position": {
             "from": "room",
+            "offset": [11, 5, 0]
+          },
+          "goes_for": "casters",
+          "wakes": 2
+        },
+        {
+          "monster": {
+            "inherits": "monsters/ghoul",
+            "name": "Ghoul 5"
+          },
+          "position": {
+            "from": "room",
             "offset": [11, 6, 0]
           },
-          "goes_for": "",
-          "wakes": 1
+          "goes_for": "casters",
+          "wakes": 2
+        },
+        {
+          "monster": {
+            "inherits": "monsters/ghoul",
+            "name": "Ghoul 6"
+          },
+          "position": {
+            "from": "room",
+            "offset": [10, 6, 0]
+          },
+          "goes_for": "casters",
+          "wakes": 2
         }
       ]
     }
   ],
-  "next_group": "once the group before is down"
+  "next_group": "once the group before is down",
+  "avoid_elves": true,
+  "painting": {
+    "at": [11, 6],
+    "shove": false
+  }
 }

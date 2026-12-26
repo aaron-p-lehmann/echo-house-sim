@@ -40,10 +40,12 @@ and PR numbers are this repo's pull requests.
 
 - A fact lives in one place. Don't restate in a comment or a data file what the code or a document
   already says: "Putting it here is a DRY violation and is asking for bitrot." A monster's
-  capabilities belong in the campaign document (for the table) and in the code (for the
-  simulation); tactics belong in the simulation. A data file's note holds only the fight's name and
-  the document it comes from.
-  ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049566562))
+  capabilities and tactics belong in the campaign document (for the table) and in the code (for the
+  simulation): "monster tactics go in the docs, because they'll be in the campaign regardless of
+  party composition." The party's tactics belong in the simulation only. A data file's note holds
+  only the fight's name and the document it comes from.
+  ([PR 14](https://github.com/aaron-p-lehmann/echo-house-sim/pull/14#discussion_r5049566562);
+  monster tactics: Dec 25, the ghouls task)
 
 ### Linters and formatters
 
