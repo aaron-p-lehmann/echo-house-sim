@@ -499,7 +499,16 @@ class Fight:
         else:
             damage = self.roll(weapon["dmg"], crit) + (self.roll(extra, crit) if extra else 0)
             damage = self.intercept(attacker, target, damage)
-            self.hurt(target, damage, f"{attacker.name}'s {weapon['name']}", magic=weapon["magic"])
+            hit_data: lib.events.Data = {
+                "attacker": attacker, "weapon": weapon, "crit": crit, "damage": damage
+            }
+            target.publish("hit", hit_data)
+            self.hurt(
+                target,
+                hit_data["damage"],
+                f"{attacker.name}'s {weapon['name']}",
+                magic=weapon["magic"],
+            )
         self.sentinel_strikes(attacker, target)
         return hit
 
@@ -581,11 +590,14 @@ class Fight:
     def save(self, target: Unit, ab: str, dc: int, adv: int = 0) -> bool:
         return self.d20(adv) + target.saves.get(ab, 0) >= dc
 
-    # magic matters only to the fights that override hurt() with resistances (lib/haunts.py)
-    # pylint: disable-next=unused-argument
     def hurt(self, target: Unit, amount: int, src: str, magic: bool = False) -> None:
         """target takes amount damage from src: a character already down fails a death save
-        instead; at 0 HP the target drops, or dies of massive damage."""
+        instead; at 0 HP the target drops, or dies of massive damage. Damage above 0 is published
+        as "damage" first, and its subscribers can change the amount."""
+        if amount > 0:
+            damage_data: lib.events.Data = {"amount": amount, "source": src, "magic": magic}
+            target.publish("damage", damage_data)
+            amount = damage_data["amount"]
         if not target.up and (target.pc or target.side == "captive"):
             target.ds[1] += 1
             target.fx.discard("stable")
@@ -730,6 +742,7 @@ class Fight:
             for unit in order:
                 self.log(f" {unit.name}")
                 self.turn(unit)
+                unit.publish("turn_end", {})
                 self.check()
                 if self.result: break  # noqa: E701  # pylint: disable=multiple-statements
         self.log(f"== {self.result} after {self.round} rounds")

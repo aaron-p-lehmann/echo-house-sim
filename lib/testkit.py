@@ -4,6 +4,7 @@ wants."""
 import collections.abc
 
 import lib.engine
+import lib.events
 import lib.grid
 import lib.haunts
 import lib.settings
@@ -141,3 +142,25 @@ def damage(battle: lib.engine.Fight, amount: int) -> list[tuple[str, bool]]:
 
     battle.roll = roll  # type: ignore[method-assign]
     return seen
+
+
+def listen(unit: lib.engine.Unit, *messages: str) -> list[tuple[str, lib.events.Data]]:
+    """Records each of messages published on unit, with a copy of its data, in the list returned."""
+    heard: list[tuple[str, lib.events.Data]] = []
+
+    def recorder(message: str) -> lib.events.Response:
+        def record(
+            _subscription: lib.events.Subscription,
+            _subscriber: object,
+            _publisher: lib.events.Publisher,
+            _resubscribed: list[lib.events.Subscription],
+            data: lib.events.Data,
+        ) -> tuple[bool, lib.events.Data]:
+            heard.append((message, dict(data)))
+            return True, {}
+        return record
+
+    unit.subscribe(
+        lib.events.Subscription("listener", {message: recorder(message) for message in messages})
+    )
+    return heard

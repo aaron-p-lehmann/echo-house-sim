@@ -228,6 +228,7 @@ class BansheeFight(lib.haunts.EdgeFight):
                 " and drops safely to"
                 " the bottom"
             )
+            faller.publish("fall", {"why": why})
             faller.pos = free[0] if free else landing[0]
             faller.fx.add("prone")
             faller.data = dict(faller.data, fallen=True)

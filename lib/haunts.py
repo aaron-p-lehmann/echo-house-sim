@@ -182,6 +182,7 @@ class HauntFight(lib.engine.Fight):
                 unit = self.order[index]
                 self.log(f" {unit.name}")
                 self.turn(unit)
+                unit.publish("turn_end", {})
                 self.check()
                 index += 1
         self.log(f"== {self.result} after {self.round} rounds")
@@ -241,6 +242,7 @@ class EdgeFight(HauntFight):
             if square not in {unit.pos for unit in self.units if unit is not faller}
         ]
         self.log(f"   {faller.name} goes over the edge ({why}) and falls")
+        faller.publish("fall", {"why": why})
         faller.pos = free[0] if free else landing[0]
         faller.fx.add("prone")
         faller.data = dict(faller.data, fallen=True)
