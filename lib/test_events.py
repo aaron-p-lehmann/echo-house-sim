@@ -31,11 +31,13 @@ def test_two_subscriptions_on_one_message_both_run_and_stay() -> None:
     publisher.subscribe(lib.events.Subscription(
         lib.events.Subscriber(), {"turn_end": noting("second")}
     ))
-    for _ in range(2):
-        data: lib.events.Data = {"heard": []}
-        packets = publisher.publish("turn_end", data)
-        assert sorted(data["heard"]) == ["first", "second"]
-        assert sorted(packet["by"] for packet in packets) == ["first", "second"]
+    data: lib.events.Data = {"heard": []}
+    packets = publisher.publish("turn_end", data)
+    assert sorted(data["heard"]) == ["first", "second"]
+    assert sorted(packet["by"] for packet in packets) == ["first", "second"]
+    packets = publisher.publish("turn_end", data)
+    assert sorted(data["heard"]) == ["first", "first", "second", "second"]
+    assert sorted(packet["by"] for packet in packets) == ["first", "second"]
     assert len(publisher.subscribers["turn_end"]) == 2
 
 
@@ -45,10 +47,13 @@ def test_one_subscription_on_two_messages_runs_the_response_for_each() -> None:
     publisher.subscribe(lib.events.Subscription(
         lib.events.Subscriber(), {"turn_end": noting("cut"), "moved": noting("checked")}
     ))
-    for message, name in [("turn_end", "cut"), ("moved", "checked"), ("turn_end", "cut")]:
-        data: lib.events.Data = {"heard": []}
-        assert publisher.publish(message, data) == [{"by": name}]
-        assert data["heard"] == [name]
+    data: lib.events.Data = {"heard": []}
+    assert publisher.publish("turn_end", data) == [{"by": "cut"}]
+    assert data["heard"] == ["cut"]
+    assert publisher.publish("moved", data) == [{"by": "checked"}]
+    assert data["heard"] == ["cut", "checked"]
+    assert publisher.publish("turn_end", data) == [{"by": "cut"}]
+    assert data["heard"] == ["cut", "checked", "cut"]
     assert len(publisher.subscribers["turn_end"]) == 1
     assert len(publisher.subscribers["moved"]) == 1
 
@@ -61,17 +66,14 @@ def test_a_response_that_ends_the_subscription_ends_it_for_every_message() -> No
         lib.events.Subscriber(),
         {"turn_end": noting("cut"), "moved": noting("pulled away", keep=False)},
     ))
-    heard = []
-    for message in ["turn_end", "moved", "turn_end", "moved"]:
-        data: lib.events.Data = {"heard": []}
-        packets = publisher.publish(message, data)
-        heard.append((data["heard"], packets))
-    assert heard == [
-        (["cut"], [{"by": "cut"}]),
-        (["pulled away"], [{"by": "pulled away"}]),
-        ([], []),
-        ([], []),
-    ]
+    data: lib.events.Data = {"heard": []}
+    assert publisher.publish("turn_end", data) == [{"by": "cut"}]
+    assert data["heard"] == ["cut"]
+    assert publisher.publish("moved", data) == [{"by": "pulled away"}]
+    assert data["heard"] == ["cut", "pulled away"]
+    assert not publisher.publish("turn_end", data)
+    assert not publisher.publish("moved", data)
+    assert data["heard"] == ["cut", "pulled away"]
 
 
 def test_a_subscription_made_during_a_publish_first_runs_on_the_next_one() -> None:
