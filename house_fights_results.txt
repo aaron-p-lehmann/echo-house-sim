@@ -1,6 +1,6 @@
 Gallery: the warden and 4 death's heads: reached 100% of runs; of those, won 100%, lost 0%, still going after 20 rounds 0%; 0.02 deaths, 5.3 rounds to win, HP lost 14, slots 8.8, Lay on Hands 6.7, potions 0.53
 Wine Cellar: 3 gremlins: reached 100% of runs; of those, won 98%, lost 2%, still going after 20 rounds 0%; 0.14 deaths, 4.1 rounds to win, HP lost 18, slots 6.4, Lay on Hands 4.6, potions 0.58
-Family Room: 4 ghouls, two at a time: reached 100% of runs; of those, won 100%, lost 0%; 0.00 deaths, 4.9 rounds to win, HP lost 10, slots 7.9, Lay on Hands 2.8, potions 0.03
+Family Room: 6 paralyzing ghouls, 3 at the start and 3 on round 2: reached 100% of runs; of those, won 95%, lost 5%; 0.22 deaths, 10.4 rounds to win, HP lost 39, slots 9.8, Lay on Hands 9.8, potions 3.06
 Kitchen: Mother Scullery: reached 100% of runs; of those, won 39%, she fled 61%, lost 0%; 0.00 deaths, 2.0 rounds to win, HP lost 6, slots 4.5, Lay on Hands 0.7, potions 0.00
 Children's Bedroom: 2 hidden carrionettes and 2 hidden scarecrows (75% HP), one pair at each end, party surprised: reached 100% of runs; of those, won 96%, lost 4%, still going after 20 rounds 1%; 0.20 deaths, 10.9 rounds to win, HP lost 42, slots 9.3, Lay on Hands 9.6, potions 3.13
 The grounds: Iago: reached 100% of runs; of those, won 100%, lost 0%; 0.00 deaths, 2.0 rounds to win, HP lost 4, slots 4.1, Lay on Hands 1.3, potions 0.00

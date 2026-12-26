@@ -16,6 +16,7 @@ The brains here: biter (a monster whose bite adds extra dice), warden, banshee, 
 
 
 import random
+import re
 import typing
 
 import lib.dice
@@ -304,6 +305,25 @@ class EdgeFight(HauntFight):
                 target.hp = 1
                 return
         super().hurt(target, amount, src, magic)
+
+
+def critical_extra(
+    fight: lib.engine.Fight,
+    attacker: lib.engine.Unit,
+    target: lib.engine.Unit,
+    weapon: lib.engine.Weapon,
+    why: str,
+) -> None:
+    """A hit that's a critical (a melee hit on a paralyzed creature from within 5 ft): the weapon's
+    damage dice again on target. why says what made it one ("paralyzed")."""
+    dice = "+".join(re.findall(r"\d*d\d+", weapon["dmg"]))
+    if dice:
+        fight.hurt(
+            target,
+            fight.roll(dice),
+            f"{attacker.name}'s critical on the {why} {target.name}",
+            magic=weapon.get("magic", False),
+        )
 
 
 def in_range(

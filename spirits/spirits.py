@@ -21,7 +21,6 @@ Each monster in a group is its kind and what this fight changes: {"inherits": "m
 schema. A monster built on a scarecrow or a carrionette (say, a teddy bear that inherits the
 scarecrow) plays like one."""
 
-import re
 import typing
 
 import lib.command_line
@@ -64,14 +63,7 @@ class SpiritFight(lib.haunts.HauntFight):
             and self.dist(attacker, target) <= 1
             and target.up
         ):
-            dice = "+".join(re.findall(r"\d*d\d+", weapon["dmg"]))
-            if dice:
-                self.hurt(
-                    target,
-                    self.roll(dice),
-                    f"{attacker.name}'s critical on the paralyzed {target.name}",
-                    magic=weapon.get("magic", False),
-                )
+            lib.haunts.critical_extra(self, attacker, target, weapon, "paralyzed")
         if hit and target.up and target.pc:
             if (
                 attacker.data.get("needle")
