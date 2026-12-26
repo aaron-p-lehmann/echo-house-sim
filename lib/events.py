@@ -17,8 +17,14 @@ type Data = dict[str, typing.Any]
 
 # A response: (subscription, subscriber, publisher, resubscribed, data) -> (keep listening, packet)
 type Response = collections.abc.Callable[
-    ["Subscription", object, "Publisher", list["Subscription"], Data], tuple[bool, Data]
+    ["Subscription", "Subscriber", "Publisher", list["Subscription"], Data], tuple[bool, Data]
 ]
+
+
+# pylint: disable-next=too-few-public-methods
+class Subscriber:
+    """Anything that subscribes to messages: a creature, a condition, an estate rule. The base class
+    for the sim's own things."""
 
 
 class PublishError(RuntimeError):
@@ -32,7 +38,7 @@ class Subscription:
     messages it is filed under. finished ends it for every message, when something other than its
     own responses ends it (its caster lost concentration or died, or one of its responses ended
     the whole condition)."""
-    subscriber: object
+    subscriber: Subscriber
     responses: dict[str, Response]
     finished: bool = False
 
